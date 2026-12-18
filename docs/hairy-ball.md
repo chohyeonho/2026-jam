@@ -140,7 +140,7 @@
 
 ## 방향 획
 
-점 결 털(바탕 털과 털결 획) 위에 짧은 픽셀 획(뿌리는 바탕보다 한 단계 어둡고 끝은 조금 밝다)을 얹어, 털이 어디로 휘었는지를 읽히게 한다(`Assets/Scripts/HairyBall/Strokes/`). 점 결과 점묘 명암, 팔레트, 얼굴, 빗, 동그라미는 그대로이고 그 위에 한 겹을 더한 것이다.
+점 결 털(바탕 털과 털결 획) 위에 짧은 픽셀 획(획 전체가 털보다 0.19, 한 단계 반쯤 밝고 뿌리와 끝이 같은 색이다)을 얹어, 털이 어디로 휘었는지를 읽히게 한다(`Assets/Scripts/HairyBall/Strokes/`). 점 결과 점묘 명암, 팔레트, 얼굴, 빗, 동그라미는 그대로이고 그 위에 한 겹을 더한 것이다.
 
 - 헝클어짐: 획마다 값 m을 가진다. 1이면 빗지 않아 뒤섞인 획, 0이면 빗어 가지런한 획이다. 처음엔 모두 1이다. 처음의 장은 매끈한 맴돌이라 장만 따라 그리면 빗기 전에도 가지런해 보이니, 빗었는지를 획마다 따로 기억한다.
 - 꼴(`DirectionStrokeLogic`, 순수 함수): 뿌리는 피보나치 격자 260곳(`DefaultCount`)이고, 획은 뿌리에서 시작하는 마디 6개(`TrunkNodes`)의 꺾은선이다. 마디마다 그 자리의 장 방향을 읽어 나아간다.
@@ -153,7 +153,7 @@
 - 빗질: 빗는 동안(`HairyBallBrush.IsCombing`) 빗이 닿은 자리(`HairyBallBrush.CombPoint`)에서 붓 반지름(`brushRadius`에 `DirectionStrokeLayer.CombRadiusScale`을 곱한 값) 안에 뿌리가 든 획을 빗은 것으로 적고(`Touch`), 앞 프레임의 빗 자리와 이번 자리 사이의 호도 붓 반지름의 절반 간격으로 나눠 모두 칠해 빠르게 끌어도 사이 획을 건너뛰지 않는다(`TouchArc`. 두 자리가 1.2 라디안보다 멀면 건너뛴 것으로 보고 이번 자리만 칠한다). 빗은 획의 m은 0.25초(`CombSeconds`)에 걸쳐 0이 된다(`Step`). 한 번 빗은 획은 다시 헝클어지지 않는다. 정리가 끝나면(`HairyBallGoal.IsCleared`) 남은 획도 0.6초(`ClearSeconds`)에 걸쳐 0이 된다.
 - 털이 뾰족하게 솟는 지점 둘레: 가지런한 획은 유선을 따라가니 그 지점으로 저절로 모여든다. 그 지점(지수가 0이 아닌 영점)에서 5도(`EndDegrees`) 안에 든 마디에서 선을 끝낸다.
 - 그리기(`DirectionStrokeLayer`): 모든 획이 한 메시(획마다 정점 16개, 모두 4160개)이고, 마디를 카메라를 보는 띠 사각형으로 편다. 장의 자식이라 공을 돌리면 같이 돈다. 깊이 판정은 털과 같아 뒤쪽 면은 공에 가려진다. 마디는 장이나 영점이나 m이 바뀐 프레임에만 다시 세고, 띠 정점은 그때와 카메라가 공에 대해 움직인 프레임에만 다시 놓는다. 배열은 한 번만 만든다.
-- 색: 새 셰이더는 두지 않았다. 털 가닥 재질(`furMaterial`, `FurStrand.shader`)을 실행 때 베낀 새 재질에서 띠를 미는 값 `_BandShift`를 0.057(`RootBandShiftDarker`) 어두운 쪽으로 옮기고, 끝을 밝히는 몫 `_TipLight`를 0.27(`StrokeTipLight`)로 둔다. 획의 모든 정점에 뿌리 법선과 획마다 고정된 값을 넣고, 정점색 r을 마디마다 뿌리 0에서 끝 1로 넣는다(셰이더는 r에 `_TipLight`를 곱해 띠를 밝힌다. 셰이더는 고치지 않았다). 그래서 획의 뿌리는 둘레 털보다 한 단계 어둡고 끝은 반 단계쯤 밝아, 획의 앞뒤가 읽힌다. 획의 가운데는 예전(0.19, 한 단계 반쯤 밝았다)과 달리 털과 거의 같은 띠다. 가장 밝은 띠의 획 끝은 바탕과 같은 #FFE09B다(그보다 밝은 색은 팔레트와 셰이더에 없다).
+- 색: 새 셰이더는 두지 않았다. 털 가닥 재질(`furMaterial`, `FurStrand.shader`)을 실행 때 베낀 새 재질에서 띠를 미는 값 `_BandShift`를 0.19(`BandShiftBrighter`) 밝은 쪽으로 옮기고, 끝을 밝히는 몫 `_TipLight`를 0(`StrokeTipLight`)으로 둔다. 한 띠가 0.123쯤이라 획 전체가 둘레 털보다 한 단계 반쯤 밝다. 획의 모든 정점에 뿌리 법선과 획마다 고정된 값을 넣고, 정점색 r을 마디마다 뿌리 0에서 끝 1로 넣지만(셰이더는 r에 `_TipLight`를 곱해 띠를 밝힌다. 셰이더는 고치지 않았다) `_TipLight`가 0이라 뿌리와 끝이 같은 색이다. 가장 밝은 띠의 획은 바탕과 같은 #FFE09B다(그보다 밝은 색은 팔레트와 셰이더에 없다). 한때 뿌리를 0.057 어둡게, 끝을 0.27 밝게 두었으나 기준 그림(576590e)과 달라 위 값으로 되돌렸다.
 - 붙이기(`DirectionStrokeBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공의 장 아래에 'DirectionStrokes'를 한 번만 붙인다(HairyBallSandbox와 BallCatSandbox). 고양이용 `HairSurface`가 있는 씬에는 붙이지 않는다.
 - 확인용: `DirectionStrokeLayer.CombAllForCheck()`(모두 m = 0), `MessAllForCheck()`(모두 m = 1), `AverageMess`. 셈의 확인은 `Assets/Editor/Tests/DirectionStrokeLogicTests.cs`(EditMode)다.
 
