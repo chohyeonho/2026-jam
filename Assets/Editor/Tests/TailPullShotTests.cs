@@ -26,8 +26,8 @@ public class TailPullShotTests
     const float DragHalfDegrees = 15f;
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-    static string Report => Folder + Tag + "_look.txt";
-    static string Shot(string name) => Folder + Tag + "_" + name + ".png";
+    static string Report => Folder + Tag + "_동그라미숨김_look.txt";
+    static string Shot(string name) => Folder + Tag + "_" + name + "_동그라미숨김.png";
 
     static void Append(string line)
     {
