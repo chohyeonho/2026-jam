@@ -29,24 +29,37 @@ namespace BeforeJam.HairyBall
         // 기준 그림(주황 털공, 털까지의 지름 380px쯤)에서 잰 값: 눈 중심은 공 중심에서 좌우 0.29, 아래 0.04(털까지의 반지름 기준),
         // 입은 아래 0.18, 볼은 좌우 0.37에 아래 0.15. 카메라(거리 3.86)에서 털 겉 윤곽은 tan 0.303(=1.12/3.69)이고,
         // 띄운 얼굴(반지름 1.14, 앞면)의 로컬 가로 x는 tan 0.419x(=1.14x/2.72)로 보이니 로컬 값 = 그림 값 x 0.303/0.419 = 그림 값 x 0.72다.
+        // 그 뒤 표정이 공에서 잘 드러나지 않아 조각을 1.8배쯤 키웠다(눈 4x5칸 0.027 -> 7x9칸 0.0245, 입 4x1 -> 8x3, 볼 3x2 -> 5x4).
+        // 커진 조각이 서로 겹치지 않게 자리도 벌렸다: 눈 아래 끝(월드 -0.133)이 볼 위 끝(-0.139) 바로 위에 있고, 입(가로 +-0.10)은 두 눈 안쪽 끝(0.19) 사이에 든다.
         /// <summary>눈 중심의 로컬 가로 벌림(공 반지름 1 기준). 두 눈 사이가 공 지름의 3분의 1쯤이 된다.</summary>
-        public const float EyeX = 0.22f;
+        public const float EyeX = 0.24f;
         /// <summary>눈 중심의 로컬 높이. 가운데에서 조금 아래다.</summary>
-        public const float EyeY = -0.03f;
-        /// <summary>입의 로컬 높이. 두 눈 사이 가운데에서 조금 아래다.</summary>
-        public const float MouthY = -0.13f;
+        public const float EyeY = -0.02f;
+        /// <summary>입의 로컬 높이. 두 눈 사이 가운데에서 아래다.</summary>
+        public const float MouthY = -0.17f;
         /// <summary>볼의 로컬 가로 벌림. 눈보다 바깥이다.</summary>
-        public const float CheekX = 0.27f;
+        public const float CheekX = 0.30f;
         /// <summary>볼의 로컬 높이. 눈보다 아래다.</summary>
-        public const float CheekY = -0.11f;
+        public const float CheekY = -0.165f;
 
         /// <summary>사각형 중심을 공 겉에서 띄우는 높이(공 반지름 1 기준). 누운 털 끝이 hairLength 0.12라 그보다 살짝 바깥이다.</summary>
         public const float Lift = 0.14f;
         /// <summary>부분의 법선이 카메라 쪽에서 이 각도(도)를 넘게 벌어지면 보이지 않는다.</summary>
         public const float HideDegrees = 80f;
-        /// <summary>그림 한 칸의 월드 길이 / 공 반지름. 가로 144칸 격자에서 공 지름이 52칸쯤이라 공 중심 깊이의 한 칸은 2/52 = 0.0385이고,
-        /// 띄운 앞면은 카메라에 가까워(2.72/3.86) 한 칸이 0.027쯤이다. 그림 한 칸이 화면 한 칸으로 읽힌다.</summary>
-        public const float TexelPerRadius = 0.027f;
+        /// <summary>그림 한 칸의 월드 길이 / 공 반지름. 화면 가로 240칸에서 털까지의 공 지름이 81칸쯤이고, 그 지름이 띄운 앞면의 깊이에서는 1.64쯤이라
+        /// (SilhouetteDiameterAtFace) 화면 한 칸은 1.64/81 = 0.020이다. 그림 한 칸이 화면 1.2칸쯤으로 읽힌다.
+        /// 조각을 키울 때 이 값은 조금 줄이고(0.027 -> 0.0245) 칸 수를 늘려, 커진 조각이 각지지 않고 모서리와 입꼬리를 그릴 수 있게 했다.</summary>
+        public const float TexelPerRadius = 0.0245f;
+        /// <summary>화면에 보이는 공(털 끝까지)의 지름을 띄운 얼굴의 깊이에서 잰 길이 / 공 반지름. 화면에서 잰 값이다:
+        /// 두 눈 중심 사이(로컬 0.44, 띄워 0.50)가 공 지름의 0.31, 볼 끝에서 볼 끝(0.70)이 0.42였으니 지름은 1.62에서 1.66이다.</summary>
+        public const float SilhouetteDiameterAtFace = 1.64f;
+
+        /// <summary>얼굴 너비(왼볼 바깥 끝에서 오른볼 바깥 끝) / 화면에 보이는 공 지름. 정면에서 본 값이고 절반쯤이다.</summary>
+        public static float FaceWidthPerDiameter()
+        {
+            float width = 2f * CheekX * (1f + Lift) + Cells(BallFacePart.LeftCheek).width * TexelPerRadius;
+            return width / SilhouetteDiameterAtFace;
+        }
 
         // 지금은 꼬리 자리가 얼굴의 정반대(TailDirection)라 아래 올림은 늘 0이다. 꼬리를 얼굴 가까이에 따로 주는 경우에만 쓰인다.
         // 꼬리와 겹치는지(옛 값의 셈): tailDirection이 (0, -0.196, -0.981)로 로컬 -z에서 아래로 11.3도다. 올리지 않은 입은 (0, -0.13, -0.99)로 아래 7.5도라
@@ -58,8 +71,8 @@ namespace BeforeJam.HairyBall
         public const float MaxRaiseDegrees = 15f;
 
         /// <summary>얼굴 그림(한 장에 눈, 입, 볼을 나란히 둔다)의 가로 세로 칸 수.</summary>
-        public const int AtlasWidth = 13;
-        public const int AtlasHeight = 5;
+        public const int AtlasWidth = 22;
+        public const int AtlasHeight = 9;
 
         /// <summary>올리기 전의 부분 방향(공 로컬 단위 구 위). 왼쪽은 화면 왼쪽(로컬 -x)이다.</summary>
         public static Vector3 BaseLocal(BallFacePart part)
@@ -95,9 +108,10 @@ namespace BeforeJam.HairyBall
             return Quaternion.AngleAxis(raiseDegrees, Vector3.right) * BaseLocal(part);
         }
 
-        /// <summary>얼굴 구역의 각반경에 더하는 여유(도). 부분의 방향은 그림의 가운데라, 그림의 반쪽(눈 4x5칸이 3도쯤)과 화살표 반쪽(5도쯤)의 일부를 이 값이 덮는다.
-        /// 너무 느슨 2(얼굴 가장자리에 화살표가 걸친다), 너무 빡빡 15(앞면의 화살표가 거의 다 빠진다), 중간 6.</summary>
-        public const float ZoneMarginDegrees = 6f;
+        /// <summary>얼굴 구역의 각반경에 더하는 여유(도). 부분의 방향은 그림의 가운데라, 그림의 반쪽(눈 7x9칸의 세로 반이 5.5도, 볼 5x4칸의 가로 반이 3도쯤)과
+        /// 화살표 반쪽(5도쯤)의 일부를 이 값이 덮는다. 구역 가운데에서 가장 먼 그림 모서리(볼 바깥 아래, 눈 바깥 위)가 21도쯤이고 구역은 26도쯤이다.
+        /// 너무 느슨 2(얼굴 가장자리에 화살표가 걸친다), 너무 빡빡 15(앞면의 화살표가 거의 다 빠진다), 중간 8.</summary>
+        public const float ZoneMarginDegrees = 8f;
 
         /// <summary>얼굴 구역: raiseDegrees만큼 올린 부분들의 방향을 모두 감싸는 공 로컬의 원뿔. center는 부분 방향들의 평균 방향(단위 벡터),
         /// radiusDegrees는 center에서 가장 먼 부분까지의 각에 ZoneMarginDegrees를 더한 값이다. 화살표 겹이 이 안에는 화살표를 띄우지 않는다.</summary>
@@ -162,15 +176,15 @@ namespace BeforeJam.HairyBall
             return Vector3.Angle(normal, toCamera) <= HideDegrees;
         }
 
-        /// <summary>부분의 그림 자리(칸): x, y는 왼쪽 아래 칸, width, height는 칸 수. 눈 4x5, 입 4x1, 볼 3x2.</summary>
+        /// <summary>부분의 그림 자리(칸): x, y는 왼쪽 아래 칸, width, height는 칸 수. 눈 7x9, 입 8x3, 볼 5x4. 조각 사이에 빈 칸 한 줄을 둔다.</summary>
         public static RectInt Cells(BallFacePart part)
         {
             switch (part)
             {
                 case BallFacePart.LeftEye:
-                case BallFacePart.RightEye: return new RectInt(0, 0, 4, 5);
-                case BallFacePart.Mouth: return new RectInt(5, 0, 4, 1);
-                default: return new RectInt(10, 0, 3, 2);
+                case BallFacePart.RightEye: return new RectInt(0, 0, 7, 9);
+                case BallFacePart.Mouth: return new RectInt(8, 0, 8, 3);
+                default: return new RectInt(17, 0, 5, 4);
             }
         }
 
@@ -178,9 +192,28 @@ namespace BeforeJam.HairyBall
         public static int Texel(int x, int y)
         {
             if (x < 0 || y < 0 || x >= AtlasWidth || y >= AtlasHeight) return 0;
-            if (x <= 3) return x == 1 && y == 3 ? 2 : 1; // 눈: 어두운 네모, 왼쪽 위에서 한 칸 들어간 곳에 흰 점
-            if (x >= 5 && x <= 8) return y == 0 ? 1 : 0; // 입: 가로줄
-            if (x >= 10 && x <= 12) return y <= 1 ? 3 : 0; // 볼: 가로 네모
+            if (x <= 6)
+            {
+                // 눈: 네 모서리를 한 칸씩 깎은 어두운 점, 왼쪽 위에서 한 칸 들어간 곳에 흰 반짝이 2x2
+                if ((x == 0 || x == 6) && (y == 0 || y == 8)) return 0;
+                return (x == 1 || x == 2) && (y == 6 || y == 7) ? 2 : 1;
+            }
+            if (x >= 8 && x <= 15)
+            {
+                // 입: 양 끝이 한 칸씩 올라간 웃는 선(두께 두 칸쯤)
+                int mx = x - 8;
+                if (y == 0) return mx >= 1 && mx <= 6 ? 1 : 0;
+                if (y == 1) return mx <= 1 || mx >= 6 ? 1 : 0;
+                if (y == 2) return mx == 0 || mx == 7 ? 1 : 0;
+                return 0;
+            }
+            if (x >= 17 && x <= 21)
+            {
+                // 볼: 네 모서리를 깎은 가로로 긴 분홍 점
+                if (y > 3) return 0;
+                int cx = x - 17;
+                return (cx == 0 || cx == 4) && (y == 0 || y == 3) ? 0 : 3;
+            }
             return 0;
         }
     }
