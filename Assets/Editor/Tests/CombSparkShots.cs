@@ -18,13 +18,13 @@ using UnityEngine.TestTools;
 public class CombSparkShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "빗질효과";
+    const string Tag = "빗질효과_올린뒤";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const float CloseDistance = 2.9f;
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
     static string Report => Folder + Tag + "_look.txt";
-    static string Shot(string name) => Folder + Tag + "_" + name + ".png";
+    static string Shot(string name) => name == "빗는중" ? Folder + Tag + ".png" : Folder + Tag + "_" + name + ".png";
 
     static void Append(string line)
     {
