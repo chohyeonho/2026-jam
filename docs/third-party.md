@@ -241,3 +241,7 @@ SOFTWARE.
   - 원본: 「S24-24 Comedy cartoon cork pop.wav」, 지은이 craigsmith, https://freesound.org/people/craigsmith/sounds/676000/
   - 받은 파일: `676000_2524442-hq.mp3`(미리듣기), 27,744바이트, SHA-256 e5c59577d00fcd31046657af55b95e02e057e7876fc4974ceeb7d7b0f5168069
   - 가공: 4.1 dB 키움.
+- 남은 시간 경고의 째깍과 똑딱 `Assets/Audio/Stage/HairyBall/timeWarnTick.ogg`, `timeWarnTock.ogg` (쓰는 곳: `PlayerHealth`, `TimeWarnSoundSettings`)
+  - 원본: 「Tick Tock Clock 01」, 지은이 aglinder, https://freesound.org/people/aglinder/sounds/265577/
+  - 받은 파일: `265577_1042839-hq.mp3`(미리듣기), 49,344바이트, SHA-256 65525ef0714cf2aceeabd63240b22495de6e45c9a98905dcb55cc66a9d4d4ab6
+  - 가공: 2초짜리 째깍-똑딱 두 번 가운데 첫 째깍(0~0.40초)과 첫 똑딱(0.46~0.86초)을 잘라, 끝 0.1초를 줄여 끄고 가장 큰 소리가 -6 dB가 되게 키웠다(째깍 33.4 dB, 똑딱 41.7 dB).
