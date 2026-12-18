@@ -38,6 +38,8 @@ namespace BeforeJam.HairyBall
         /// <summary>아주 짧은 꼬리의 굵기 몫. 길이 몫이 0일 때 이 굵기에서 시작해 TailThickAt에서 제 굵기가 된다.</summary>
         public const float TailThinShare = 0.6f;
         public const float TailThickAt = 0.3f;
+        /// <summary>몸통 대롱의 끝 점이 마지막 고리에서 나가는 거리(마지막 고리 반지름의 배). 끝이 둥글지 않고 뾰족하다.</summary>
+        public const float TailTipReach = 2.5f;
 
         /// <summary>귀의 공 로컬 방향(단위 벡터). side가 음수면 왼쪽(-x), 아니면 오른쪽(+x). 꼭대기(+y)에서 좌우로 earSpread만큼 벌리고 앞(-z)으로 earTilt만큼 기울인다.</summary>
         public static Vector3 EarDirection(BallCatLook look, int side)
@@ -136,8 +138,11 @@ namespace BeforeJam.HairyBall
         public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection) => TailMesh(look, tailDirection, 1f);
 
         /// <summary>꼬리 메시. 자리는 뿌리(TailRoot)를 원점으로 한 공 로컬 방향이다. grow(0~1)는 보이는 길이 몫이고, 길이가 그만큼만 뿌리에서 밖으로 자란다.
-        /// 꼬리 방향으로 뻗다 끝이 위로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 둥글게 오므린다.</summary>
-        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection, float grow)
+        /// 꼬리 방향으로 뻗다 끝이 위로 말리고, 굵기는 TailFurLogic의 윤곽을 따른다: 뿌리는 넓게 퍼지고 가운데는 굵고 끝은 뾰족하다.</summary>
+        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection, float grow) => TailMesh(look, tailDirection, grow, TailFurTuning.Default);
+
+        /// <summary>굵기 윤곽 값(fur)을 준 꼬리 메시. 이 대롱은 털 올 속에 숨는 몸통이라 윤곽(TailFurLogic.Width)보다 가늘다(TailFurLogic.CoreWidth).</summary>
+        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection, float grow, TailFurTuning fur)
         {
             grow = Mathf.Clamp01(grow);
             Vector3 tail = SafeTail(tailDirection);
@@ -167,8 +172,7 @@ namespace BeforeJam.HairyBall
                     float mid = (k - 0.5f) / TailSegments;
                     center += SpineDirection(tail, up, curl, mid) * step;
                 }
-                float ringRadius = radius * (1f - 0.25f * s);
-                if (k == TailSegments) ringRadius *= 0.6f; // 끝을 오므린다
+                float ringRadius = radius * TailFurLogic.CoreWidth(fur, s); // 뿌리는 넓고 가운데는 굵고 끝은 가늘다
                 lastRadius = ringRadius;
                 Vector3 v = Vector3.Cross(direction, side).normalized; // side x v = direction
                 for (int i = 0; i < TailSides; i++)
@@ -181,7 +185,7 @@ namespace BeforeJam.HairyBall
                 }
             }
             int tip = TailVertexCount - 1;
-            data.vertices[tip] = center + direction * (lastRadius * 0.8f);
+            data.vertices[tip] = center + direction * (lastRadius * TailTipReach);
             data.normals[tip] = direction;
 
             int t = 0;
@@ -225,8 +229,11 @@ namespace BeforeJam.HairyBall
         public static int[] TailTriangles() => TailMesh(BallCatLook.Default, Vector3.back).triangles;
 
         /// <summary>마디 자리 points(뿌리를 원점으로 한 공 로컬, 뿌리 포함)를 따라 꼬리 대롱의 정점과 법선을 data에 다시 쓴다. data의 두 배열 길이는 TailVertexCount여야 한다.
-        /// 마디 사이를 부드러운 곡선(Catmull-Rom)으로 이어 고리 TailSegments + 1개를 놓는다. 굵기와 끝 오므림은 TailMesh와 같다.</summary>
-        public static void WriteTailAlong(BallCatLook look, Vector3 tailDirection, Vector3[] points, float grow, BallCatMeshData data)
+        /// 마디 사이를 부드러운 곡선(Catmull-Rom)으로 이어 고리 TailSegments + 1개를 놓는다. 굵기는 TailMesh와 같다.</summary>
+        public static void WriteTailAlong(BallCatLook look, Vector3 tailDirection, Vector3[] points, float grow, BallCatMeshData data) => WriteTailAlong(look, tailDirection, points, grow, TailFurTuning.Default, data);
+
+        /// <summary>굵기 윤곽 값(fur)을 준 WriteTailAlong.</summary>
+        public static void WriteTailAlong(BallCatLook look, Vector3 tailDirection, Vector3[] points, float grow, TailFurTuning fur, BallCatMeshData data)
         {
             Vector3 tail = SafeTail(tailDirection);
             Vector3 side = Vector3.Cross(tail, TailCurlUp(tail)).normalized;
@@ -244,8 +251,7 @@ namespace BeforeJam.HairyBall
                 if (carried.sqrMagnitude < 1e-8f) Basis(direction, out carried, out _);
                 side = carried.normalized;
                 Vector3 v = Vector3.Cross(direction, side).normalized;
-                float ringRadius = radius * (1f - 0.25f * s);
-                if (k == TailSegments) ringRadius *= 0.6f;
+                float ringRadius = radius * TailFurLogic.CoreWidth(fur, s); // 뿌리는 넓고 가운데는 굵고 끝은 가늘다
                 lastRadius = ringRadius;
                 for (int i = 0; i < TailSides; i++)
                 {
@@ -257,12 +263,12 @@ namespace BeforeJam.HairyBall
                 }
             }
             int tip = TailVertexCount - 1;
-            data.vertices[tip] = center + direction * (lastRadius * 0.8f);
+            data.vertices[tip] = center + direction * (lastRadius * TailTipReach);
             data.normals[tip] = direction;
         }
 
         // 마디 자리를 잇는 곡선(Catmull-Rom)의 s(0~1) 자리와 그 자리의 접선. 두 끝 밖의 마디는 끝 마디를 건너 비춘 점으로 둔다.
-        static void SpineAlong(Vector3[] points, float s, out Vector3 position, out Vector3 tangent)
+        public static void SpineAlong(Vector3[] points, float s, out Vector3 position, out Vector3 tangent)
         {
             int links = points.Length - 1;
             if (links < 1)
@@ -291,7 +297,7 @@ namespace BeforeJam.HairyBall
             return (tail * Mathf.Cos(angle) + up * Mathf.Sin(angle)).normalized;
         }
 
-        static Vector3 SafeTail(Vector3 tailDirection)
+        public static Vector3 SafeTail(Vector3 tailDirection)
         {
             return tailDirection.sqrMagnitude < 1e-8f ? Vector3.back : tailDirection.normalized;
         }

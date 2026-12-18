@@ -38,5 +38,5 @@ SoundManager.PlaySfx(clip);   // 효과음을 한 번 낸다
 
 ## 소리 파일 출처
 
-- 지금 저장소에 소리 파일은 없다. 배경음과 효과음은 코드로 만든 짧은 사인파 보기 소리다(`ToneClips`: 4초짜리 여덟 음 고리와 0.12초 삑 소리).
+- VNMain 기본 배경음(`vnDefaultBgm`)은 `Assets/Audio/Stage/VN/bgmCalmPiano.ogg`다. 막대 보기 효과음(`previewSfx`)은 비어 있어 코드로 만든 0.12초 삑 소리(`ToneClips`)가 난다. 칸이 비면 배경음도 코드로 만든 4초짜리 여덟 음 고리가 대신 난다.
 - 진짜 곡과 효과음은 현장에서 넣는다. 넣을 때는 CC0이나 쓸 수 있는 허가의 파일만 쓰고, 출처(주소, 지은이, 허가)를 `docs/third-party.md`에 적은 뒤, 값 에셋의 `vnDefaultBgm`, `previewSfx` 칸에 끌어 넣는다.
