@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderCmbCombCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "fin1b";
+    const string Tag = "stp1";
     const string StateKey = "Order" + Tag + "Comb.State";
     const int MoveFrames = 40;
     const int HoldFrames = 300;
@@ -153,13 +153,12 @@ static class OrderCmbCombCheck
                     return;
                 case 1:
                     if (frames < 4) return;
-                    Capture("still");
                     Next(2);
                     return;
                 case 2:
                     // 찍힌 뒤 오른쪽으로 끈다. PinnedScreenPosition만 옮겨 CombCursor의 LateUpdate가 실제로 각도를 돌리게 한다.
                     if (frames < 4) return;
-                    Drag(new Vector2(center.x - diameter * 0.25f, center.y + diameter * 0.25f), new Vector2(diameter * 0.5f / MoveFrames, 0f), 90f, "right", 3);
+                    DragThenStop(new Vector2(center.x - 200f, center.y + diameter * 0.25f), new Vector2(20f, 0f), "right", 4);
                     return;
                 case 3:
                     if (frames < 3) return;
@@ -168,7 +167,7 @@ static class OrderCmbCombCheck
                     return;
                 case 4:
                     if (frames < 4) return;
-                    Drag(new Vector2(center.x, center.y + diameter * 0.5f), new Vector2(0f, -diameter * 0.4f / MoveFrames), 0f, "down", 5);
+                    DragThenStop(new Vector2(center.x + 200f, center.y - 100f), new Vector2(-14f, 14f), "upleft", 6);
                     return;
                 case 5:
                     if (frames < 3) return;
@@ -177,9 +176,6 @@ static class OrderCmbCombCheck
                     return;
                 case 6:
                     if (frames < 30) return;
-                    Shrink("still");
-                    Shrink("right");
-                    Shrink("down");
                     Stop("done");
                     return;
             }
@@ -207,6 +203,31 @@ static class OrderCmbCombCheck
         Append(name + " drag end: reached=" + reached + " frames " + i + " angle " + cursor.AngleDegrees.ToString("0.0") + " step " + V(step));
         if (name == "right") TrySweat();
         Next(nextPhase);
+    }
+
+    const int StopMoveFrames = 20;
+    static float stoppedAt;
+
+    // phase에 든 뒤 4프레임째부터 StopMoveFrames 동안 step씩 옮기고 멈춘다. 멈춘 뒤 1초와 90프레임이 지날 때까지 프레임마다 각도를 적는다.
+    static void DragThenStop(Vector2 from, Vector2 step, string name, int nextPhase)
+    {
+        int i = frames - 4;
+        if (i <= StopMoveFrames)
+        {
+            at = from + step * i;
+            cursor.PinnedScreenPosition = at;
+            Append(name + " move " + i + " dt=" + Time.unscaledDeltaTime.ToString("0.0000") + " at " + V(at) + " angle=" + cursor.AngleDegrees.ToString("0.00"));
+            if (i == StopMoveFrames) stoppedAt = Time.unscaledTime;
+            return;
+        }
+        int n = i - StopMoveFrames;
+        float t = Time.unscaledTime - stoppedAt;
+        Append(name + " stopped frame " + n + " t=" + t.ToString("0.000") + " angle=" + cursor.AngleDegrees.ToString("0.00"));
+        if ((n >= 90 && t >= 1f) || n >= 3000)
+        {
+            Append(name + " hold end: frames " + n + " t=" + t.ToString("0.000") + " angle=" + cursor.AngleDegrees.ToString("0.00"));
+            Next(nextPhase);
+        }
     }
 
     static bool Setup()
