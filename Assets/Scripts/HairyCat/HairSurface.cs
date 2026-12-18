@@ -278,6 +278,26 @@ namespace BeforeJam.HairyCat
             return worldPoint + worldNormal * lift;
         }
 
+        /// <summary>ArrowGuideLayer의 갈고리. 구 방향 n의 화살표 사각형(앞 방향 forward, 반 변 half, 띄움 lift, 모두 구 반지름 1 기준)을
+        /// 고양이 겉의 접평면에 눕혀 positions[k..k+4)에 장의 로컬 좌표로 넣는다. 털 없는 파트이거나 아무 데도 닿지 않으면 한 점으로 접어 그리지 않는다.</summary>
+        public void ArrowQuad(Vector3 n, Vector3 forward, float half, float lift, Vector3[] positions, int k)
+        {
+            n = n.normalized;
+            if (colliders.Count == 0 || !Cast(n, out Vector3 p, out Vector3 normal, out int part, out _) || colliderHairless[part])
+            {
+                positions[k] = positions[k + 1] = positions[k + 2] = positions[k + 3] = n;
+                return;
+            }
+            Quaternion turn = Quaternion.FromToRotation(n, normal);
+            Vector3 center = p + normal * lift;
+            Vector3 f = turn * forward * half;
+            Vector3 s = turn * Vector3.Cross(n, forward).normalized * half;
+            positions[k] = center - f - s;
+            positions[k + 1] = center - f + s;
+            positions[k + 2] = center + f + s;
+            positions[k + 3] = center + f - s;
+        }
+
         void Grow(int count)
         {
             int size = Mathf.Max(count, states.Length * 2);
