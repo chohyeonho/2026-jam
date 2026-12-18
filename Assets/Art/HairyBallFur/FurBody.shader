@@ -64,7 +64,7 @@ Shader "BeforeJam/HairyBall/FurBody"
                 : i == 4 ? half3(0.631, 0.247, 0.314)
                 : half3(0.396, 0.192, 0.286);
             #if !defined(UNITY_COLORSPACE_GAMMA)
-            c = SRGBToLinear(c);
+            c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
             #endif
             return c;
         }

@@ -84,7 +84,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
                 c = FurPalette(min(5, (int)floor(t * 6.0)));
                 // 팔레트는 sRGB 값이다. 재질의 Color 칸(_SpikeColor)은 Unity가 이미 선형으로 바꿔 넘기니 팔레트만 바꾼다.
                 #if !defined(UNITY_COLORSPACE_GAMMA)
-                c = SRGBToLinear(c);
+                c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
                 #endif
             }
             return half4(c, 1.0);

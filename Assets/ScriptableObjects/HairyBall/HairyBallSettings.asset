@@ -14,20 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
   hairCount: 1500
   strandsPerBundle: 4
-  hairLength: 0.16
-  hairWidth: 0.022
-  bundleSpread: 0.026
+  hairLength: 0.34
+  hairWidth: 0.04
+  bundleSpread: 0.025
   strandCurl: 0.3
   spikeStrandCount: 6
-  spikeLengthScale: 2.75
+  spikeLengthScale: 1.6
   spikeFan: 0.45
-  spikeWidth: 0.035
+  spikeWidth: 0.045
   bodyMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f63, type: 2}
   furMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f64, type: 2}
   standUpLength: 0.4
   swirlRadiusDegrees: 7
-  swirlWidthScale: 2.5
-  swirlHeightScale: 1.8
+  swirlWidthScale: 1.5
+  swirlHeightScale: 1.3
   spikeConverge: 0.6
   brushRadius: 0.35
   brushStrength: 0.6
