@@ -1,5 +1,6 @@
 # before-2026-jam
 
+카메라와 에셋 참조: [docs/camera-assets.md](docs/camera-assets.md)
 인스펙터 읽기 전용 표시: [docs/editor-attributes.md](docs/editor-attributes.md)
 저장할 값: [docs/save.md](docs/save.md)
 씬과 프리팹 충돌 합치기: [docs/merge.md](docs/merge.md)
