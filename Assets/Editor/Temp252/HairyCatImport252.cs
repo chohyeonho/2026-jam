@@ -17,13 +17,16 @@ using Object = UnityEngine.Object;
 [InitializeOnLoad]
 public static class HairyCatImport252
 {
+    // 모든 파트에 같은 회전(X축 ANGLE도)과 크기를 굽는다.
+    const float ANGLE = -90f;
+    const float BakeScale = 100f;
     const string OrderDir = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
-    const string Marker = OrderDir + @"\252c.marker";
-    const string LogPath = OrderDir + @"\252c_make.txt";
+    const string Marker = OrderDir + @"\252d.marker";
+    const string LogPath = OrderDir + @"\252d_make.txt";
     const string SmsDir = @"C:\Users\robor\Downloads\sms";
     const string PartsDir = OrderDir + @"\252_parts";
     const string OutDir = PartsDir + @"\out";
-    const string MyWorktree = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-225149-23";
+    const string MyWorktree = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-230436-27";
     const string BlenderExe = @"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe";
     const string ModelDir = "Assets/Art/Models/HairyCat";
     const string PartAssetDir = "Assets/Art/Models/HairyCat/Parts";
@@ -393,6 +396,13 @@ except Exception:
 
     static bool RunBlender()
     {
+        string tsv = Path.Combine(OutDir, "parts.tsv");
+        int haveFbx = Directory.Exists(OutDir) ? Directory.GetFiles(OutDir, "*.fbx").Length : 0;
+        if (haveFbx >= 10 && File.Exists(tsv))
+        {
+            Log("blender skipped: " + haveFbx + " FBX and parts.tsv already in " + OutDir);
+            goto Parse;
+        }
         string blender = File.Exists(BlenderExe) ? BlenderExe : null;
         string bf = @"C:\Program Files\Blender Foundation";
         if (blender == null && Directory.Exists(bf))
@@ -406,7 +416,6 @@ except Exception:
         string py = Path.Combine(PartsDir, "parts252.py");
         string code = PyScript.Replace("__LIST__", list.Replace('\\', '/')).Replace("__OUT__", OutDir.Replace('\\', '/')).Replace("__TARGET__", Target.ToString()).Replace("__MINF__", MinFaces.ToString());
         File.WriteAllText(py, code, new UTF8Encoding(false));
-        string tsv = Path.Combine(OutDir, "parts.tsv");
         if (File.Exists(tsv)) File.Delete(tsv);
         var psi = new ProcessStartInfo(blender, "-b --factory-startup --python-exit-code 1 --python \"" + py + "\"")
         {
@@ -430,6 +439,7 @@ except Exception:
             if (line.Contains("T252") || line.Contains("Error") || line.Contains("Traceback") || line.StartsWith("  File")) Log("  blender: " + line.TrimEnd());
         Log("blender exit " + p.ExitCode + " after " + sw.Elapsed.TotalSeconds.ToString("0") + " s");
         if (p.ExitCode != 0 || !File.Exists(tsv)) { Log("no parts.tsv"); return false; }
+    Parse:
         foreach (var line in File.ReadAllLines(tsv, Encoding.UTF8))
         {
             var c = line.Split('\t');
@@ -490,6 +500,41 @@ except Exception:
         return n;
     }
 
+    static Vector3 rawMin = Vector3.one * float.MaxValue, rawMax = Vector3.one * float.MinValue;
+    static Vector3 bakedMin = Vector3.one * float.MaxValue, bakedMax = Vector3.one * float.MinValue;
+
+    static void Grow(ref Vector3 min, ref Vector3 max, Bounds b)
+    {
+        min = Vector3.Min(min, b.min);
+        max = Vector3.Max(max, b.max);
+    }
+
+    static void Bake(Mesh mesh)
+    {
+        var r = Matrix4x4.Rotate(Quaternion.Euler(ANGLE, 0f, 0f));
+        var m = r * Matrix4x4.Scale(Vector3.one * BakeScale);
+        var vs = mesh.vertices;
+        for (int i = 0; i < vs.Length; i++) vs[i] = m.MultiplyPoint3x4(vs[i]);
+        mesh.vertices = vs;
+        var ns = mesh.normals;
+        if (ns != null && ns.Length == vs.Length)
+        {
+            for (int i = 0; i < ns.Length; i++) ns[i] = r.MultiplyVector(ns[i]).normalized;
+            mesh.normals = ns;
+        }
+        var ts = mesh.tangents;
+        if (ts != null && ts.Length == vs.Length)
+        {
+            for (int i = 0; i < ts.Length; i++)
+            {
+                var t = ts[i];
+                var v = r.MultiplyVector(new Vector3(t.x, t.y, t.z)).normalized;
+                ts[i] = new Vector4(v.x, v.y, v.z, t.w);
+            }
+            mesh.tangents = ts;
+        }
+    }
+
     static bool MakeMeshes()
     {
         EnsureFolder(TempDir);
@@ -521,17 +566,21 @@ except Exception:
             foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 if (smr.sharedMesh != null) meshes.Add(new KeyValuePair<Mesh, Matrix4x4>(smr.sharedMesh, root.worldToLocalMatrix * smr.transform.localToWorldMatrix));
             if (meshes.Count == 0) { Log("no mesh in " + asset); return false; }
-            Vector3 pivot = meshes[0].Value.GetColumn(3);
+            Vector3 pivot = Vector3.zero;
             var inst = new List<CombineInstance>();
             foreach (var kv in meshes)
                 for (int s = 0; s < kv.Key.subMeshCount; s++)
-                    inst.Add(new CombineInstance { mesh = kv.Key, subMeshIndex = s, transform = Matrix4x4.Translate(-pivot) * kv.Value });
+                    inst.Add(new CombineInstance { mesh = kv.Key, subMeshIndex = s, transform = kv.Value });
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = "HairyCat_" + part.name + "_Mesh" };
             mesh.CombineMeshes(inst.ToArray(), true, true);
             if (mesh.normals == null || mesh.normals.Length == 0) mesh.RecalculateNormals();
             part.hasUv = mesh.uv != null && mesh.uv.Length > 0;
             if (part.hasUv) mesh.RecalculateTangents();
             mesh.RecalculateBounds();
+            Grow(ref rawMin, ref rawMax, mesh.bounds);
+            Bake(mesh);
+            mesh.RecalculateBounds();
+            Grow(ref bakedMin, ref bakedMax, mesh.bounds);
             string path = PartAssetDir + "/HairyCat_" + part.name + "_Mesh.asset";
             AssetDatabase.CreateAsset(mesh, path);
             part.mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -541,6 +590,10 @@ except Exception:
             Log("part " + part.name + " objects " + part.objects + " triangles before " + part.before + ", blender " + part.blenderAfter + ", unity " + part.after + ", vertices " + part.mesh.vertexCount + ", uv layers " + part.uvLayers + ", uv in unity " + part.hasUv + ", pivot " + pivot.ToString("F4") + ", size " + part.mesh.bounds.size.ToString("F4"));
         }
         AssetDatabase.SaveAssets();
+        Log("bake angle X " + ANGLE.ToString("F1") + ", scale " + BakeScale.ToString("F1"));
+        Log("whole before bake min " + rawMin.ToString("F4") + " max " + rawMax.ToString("F4") + " size " + (rawMax - rawMin).ToString("F4"));
+        var bs = bakedMax - bakedMin;
+        Log("whole after bake min " + bakedMin.ToString("F4") + " max " + bakedMax.ToString("F4") + " size " + bs.ToString("F4") + (bs.y > bs.z ? ", y over z as wanted" : ", WARNING y not over z"));
         Log("triangles total after " + total);
         if (total >= Hard) { Log("over " + Hard + ", stopping"); return false; }
         if (total > Limit) Log("over " + Limit + " but under " + Hard);
@@ -660,7 +713,7 @@ except Exception:
                 bmin = Vector3.Min(bmin, w);
                 bmax = Vector3.Max(bmax, w);
             }
-        var shift = new Vector3(0f, -bmin.y, 0f);
+        var shift = new Vector3(-(bmin.x + bmax.x) * 0.5f, -bmin.y, -(bmin.z + bmax.z) * 0.5f);
         catBounds = new Bounds();
         catBounds.SetMinMax(bmin + shift, bmax + shift);
         var go = new GameObject("HairyCat");
@@ -680,7 +733,7 @@ except Exception:
             prefab = PrefabUtility.SaveAsPrefabAsset(go, ModelDir + "/HairyCat.prefab");
         }
         finally { Object.DestroyImmediate(go); }
-        Log("prefab " + (prefab != null ? ModelDir + "/HairyCat.prefab" : "not saved") + ", children " + parts.Count + ", shift y " + shift.y.ToString("F4") + ", bounds min " + catBounds.min.ToString("F4") + " max " + catBounds.max.ToString("F4"));
+        Log("prefab " + (prefab != null ? ModelDir + "/HairyCat.prefab" : "not saved") + ", children " + parts.Count + ", shift " + shift.ToString("F4") + ", bounds min " + catBounds.min.ToString("F4") + " max " + catBounds.max.ToString("F4") + " size " + catBounds.size.ToString("F4"));
         return prefab != null;
     }
 
