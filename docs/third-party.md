@@ -125,3 +125,7 @@ SOFTWARE.
 | 비주얼노벨 | 반짝임 | Effects/pickups/key-glint.png |
 | 비주얼노벨 | 화면 전환 | Effects/transitions/iris.png |
 | 비주얼노벨 | 감정 강조 | Effects/ui/exclamation.png |
+
+## 털공 고양이 모델
+
+- `Assets/Art/Models/HairyCat/`: 현호님이 Tripo3D로 생성(2026-12-18). 면 495만을 Blender 5.1 Decimate(Collapse)로 17000으로 줄였다. 텍스처(기본색, 노멀, 거칠기, 금속)는 원래 2048이라 크기는 그대로 두고 jpg를 png로 옮겼다.
