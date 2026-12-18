@@ -72,8 +72,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a1750c3e2b94d0f8a6c175000000001, type: 3}
   m_Name: Raster Cells
   m_EditorClassIdentifier: 
-  m_Active: 0
-  mode: 1
+  m_Active: 1
+  mode: 0
   ditherShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000003, type: 3}
   pixelShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000004, type: 3}
   clayAsciiShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000005, type: 3}

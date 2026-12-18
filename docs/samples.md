@@ -11,13 +11,19 @@
 
 ### 다른 씬에서 쓰기
 
-`Raster Renderer Switch` 오브젝트를 그 씬에 복사한다. 효과는 URP 렌더러 에셋(`Assets/Settings/PC_Renderer.asset`, `Mobile_Renderer.asset`)의 Full Screen Pass Renderer Feature 셋(`Raster Dither`, `Raster Pixel`, `Raster Clay ASCII`)이고, 에셋에서는 꺼 두었다가 이 컴포넌트가 켜진 동안만 켠다. 그래서 컴포넌트가 없는 씬은 그대로 그려진다.
+`Raster Renderer Switch` 오브젝트를 그 씬에 복사한다. 효과는 URP 렌더러 에셋(`Assets/Settings/PC_Renderer.asset`, `Mobile_Renderer.asset`)의 Renderer Feature `Raster Cells`(`RasterCellsRendererFeature`)다. 에셋에서는 켜 두되 그릴 렌더러를 None으로 두고, 이 컴포넌트가 켜진 동안만 렌더러를 고른다. 그래서 컴포넌트가 없는 씬은 그대로 그려진다.
+
+- 세 렌더러 모두 후처리 앞(Before Rendering Post Processing)에 걸린다. 블룸 같은 후처리는 바뀐 그림 위에 얹힌다.
+- 셈은 칸마다 한 번 한다. 화면을 격자 크기로 한 번 줄여 칸 평균을 내고, 팔레트, 디더 판정, 클레이 글자와 음영을 칸마다 한 번 고른 뒤, 화면 크기로 최근접으로 키운다. 클레이의 음영 보간(칸 넷), 글자 비트로 낸 높이, 경사, 그림자는 작은 텍스처를 읽어 화면 픽셀마다 셈한다. 그림은 픽셀마다 셈하던 옛 방식과 같다.
+- 옛 Full Screen Pass Renderer Feature 셋(`Raster Dither`, `Raster Pixel`, `Raster Clay ASCII`)은 견주기용으로 꺼 둔 채 남아 있다. `Use Cells Feature`를 끄면 이것으로 그린다.
 
 ### 인스펙터 칸 (RasterRendererSwitch)
 
 | 칸 | 뜻 |
 | --- | --- |
-| Dither Features, Pixel Features, Clay Ascii Features | 각 렌더러의 Renderer Feature. 렌더러 에셋마다 하나씩, PC와 Mobile 둘이 들어 있다 |
+| Dither Features, Pixel Features, Clay Ascii Features | 옛 Full Screen Pass 렌더러의 Renderer Feature. 렌더러 에셋마다 하나씩, PC와 Mobile 둘이 들어 있다 |
+| Cells Features | `Raster Cells` 기능. 비워 두면 URP가 읽은 것을 모두 쓴다 |
+| Use Cells Feature | 켜면(기본) `Raster Cells`로, 끄면 옛 Full Screen Pass로 그린다 |
 | Start Mode | 컴포넌트가 켜질 때 켤 렌더러(None, Dither, Pixel, ClayAscii) |
 | Number Keys | 끄면 1, 2, 3, 0 키로 바꾸지 않는다 |
 
