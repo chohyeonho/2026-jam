@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public class MeteorFinalShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별";
+    const string Tag = "팡";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
 
     static string Report => Folder + Tag + "_look.txt";
@@ -181,29 +181,24 @@ public class MeteorFinalShots
             float before = goal.Progress;
             Append("before the meteor: drags " + drags + " | " + State(goal, meteor, face, -1f));
 
-            // the ball just before the meteor, at the angle it keeps for the shot one second after landing
-            yield return TakeFrozen("뭉침_전", "before launch | tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, -1f));
-
+            Append("ring radius " + settings.meteorRingRadius + " seconds " + settings.meteorRingSeconds + " dots " + settings.meteorRingDots + " | bump height " + settings.meteorBumpHeight + " seconds " + settings.meteorBumpSeconds + " radius " + settings.meteorBumpRadius);
             meteor.Launch(spot);
-            float launched = Time.time;
             int lf = Time.frameCount;
-            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds - 0.05f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("팡_1", "since launch " + (Time.time - launched).ToString("0.000") + "s of " + settings.meteorFlightSeconds + " | " + State(goal, meteor, face, -1f));
-
-            lf = Time.frameCount;
             while (meteor.IsFlying && Time.frameCount - lf < 4000) yield return null;
             float landed = Time.time;
-            lf = Time.frameCount;
-            // shot on the landing frame itself: the editor steps about 0.1 s a frame here, so waiting 0.05 s would miss the 0.07 s puff
-            yield return TakeFrozen("팡_2", "tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, landed));
+            // the editor steps about 0.1 s a frame here: slow time to a quarter after landing so the 0.4 s ring and the 0.5 s hop are caught at the asked moments
+            float scale0 = Time.timeScale;
+            Time.timeScale = 0.25f;
+            yield return TakeFrozen("고리_1", "landing frame | ringing " + meteor.IsRinging + " | " + State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
-            while (Time.time - landed < 0.2f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("팡_3", State(goal, meteor, face, landed));
+            while (Time.time - landed < 0.155f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("고리_3", "hop peak, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
-            while (Time.time - landed < 1f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("뭉침_1초뒤", "tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, landed));
+            while (Time.time - landed < 0.24f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("고리_2", "ring midway, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
+            Time.timeScale = scale0;
 
             for (int w = 0; w < 30; w++) yield return NextFrame();
             Append("after: " + State(goal, meteor, face, landed) + " | before " + (before * 100f).ToString("0.0") + "%, down by " + ((before - goal.Progress) * 100f).ToString("0.0") + " points");
