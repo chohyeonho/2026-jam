@@ -27,6 +27,7 @@ namespace BeforeJam.HairyBall
         int[] regionOf;
         float[] regionShares;
         int[] regionCounts;
+        bool[] regionLast;
         Vector3 regionsTail;
         float regionsPole = -1f;
         float startRaw;
@@ -58,7 +59,10 @@ namespace BeforeJam.HairyBall
         /// <summary>구역 수. 아직 세지 않았으면 0.</summary>
         public int RegionCount => regionCenters != null ? regionCenters.Length : 0;
         /// <summary>다음에 빗을 구역의 번호: 아직 빗어지지 않은 구역 가운데 가장 헝클어진(맞는 털의 비율이 가장 낮은) 구역. 비율이 비슷한(gatherTangleTie 안) 구역이 여럿이면 그 가운데 꼬리 자리에서 가장 먼 구역. 없으면(모두 빗어졌거나 정리가 끝났으면) -1.</summary>
+        // 얼굴이 붙는 공에서는 얼굴과 겹치는 구역을 맨 나중으로 미룬다: 다른 구역이 다 빗어진 뒤에야 다음 구역이 된다.
         public int NextRegion { get; private set; } = -1;
+        /// <summary>구역 region이 얼굴과 겹쳐 느낌표가 맨 나중에 가리키는 구역인지. 확인용이다.</summary>
+        public bool IsFaceRegion(int region) => InRange(region) && regionLast != null && region < regionLast.Length && regionLast[region];
         /// <summary>구역 값을 다시 센 뒤(장이 바뀐 프레임) 알린다.</summary>
         public event Action RegionsChanged;
 
@@ -226,19 +230,54 @@ namespace BeforeJam.HairyBall
 
         /// <summary>다음에 빗을 구역: 아직 빗어지지 않은 구역 가운데 가장 헝클어진(맞는 털의 비율 share가 가장 낮은) 구역의 번호. 없으면 -1.
         /// 비율이 가장 낮은 값에서 tangleTie 안인 구역이 여럿이면 그 가운데 가운데 방향이 꼬리 자리 tail에서 각거리가 가장 먼 구역이다.</summary>
-        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare, float tangleTie)
+        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare, float tangleTie) =>
+            NextRegionOf(shares, centers, tail, regionShare, tangleTie, null);
+
+        /// <summary>얼굴과 겹치는 구역: 가운데 방향이 얼굴 구역(가운데 faceCenter, 각반경 faceRadiusDegrees. BallFaceLogic.Zone이 준다) 안에 든 구역이면 true.
+        /// 꼬리 자리가 얼굴의 정반대라 이 구역은 꼬리에서 가장 멀고, '꼬리 쪽'이 구역 안에서 사방으로 갈라져(얼굴 한가운데에서 바깥으로) 한 방향으로 빗어서는 채워지지 않는다.</summary>
+        public static bool[] FaceRegions(IReadOnlyList<Vector3> centers, Vector3 faceCenter, float faceRadiusDegrees)
+        {
+            int n = centers != null ? centers.Count : 0;
+            var face = new bool[n];
+            if (faceCenter.sqrMagnitude < 1e-12f) return face;
+            for (int r = 0; r < n; r++) face[r] = Vector3.Angle(centers[r], faceCenter) <= faceRadiusDegrees;
+            return face;
+        }
+
+        /// <summary>다음에 빗을 구역. last가 true인 구역(얼굴과 겹치는 구역, FaceRegions)은 맨 나중으로 미룬다: 다른 구역이 하나라도 안 빗어져 있으면 그 가운데에서 고르고,
+        /// 미룬 구역만 남았을 때에야 그 가운데에서 고른다. 고르는 법은 같다(가장 헝클어진 구역, 비슷하면 꼬리에서 가장 먼 구역). last가 null이면 미루는 구역이 없다.
+        /// 달성도와 정리 끝의 셈은 이 값을 쓰지 않는다. 느낌표가 어디에 뜰지만 바뀐다.</summary>
+        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare, float tangleTie,
+            IReadOnlyList<bool> last)
+        {
+            if (last != null)
+            {
+                int first = PickRegion(shares, centers, tail, regionShare, tangleTie, last, false);
+                if (first >= 0) return first;
+                return PickRegion(shares, centers, tail, regionShare, tangleTie, last, true);
+            }
+            return PickRegion(shares, centers, tail, regionShare, tangleTie, null, false);
+        }
+
+        // last가 있으면 last[r] == wantLast인 구역만 본다.
+        static int PickRegion(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare, float tangleTie,
+            IReadOnlyList<bool> last, bool wantLast)
         {
             if (shares == null || centers == null) return -1;
             int n = Mathf.Min(shares.Count, centers.Count);
             float lowest = float.PositiveInfinity;
             for (int r = 0; r < n; r++)
+            {
+                if (last != null && (r < last.Count && last[r]) != wantLast) continue;
                 if (!IsCombed(shares[r], regionShare)) lowest = Mathf.Min(lowest, shares[r]);
+            }
             if (float.IsPositiveInfinity(lowest)) return -1;
             float limit = lowest + Mathf.Max(0f, tangleTie) + 1e-6f;
             int next = -1;
             float farthest = -1f;
             for (int r = 0; r < n; r++)
             {
+                if (last != null && (r < last.Count && last[r]) != wantLast) continue;
                 if (IsCombed(shares[r], regionShare) || shares[r] > limit) continue;
                 float angle = Vector3.Angle(centers[r], tail);
                 if (angle <= farthest) continue;
@@ -350,6 +389,13 @@ namespace BeforeJam.HairyBall
                 regionOf = AssignRegions(points, regionCenters, tail, pole);
                 regionShares = new float[count];
                 regionCounts = new int[count];
+                // 얼굴이 붙는 공에서는 얼굴과 겹치는 구역을 느낌표가 맨 나중에 가리키게 미룬다(달성도 셈은 그대로다).
+                regionLast = null;
+                if (settings == null || settings.tailOppositeFace)
+                {
+                    BallFaceLogic.Zone(0f, out Vector3 faceCenter, out float faceRadius);
+                    regionLast = FaceRegions(regionCenters, faceCenter, faceRadius);
+                }
                 regionsTail = tail;
                 regionsPole = pole;
             }
@@ -358,7 +404,7 @@ namespace BeforeJam.HairyBall
             float need = NeedShare();
             CountRegionShares(points, field.Vectors, regionOf, tail, angle, minLength, regionShares, regionCounts);
             float tie = settings != null ? settings.gatherTangleTie : DefaultTangleTie;
-            NextRegion = NextRegionOf(regionShares, regionCenters, tail, need, tie);
+            NextRegion = NextRegionOf(regionShares, regionCenters, tail, need, tie, regionLast);
             return RegionAchievement(regionShares, need);
         }
 
