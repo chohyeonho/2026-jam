@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 #if ENABLE_INPUT_SYSTEM
@@ -21,6 +22,8 @@ namespace Core
     /// playing, 0 or the same key again for none, or the public methods from a UnityEvent.
     /// Each renderer is a Full Screen Pass Renderer Feature of a URP renderer asset, kept off in
     /// the asset so no other scene gets it; this turns them on only while it is enabled.
+    /// By default it drives RasterCellsRendererFeature instead, which draws the same picture
+    /// working once per grid cell; the old features stay for comparison (UseCellsFeature off).
     /// </summary>
     public sealed class RasterRendererSwitch : MonoBehaviour
     {
@@ -33,6 +36,12 @@ namespace Core
         [Tooltip("The clay ASCII renderer's Full Screen Pass Renderer Features, one per URP renderer asset.")]
         [SerializeField] ScriptableRendererFeature[] clayAsciiFeatures = new ScriptableRendererFeature[0];
 
+        [Tooltip("The cell-by-cell renderer feature (RasterCellsRendererFeature), one per URP renderer asset. Left empty, every one URP has loaded is used.")]
+        [SerializeField] RasterCellsRendererFeature[] cellsFeatures = new RasterCellsRendererFeature[0];
+
+        [Tooltip("Draw with the cell-by-cell feature; off, with the old Full Screen Pass features, to compare the two.")]
+        [SerializeField] bool useCellsFeature = true;
+
         [Tooltip("The renderer on when this component is enabled.")]
         [SerializeField] RasterMode startMode = RasterMode.None;
 
@@ -43,6 +52,20 @@ namespace Core
 
         /// <summary>The renderer on now.</summary>
         public RasterMode Current => current;
+
+        /// <summary>
+        /// Whether the cell-by-cell feature draws (true) or the old Full Screen Pass features do
+        /// (false), so the two can be compared on the same frame; the renderer on stays on.
+        /// </summary>
+        public bool UseCellsFeature
+        {
+            get => useCellsFeature;
+            set
+            {
+                useCellsFeature = value;
+                Apply(current);
+            }
+        }
 
         /// <summary>Turns on the dither renderer.</summary>
         public void ShowDither() => Show(RasterMode.Dither);
@@ -76,7 +99,7 @@ namespace Core
 
         void OnDisable()
         {
-            // The features belong to the renderer asset; leave them off as the asset keeps them.
+            // The old features go off as the asset keeps them; the cells feature goes to Mode None.
             Apply(RasterMode.None);
         }
 
@@ -116,9 +139,25 @@ namespace Core
 
         void Apply(RasterMode mode)
         {
-            SetActive(ditherFeatures, mode == RasterMode.Dither);
-            SetActive(pixelFeatures, mode == RasterMode.Pixel);
-            SetActive(clayAsciiFeatures, mode == RasterMode.ClayAscii);
+            bool cells = useCellsFeature;
+            SetActive(ditherFeatures, !cells && mode == RasterMode.Dither);
+            SetActive(pixelFeatures, !cells && mode == RasterMode.Pixel);
+            SetActive(clayAsciiFeatures, !cells && mode == RasterMode.ClayAscii);
+
+            IReadOnlyList<RasterCellsRendererFeature> features =
+                cellsFeatures != null && cellsFeatures.Length > 0 ? cellsFeatures : RasterCellsRendererFeature.Loaded;
+            for (int i = 0; i < features.Count; i++)
+            {
+                RasterCellsRendererFeature feature = features[i];
+                if (feature == null)
+                    continue;
+                // Off is Mode None, which AddRenderPasses skips, never SetActive(false): turning the
+                // feature off with SetActive left the picture gone until it was set active again (428f).
+                bool on = cells && mode != RasterMode.None;
+                feature.Mode = on ? mode : RasterMode.None;
+                if (on && !feature.isActive)
+                    feature.SetActive(true);
+            }
         }
 
         static void SetActive(ScriptableRendererFeature[] features, bool active)

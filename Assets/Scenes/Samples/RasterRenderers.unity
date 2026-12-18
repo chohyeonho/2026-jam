@@ -831,8 +831,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "1, 2, 3 \uD0A4\uB85C \uADF8\uB9BC\uCCB4\uB97C \uBC14\uAFB8\uACE0, 0\uC774\uB098 \uAC19\uC740 \uBC88\uD638\uB85C \uB055\uB2C8\uB2E4"
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 6e7d892061ab28947bf0fd005fae5b92, type: 2}
-  m_sharedMaterial: {fileID: -4117929504769637743, guid: 6e7d892061ab28947bf0fd005fae5b92, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
+  m_sharedMaterial: {fileID: 2966397630360398498, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -856,8 +856,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 48
-  m_fontSizeBase: 48
+  m_fontSize: 36
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
