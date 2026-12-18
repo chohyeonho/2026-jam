@@ -29,10 +29,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _LineSpread: 3
+    - _LineSpread: 1.5
     - _Strength: 1
     m_Colors:
     - _DarkColor: {r: 0.063, g: 0.075, b: 0.145, a: 1}
-    - _LightColor: {r: 0.165, g: 0.2, b: 0.314, a: 1}
+    - _LightColor: {r: 0.102, g: 0.1255, b: 0.2078, a: 1}
+    - _LineColor: {r: 0.1412, g: 0.2627, b: 0.4706, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

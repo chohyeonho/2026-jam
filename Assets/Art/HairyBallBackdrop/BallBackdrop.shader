@@ -1,5 +1,7 @@
-// 털난 공 무대의 배경 판. 방 그림(_MainTex) 한 장을 읽어 밝기만 쓰고, 어두운 곳은 _DarkColor, 밝은 곳은 _LightColor로 옮긴다.
-// 그림의 가는 선은 픽셀 처리 뒤에도 남게 둘레 여덟 곳의 가장 어두운 값을 골라 굵힌다(_LineSpread, 텍스처 칸 수).
+// 털난 공 무대의 배경 판. 방 그림(_MainTex) 한 장을 읽어 밝기만 쓰고, 밝기로 세 가지로 갈라 팔레트 색으로 칠한다:
+// 방 밖(그림의 검정) = _DarkColor, 방 바닥(그림의 흰 면) = _LightColor, 선(그림의 회색 선) = _LineColor.
+// 세 색을 팔레트 색 그대로 두면 화면의 픽셀 처리(팔레트, 디더)가 바닥과 방 밖을 점무늬 없이 한 색으로 칠한다.
+// 그림의 가는 선은 픽셀 처리 뒤에도 남게 둘레 여덟 곳에서 '선인 정도'가 가장 큰 값을 골라 굵힌다(_LineSpread, 텍스처 칸 수).
 // 깊이를 쓰지 않고 가장 먼저 그려, 공과 바닥 줄이 늘 이 위에 온다. BallBackdrop.cs가 판을 카메라 앞에 놓고 값을 넣는다.
 // 그림은 털 방향대로 일그러진다: 그림을 읽는 좌표를 화면 자리마다 민다(WarpOffset). 값은 BallBackdropWarp.cs가 넣는다.
 Shader "BeforeJam/HairyBall/Backdrop"
@@ -8,11 +10,15 @@ Shader "BeforeJam/HairyBall/Backdrop"
     {
         _MainTex ("Room picture", 2D) = "black" {}
         _DarkColor ("Dark color (sRGB)", Color) = (0.063, 0.075, 0.145, 1)
-        _LightColor ("Light color (sRGB)", Color) = (0.165, 0.2, 0.314, 1)
-        // 밝은 곳이 _LightColor까지 가는 몫. 0이면 온통 _DarkColor(그림이 안 보인다), 1이면 흰 곳이 _LightColor.
+        // 방 바닥 색. 팔레트의 어두운 남색 1A2035.
+        _LightColor ("Floor color (sRGB)", Color) = (0.102, 0.1255, 0.2078, 1)
+        // 선 색. 팔레트의 어두운 파랑 244378.
+        _LineColor ("Line color (sRGB)", Color) = (0.1412, 0.2627, 0.4706, 1)
+        // 방 그림이 보이는 몫. 0이면 온통 _DarkColor(그림이 안 보인다), 1이면 바닥과 선이 제 색 그대로.
         _Strength ("Strength", Range(0, 1)) = 1
-        // 선을 굵히는 거리(텍스처 칸). 너무 느슨 0(가는 선이 픽셀 처리에서 끊긴다), 너무 빡빡 6(선이 띠가 되고 가구가 뭉개진다), 중간 3.
-        _LineSpread ("Line spread (texels)", Range(0, 6)) = 3
+        // 선을 굵히는 거리(텍스처 칸). 픽셀 처리 한 칸은 그림의 4.8칸쯤, 선은 4~5칸쯤이라 양쪽으로 이만큼씩 굵힌다.
+        // 너무 느슨 0(선이 한 칸에 못 미쳐 끊긴다), 너무 빡빡 4(선이 띠가 되고 가구가 뭉개진다), 중간 1.5(선이 1.2~1.8칸).
+        _LineSpread ("Line spread (texels)", Range(0, 6)) = 1.5
     }
     SubShader
     {
@@ -38,6 +44,7 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 float4 _MainTex_TexelSize;
                 float4 _DarkColor;
                 float4 _LightColor;
+                float4 _LineColor;
                 float _Strength;
                 float _LineSpread;
             CBUFFER_END
@@ -130,10 +137,36 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 return total;
             }
 
+            // 색을 가르는 문턱. 값은 그림 밝기(선형)의 제곱근이라 눈에 보이는 밝기 0~1에 가깝다.
+            // 방 밖과 선 사이: OUT_LOW 아래는 온전히 방 밖, OUT_HIGH 위는 방 안(선이나 바닥).
+            // 선과 바닥 사이: LINE_LOW 아래는 온전히 선, LINE_HIGH 위는 온전히 바닥. 그 사이(안쪽 벽의 회색)는 선 색이 옅게 섞인다.
+            #define OUT_LOW 0.04
+            #define OUT_HIGH 0.12
+            #define LINE_LOW 0.4
+            #define LINE_HIGH 0.7
+
+            // 눈에 보이는 밝기에 가까운 값 0~1 (선형 밝기의 제곱근).
             float Sample(float2 uv)
             {
                 half3 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
-                return dot(c, half3(0.2126, 0.7152, 0.0722));
+                return sqrt(saturate(dot(c, half3(0.2126, 0.7152, 0.0722))));
+            }
+
+            // 방 안인 정도 0~1. 그림의 검정(방 밖)에서 0.
+            float Inside(float v)
+            {
+                return smoothstep(OUT_LOW, OUT_HIGH, v);
+            }
+
+            // 선인 정도 0~1. 방 밖의 검정과 바닥의 흰 면에서는 0, 그 사이 회색에서 1.
+            float LineAmount(float v)
+            {
+                return Inside(v) * (1.0 - smoothstep(LINE_LOW, LINE_HIGH, v));
+            }
+
+            float LineAt(float2 uv)
+            {
+                return LineAmount(Sample(uv));
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -147,16 +180,20 @@ Shader "BeforeJam/HairyBall/Backdrop"
                     float2 perCell = _MainTex_ST.xy / max(abs(_WarpUvToCell.xy), 0.0001);
                     uv += WarpOffset(cell) * perCell;
                 }
-                float lum = Sample(uv);
-                lum = min(lum, Sample(uv + float2(d.x, 0)));
-                lum = min(lum, Sample(uv + float2(-d.x, 0)));
-                lum = min(lum, Sample(uv + float2(0, d.y)));
-                lum = min(lum, Sample(uv + float2(0, -d.y)));
-                lum = min(lum, Sample(uv + float2(d.x, d.y) * 0.7071));
-                lum = min(lum, Sample(uv + float2(-d.x, d.y) * 0.7071));
-                lum = min(lum, Sample(uv + float2(d.x, -d.y) * 0.7071));
-                lum = min(lum, Sample(uv + float2(-d.x, -d.y) * 0.7071));
-                half3 c = lerp(_DarkColor.rgb, _LightColor.rgb, saturate(lum * _Strength));
+                // 민 좌표로 읽은 뒤의 색 칠하기: 면(방 밖이냐 바닥이냐)은 제자리 밝기로, 선은 둘레에서 가장 선다운 값으로 정한다.
+                float center = Sample(uv);
+                float ink = LineAmount(center);
+                ink = max(ink, LineAt(uv + float2(d.x, 0)));
+                ink = max(ink, LineAt(uv + float2(-d.x, 0)));
+                ink = max(ink, LineAt(uv + float2(0, d.y)));
+                ink = max(ink, LineAt(uv + float2(0, -d.y)));
+                ink = max(ink, LineAt(uv + float2(d.x, d.y) * 0.7071));
+                ink = max(ink, LineAt(uv + float2(-d.x, d.y) * 0.7071));
+                ink = max(ink, LineAt(uv + float2(d.x, -d.y) * 0.7071));
+                ink = max(ink, LineAt(uv + float2(-d.x, -d.y) * 0.7071));
+                half3 face = lerp(_DarkColor.rgb, _LightColor.rgb, Inside(center));
+                half3 room = lerp(face, _LineColor.rgb, ink);
+                half3 c = lerp(_DarkColor.rgb, room, saturate(_Strength));
                 return half4(c, 1.0);
             }
             ENDHLSL
