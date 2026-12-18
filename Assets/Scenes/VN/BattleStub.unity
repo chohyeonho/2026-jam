@@ -252,7 +252,7 @@ GameObject:
   - component: {fileID: 462129213}
   - component: {fileID: 462129212}
   m_Layer: 0
-  m_Name: Battle Camera
+  m_Name: Puzzle Camera
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -382,7 +382,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC9C0\uAE30"
+  m_text: "\uC2E4\uD328"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: b09f8ffd8eb377f4d96b76f307194ca2, type: 2}
   m_sharedMaterial: {fileID: -2713896340764290490, guid: b09f8ffd8eb377f4d96b76f307194ca2, type: 2}
@@ -521,7 +521,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC774\uAE30\uAE30"
+  m_text: "\uC131\uACF5"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: b09f8ffd8eb377f4d96b76f307194ca2, type: 2}
   m_sharedMaterial: {fileID: -2713896340764290490, guid: b09f8ffd8eb377f4d96b76f307194ca2, type: 2}
@@ -615,7 +615,7 @@ GameObject:
   - component: {fileID: 1363037703}
   - component: {fileID: 1363037702}
   m_Layer: 0
-  m_Name: Battle Canvas
+  m_Name: Puzzle Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -896,7 +896,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC804\uD22C \uC790\uB9AC (\uCE35 N)"
+  m_text: "\uD37C\uC990 \uC790\uB9AC (N)"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
   m_sharedMaterial: {fileID: 2966397630360398498, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
@@ -980,7 +980,7 @@ GameObject:
   - component: {fileID: 2095635468}
   - component: {fileID: 2095635467}
   m_Layer: 0
-  m_Name: Battle Stub
+  m_Name: Puzzle Stub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -997,7 +997,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 91782275d971c754681f0bd0295b6f6c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.BattleStub
+  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.PuzzleStub
   label: {fileID: 1737520268}
   winButton: {fileID: 1562569647}
   loseButton: {fileID: 255136747}
