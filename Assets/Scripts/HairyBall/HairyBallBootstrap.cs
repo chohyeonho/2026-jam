@@ -74,6 +74,13 @@ namespace BeforeJam.HairyBall
             // 공간의 왜곡 정도와 플레이어 체력. 다른 코드는 Warp.Level을 읽는다.
             Warp = WarpLevel.Attach(gameObject, settings, field, goal);
             Health = PlayerHealth.Attach(gameObject, settings, Warp, goal, hud != null ? hud.transform : null);
+            // 방 그림 배경이 털 방향대로 일그러지게 값을 넘기는 부품. 배경 판에 한 번만 붙인다.
+            if (backdrop != null)
+            {
+                BallBackdropWarp warp = backdrop.GetComponent<BallBackdropWarp>();
+                if (warp == null) warp = backdrop.gameObject.AddComponent<BallBackdropWarp>();
+                warp.Init(backdrop, field, zeroFinder, goal, settings, viewCamera);
+            }
             // 확인용 점은 평소에 숨기고 F1로 켜고 끈다. 표지는 장 오브젝트 아래에 생긴다.
             if (field.GetComponent<DebugMarkersToggle>() == null) field.gameObject.AddComponent<DebugMarkersToggle>();
         }
