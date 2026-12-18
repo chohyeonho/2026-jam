@@ -1,10 +1,14 @@
 // 베낀 곳: 가지 origin/feature/sample-vn-alice-play(커밋 2684fe2) Assets/Scripts/UI/VisualNovelStage.cs.
-// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
+// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>>, <<ending>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BeforeJam.Core;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Yarn.Unity;
 
@@ -16,6 +20,7 @@ namespace BeforeJam.VN
     /// 그 앞에 올라와 있던 인물이 있으면 그 인물이 다시 보인다.
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
+    /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
@@ -38,6 +43,10 @@ namespace BeforeJam.VN
         [SerializeField] Image face;
         [SerializeField] List<NamedSprite> backgrounds = new List<NamedSprite>();
         [SerializeField] List<NamedSprite> portraits = new List<NamedSprite>();
+        [Tooltip("<<ending 이름>>의 엔딩 그림. 목록에 없는 이름이면 임시 글만 띄운다")]
+        [SerializeField] List<NamedSprite> endings = new List<NamedSprite>();
+        [Tooltip("엔딩 화면의 임시 글, 바탕색, 입력 대기. 비워 두면 기본값")]
+        [SerializeField] VnEndingSettings endingSettings;
         [Tooltip("<<move>>의 문 소리와 발소리. 비워 두면 소리 없이 어둡게, 밝게만 한다")]
         [SerializeField] VnMoveSettings moveSettings;
         [Tooltip("가운데 인물이 나오고 사라지는 움직임. 비워 두면 바로 바뀐다")]
@@ -68,6 +77,7 @@ namespace BeforeJam.VN
             runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
             runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
             runner.AddCommandHandler("move", (Func<string, YarnTask>)(place => Move(place)));
+            runner.AddCommandHandler("ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -83,6 +93,105 @@ namespace BeforeJam.VN
             runner.RemoveCommandHandler("background");
             runner.RemoveCommandHandler("portrait");
             runner.RemoveCommandHandler("move");
+            runner.RemoveCommandHandler("ending");
+        }
+
+        /// <summary>
+        /// 어둡게 → 엔딩 화면 → 밝게. 넘김 입력(Space, Enter, 왼쪽 클릭, 패드 아래 단추)이 오면 처음 씬으로 돌아간다.
+        /// 씬이 바뀌므로 대화는 이 명령 다음 줄로 가지 않는다.
+        /// </summary>
+        public async YarnTask ShowEnding(string name)
+        {
+            VnEndingSettings settings = endingSettings;
+            string placeholder = settings != null ? settings.PlaceholderText : "끝";
+            Color backColor = settings != null ? settings.BackgroundColor : Color.black;
+            float inputDelay = settings != null ? settings.InputDelay : 0.5f;
+            int order = settings != null ? settings.SortingOrder : 30000;
+
+            Sprite sprite = Find(endings, name);
+            if (sprite == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 엔딩 '{name}'의 그림이 목록에 없어 임시 글을 띄운다", this);
+            }
+
+            await ScreenFade.Instance.FadeOut();
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            await ScreenFade.Instance.FadeIn();
+
+            float readyAt = Time.realtimeSinceStartup + inputDelay;
+            await YarnTask.WaitUntil(() =>
+                Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && AdvancePressed());
+
+            string path = SceneUtility.GetScenePathByBuildIndex(0);
+            string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrEmpty(scene))
+            {
+                Debug.LogError("VisualNovelStage: 빌드 목록 0번 씬이 없어 처음으로 돌아가지 못한다", this);
+                return;
+            }
+            ScreenFade.LoadScene(scene);
+        }
+
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order)
+        {
+            var root = new GameObject("Ending Screen", typeof(RectTransform));
+            root.transform.SetParent(transform, false);
+            var canvas = root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = order;
+            var scaler = root.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            root.AddComponent<GraphicRaycaster>();
+
+            Image back = AddFullScreen<Image>(root.transform, "Background");
+            back.color = backColor; // 아래 대화창을 가리고 누르지 못하게 한다.
+
+            if (sprite != null)
+            {
+                Image picture = AddFullScreen<Image>(root.transform, "Picture");
+                picture.sprite = sprite;
+                picture.preserveAspect = true;
+                picture.raycastTarget = false;
+            }
+
+            if (!string.IsNullOrEmpty(text))
+            {
+                TextMeshProUGUI label = AddFullScreen<TextMeshProUGUI>(root.transform, "Text");
+                label.text = text;
+                label.fontSize = 96f;
+                label.alignment = TextAlignmentOptions.Center;
+                label.color = Color.white;
+                label.raycastTarget = false;
+            }
+        }
+
+        static T AddFullScreen<T>(Transform parent, string name) where T : Component
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return go.AddComponent<T>();
+        }
+
+        static bool AdvancePressed()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame
+                    || keyboard.numpadEnterKey.wasPressedThisFrame))
+            {
+                return true;
+            }
+            Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) return true;
+            Gamepad pad = Gamepad.current;
+            return pad != null && pad.buttonSouth.wasPressedThisFrame;
         }
 
         /// <summary>Yarn은 돌려준 YarnTask가 끝날 때까지(화면이 다시 밝아질 때까지) 다음 줄로 가지 않는다.</summary>
