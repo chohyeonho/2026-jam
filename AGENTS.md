@@ -24,6 +24,7 @@ This file is a summary of the rules this repository has decided and a guide to t
 - There are no assembly definitions (`.asmdef`) now; code is split by folders only. Change this line when that is decided. pending: chore/tests
 - EditMode tests go in `Assets/Tests/Editor/`. Behaviour that needs frames to pass is checked with the play bot. pending: chore/tests, chore/play-bot
 - The code editor is VS Code with the extensions in `.vscode/extensions.json`. pending: chore/editor-guide
+- A PR merges into `develop` as soon as Unity compiles with no errors; bot and PlayMode tests do not block it, and code review runs after the merge, in parallel. See `docs/branches.md`.
 
 ## Required reading by task
 
@@ -40,6 +41,7 @@ This file is a summary of the rules this repository has decided and a guide to t
 | Copied code, packages, licenses | `docs/third-party.md` (on feature/sample-sidescroll, feature/sample-topdown, feature/sample-vn) |
 | Tests | `docs/tests.md` (on chore/tests), `docs/bot.md` (on chore/play-bot) |
 | Code editor | `docs/editor.md` (on chore/editor-guide) |
+| Branches, PRs, merging | [docs/branches.md](docs/branches.md) |
 
 Edit detailed rules in their own source document, and do not copy long content into this file.
 When a branch above is merged into `develop`, turn its entries into relative links and drop its `pending:` marks.
