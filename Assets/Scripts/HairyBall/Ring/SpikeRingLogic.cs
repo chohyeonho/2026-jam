@@ -22,12 +22,15 @@ namespace BeforeJam.HairyBall
         /// <summary>공 가장자리 여유(도). 법선과 카메라 쪽 방향의 각이 90도에서 이만큼 모자라야 보인다.</summary>
         public const float EdgeMarginDegrees = 5f;
 
-        /// <summary>그림 한 변의 픽셀 수. 고리 바깥 지름 21픽셀에 가장자리 1픽셀씩 비운다.</summary>
-        public const int TextureSize = 23;
+        /// <summary>그림 한 변의 픽셀 수. 고리 바깥 지름 19픽셀에 가장자리 1픽셀씩 비운다.</summary>
+        public const int TextureSize = 21;
         /// <summary>고리 바깥 지름(픽셀).</summary>
-        public const int RingPixels = 21;
-        /// <summary>고리 속(투명한 구멍)의 지름(픽셀). 바깥 지름에서 고리 두께 4픽셀(외곽선 1, 흰색 2, 외곽선 1)을 양쪽으로 뺀다. 사각형 크기는 이 지름이 HoleDiameterPerBall이 되게 잡는다.</summary>
-        public const int HolePixels = RingPixels - 8;
+        public const int RingPixels = 19;
+        /// <summary>고리 선의 굵기(픽셀). 흰 선 한 줄이고 외곽선은 없다. 그림 한 픽셀이 공 지름의 0.208 / 17 = 0.0122라, 화면 픽셀 격자(가로 240칸, 공 지름 81칸쯤) 한 칸쯤이다.
+        /// 너무 느슨 4(얼굴이나 꼬리 뿌리 둘레를 굵은 띠로 가린다), 너무 빡빡 1 아래(격자에서 끊긴다), 중간 1. 끊겨 보이면 2까지 올린다.</summary>
+        public const int LinePixels = 1;
+        /// <summary>고리 속(투명한 구멍)의 지름(픽셀). 바깥 지름에서 선 굵기를 양쪽으로 뺀다. 사각형 크기는 이 지름이 HoleDiameterPerBall이 되게 잡는다.</summary>
+        public const int HolePixels = RingPixels - 2 * LinePixels;
 
         /// <summary>보이는 동그라미를 rings에 채운다(먼저 비운다). 많아야 하나다: 털을 모을 곳 spot(공의 로컬 방향)이 카메라 쪽을 볼 때만 그 하나이고, 공 뒤쪽이면 비어 있다.</summary>
         /// <param name="spot">털을 모을 곳의 방향(공의 로컬, HairyBallGoal.TailDirection). 길이는 상관없다.</param>
@@ -61,14 +64,16 @@ namespace BeforeJam.HairyBall
             return 2f * radius * HoleDiameterPerBall * TextureSize / HolePixels;
         }
 
-        /// <summary>그림의 픽셀 (x, y)가 무엇인지: 0 투명, 1 어두운 외곽선, 2 흰 고리. 안쪽 외곽선 1픽셀, 흰색 2픽셀, 바깥 외곽선 1픽셀이고 속은 비어 있다.</summary>
+        /// <summary>고리 바깥 지름 / 공 지름. 속 지름에 선 굵기를 양쪽으로 더한 값이다(0.208 x 19 / 17 = 0.2325).</summary>
+        public const float OuterDiameterPerBall = HoleDiameterPerBall * RingPixels / HolePixels;
+
+        /// <summary>그림의 픽셀 (x, y)가 무엇인지: 0 투명, 2 흰 고리. 흰 선 LinePixels픽셀뿐이고 외곽선은 없으며 속은 비어 있다.</summary>
         public static int RingPixel(int x, int y)
         {
             float c = (TextureSize - 1) * 0.5f;
             float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
-            float outer = RingPixels * 0.5f; // 10.5
-            if (d >= outer || d < outer - 4f) return 0;
-            if (d >= outer - 1f || d < outer - 3f) return 1;
+            float outer = RingPixels * 0.5f; // 9.5
+            if (d >= outer || d < outer - LinePixels) return 0;
             return 2;
         }
     }

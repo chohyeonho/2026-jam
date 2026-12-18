@@ -39,7 +39,7 @@ MonoBehaviour:
   boundarySamplesPerEdge: 4
   refineDepth: 4
   smallVectorThreshold: 0.05
-  tailDirection: {x: 0, y: -0.19611613, z: -0.9805807}
+  tailDirection: {x: 0.85145, y: -0.25043, z: -0.46078}
   goalRadiusDegrees: 15
   goalHoldFactor: 0.6
   tailBulge: 1.25
