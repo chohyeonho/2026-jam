@@ -209,18 +209,18 @@
 
 ## 퍼즐로 쓰는 법
 
-VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%) 바로 닫히지 않는다. 플레이어가 꼬리를 끝까지 뽑은 뒤(아래 '클리어 뒤 꼬리 당기기') 1초(`TailPullLayer.FinishDelaySeconds`) 뒤에 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 꼬리 당기기가 꺼져 있거나(`tailPullEnabled`) 꼬리가 없는 씬에서는 예전처럼 정리가 끝나고 꼬리가 다 자란 뒤(늦어도 1.5초 뒤) 닫힌다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
+VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%) 바로 닫히지 않는다. 플레이어가 꼬리를 충분히 당긴 뒤(아래 '클리어 뒤 꼬리 당기기'. 꼬리는 뽑히지 않는다) 1초(`TailPullLayer.FinishDelaySeconds`) 뒤에 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 꼬리 당기기가 꺼져 있거나(`tailPullEnabled`) 꼬리가 없는 씬에서는 예전처럼 정리가 끝나고 꼬리가 다 자란 뒤(늦어도 1.5초 뒤) 닫힌다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
 
 ## 클리어 뒤 꼬리 당기기
 
 달성도가 100%에 닿으면(`HairyBallGoal.IsCleared`) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기가 된다(`Assets/Scripts/HairyBall/Cat/TailPullLayer.cs`, 셈은 `TailPullLogic.cs`). 공은 스스로 돌지 않는다. 꼬리는 얼굴 반대편에 있으니 플레이어가 오른쪽 끌기로 공을 돌려 꼬리를 찾는다. 오른쪽 끌기와 휠은 클리어 뒤에도 그대로다.
 
 - 잡기: 화면에 보이는 꼬리의 가운데 선(뿌리에서 끝)에서 꼬리 굵기의 `tailPullGrabScale`(1.5)배 안을 왼쪽 단추로 누르면 잡힌다. 꼬리 뿌리가 공 뒤쪽이면 공의 화면 원 안은 가려진 곳이라 잡히지 않는다. 꼬리가 카메라를 똑바로 보거나 등져 화면에서 길이가 2픽셀보다 짧을 때도 잡히지 않는다.
-- 당기기: 잡은 채 꼬리가 뻗은 쪽(잡은 때의 화면 방향)으로 끈 거리만 센다. 직각으로 끈 것은 세지 않고 반대로 끌면 0이다. 화면 높이의 `tailPullDistance`(0.25)를 끌면 당긴 양이 1이다. 당긴 만큼 꼬리 길이가 1배에서 `tailPullStretch`(1.4)배로 늘어난다(`BallCatParts.TailStretch`).
-- 뽑힘: 당긴 양이 1에 닿으면 꼬리가 뽑힌다(한 번만, `TailPullLayer.PulledOut`). 꼬리 뿌리에서 효과가 한 번 크게 터지고 `HairyBallGoal.FinishAfterPull`이 불려 1초 뒤 미니게임이 끝난다. 뽑힌 꼬리는 늘어난 채로 있다.
-- 놓기: 뽑기 전에 놓으면 `tailPullReturnSeconds`(0.25초)에 걸쳐 제 길이로 되돌아간다. 되돌아가는 중에 다시 잡으면 그 길이에서 이어진다.
+- 당기기: 잡은 채 끌면 꼬리 끝이 포인터를 따라오고, 뿌리는 공에 붙은 채 꼬리가 그 끝까지 늘어나 이어진다. 당긴 양은 꼬리 끝이 뿌리에서 멀어진 거리다(잡은 순간의 거리를 뺀 값. 뿌리 쪽으로 끌면 0이다). 화면 높이의 `tailPullDistance`(0.45)만큼 멀어지면 당긴 양이 1이다. 뿌리에서 멀어지는 쪽으로 끌다 포인터가 화면 가장자리 띠(화면 짧은 변의 `tailPullEdgeShare` 0.03)에 들면, 더 끌 자리가 없으니 충분히 당긴 것으로 쳐 당긴 양이 1이다.
+- 충분히 당김(클리어): 당긴 양이 1에 닿은 순간이 클리어다(한 번만, `TailPullLayer.PulledOut`, `IsOut`. 코드 이름의 Out은 '충분히 당김'을 뜻한다). 꼬리는 뽑히지 않는다. 꼬리 뿌리에서 효과가 한 번 크게 터지고 `HairyBallGoal.FinishAfterPull`이 불려 1초 뒤 미니게임이 끝난다. 꼬리는 놓은 고무줄처럼 탄성으로 제자리에 돌아간다: 쉬는 자리를 조금 지나쳤다가 `tailPullReturnSeconds`(0.6초)에 걸쳐 멎는다.
+- 놓기: 충분히 당기기 전에 놓으면 같은 탄성으로 약하게 제자리에 돌아가고 클리어되지 않는다. 되돌아가는 중에 다시 잡을 수 있다.
 - 꼬리가 아닌 곳을 왼쪽으로 끌면 예전처럼 털이 빗긴다. 클리어는 되돌아가지 않는다. 빗질 입력은 꼬리를 잡고 있는 동안만 막는다(`HairyBallBrush.InputBlocked`).
-- 알림 효과: 클리어 뒤 뽑힐 때까지 꼬리의 가운데와 끝 사이에서 픽셀 효과 `collect-burst`(`Assets/ScriptableObjects/Effects/TopDown/`)가 작게(`tailPullHintSize` 1.1), 느리게(`tailPullHintSpeed` 0.7), 0.5초씩 쉬며(`tailPullHintPause`) 되풀이된다. 꼬리와 함께 움직인다. 다 뽑는 순간에는 같은 효과가 꼬리 뿌리에서 크게(`tailPullBurstSize` 2.6) 한 번 터진다. 둘 다 월드에 놓인 스프라이트라 픽셀 처리 앞에 그려진다. `tailPullEffect`를 끄면 둘 다 나오지 않는다.
+- 알림 효과: 100% 뒤 충분히 당길 때까지 꼬리의 가운데와 끝 사이에서 픽셀 효과 `collect-burst`(`Assets/ScriptableObjects/Effects/TopDown/`)가 작게(`tailPullHintSize` 1.1), 느리게(`tailPullHintSpeed` 0.7), 0.5초씩 쉬며(`tailPullHintPause`) 되풀이된다. 꼬리와 함께 움직인다. 충분히 당긴 순간에는 같은 효과가 꼬리 뿌리에서 크게(`tailPullBurstSize` 2.6) 한 번 터진다. 둘 다 월드에 놓인 스프라이트라 픽셀 처리 앞에 그려진다. `tailPullEffect`를 끄면 둘 다 나오지 않는다.
 - 조작 안내 글: 클리어 뒤 맨 아래 줄(`ControlsLabel`)이 '왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기 / 휠: 가깝게'로 바뀐다.
 - 붙이기: 씬에 두지 않는다. `BallCatBootstrap`이 꼬리(`BallCatParts`)를 붙이는 공에 함께 붙인다. 1층과 2층이 같은 코드를 쓴다.
 - 입력 대신 부르기: `TailPullLayer.Begin(화면 자리)`, `Drag(화면 자리)`, `End()`. 값은 `IsActive`, `IsGrabbing`, `Pulled`, `IsOut`으로 읽는다. 셈의 확인은 `Assets/Editor/Tests/TailPullLogicTests.cs`(EditMode)다.
@@ -234,12 +234,12 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 
 ## 정리 끝과 꼬리 소리
 
-`TailSounds`(`Assets/Scripts/HairyBall/Cat/TailSounds.cs`)가 정리 끝부터 꼬리가 뽑힐 때까지 소리를 낸다. 꼬리 당기기 층과 함께 `BallCatParts.Attach`가 공에 붙인다. 값은 `Assets/Resources/HairyBall/TailSoundSettings.asset`(Create > BeforeJam > Tail Sound Settings)이다.
+`TailSounds`(`Assets/Scripts/HairyBall/Cat/TailSounds.cs`)가 정리 끝부터 꼬리를 충분히 당길 때까지 소리를 낸다(꼬리는 뽑히지 않는다). 꼬리 당기기 층과 함께 `BallCatParts.Attach`가 공에 붙인다. 값은 `Assets/Resources/HairyBall/TailSoundSettings.asset`(Create > BeforeJam > Tail Sound Settings)이다.
 
 - 정리 끝(`HairyBallGoal.Cleared`): 배경음을 짧게 줄여 멈추고(`stopBgmOnClear`) `tailClear.ogg`를 한 번 낸다. 곡조가 있는 소리라 배경음 피아노와 겹치면 지저분해서 멈춘다(2026-12-19 사용자가 끄는 판과 4분의 1로 줄이는 판의 영상을 보고 끄는 쪽을 골랐다). VN으로 돌아가면 `PuzzleCommand`가 기본 배경음을 다시 튼다.
 - 꼬리가 다 자람(`HairyBallGoal.TailPopped`): `tailPop.ogg`를 한 번 낸다. 꼬리는 얼굴 반대편이라 정면에서 안 보이므로, 이 소리가 꼬리가 나왔다고 알린다.
-- 꼬리 당기기: 잡은 동안 `tailStretch.ogg`를 처음부터 틀고, 당긴 양이 `stretchStillGrace`(0.1초)보다 오래 늘지 않으면 줄여 멈췄다가 다시 당기면 잇는다. 음높이는 당긴 양 0에서 1까지 0.9배에서 1.4배로 오른다. 놓거나 뽑히면 멈춘다.
-- 꼬리가 뽑힘(`TailPullLayer.PulledOut`): `tailPullOut.ogg`를 크기 0.71(-3 dB)로 한 번 낸다(2026-12-19 사용자가 영상을 보고 줄이라고 했다).
+- 꼬리 당기기: 잡은 동안 `tailStretch.ogg`를 처음부터 틀고, 당긴 양이 `stretchStillGrace`(0.1초)보다 오래 늘지 않으면 줄여 멈췄다가 다시 당기면 잇는다. 음높이는 당긴 양 0에서 1까지 0.9배에서 1.4배로 오른다. 놓거나 충분히 당겨지면 멈춘다.
+- 충분히 당긴 순간(`TailPullLayer.PulledOut`): `tailPullOut.ogg`를 크기 0.71(-3 dB)로 한 번 낸다(2026-12-19 사용자가 영상을 보고 줄이라고 했다).
 - 한 번 내는 소리는 `SoundManager.PlaySfx(소리, 크기)`로 효과음 갈래에 낸다. 당기는 소리는 제 AudioSource라 효과음 볼륨과 전체 볼륨을 곱한다(믹서가 있으면 SFX 그룹).
 - 소리 넷은 2026-12-19 사용자가 Freesound CC0 후보 24개의 미리듣기에서 골랐다. 출처는 `docs/third-party.md`.
 
@@ -256,6 +256,8 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 - 60초가 다 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 클리어하면(`HairyBallGoal.IsCleared`) 시간이 멈추고 실패도 부르지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
 - 이제 쓰지 않는 값: `playerHealthTotal`과 `warpDrainPerSecond`. 왜곡에 따라 체력이 줄던 때의 값이고 지금은 어디서도 읽지 않는다.
 - 화면: 오른쪽 위에 '시간' 글자와 막대(남은 시간의 몫). 화면 글의 캔버스에 실행 때 만든다.
+- 남은 시간 경고: 빗기 시작한 뒤 남은 시간이 `timeWarnSeconds`(10초) 이하가 되면 막대의 채움이 평소 색과 붉은 주황(#D85D45) 사이를 부드럽게(코사인) 오간다. 초당 `timeWarnBlinkHz`(1번), 남은 `timeWarnFastSeconds`(3초)부터 `timeWarnFastBlinkHz`(2번)이다. 클리어하거나 0이 되면 멈춘다. 처음에는 색을 한 프레임에 바꾸고 켜질 때 막대를 1.1배로 튀게 했는데, 경박해 보인다는 말에 부드럽게 바꾸고 크기 변화(`timeWarnPulse`)는 0으로 두었다(2026-12-19). '시간' 글자는 흰색 그대로 둔다: 붉게 바꾸면 뒤 배경과 섞여 읽히지 않았다(같은 날 캡처). 셈은 `PlayerHealthLogic.IsWarning`, `WarnPhase`다.
+- 남은 시간 경고 소리: 경고 중 막대가 가장 붉어질 때마다(경고가 시작될 때와 깜빡임이 한 바퀴 돌 때) 째깍과 똑딱을 번갈아 한 번씩 낸다(`PlayerHealth`). 10초 동안 13번이다. 소리와 크기(0.8)는 `Assets/Resources/HairyBall/TimeWarnSoundSettings.asset`이다. 사용자가 2026-12-19 후보 아홉 가운데 「Tick Tock Clock 01」을 골랐다. 경고가 시작되면 배경음을 0.5초에 걸쳐 0.3배(약 -10 dB, `bgmDuck`, `bgmDuckSeconds`)로 줄이고 퍼즐 씬이 닫힐 때까지 그대로 둔다(`SoundManager.BgmDuck`, 설정의 볼륨과 따로 곱하는 배율). 1초 간격의 째깍이 곡의 박자와 맞지 않아 섞이면 어수선할 수 있다고 2026-12-19 사용자와 보았다.
 - 확인: `Assets/Editor/Tests/OneMinuteLimitTests.cs`와 `WarpHealthTests.cs`(EditMode).
 - 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
 
