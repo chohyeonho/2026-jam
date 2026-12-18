@@ -62,7 +62,7 @@ namespace BeforeJam.VN
         [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
         [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
         [SerializeField] RectTransform shakeFallback;
-        [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로이고, 화면 너비를 넘으면 넘지 않는 데까지만 커진다")]
+        [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로다. 창의 좌우 너비는 dialogueWidthScale을 따른다")]
         [SerializeField] float dialogueScale = 1.2f;
         [Tooltip("대사 창 바탕의 화면 좌우 너비를 키우기 전 너비의 몇 배로 둘지. 1이면 키우기 전 너비 그대로다. 높이와 글씨, 이름표, 넘김 표시는 dialogueScale을 따른다. 화면 너비를 넘지 않는다")]
         [SerializeField] float dialogueWidthScale = 1f;
@@ -299,7 +299,7 @@ namespace BeforeJam.VN
 
         // 대사 창을 dialogueScale배로 키운다. 창 안의 이름표, 테두리, 넘김 표시, 글씨가 함께 같은 비율로 커지고,
         // 줄바꿈은 창 안의 너비로 셈하므로 그대로다. 화면에 보이는 바탕 그림의 아래 끝 가운데는 제자리에 두어 위와 좌우로 자란다.
-        // 키운 바탕이 화면(맨 위 캔버스) 너비를 넘으면 넘지 않는 데까지만 키운다.
+        // 좌우 너비는 아래에서 따로 되돌리므로, 키운 바탕이 화면 너비를 넘는지로 배율을 줄이지 않는다.
         // 키운 뒤 창의 좌우 너비만 키우기 전 너비의 dialogueWidthScale배로 되돌린다(FitDialogueWidth). 글씨 칸의 너비도 그만큼 줄어 줄바꿈은 줄어든 너비로 셈한다.
         void ScaleDialogueBox(LinePresenter presenter)
         {
@@ -316,7 +316,6 @@ namespace BeforeJam.VN
             Canvas canvas = box.GetComponentInParent<Canvas>(true);
             var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
             float width = root != null ? RootWidth(measure, root) : 0f;
-            if (width > 0f) scale = Mathf.Min(scale, root.rect.width / width);
             if (scale <= 1f) return;
 
             Vector3 before = BottomCenter(measure, parent);
@@ -355,7 +354,7 @@ namespace BeforeJam.VN
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(1f, local - less));
         }
 
-        /// <summary>대사 창에 실제로 건 배율. 화면 너비에 막혀 dialogueScale보다 작을 수 있다. 키우지 않았으면 1.</summary>
+        /// <summary>대사 창에 실제로 건 배율(dialogueScale). 키우지 않았으면 1.</summary>
         public float DialogueScaleApplied { get; private set; } = 1f;
 
         // 칸의 아래 끝 가운데를 parent 안의 자리로 돌려준다.
