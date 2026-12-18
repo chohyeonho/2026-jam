@@ -22,7 +22,7 @@ MonoBehaviour:
   spikeLengthScale: 1.7
   spikeFan: 0.45
   spikeWidth: 0.03
-  spikeDarken: 0.3
+  spikeDarken: 0.12
   bodyMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f63, type: 2}
   furMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f64, type: 2}
   backdropEnabled: 1

@@ -141,7 +141,7 @@ namespace BeforeJam.HairyBall
             float radius = ball.lossyScale.x;
             Transform view = cam.transform;
             seen.Clear();
-            IReadOnlyList<Zero> zeros = finder.Zeros;
+            IReadOnlyList<Zero> zeros = finder.Spikes; // 솟는 곳만. 털이 빙 돌기만 하는 지점은 빠진다.
             for (int i = 0; i < zeros.Count; i++)
             {
                 if (zeros[i].index == 0 || zeros[i].position.sqrMagnitude < 1e-12f) continue;
