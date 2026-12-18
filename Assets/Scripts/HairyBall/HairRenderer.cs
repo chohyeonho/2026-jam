@@ -1,6 +1,9 @@
 // 구의 털을 리본 하나씩(정점 4, 삼각형 2) 한 메시로 그린다. 뿌리는 피보나치 구로 고르게 두고,
-// 뿌리에서 읽은 벡터 쪽으로 눕히며 길이는 벡터 크기를 따른다. 장이 바뀐 프레임에 한 번 정점을 고친다.
+// 뿌리에서 읽은 벡터 쪽으로 눕힌다. 벡터가 짧아져도 털 길이는 기본 길이 아래로 줄이지 않고, 짧을수록 털 끝을 법선 쪽으로 일으켜
+// 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 털이 곧게 선다. 그 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위
+// 한 꼭짓점 쪽으로 모아 뾰족한 원뿔 다발로 보이게 한다. 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다.
 // 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다. 진척이 바뀐 때만 다시 셈한다.
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -18,6 +21,7 @@ namespace BeforeJam.HairyBall
         [SerializeField] float tipLiftRatio = 0.25f;
 
         SphereField field;
+        ZeroFinder finder;
         HairyBallSettings settings;
         GameObject hairObject;
         Mesh mesh;
@@ -44,17 +48,22 @@ namespace BeforeJam.HairyBall
         public void Init(SphereField field, HairyBallSettings settings)
         {
             if (this.field != null) this.field.Changed -= OnChanged;
+            if (finder != null) finder.Found -= OnChanged;
             this.field = field;
             this.settings = settings;
+            // 털이 뾰족하게 솟는 지점 둘레 털을 세우려고 같은 공의 영점 찾기를 읽는다. 없으면 둘레 털은 세우지 않는다.
+            finder = GetComponent<ZeroFinder>();
             BuildRoots();
             BuildMesh();
             field.Changed += OnChanged;
+            if (finder != null) finder.Found += OnChanged;
             UpdateHair();
         }
 
         void OnDestroy()
         {
             if (field != null) field.Changed -= OnChanged;
+            if (finder != null) finder.Found -= OnChanged;
             if (mesh != null) Destroy(mesh);
         }
 
@@ -117,7 +126,8 @@ namespace BeforeJam.HairyBall
             mesh.SetVertices(positions);
             mesh.SetColors(colors);
             mesh.SetTriangles(indices, 0, false);
-            float reach = 1f + rootLift + settings.hairLength * maxLengthScale * Mathf.Max(1f, settings.tailBulge) * 1.5f;
+            float reach = 1f + rootLift + settings.hairLength * maxLengthScale * Mathf.Max(1f, settings.tailBulge)
+                * Mathf.Max(1f, settings.swirlHeightScale) * 1.5f;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2f * reach));
 
             hairObject.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -136,6 +146,12 @@ namespace BeforeJam.HairyBall
             Vector3 tail = HairyBallGoal.TailOf(settings);
             float tailRadius = Mathf.Max(1f, settings.tailRadiusDegrees);
             float bulge = Mathf.Max(1f, settings.tailBulge);
+            float standUp = Mathf.Max(0f, settings.standUpLength);
+            float swirlRadius = Mathf.Max(0f, settings.swirlRadiusDegrees);
+            float swirlWidth = Mathf.Max(1f, settings.swirlWidthScale);
+            float swirlHeight = Mathf.Max(1f, settings.swirlHeightScale);
+            float spikeConverge = Mathf.Clamp01(settings.spikeConverge);
+            IReadOnlyList<Zero> zeros = finder != null ? finder.Zeros : null;
             for (int i = 0; i < roots.Length; i++)
             {
                 Vector3 n = roots[i];
@@ -144,26 +160,38 @@ namespace BeforeJam.HairyBall
                 Vector3 v = field.EvaluateAt(rootTriangles[i], rootBary[i], n);
                 float magnitude = v.magnitude;
                 Vector3 root = n * (1f + rootLift);
-                Vector3 dir;
-                float length;
-                if (magnitude > 1e-6f)
+                // 눕는 쪽 접선. 영점 위면 기존의 대체 접선을 쓴다. 리본 폭 방향도 이 접선으로 정해 털이 서도 폭이 0이 되지 않는다.
+                Vector3 tangent = magnitude > 1e-6f
+                    ? v / magnitude
+                    : Vector3.Cross(n, Mathf.Abs(n.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
+                float relative = magnitude / mean;
+                // 벡터가 짧아도 털 길이는 기본 길이 아래로 줄이지 않는다. 대신 짧을수록 털 끝을 법선 쪽으로 일으킨다.
+                float length = settings.hairLength * Mathf.Clamp(relative, 1f, Mathf.Max(1f, maxLengthScale));
+                float lie = standUp > 1e-6f ? SmoothStep01(relative / standUp) : 1f;
+                Vector3 dir = Vector3.Lerp(n, tangent, lie);
+                if (progress > 0f)
                 {
-                    dir = v / magnitude;
-                    length = settings.hairLength * Mathf.Min(magnitude / mean, maxLengthScale);
-                    if (progress > 0f)
-                    {
-                        // 털 길이를 기본 길이 쪽으로 고르게(매끈하게) 한 뒤, 꼬리 둘레는 부풀기 배율 쪽으로 늘린다.
-                        // 꼬리에 모인 영점 둘레는 벡터가 짧아 털이 짧으니, 고르게 한 길이에 곱해야 부푼다.
-                        length = Mathf.Lerp(length, settings.hairLength, progress);
-                        length *= 1f + (bulge - 1f) * progress * w;
-                    }
+                    // 털 길이를 기본 길이 쪽으로 고르게(매끈하게) 한 뒤, 꼬리 둘레는 부풀기 배율 쪽으로 늘린다.
+                    length = Mathf.Lerp(length, settings.hairLength, progress);
+                    length *= 1f + (bulge - 1f) * progress * w;
                 }
-                else
+                float width = halfWidth;
+                // 털이 뾰족하게 솟는 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위 꼭짓점 쪽으로 기울여
+                // 털끝들이 한 점으로 모이는 원뿔 다발이 되게 한다. 색 구슬 없이도 그 지점이 보인다.
+                float swirl = SwirlWeight(n, zeros, swirlRadius, out Vector3 spikeAxis);
+                if (swirl > 0f)
                 {
-                    dir = Vector3.Cross(n, Mathf.Abs(n.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
-                    length = 0f;
+                    dir = Vector3.Lerp(dir, n, swirl);
+                    width *= Mathf.Lerp(1f, swirlWidth, swirl);
+                    length *= Mathf.Lerp(1f, swirlHeight, swirl);
+                    // 꼭짓점: 그 지점의 바깥쪽 축(공 중심에서 영점으로 가는 방향) 위, 가운데 털 끝 높이.
+                    Vector3 apex = spikeAxis * (1f + rootLift + settings.hairLength * swirlHeight);
+                    Vector3 toApex = apex - root;
+                    if (toApex.sqrMagnitude > 1e-12f)
+                        dir = Vector3.Lerp(dir.normalized, toApex.normalized, swirl * spikeConverge);
                 }
-                Vector3 side = Vector3.Cross(n, dir).normalized * halfWidth;
+                dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : n;
+                Vector3 side = Vector3.Cross(n, tangent).normalized * width;
                 // 꼬리 둘레 털은 진척만큼 더 일어선다.
                 Vector3 tip = root + dir * length + n * (length * (tipLiftRatio + 0.5f * progress * w));
                 int k = i * 4;
@@ -173,6 +201,33 @@ namespace BeforeJam.HairyBall
                 positions[k + 3] = tip - side;
             }
             mesh.SetVertices(positions);
+        }
+
+        /// <summary>뿌리 n이 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점) 둘레 radiusDegrees 안에 있으면 가운데 1, 반경 끝 0인 몫. 아니면 0.
+        /// axis는 몫이 가장 큰 그 지점의 바깥쪽 축(단위 벡터), 없으면 n이다.</summary>
+        static float SwirlWeight(Vector3 n, IReadOnlyList<Zero> zeros, float radiusDegrees, out Vector3 axis)
+        {
+            axis = n;
+            if (zeros == null || radiusDegrees <= 1e-4f) return 0f;
+            float best = 0f;
+            for (int j = 0; j < zeros.Count; j++)
+            {
+                if (zeros[j].index == 0) continue;
+                float angle = Vector3.Angle(n, zeros[j].position);
+                if (angle >= radiusDegrees) continue;
+                float weight = 1f - SmoothStep01(angle / radiusDegrees);
+                if (weight <= best) continue;
+                best = weight;
+                axis = zeros[j].position.sqrMagnitude > 1e-12f ? zeros[j].position.normalized : n;
+            }
+            return best;
+        }
+
+        // Mathf.SmoothStep은 보간 함수라 GLSL smoothstep(0, 1, t)과 다르다. 그래서 따로 둔다.
+        static float SmoothStep01(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
         }
     }
 }

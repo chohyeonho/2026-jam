@@ -12,11 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f8a2c61d03b4e7fa9c5b8e1d6a27f41, type: 3}
   m_Name: HairyBallSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
-  hairCount: 1500
+  hairCount: 2000
   hairLength: 0.12
-  hairWidth: 0.01
+  hairWidth: 0.025
+  standUpLength: 0.4
+  swirlRadiusDegrees: 7
+  swirlWidthScale: 2.5
+  swirlHeightScale: 1.8
+  spikeConverge: 0.6
   brushRadius: 0.35
   brushStrength: 0.6
+  grabRadius: 12
+  grabStrength: 0.7
   icosphereSubdivisions: 3
   fieldAxis: {x: 0.28221625, y: 0.94072086, z: 0.18814416}
   boundarySamplesPerEdge: 4
@@ -24,5 +31,6 @@ MonoBehaviour:
   smallVectorThreshold: 0.05
   tailDirection: {x: 0, y: -0.19611613, z: -0.9805807}
   goalRadiusDegrees: 15
+  goalHoldFactor: 0.6
   tailBulge: 2
   tailRadiusDegrees: 35
