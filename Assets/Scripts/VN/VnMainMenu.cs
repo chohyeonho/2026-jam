@@ -97,7 +97,7 @@ namespace BeforeJam.VN
         public bool IsShown => root != null;
 
         /// <summary>이어하기를 누를 수 있으면 참.</summary>
-        public bool CanContinue => VnContinue.CanContinue(VnContinue.Load());
+        public bool CanContinue => VnContinue.HasAny();
 
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
@@ -129,9 +129,26 @@ namespace BeforeJam.VN
             Begin(runner != null ? runner.startNode : null);
         }
 
-        /// <summary>'이어하기' 단추. 이어할 것이 없으면 아무것도 하지 않는다.</summary>
+        /// <summary>
+        /// '이어하기' 단추. 일시정지의 '메인화면'으로 나간 그 자리가 있으면 그 자리(변수, 배경, 인물, 배경음을 되살리고 그 노드)에서,
+        /// 없으면 진행값이 정한 노드에서 시작한다. 이어할 것이 없으면 단추가 꺼져 있고 아무것도 하지 않는다.
+        /// </summary>
         public void Continue()
         {
+            VnContinue.Spot spot = VnContinue.LoadSpot();
+            if (spot != null && root != null && runner != null)
+            {
+                // 대본에 없는 노드가 적혀 있으면(대본이 바뀌었다) 그 자리를 버리고 진행값으로 간다.
+                bool known = runner.Dialogue != null && runner.Dialogue.NodeExists(spot.node);
+                VnContinue.ClearSpot();
+                if (known)
+                {
+                    VisualNovelStage stage = GetComponent<VisualNovelStage>();
+                    if (stage != null) stage.RestoreSpot(spot);
+                    Begin(spot.node);
+                    return;
+                }
+            }
             // 이어하기는 백화점에 들어간 뒤의 층에서 시작하므로, 메인화면의 첫 장면 곡에서 기본 배경음으로 넘긴다.
             string node = VnContinue.NodeFor(VnContinue.Load());
             if (root != null && runner != null && !string.IsNullOrEmpty(node)) SoundManager.PlayVnDefaultBgm();
