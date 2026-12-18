@@ -59,8 +59,38 @@
 
 ### 여는 법
 
-1. `VisualNovelAlice.unity`를 열고 플레이한다. Dialogue Runner가 노드 `Alice_001`부터 시작한다.
-2. 클릭이나 스페이스로 줄을 넘기고, 선택지 `시계를 줍는다`를 고른다. 흰 토끼가 들어왔다가 나가고 장면이 끝난다.
+1. `VisualNovelAlice.unity`를 열고 플레이한다. `AliceSampleBootstrap`이 노드 `Alice_001_A`부터 시작한다.
+2. 클릭이나 스페이스로 줄을 넘긴다. 선택지는 단추가 아니라 과녁이다. 마우스로 조준선을 움직이고, 오른쪽 단추를 누르는 동안 숨을 참아 느려지고 손 떨림이 멈추며, 왼쪽 단추로 쏜다. A에서는 떨어지는 물건 하나를 받고, C에서는 대화창 안에서 움직이는 선택지 하나를 맞힌다.
+
+### 꼴: 브랜치와 병목
+
+```
+[A 떨어진 것들] ─잼 병, 'DRINK ME' 병─→ A로 돌아옴(주운 것은 빠짐)
+      └─째깍거리는 것─→ [B 시계] 시계 창이 뜸 → [C 흰 토끼] ─위는 어떤 곳이에요?─→ C로 돌아옴(빠짐)
+                                         돌려준다 ↓        ↓ 주머니에 숨긴다
+                                   [C1] $tried_return=true  [C2] false
+                                              └──→ [D 6시 종] 끝 한 줄만 $tried_return으로 갈림
+```
+
+- 노드 `Alice_001_A`, `_B`, `_C`, `_C1`, `_C2`, `_D`, 태그 `scene-001`. 변수는 `$tried_return` 하나다.
+- 되돌아오는 선택지는 `<<once>>`로 한 번 고르면 빠진다. Yarn이 그 선택지마다 bool 변수를 스스로 둔다.
+- C에서 제한 시간(시계 창 바늘 한 바퀴) 안에 못 맞히면 `AliceSampleBootstrap`이 대화를 멈추고 변수를 지운 뒤 `Alice_001_A` 처음으로 돌린다.
+- `#draft`가 붙은 줄은 자리 표시 문장이다. 대사의 작가는 현호님이고, 바꿀 줄을 이 태그로 찾는다.
+
+### 과녁식 선택 모듈을 다른 장면에 붙이는 법
+
+1. Dialogue Runner의 Dialogue Presenters 목록에서 Options Presenter를 빼고 `AimChoicePresenter`(`Assets/Scripts/UI/AimChoice/AimChoicePresenter.cs`)를 넣는다. Yarn Spinner의 `DialoguePresenterBase.RunOptionsAsync`를 덮어쓴 것이라 패키지 안은 고치지 않는다.
+2. 같은 캔버스에 과녁 뿌리(Root), 떨어지는 사각형(Fall Area), 대화창 안 사각형(Choice Area), 조준선(Crosshair)을 두고 칸에 넣는다. 과녁 프리팹은 `AimTarget`과 TMP 글자 하나다.
+3. 장면의 값 에셋을 만들어 Settings 칸에 넣는다(아래).
+4. 선택지 태그로 과녁 꼴을 고른다. `#fall`이 하나라도 있으면 떨어지는 과녁, 없으면 움직이는 선택지 과녁이다. `#watch`는 판마다 더 빨리 떨어지는 것, `#vanish`는 맞혀도 대답 없이 사라지는 것이다.
+5. 장면의 시작 스크립트에서 `<<aim_shake 배율>>`을 `SetSwayMultiplier`에, `<<show_window 이름>>`을 `WindowCommands.Show`에 `AddCommandHandler`로 잇는다(`Assets/Scripts/Bootstrap/AliceSampleBootstrap.cs`가 본보기). 제한 시간이 끝났을 때 할 일은 `TimeLimitEnded` event를 받아 그 장면이 정한다.
+6. 시계 창 같은 UI는 `WindowCommands`와 모듈의 event(`TimeLimitStarted`, `Ticked` 등)를 받는다. 규칙 셈은 `Assets/Scripts/Core/AimChoice/AimRules.cs`다.
+
+### 값 에셋 자리
+
+- 만들기: Project 창에서 Create > Before Jam > Aim Choice Settings. 앨리스 공터의 것은 `Assets/ScriptableObjects/Stage/Alice/AliceClearingAim.asset`에 둔다(2단계에서 만든다).
+- 칸: 조준 속도, 흔들림 폭(기본, 최대)과 빠르기, 째깍 박자와 출렁임, 숨 길이, 숨 회복, 과호흡 초와 배율, 숨 참을 때 시간 배율, 떨어지는 속도와 판마다 빨라지는 양, 선택지 제한 시간과 오가는 폭과 빠르기. 칸마다 인스펙터에 풀이가 뜬다.
+- 숨을 참아 느려지는 것은 모듈 안 배율이다. `Time.timeScale`은 건드리지 않는다.
 3. 1, 2, 3 키로 그림체(렌더러)를 바꾸고 0이나 같은 번호로 끈다. 대화창과 글자는 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
 4. 대본은 VS Code에서 위의 [지도로 열기](#vs-code에서-지도로-열기)처럼 연다.
 
@@ -74,7 +104,7 @@
 
 | 번호 | 노드 | 내용 | 상태 |
 | --- | --- | --- | --- |
-| `#001` | `Alice_001`, `Alice_001_Pick`, `Alice_001_End` | 공터. 앨리스가 떨어진 회중시계를 줍고, 흰 토끼가 돌려 달라고 쫓아온다. 주우면 `$has_watch`가 참 | 씀, 플레이 확인 전 |
+| `#001` | `Alice_001_A`, `_B`, `_C`, `_C1`, `_C2`, `_D` | 공터. 떨어진 것 가운데 째깍거리는 회중시계를 받고, 흰 토끼에게 돌려주거나 숨긴다. 돌려주려 했으면 `$tried_return`이 참 | 씀, 플레이 확인 전 |
 | `#002` | `Alice_002` | 늘 6시 다과회 (보고서 흐름 2) | 비어 있음 |
 
 ### 등장과 퇴장 연출을 얹을 자리
