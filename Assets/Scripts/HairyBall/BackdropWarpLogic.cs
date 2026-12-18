@@ -61,6 +61,11 @@ namespace BeforeJam.HairyBall
             return Mathf.Lerp(1f, FlatLevel, Smooth(0.5f, 0.7f, p));
         }
 
+        /// <summary>
+        /// 배경의 일그러짐과 색 변환에 쓰는 세기 0~1: 진행도(0~1)에 거꾸로 건다. 0%에서 1(가장 세다), 곧게 줄어 100%에서 0(원래 방 그림).
+        /// </summary>
+        public static float ReverseLevel(float progress) => 1f - Mathf.Clamp01(progress);
+
         /// <summary>끄면 0, 켜면 LevelFor.</summary>
         public static float LevelFor(bool enabled, float progress) => enabled ? LevelFor(progress) : 0f;
 

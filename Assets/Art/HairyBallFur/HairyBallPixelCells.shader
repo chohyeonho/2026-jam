@@ -34,6 +34,10 @@ Shader "Raster/HairyBallPixelCells"
         // A colour whose w is 1 is a candidate only for a cell nearly that colour, as the cheek pink is.
         float4 _HairyPixelPalette[16];
         float _HairyPixelCount;
+        // The palette a cell of the backdrop alone is tinted toward (HairyBallSettings.backdropRamp), apart from the fur's:
+        // the room goes orange though the fur is purple. With _HairyBackdropCount 0 such a cell uses HAIRY_PALETTE.
+        float4 _HairyBackdropPalette[16];
+        float _HairyBackdropCount;
         // Global, not a material property: how far a cell of the backdrop alone goes toward its palette colour.
         float _HairyBackdropTint;
 
@@ -149,7 +153,7 @@ Shader "Raster/HairyBallPixelCells"
                 float3 second = first;
                 float best = 3.402823466e+38;
                 float next = 3.402823466e+38;
-                int handed = (int)(_HairyPixelCount + 0.5);
+                int handed = (int)((backdropAlone ? _HairyBackdropCount : _HairyPixelCount) + 0.5);
                 [loop] for (int i = 0; i < 23; i++)
                 {
                     // Slots 0 to 15 are the handed palette, 16 to 22 the last seven of HAIRY_PALETTE (background,
@@ -161,8 +165,9 @@ Shader "Raster/HairyBallPixelCells"
                         if (i < 16)
                         {
                             if (i >= handed) continue;
-                            color = floor(_HairyPixelPalette[i].rgb * 255.0 + 0.5);
-                            nearOnly = _HairyPixelPalette[i].a > 0.5;
+                            float4 slotColor = backdropAlone ? _HairyBackdropPalette[i] : _HairyPixelPalette[i];
+                            color = floor(slotColor.rgb * 255.0 + 0.5);
+                            nearOnly = slotColor.a > 0.5;
                         }
                         else
                         {
