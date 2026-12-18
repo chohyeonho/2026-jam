@@ -254,9 +254,28 @@ public class StallWalk
                 var texts = new List<string>();
                 foreach (MonoBehaviour o in options) texts.Add(OptionText(o));
                 Append("   선택지 [" + string.Join(" | ", texts) + "] -> " + texts[pick] + " (" + Where(text) + ")");
-                MethodInfo choose = options[pick].GetType().GetMethod("InvokeOptionSelected", Any, null, Type.EmptyTypes, null);
-                if (choose != null) { try { choose.Invoke(options[pick], null); } catch (Exception e) { Append("   선택 예외: " + e.Message); } }
-                else Append("   선택 메서드 없음");
+                // 선택지 창이 떠오르는 동안에는 고름을 받지 않을 수 있어 1초 기다린 뒤 고르고, 남아 있으면 다시 고른다(사람이 다시 누르듯).
+                yield return Wait(1.0);
+                for (int tryPick = 0; tryPick < 8; tryPick++)
+                {
+                    List<MonoBehaviour> now = Options();
+                    if (now.Count == 0) break;
+                    MonoBehaviour item = now[Mathf.Clamp(pick, 0, now.Count - 1)];
+                    if (tryPick % 2 == 0)
+                    {
+                        MethodInfo choose = item.GetType().GetMethod("InvokeOptionSelected", Any, null, Type.EmptyTypes, null);
+                        if (choose != null) { try { choose.Invoke(item, null); } catch (Exception e) { Append("   선택 예외: " + e.Message); } }
+                        else Append("   선택 메서드 없음");
+                    }
+                    else
+                    {
+                        var events = UnityEngine.EventSystems.EventSystem.current;
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(item.gameObject, new UnityEngine.EventSystems.PointerEventData(events), UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(item.gameObject, new UnityEngine.EventSystems.BaseEventData(events), UnityEngine.EventSystems.ExecuteEvents.submitHandler);
+                    }
+                    yield return Wait(0.6);
+                    if (tryPick > 0) Append("   다시 고름 " + tryPick);
+                }
             }
             else
             {
