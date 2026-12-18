@@ -50,6 +50,9 @@ namespace Core
 
         RasterMode current = RasterMode.None;
 
+        // How many loaded cells features the last Apply saw, to apply again when URP makes one later.
+        int appliedLoadedCount = -1;
+
         /// <summary>The renderer on now.</summary>
         public RasterMode Current => current;
 
@@ -105,6 +108,10 @@ namespace Core
 
         void Update()
         {
+            // URP makes a renderer's features at its first camera render, after OnEnable: a start
+            // mode applied to an empty Loaded list is applied again once the list changes.
+            if (startMode != RasterMode.None && RasterCellsRendererFeature.Loaded.Count != appliedLoadedCount)
+                Apply(current);
             if (!numberKeys)
                 return;
 #if ENABLE_INPUT_SYSTEM
@@ -139,6 +146,7 @@ namespace Core
 
         void Apply(RasterMode mode)
         {
+            appliedLoadedCount = RasterCellsRendererFeature.Loaded.Count;
             bool cells = useCellsFeature;
             SetActive(ditherFeatures, !cells && mode == RasterMode.Dither);
             SetActive(pixelFeatures, !cells && mode == RasterMode.Pixel);
