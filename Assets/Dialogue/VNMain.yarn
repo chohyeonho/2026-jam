@@ -37,6 +37,7 @@ title: Floor1
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
+<<portrait 주인공 hide>>
 점장: 빗질해서 정리해 줘.
 <<jump Floor1_Battle>>
 ===
@@ -70,6 +71,7 @@ title: Floor2
 <<move floor2>>
 <<portrait 주인공 normal>>
 주인공: 2층이다. 저건 고양이인가.
+<<portrait 주인공 hide>>
 점장: 부품이 빠지는 장난감이야. 하나씩 잡아서 빗겨.
 <<jump Floor2_Battle>>
 ===
@@ -100,6 +102,7 @@ title: Floor3
 <<set $checkpoint = "Floor3">>
 <<portrait 주인공 normal>>
 주인공: 3층이다. 여기만 끝내면 퇴근.
+<<portrait 주인공 hide>>
 점장: 마지막 녀석은 한 번에 안 빗겨져. 끊어서 여러 번 빗어.
 점장: 찌릿할 수 있으니까 조심하고.
 <<jump Floor3_Battle>>
