@@ -450,6 +450,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7058511472095851410}
+  - component: {fileID: 1105666460070195745}
   m_Layer: 0
   m_Name: HealthBar
   m_TagString: Untagged
@@ -474,3 +475,20 @@ Transform:
   - {fileID: 6667355704626186299}
   m_Father: {fileID: 2267098749971337371}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1105666460070195745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5829205109298819451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c97eae0c2fa7f34b9744719855f7077, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldHealthBar
+  health: {fileID: 9184454615015245712}
+  fillPivot: {fileID: 6667355704626186299}
+  barRoot: {fileID: 5829205109298819451}
+  hideWhenFull: 0
+  hideWhenDead: 1
