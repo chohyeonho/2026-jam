@@ -115,7 +115,9 @@ public class Ending1Shot
             how = "FALLBACK: the node did not reach <<ending main>> in 60 s, so VisualNovelStage.ShowEnding(\"main\") was called directly";
             Call(runner, "Stop");
             yield return Wait(0.5);
-            stage.ShowEnding("main");
+            MethodInfo show = stage.GetType().GetMethod("ShowEnding", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (show != null) { try { show.Invoke(stage, new object[] { "main" }); } catch (Exception) { } }
+            else how += " (no ShowEnding method found)";
             start = EditorApplication.timeSinceStartup;
             while (EndScreen() == null && EditorApplication.timeSinceStartup - start < 15) yield return null;
         }
