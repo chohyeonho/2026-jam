@@ -10,7 +10,7 @@ using UnityEngine;
 static class Temp166Probe
 {
     const string Clone = "C:/Users/robor/Documents/GitHub/DJ/tmp/clones/Game-Side-Mobile";
-    const string Mine = "C:/Users/robor/orca/workspaces/before-2026-jam/consumer-worker-182655-4";
+    const string Mine = "C:/Users/robor/orca/workspaces/before-2026-jam/consumer-worker-183327-7";
     const string Report = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/166b_probe.txt";
 
     static Temp166Probe()

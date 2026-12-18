@@ -9,7 +9,7 @@ using UnityEngine;
 static class Temp166Make
 {
     const string Clone = "C:/Users/robor/Documents/GitHub/DJ/tmp/clones/Game-Side-Mobile";
-    const string Mine = "C:/Users/robor/orca/workspaces/before-2026-jam/consumer-worker-182655-4";
+    const string Mine = "C:/Users/robor/orca/workspaces/before-2026-jam/consumer-worker-183327-7";
     const string Report = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/166b_make.txt";
     static readonly StringBuilder sb = new StringBuilder();
     static string root;
@@ -132,10 +132,10 @@ static class Temp166Make
                 var pm = go.AddComponent<PlayerMovement>();
                 var hm = go.AddComponent<PlayerHealthManager>();
                 Link(pm, move); Link(hm, health);
+                sb.AppendLine("sorting " + sr.sortingLayerName + " layer7 " + LayerMask.LayerToName(7) + " layer3 " + LayerMask.LayerToName(3));
                 PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
                 UnityEngine.Object.DestroyImmediate(go);
                 AssetDatabase.SaveAssets();
-                sb.AppendLine("sorting " + sr.sortingLayerName + " layer7 " + LayerMask.LayerToName(7) + " layer3 " + LayerMask.LayerToName(3));
 
                 CopyBack("Assets/ScriptableObjects/Player/PlayerMoveSettings.asset");
                 CopyBack("Assets/ScriptableObjects/Player/PlayerHealthSettings.asset");
