@@ -1,0 +1,57 @@
+using UnityEngine;
+
+namespace BeforeJam.VN
+{
+    /// <summary>
+    /// 이어하기. 저장은 '어디까지 왔는가' 한 가지(PlayerPrefs의 정수 하나)다.
+    /// 어디서 불러올지 정하는 셈(NodeFor)은 순수 함수다.
+    /// </summary>
+    public static class VnContinue
+    {
+        /// <summary>PlayerPrefs의 열쇠.</summary>
+        public const string Key = "vn.progress";
+
+        /// <summary>저장된 것이 없다. 이어할 것이 없다.</summary>
+        public const int None = 0;
+
+        /// <summary>미니게임을 깨고 엔딩을 끝까지 봤다.</summary>
+        public const int EndingSeen = 1;
+
+        /// <summary>
+        /// 미니게임 성공 뒤 스토리에서 갈래가 나뉘기 바로 앞에서 시작하는 대본 노드.
+        /// 지금 대본은 엔딩 갈래가 하나라서 이 노드는 배경만 놓고 Ending의 첫 줄로 간다.
+        /// </summary>
+        public const string BeforeBranchNode = "ContinueBeforeBranch";
+
+        /// <summary>그 진행에서 이어하기가 시작할 노드. 이어할 것이 없으면 null.</summary>
+        public static string NodeFor(int progress)
+        {
+            return progress >= EndingSeen ? BeforeBranchNode : null;
+        }
+
+        /// <summary>그 진행에서 이어하기를 누를 수 있는가.</summary>
+        public static bool CanContinue(int progress)
+        {
+            return NodeFor(progress) != null;
+        }
+
+        public static int Load()
+        {
+            return PlayerPrefs.GetInt(Key, None);
+        }
+
+        /// <summary>더 멀리 온 때만 적는다.</summary>
+        public static void Save(int progress)
+        {
+            if (progress <= Load()) return;
+            PlayerPrefs.SetInt(Key, progress);
+            PlayerPrefs.Save();
+        }
+
+        public static void Clear()
+        {
+            PlayerPrefs.DeleteKey(Key);
+            PlayerPrefs.Save();
+        }
+    }
+}

@@ -110,6 +110,14 @@ namespace BeforeJam.VN
                 portraitHome = portraitRect.anchoredPosition;
             }
             ApplyPortrait(false);
+
+            // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
+            // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
+            if (runner != null && runner.autoStart)
+            {
+                runner.autoStart = false;
+                gameObject.AddComponent<VnMainMenu>().Init(runner);
+            }
         }
 
         void OnDestroy()
@@ -219,6 +227,9 @@ namespace BeforeJam.VN
         {
             string placeholder = endingSettings != null ? endingSettings.PlaceholderText : "끝";
             await ShowEndScreen(name, placeholder);
+
+            // 엔딩을 끝까지 봤다. 메인화면의 이어하기가 갈래 직전에서 불러오게 적어 둔다.
+            VnContinue.Save(VnContinue.EndingSeen);
 
             string path = SceneUtility.GetScenePathByBuildIndex(0);
             string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
