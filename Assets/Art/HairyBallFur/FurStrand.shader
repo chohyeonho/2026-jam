@@ -2,7 +2,7 @@
 // UV0의 x = 띠를 어둡게 미는 값(털이 뾰족하게 솟는 지점 둘레 털만 0보다 크다. UV0이 없는 메시는 0),
 // 법선 = 뿌리의 구 법선(다발 하나가 같은 빛 띠를 받는다), 색 r = 뿌리 0 ~ 끝 1, g = 가닥마다 다른 0~1 값, b = 1이면 솟는 털.
 // 빛은 화면 왼쪽 위에서 온다고 두고 털 팔레트 여섯 색(#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149) 중에서 띠를 고른다.
-// 끝으로 갈수록 한 띠쯤 밝고, 가닥마다 띠가 조금 달라 다발 안에서 가닥이 갈려 보인다. 솟는 털은 뿌리 653149, 가운데 A13F50, 끝 D85D45로 뿌리에서 끝으로 밝아진다.
+// 끝으로 갈수록 한 띠쯤 밝고, 가닥마다 띠가 조금 달라 다발 안에서 가닥이 갈려 보인다. 솟는 털도 둘레 털과 같은 셈으로 색을 받는다(따로 어두운 색이 없다).
 Shader "BeforeJam/HairyBall/FurStrand"
 {
     Properties
@@ -16,7 +16,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
         // 가장 어두운 띠 안에서 한 띠 밝은 색으로 돌리는 획의 몫(띠 어귀 기준, 가장 깊은 곳은 그 절반).
         // 너무 느슨 0(어두운 쪽이 한 색 면), 너무 빡빡 0.8(어두운 띠가 사라진다), 중간 0.45.
         _DarkMix ("Darkest band mix", Range(0, 1)) = 0.45
-        // 이제 쓰지 않는다(솟는 털은 털 팔레트에서 뿌리에서 끝으로 밝아진다). 재질 파일에 값이 남아 있어 칸만 둔다.
+        // 이제 쓰지 않는다(솟는 털은 둘레 털과 같은 띠 색을 받는다). 재질 파일에 값이 남아 있어 칸만 둔다.
         _SpikeColor ("Spike color (unused)", Color) = (0.188, 0.122, 0.196, 1)
     }
     SubShader
@@ -82,15 +82,8 @@ Shader "BeforeJam/HairyBall/FurStrand"
         half4 FragColor(Varyings i) : SV_Target
         {
             half3 c;
-            if (i.data.b > 0.5)
-            {
-                // 솟는 털: 뿌리는 가장 어두운 털색(653149), 가운데는 그림자색(A13F50), 끝은 중간 밝기 주황(D85D45). 한 가지 색 도장이 되지 않는다.
-                c = FurPalette(i.data.r < 0.4 ? 5 : i.data.r < 0.8 ? 4 : 3);
-                #if !defined(UNITY_COLORSPACE_GAMMA)
-                c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
-                #endif
-            }
-            else
+            // 솟는 털(색 b = 1)도 둘레 털과 같은 셈으로 띠를 고른다. 따로 어두운 색을 주지 않아 털 가운데 어두운 덩어리가 생기지 않고,
+            // 솟는 곳은 올의 꼴(둘레 털보다 길고 한쪽으로 기운 올)로만 읽힌다.
             {
                 float raw = (FurShade(normalize(i.normalWS)) - 0.05 + _BandShift + i.darken) * 1.35
                     + (i.data.g - 0.5) * _Jitter - i.data.r * _TipLight;

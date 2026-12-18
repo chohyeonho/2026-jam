@@ -1,4 +1,4 @@
-// 솟는 털의 셈(HairSpikeLogic)과 값을 확인한다. 솟는 털은 일반 털보다 길고, 그 지점 둘레 털을 어둡게 미는 값은 0보다 크다.
+// 솟는 털의 셈(HairSpikeLogic)과 값을 확인한다. 솟는 털은 일반 털보다 길고, 그 지점 둘레 털을 어둡게 미는 값은 0이다.
 using BeforeJam.HairyBall;
 using NUnit.Framework;
 using UnityEditor;
@@ -41,14 +41,16 @@ public class HairSpikeLogicTests
     }
 
     [Test]
-    public void SpikeDarken_IsAboveZero()
+    public void SpikeDarken_IsZero_SoNoDarkBlobShowsInTheFur()
     {
+        // 솟는 곳 둘레를 어둡게 밀지 않는다(털 가운데 어두운 덩어리로 보였다). 셈 자체는 값을 주면 그대로 민다.
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
         try
         {
-            Assert.Greater(settings.spikeDarken, 0f);
-            Assert.Greater(HairSpikeLogic.Darken(settings.spikeDarken, 1f), 0f);
-            Assert.AreEqual(0f, HairSpikeLogic.Darken(settings.spikeDarken, 0f));
+            Assert.AreEqual(0f, settings.spikeDarken);
+            Assert.AreEqual(0f, HairSpikeLogic.Darken(settings.spikeDarken, 1f));
+            Assert.Greater(HairSpikeLogic.Darken(0.12f, 1f), 0f);
+            Assert.AreEqual(0f, HairSpikeLogic.Darken(0.12f, 0f));
         }
         finally
         {
@@ -58,7 +60,7 @@ public class HairSpikeLogicTests
         {
             var asset = AssetDatabase.LoadAssetAtPath<HairyBallSettings>(path);
             Assert.IsNotNull(asset, path);
-            Assert.Greater(asset.spikeDarken, 0f, path);
+            Assert.AreEqual(0f, asset.spikeDarken, path);
         }
     }
 
