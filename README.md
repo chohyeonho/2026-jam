@@ -1,6 +1,4 @@
 # before-2026-jam
-
-연출: [docs/juice.md](docs/juice.md)
 - [플레이 봇](docs/bot.md): 프레임이 흘러야 확인되는 동작을 실제 입력 길로 플레이해 확인하는 편집기 도구
 시험: [docs/tests.md](docs/tests.md)
 씬: [docs/scenes.md](docs/scenes.md)
