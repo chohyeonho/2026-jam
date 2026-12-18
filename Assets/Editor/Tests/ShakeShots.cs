@@ -20,7 +20,7 @@ public class ShakeShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
-    static string Report => Folder + "떨림_look.txt";
+    static string Report => Folder + "떨림2_look.txt";
 
     static void Append(string line)
     {
@@ -139,25 +139,49 @@ public class ShakeShots
             Append("shaking=" + shaking);
             if (shaking)
             {
-                while (Time.time - startedAt < 0.1f) yield return null;
-                Look("shot 1", stage, portrait, Time.time - startedAt);
-                yield return Snap("떨림_1.png");
-                while (Time.time - startedAt < 0.2f) yield return null;
-                Look("shot 2", stage, portrait, Time.time - startedAt);
-                yield return Snap("떨림_2.png");
-                // 떨리는 동안의 자리를 프레임마다 적는다.
-                string trace = "trace";
-                while (Time.time - startedAt < 0.7f)
+                // startedAt 은 <<shake>> 가 불린 때. 줄이 뜬 때와 떨림이 실제로 시작된 때(기다림이 풀린 때)를 따로 잰다.
+                FieldInfo waitField = typeof(BeforeJam.VN.VisualNovelStage).GetField("shakeWaitsForPortrait", hidden);
+                float lineAt = -1f;
+                float realStart = -1f;
+                Look("called", stage, portrait, 0f);
+                while (Time.time - startedAt < 5f && realStart < 0f)
                 {
-                    trace += " " + (Time.time - startedAt).ToString("0.00") + ":" + stage.ShakeOffsetX.ToString("0.##");
+                    if (lineAt < 0f && Found(target)) lineAt = Time.time;
+                    if ((rectField.GetValue(stage) as RectTransform) == null) break;
+                    if (waitField == null || !(bool)waitField.GetValue(stage)) { realStart = Time.time; break; }
+                    yield return null;
+                }
+                Append("waitField=" + (waitField != null) + " shake really began " + (realStart - startedAt).ToString("0.000") + " s after <<shake>> was called");
+                while (Time.time - realStart < 0.1f)
+                {
+                    if (lineAt < 0f && Found(target)) lineAt = Time.time;
+                    yield return null;
+                }
+                Look("shot (before capture frame)", stage, portrait, Time.time - realStart);
+                string shot = Folder + "떨림2_도중.png";
+                if (File.Exists(shot)) File.Delete(shot);
+                ScreenCapture.CaptureScreenshot(shot);
+                yield return null;
+                Look("shot (after capture frame)", stage, portrait, Time.time - realStart);
+                // 떨리는 동안의 자리를 프레임마다 적는다. 떨림이 끝나면(shakeRect 가 비면) 그때를 적는다.
+                string trace = "trace(since real start)";
+                float endedAt = -1f;
+                while (Time.time - realStart < 3f)
+                {
+                    if (lineAt < 0f && Found(target)) lineAt = Time.time;
+                    if ((rectField.GetValue(stage) as RectTransform) == null) { endedAt = Time.time; break; }
+                    trace += " " + (Time.time - realStart).ToString("0.00") + ":" + stage.ShakeOffsetX.ToString("0.##");
                     yield return null;
                 }
                 Append(trace);
-                while (Time.time - startedAt < 1.0f) yield return null;
-                yield return Wait(1.5);
-                Look("shot end", stage, portrait, Time.time - startedAt);
+                for (int w = 0; w < 300 && !File.Exists(shot); w++) yield return null;
+                Append("떨림2_도중.png exists " + File.Exists(shot));
+                Append("line shown " + (lineAt < 0f ? "not seen" : (lineAt - startedAt).ToString("0.000") + " s after <<shake>> was called"));
+                Append("shake began " + (lineAt < 0f ? "?" : (realStart - lineAt).ToString("0.000")) + " s after the line showed, ended "
+                    + (lineAt < 0f || endedAt < 0f ? "?" : (endedAt - lineAt).ToString("0.000")) + " s after the line showed (lasted "
+                    + (endedAt < 0f ? "?" : (endedAt - realStart).ToString("0.000")) + " s)");
+                Look("shot end", stage, portrait, Time.time - realStart);
                 Append("line found=" + Found(target));
-                yield return Snap("떨림_끝.png");
                 for (int w = 0; w < 4; w++) yield return null;
             }
         }
