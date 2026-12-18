@@ -323,6 +323,8 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
+            // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
+            PortalSuckFx.Sync(background, sprite);
             CurrentBackground = name;
         }
 
