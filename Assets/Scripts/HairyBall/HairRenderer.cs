@@ -1,10 +1,11 @@
 // 털난 공의 털을 세 층으로 그린다.
 // 1. 바탕 털: 공 몸(Body)에 HairyBallSettings.bodyMaterial(FurBody 셰이더)을 입힌다. 빛 띠 다섯 색에 작은 점과 짧은 획이 빽빽하다.
 // 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 표면에 눕는다.
-//    가닥은 짧고 굵은 뭉툭한 획이다. 길이가 뿌리 간격보다 길어 같은 털결에 놓인 획들이 이어져 줄로 읽힌다.
-//    가닥은 세 마디 곡선이라 끝이 옆으로 살짝 휜다. 벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않는다.
+//    가닥은 격자 두세 칸짜리 작은 사각형 획(정점 4개)이다. 화면에서는 획 하나가 점 한두 칸으로 찍혀 점 결이 된다.
+//    벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않는다.
 //    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
-//    어느 가닥도 표면에서 MaxHeight보다 높이 나가지 않아 공의 윤곽이 둥글게 남는다.
+//    획 넷에 셋은 표면에 누워 MaxHeight보다 높이 나가지 않는다. 넷에 하나(보송 획)는 더 서서 FluffMaxHeight까지 나가,
+//    공은 둥근 덩어리로 남으면서 윤곽에서만 털 점이 한두 칸 삐져나와 보송하다.
 // 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 짧은 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
 // 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
 // 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 조금 굵어진다.
@@ -22,16 +23,21 @@ namespace BeforeJam.HairyBall
         const int IndicesPerStrand = (Rows - 1) * 6;
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
         const int MaxSpikePoints = 8;
-        // 가닥 끝 너비 / 뿌리 너비. 끝이 바늘이 아니라 뭉툭한 획이 된다.
+        // 가닥 끝 너비 / 뿌리 너비. 끝이 바늘처럼 뾰족해지지 않고 점 한 칸으로 찍힌다.
         const float TipWidthRatio = 0.7f;
         // 다발 안 가닥이 부채처럼 벌어지는 몫(가닥 하나 건널 때).
         const float StrandFan = 0.04f;
         // 벡터가 길 때 털 길이가 늘어나는 배율의 위 한도.
         const float MaxLengthScale = 1.2f;
-        // 털끝을 법선 쪽으로 드는 몫(길이에 대한 비). 작게 두어 털이 표면에 눕는다.
-        const float TipLift = 0.35f; // 획마다 0.4~1.6배로 달라 윤곽에서 점 한두 칸이 들쭉날쭉 삐져나온다.
+        // 누운 획의 끝을 법선 쪽으로 드는 몫(길이에 대한 비). 획마다 0.4~1.6배로 다르다. 누운 획은 표면에 붙어 점 결을 만든다.
+        const float TipLift = 0.35f;
         // 털결 가닥이 표면에서 나갈 수 있는 높이의 위 한도(구 반지름 1 기준). 격자 두 칸쯤이다.
         const float MaxHeight = 0.05f;
+        // 보송 획의 몫(획 넷에 하나), 그 끝을 법선 쪽으로 드는 몫(획마다 0.4~1.6배), 그 높이 한도(격자 네 칸쯤).
+        // 보송 획의 끝이 표면에서 0.03~0.09 솟아 윤곽에서 점이 한두 칸, 많게는 서너 칸 삐져나온다.
+        const float FluffShare = 0.25f;
+        const float FluffLift = 0.9f;
+        const float FluffMaxHeight = 0.09f;
         // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
         const float SpikeMaxLength = 0.13f;
         const float SpikeMaxHeight = 0.12f;
@@ -266,7 +272,14 @@ namespace BeforeJam.HairyBall
                     float strandLength = length * (0.6f + 0.8f * h);
                     // 다발의 가닥은 모두 같은 쪽으로 휜다. 그래서 다발마다 곡선 털결이 같은 쪽으로 흐른다.
                     Vector3 bend = side * (curl * strandLength * (0.7f + 0.6f * Hash01(i * 7 + 3)));
-                    WriteStrand(strand, strandRoot, (strandDir + lift * (0.4f + 1.2f * Hash01(strand * 17 + 9))) * strandLength, bend, side, width, n, MaxHeight);
+                    float liftScale = 0.4f + 1.2f * Hash01(strand * 17 + 9);
+                    // 보송 획: 획마다 고정된 값으로 고른 일부(FluffShare)는 표면에서 더 서고 높이 한도도 높다.
+                    // 가운데에서는 선 획이 누운 획과 겹쳐 점 결이 그대로이고, 윤곽에서만 그 끝이 한두 칸 삐져나온다.
+                    bool fluff = Hash01(strand * 23 + 7) < FluffShare;
+                    Vector3 strandReach = fluff
+                        ? (strandDir + n * (FluffLift * liftScale)) * strandLength
+                        : (strandDir + lift * liftScale) * strandLength;
+                    WriteStrand(strand, strandRoot, strandReach, bend, side, width, n, fluff ? FluffMaxHeight : MaxHeight);
                 }
                 if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }
