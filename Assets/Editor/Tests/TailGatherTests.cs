@@ -711,4 +711,92 @@ public class TailGatherTests
         // 재기만 한다: 클리어하지 못해도 실패시키지 않는다.
         Assert.Pass(report);
     }
+
+    // 이상적인 장: 털이 꼬리 반대 극(얼굴 한가운데)에서 고르게 바깥으로 퍼져, 칸마다 그 칸 자리에서 꼬리 쪽으로 가는 겉면 위 방향을 향한다.
+    // 실제 장(SphereField)의 칸에 넣고 구역마다 몫을 잰다. 재는 법이 맞다면 얼굴 구역을 포함해 모든 구역이 1이어야 한다.
+    [Test]
+    public void IdealField_SpreadingFromTheFacePole_FillsEveryRegion_FaceRegionToo()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Ideal Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(settings.gatherRegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(vertices, centers, tail, settings.gatherPoleDegrees);
+            var counts = new int[centers.Length];
+            int left = 0;
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                if (regionOf[i] < 0) left++;
+                else counts[regionOf[i]]++;
+            }
+            int far = 0;
+            for (int r = 0; r < centers.Length; r++)
+                if (Vector3.Angle(centers[r], tail) > Vector3.Angle(centers[far], tail)) far = r;
+
+            // 견줄 값: 털을 공 전체에서 어느 한 방향으로만 다 눕혔을 때 얼굴 한가운데 구역의 몫(36 방향 가운데 가장 높은 값).
+            float oneWayBest = 0f;
+            var oneWay = new Vector3[vertices.Count];
+            var oneShares = new float[centers.Length];
+            var oneCounts = new int[centers.Length];
+            Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+            for (int k = 0; k < 36; k++)
+            {
+                Vector3 way = Quaternion.AngleAxis(k * 10f, tail) * side;
+                for (int i = 0; i < vertices.Count; i++) oneWay[i] = Vector3.ProjectOnPlane(way, vertices[i]);
+                HairyBallGoal.CountRegionShares(vertices, oneWay, regionOf, tail, settings.gatherAngleDegrees, 0.01f, oneShares, oneCounts);
+                oneWayBest = Mathf.Max(oneWayBest, oneShares[far]);
+            }
+
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 toward = Vector3.ProjectOnPlane(tail, vertices[i]);
+                // 두 극 바로 위의 칸은 꼬리 쪽 방향이 없다. 그 칸은 구역 셈에서 빠지는 칸이라 아무 방향이나 둔다.
+                field.SetVector(i, toward.sqrMagnitude > 1e-8f ? toward.normalized : Vector3.ProjectOnPlane(Vector3.up, vertices[i]).normalized);
+            }
+            goal.Recount();
+
+            var report = new System.Text.StringBuilder();
+            report.Append("이상적인 장(칸마다 그 칸 자리에서 꼬리 쪽으로 가는 겉면 위 방향), 실제 장의 칸 " + vertices.Count + "개, 구역 " + centers.Length
+                + "개, 두 극 둘레 " + settings.gatherPoleDegrees.ToString("0") + "도 안이라 세지 않는 칸 " + left + "개\n");
+            report.Append("구역 번호, 꼬리에서의 각도(도), 칸 수, 몫\n");
+            float lowest = 1f;
+            for (int r = 0; r < centers.Length; r++)
+            {
+                float share = goal.RegionShare(r);
+                lowest = Mathf.Min(lowest, share);
+                report.Append(r + ", " + Vector3.Angle(centers[r], tail).ToString("0.0") + ", " + counts[r] + ", " + share.ToString("0.000")
+                    + (r == far ? " (얼굴 한가운데 구역)" : "") + "\n");
+            }
+            report.Append("가장 낮은 몫 " + lowest.ToString("0.000") + ", 얼굴 한가운데 구역 " + far + "번의 몫 " + goal.RegionShare(far).ToString("0.000")
+                + ", 날것 진행률 " + goal.RawAchievement.ToString("0.000") + ", 클리어 " + goal.IsCleared + "\n");
+            report.Append("견줌: 털을 어느 한 방향으로만 다 눕혔을 때 얼굴 한가운데 구역의 몫은 가장 높아도 " + oneWayBest.ToString("0.000") + "\n");
+            Debug.Log(report.ToString());
+            // 일 기록 폴더가 있는 기계에서는 거기에 남긴다. 없으면 넘어간다.
+            try
+            {
+                const string orderFolder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
+                if (System.IO.Directory.Exists(orderFolder))
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(orderFolder, "얼굴구역_이상장.txt"), report.ToString());
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("이상적인 장의 숫자를 일 기록 폴더에 남기지 못했다: " + e.Message);
+            }
+
+            for (int r = 0; r < centers.Length; r++) Assert.AreEqual(1f, goal.RegionShare(r), 0.0001f, "region " + r + "\n" + report);
+            Assert.IsTrue(goal.IsCleared);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+    }
 }
