@@ -35,6 +35,8 @@ namespace BeforeJam.VN
             [Tooltip("배경은 이름(gate), 인물은 '인물 표정'(guide normal)")]
             public string name;
             public Sprite sprite;
+            [Tooltip("배경만 쓴다. 뒤에 깔고 천천히 일렁일 하늘 그림. 있으면 sprite는 하늘을 오려 낸 앞 그림으로 그 위에 그린다. 비워 두면 sprite 한 장만 그린다")]
+            public Sprite sky;
         }
 
         [SerializeField] DialogueRunner runner;
@@ -975,7 +977,24 @@ namespace BeforeJam.VN
             ShowSideCovers(fitHeight);
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
+            ShowSky(name);
             CurrentBackground = name;
+        }
+
+        // 배경 목록 칸에 하늘 그림(sky)이 있으면 배경 그림 뒤에 하늘 겹을 깔아 천천히 일렁이게 하고(VnSkyLayer), 없으면 끈다.
+        // 대사 중 배경 낮추기(VnPortraitBackdrop)의 막은 배경 그림의 자식이라 배경 그림과 그 뒤 하늘 겹 위에 함께 덮인다.
+        VnSkyLayer skyLayer;
+
+        void ShowSky(string name)
+        {
+            Sprite sky = null;
+            foreach (NamedSprite entry in backgrounds)
+            {
+                if (entry.name == name) { sky = entry.sky; break; }
+            }
+            if (sky == null && skyLayer == null) return;
+            if (skyLayer == null) skyLayer = gameObject.AddComponent<VnSkyLayer>();
+            skyLayer.Show(background, sky);
         }
 
         /// <summary>
