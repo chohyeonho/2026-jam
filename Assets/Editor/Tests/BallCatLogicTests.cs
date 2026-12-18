@@ -122,6 +122,33 @@ public class BallCatLogicTests
     }
 
     [Test]
+    public void TailScale_IsZeroAtStart_AndOneAfterClear()
+    {
+        // 시작 때(끝 조건이 차기 전)는 꼬리가 없다.
+        Assert.AreEqual(0f, BallCatLogic.TailScale(false, 0f), Tolerance);
+        Assert.AreEqual(0f, BallCatLogic.TailScale(false, 10f), Tolerance);
+        // 끝 조건이 찬 순간에는 0에서 시작하고, 0.35초부터 꼬리가 다 나와 있다.
+        Assert.AreEqual(0f, BallCatLogic.TailScale(true, 0f), Tolerance);
+        Assert.AreEqual(1f, BallCatLogic.TailScale(true, BallCatLogic.TailPopSeconds), Tolerance);
+        Assert.AreEqual(1f, BallCatLogic.TailScale(true, 5f), Tolerance);
+    }
+
+    [Test]
+    public void BallLook_MakesNoEarMesh_ButKeepsTail()
+    {
+        BallCatLook ball = BallCatLook.Ball;
+        Assert.IsFalse(ball.ears);
+        Assert.IsTrue(BallCatLook.Default.ears);
+        BallCatMeshData ears = BallCatLogic.EarsMesh(ball);
+        Assert.AreEqual(0, ears.vertices.Length);
+        Assert.AreEqual(0, ears.normals.Length);
+        Assert.AreEqual(0, ears.triangles.Length);
+        AssertMeshSound(BallCatLogic.TailMesh(ball, Vector3.back), BallCatLogic.TailVertexCount);
+        Assert.AreEqual("Ball", BallCatLook.ForBallScene("HairyBallSandbox").name);
+        Assert.AreEqual("Default", BallCatLook.ForBallScene("BallCatSandbox").name);
+    }
+
+    [Test]
     public void ForScene_PicksPresetByName()
     {
         Assert.IsNull(BallCatLook.ForScene("HairyBallSandbox"));

@@ -13,6 +13,9 @@ Shader "BeforeJam/HairyBall/FurBody"
         _DotScale ("Dot cells per unit", Range(8, 120)) = 44
         // 점마다 띠를 흩는 몫. 너무 느슨 0(띠 경계가 매끈한 줄), 너무 빡빡 0.8(온몸이 얼룩덜룩), 중간 0.4(띠 한 단계쯤).
         _Dither ("Band dither", Range(0, 1)) = 0.4
+        // 가장 어두운 띠 안에서 한 띠 밝은 색으로 돌리는 칸의 몫(띠 어귀 기준, 가장 깊은 곳은 그 절반).
+        // 너무 느슨 0(어두운 쪽이 한 색 면), 너무 빡빡 0.8(어두운 띠가 사라진다), 중간 0.4.
+        _DarkMix ("Darkest band mix", Range(0, 1)) = 0.4
     }
     SubShader
     {
@@ -25,6 +28,7 @@ Shader "BeforeJam/HairyBall/FurBody"
             float _BandShift;
             float _DotScale;
             float _Dither;
+            float _DarkMix;
         CBUFFER_END
 
         struct Attributes
@@ -83,9 +87,17 @@ Shader "BeforeJam/HairyBall/FurBody"
         {
             // 공에 붙은 점 칸: 로컬 자리(단위 구 위)를 _DotScale 칸으로 나눈 칸마다 고정된 0~1 값 하나.
             float3 n = normalize(i.positionOS);
-            float h = Hash3(floor(n * _DotScale) + 7.0).x;
-            float t = saturate((FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35 + (h - 0.5) * _Dither);
-            return half4(FurPalette(min(5, (int)floor(t * 6.0))), 1.0);
+            float3 hash = Hash3(floor(n * _DotScale) + 7.0);
+            float raw = (FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35 + (hash.x - 0.5) * _Dither;
+            int band = min(5, (int)floor(saturate(raw) * 6.0));
+            // 가장 어두운 띠는 그 아래 띠가 없어 한 색 면으로 뭉친다. 그 안에서도 칸마다 고정된 둘째 값으로
+            // 일부 칸을 한 띠 밝은 색(#A13F50)으로 돌려 두 색 점이 섞이게 한다. 깊이 들어갈수록 밝은 칸이 준다.
+            if (band == 5)
+            {
+                float deep = saturate((raw - 0.8333) / 0.45);
+                if (hash.y < lerp(_DarkMix, _DarkMix * 0.5, deep)) band = 4;
+            }
+            return half4(FurPalette(band), 1.0);
         }
 
         half FragDepth(Varyings i) : SV_Target

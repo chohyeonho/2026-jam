@@ -62,8 +62,11 @@ namespace BeforeJam.HairyBall
             Material material = BodyMaterial();
             Vector3 tailDirection = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
 
-            earsMesh = ToMesh(BallCatLogic.EarsMesh(look), "BallCatEars");
-            ears = MakePart(EarsName, earsMesh, material);
+            if (look.ears) // 귀를 끈 본보기(1층 털난 공)는 꼬리만 둔다
+            {
+                earsMesh = ToMesh(BallCatLogic.EarsMesh(look), "BallCatEars");
+                ears = MakePart(EarsName, earsMesh, material);
+            }
 
             tailMesh = ToMesh(BallCatLogic.TailMesh(look, tailDirection), "BallCatTail");
             tail = MakePart(TailName, tailMesh, material);
@@ -100,6 +103,10 @@ namespace BeforeJam.HairyBall
             if (tailShown) return;
             tailShown = true;
             popStart = Time.time;
+            // 몸 재질이 붙인 뒤에 바뀌었을 수 있으니(HairRenderer가 실행 때 입힌다) 나오는 순간 다시 맞춘다.
+            var tailRenderer = tail != null ? tail.GetComponent<MeshRenderer>() : null;
+            Material material = BodyMaterial();
+            if (tailRenderer != null && material != null) tailRenderer.sharedMaterial = material;
         }
 
         void HideTail()
@@ -213,6 +220,15 @@ namespace BeforeJam.HairyBall
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Attach();
 
+        // 고양이용 HairSurface가 씬에 있는지. 형을 직접 쓰지 않고 이름으로 찾는다(BallFaceBootstrap과 같은 방식).
+        static bool HasCatSurface()
+        {
+            MonoBehaviour[] all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].GetType().Name == "HairSurface") return true;
+            return false;
+        }
+
         /// <summary>붙였거나 이미 붙어 있으면 그 BallCatParts를, 공이 없거나 씬 이름이 맞지 않으면 null을 돌려준다.
         /// 생김새는 씬 이름으로 고른다: 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default.</summary>
         public static BallCatParts Attach()
@@ -222,7 +238,12 @@ namespace BeforeJam.HairyBall
             // 공이 든 씬의 이름을 먼저 보고, 맞지 않으면 활성 씬의 이름을 본다.
             BallCatLook look = BallCatLook.ForScene(brush.gameObject.scene.name);
             if (look == null) look = BallCatLook.ForScene(SceneManager.GetActiveScene().name);
-            if (look == null) return null;
+            if (look == null)
+            {
+                // 'BallCat' 씬이 아닌 털난 공(HairyBallSandbox)에는 귀 없이 꼬리만 둔다. 고양이 겉(HairSurface)이 있는 씬에는 붙지 않는다.
+                if (HasCatSurface()) return null;
+                look = BallCatLook.Ball;
+            }
             BallCatParts parts = brush.GetComponent<BallCatParts>();
             if (parts != null) return parts;
             parts = brush.gameObject.AddComponent<BallCatParts>();

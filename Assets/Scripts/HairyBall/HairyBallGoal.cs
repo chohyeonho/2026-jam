@@ -34,6 +34,10 @@ namespace BeforeJam.HairyBall
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>
         public event Action Cleared;
+        /// <summary>꼬리가 튀어나오기 시작하는 순간 한 번. 끝 조건이 차면 Cleared 바로 뒤에 울린다. 인자는 꼬리 자리(공 겉)의 월드 좌표와 꼬리가 뻗는 월드 방향(단위 벡터)이다.</summary>
+        // 쓰는 법: goal.TailPopped += (position, direction) => { 이펙트를 position에 두고 direction 쪽으로 튼다 };
+        // 완성 이펙트는 여기에 붙인다. 꼬리 메시(BallCatParts)는 같은 순간부터 0.35초에 걸쳐 커진다.
+        public event Action<Vector3, Vector3> TailPopped;
 
         public void Init(SphereField field, ZeroFinder finder, HairRenderer hair, HairyBallSettings settings)
         {
@@ -111,7 +115,24 @@ namespace BeforeJam.HairyBall
             Progress = 1f;
             if (hair != null) hair.SetProgress(1f);
             Cleared?.Invoke();
+            RaiseTailPopped();
             if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
+        }
+
+        // 꼬리 자리와 방향을 월드로 바꿔 TailPopped를 울린다. 듣는 쪽에서 예외가 나도 퍼즐 끝내기는 이어진다.
+        void RaiseTailPopped()
+        {
+            if (TailPopped == null) return;
+            Vector3 tail = TailOf(settings);
+            Transform ball = field != null ? field.transform : transform;
+            try
+            {
+                TailPopped.Invoke(ball.TransformPoint(tail), ball.TransformDirection(tail).normalized);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
+            }
         }
 
         void PlaceMarker()

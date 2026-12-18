@@ -16,7 +16,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - `Assets/Dialogue`에 `.yarn`을 둔다. `Assets/Dialogue/VNMain.yarnproject`가 이 폴더 아래의 `.yarn`을 모두 모은다.
 - 시작 노드는 `Start`(`Assets/Dialogue/VNMain.yarn`)다.
-- 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다.
+- 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다. 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다. 16:9 그림이면 잘리는 곳이 없다. 지금 대본은 첫 장면(Start)에서 `<<background opening>>`을 띄운다.
 - 장소 이동: `<<move 장소>>`. 문 소리와 발소리와 함께 화면이 어두워지고, 배경을 그 장소로 바꾸고 떠 있던 인물을 모두 내린 뒤 밝아진다. 밝아질 때까지 다음 줄로 가지 않는다. 장소 이름은 배경 목록의 이름이다. 새 장소에서 인물이 나오면 다음 줄에 `<<portrait …>>`를 쓴다.
 - 문 소리, 문 소리 뒤 첫 발까지의 시간, 발소리와 그 수, 간격은 `Assets/ScriptableObjects/Flow/VnMoveSettings.asset`(Create > BeforeJam > VN Move Settings)에서 바꾼다. 이 시간과 간격은 시간 배율을 따라 일시 정지 중에는 멈춘다.
 - 가운데 인물은 아무도 없다가 나오거나 다른 인물로 바뀌면 스며 나오며 조금 올라오고, `hide`로 내리면 흐려지며 사라진다. 같은 인물의 표정만 바뀌면 바로 바뀐다. `<<move>>`로 내릴 때는 화면이 덮여 있어 바로 지운다. 시간과 올라오는 거리는 `Assets/ScriptableObjects/Flow/VnPortraitSettings.asset`(Create > BeforeJam > VN Portrait Settings)에서 바꾼다. 비워 두면 움직이지 않고 바로 바뀐다.
