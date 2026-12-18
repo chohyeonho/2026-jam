@@ -4,7 +4,8 @@
     "**/*.yarn"
   ],
   "excludeFiles": [
-    "~/*"
+    "~/*",
+    "Alice/**"
   ],
   "localisation": {},
   "baseLanguage": "ko",

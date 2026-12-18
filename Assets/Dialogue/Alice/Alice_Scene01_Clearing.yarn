@@ -1,5 +1,5 @@
 title: Alice_001_A
-tags: scene-001
+tags: alice-001
 position: 0,0
 ---
 // #001 공터, A 떨어진 것들. 꼴은 브랜치와 병목이다: A, B, C에서 갈라졌다가 D에서 모인다.
@@ -28,7 +28,7 @@ position: 0,0
     <<jump Alice_001_B>>
 ===
 title: Alice_001_B
-tags: scene-001
+tags: alice-001
 position: 0,300
 ---
 // B 시계. 시계 창이 여기서 처음 뜬다.
@@ -39,7 +39,7 @@ position: 0,300
 <<jump Alice_001_C>>
 ===
 title: Alice_001_C
-tags: scene-001
+tags: alice-001
 position: 0,550
 ---
 // C 흰 토끼. 선택지는 대화창 안에서 움직이는 과녁이다. #vanish 는 맞혀도 대답 없이 사라지는 과녁이다.
@@ -61,7 +61,7 @@ position: 0,550
     <<jump Alice_001_C>>
 ===
 title: Alice_001_C1
-tags: scene-001
+tags: alice-001
 position: -250,850
 ---
 // C1 다시 떨어짐. 돌려주려 했다.
@@ -74,7 +74,7 @@ position: -250,850
 <<jump Alice_001_D>>
 ===
 title: Alice_001_C2
-tags: scene-001
+tags: alice-001
 position: 250,850
 ---
 // C2 숨김. 숨겼다.
@@ -87,7 +87,7 @@ position: 250,850
 <<jump Alice_001_D>>
 ===
 title: Alice_001_D
-tags: scene-001
+tags: alice-001
 position: 0,1150
 ---
 // D 6시 종(병목). 모든 길이 여기서 만난다. 끝 한 줄만 $tried_return 으로 갈린다.
