@@ -29,6 +29,8 @@ Shader "Raster/HairyBallPixelCells"
 
         float _GridWidth;
         float _Dither;
+        // Global, not a material property: how far a cell of the backdrop alone goes toward its palette colour.
+        float _HairyBackdropTint;
 
         // Light FFE09B FFBC72, orange F28B53 D85D45, shade A13F50 653149, rising hair 301F32,
         // background 101325 1A2035, comb 74D9F5 318BD1 244378, white, cheek F28B9B.
@@ -132,7 +134,10 @@ Shader "Raster/HairyBallPixelCells"
                 int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), RasterCellsGridSize() - 1);
                 float3 bytes = RasterCellBytesAt(cell);
                 // A cell of the backdrop alone (alpha 0 in every source pixel) keeps its mean colour: no palette.
-                if (RasterCellLoad(cell).a < 0.5 / 255.0)
+                // _HairyBackdropTint (0 to 1, the warp level, set by BallBackdropWarp.cs) mixes the palette colour, dither and all, into it.
+                bool backdropAlone = RasterCellLoad(cell).a < 0.5 / 255.0;
+                float tint = saturate(_HairyBackdropTint);
+                if (backdropAlone && tint <= 0.0)
                     return float4(bytes / 255.0, 1.0);
                 float3 weight = float3(2.0, 3.0, 1.0);
                 float3 first = RasterHex(HAIRY_PALETTE[0]);
@@ -169,6 +174,8 @@ Shader "Raster/HairyBallPixelCells"
                 int slot = (cell.y % 4) * 4 + (cell.x % 4);
                 float limit = lerp(1.0, (HAIRY_BAYER[slot] + 0.5) / 16.0, saturate(_Dither));
                 float3 choice = along > limit ? second : first;
+                // A backdrop cell goes from its own colour toward the palette colour by the warp level, with no step.
+                if (backdropAlone) choice = floor(lerp(bytes, choice, tint) + 0.5);
                 // The chosen colour's bytes, which an 8-bit UNorm texture holds exactly.
                 return float4(choice / 255.0, 1.0);
             }
