@@ -105,7 +105,10 @@ namespace BeforeJam.VN
         /// <summary>'이어하기' 단추. 이어할 것이 없으면 아무것도 하지 않는다.</summary>
         public void Continue()
         {
-            Begin(VnContinue.NodeFor(VnContinue.Load()));
+            // 이어하기는 백화점에 들어간 뒤의 층에서 시작하므로, 메인화면의 첫 장면 곡에서 기본 배경음으로 넘긴다.
+            string node = VnContinue.NodeFor(VnContinue.Load());
+            if (root != null && runner != null && !string.IsNullOrEmpty(node)) SoundManager.PlayVnDefaultBgm();
+            Begin(node);
         }
 
         /// <summary>단추를 고른다. 누를 수 없는 단추는 고르지 않는다.</summary>
