@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: efc032c38d0569245809e337099a1155, type: 3}
   m_Name: PuzzleFlowSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.PuzzleFlowSettings
-  floor1Scene: PuzzleStub
+  floor1Scene: HairyBallSandbox
   floor2Scene: PuzzleStub
   floor3Scene: PuzzleStub
