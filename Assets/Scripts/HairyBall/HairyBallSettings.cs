@@ -125,7 +125,7 @@ namespace BeforeJam.HairyBall
         [Header("공간의 왜곡과 시간 제한 (처음 빗은 뒤 시간이 흐른다. 다 되면 게임오버)")]
         [Tooltip("공간의 왜곡과 시간 제한을 쓸지. 끄면 왜곡 값이 0이고 시간이 흐르지 않고 막대도 뜨지 않는다.")]
         public bool warpHealthEnabled = true;
-        [Tooltip("시간 제한(초). 처음 공을 빗은 순간부터 흐르고, 다 되면 게임오버다. 정리가 끝나면 멈춘다. 화면 오른쪽 위 '시간' 막대가 이 시간에 걸쳐 고르게 줄어든다.")]
+        [Tooltip("시간 제한(초). 처음 공을 빗은 순간부터 흐르고, 다 되면 게임오버다. 정리가 끝나면 멈춘다. 화면 오른쪽 위 'TIME' 막대가 이 시간에 걸쳐 고르게 줄어든다.")]
         [Min(1f)] public float timeLimitSeconds = 60f;
         [Tooltip("남은 시간이 이 초 이하가 되면 '시간' 막대가 붉게 물들었다 돌아오기를 되풀이하며 서두르라고 알린다. 0이면 알리지 않는다.")]
         [Min(0f)] public float timeWarnSeconds = 10f;
@@ -137,6 +137,16 @@ namespace BeforeJam.HairyBall
         [Min(0.1f)] public float timeWarnFastBlinkHz = 2f;
         [Tooltip("가장 붉을 때 막대가 커지는 몫(0.1이면 1.1배). 색과 함께 부드럽게 오간다. 0이면 크기는 그대로다.")]
         [Range(0f, 0.5f)] public float timeWarnPulse = 0f;
+        [Tooltip("남은 시간의 몫이 이 값 아래면 'TIME' 막대의 채움이 노랑이다(위면 초록).")]
+        [Range(0f, 1f)] public float timeBarYellowBelow = 0.5f;
+        [Tooltip("남은 시간의 몫이 이 값 아래면 'TIME' 막대의 채움이 빨강이다.")]
+        [Range(0f, 1f)] public float timeBarRedBelow = 0.2f;
+        [Tooltip("'TIME' 막대의 흰 채움 그림에 곱하는 초록(skim 본보기 초록 채움의 가운데 색).")]
+        public Color timeBarGreen = new Color32(0xA6, 0xFF, 0x00, 0xFF);
+        [Tooltip("'TIME' 막대의 흰 채움 그림에 곱하는 노랑(skim 본보기 노랑 채움의 가운데 색).")]
+        public Color timeBarYellow = new Color32(0xFF, 0xCC, 0x00, 0xFF);
+        [Tooltip("'TIME' 막대의 흰 채움 그림에 곱하는 빨강(skim 본보기 빨강 채움의 가운데 색).")]
+        public Color timeBarRed = new Color32(0xFA, 0x55, 0x55, 0xFF);
         [Tooltip("이제 쓰지 않는다(체력은 시간 제한 timeLimitSeconds로 바뀌었다). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("이제 쓰지 않는다(일그러짐은 더는 아무것도 깎지 않는다). 에셋에 값이 남아 있어 칸만 둔다.")]

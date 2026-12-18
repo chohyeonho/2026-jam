@@ -3,7 +3,8 @@
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 시간이 다 된 순간 PuzzleFlow.Finish(false)를 한 번만 부른다.
 // 씬을 혼자 열었으면 0에서 멈추기만 한다. 정리가 끝났으면(HairyBallGoal.IsCleared) 시간이 멈추고 실패도 부르지 않는다.
 // 상태는 모두 이 컴포넌트의 칸에 둔다(static 없음). 씬이 다시 열리면 새로 만들어져 시간이 가득 찬다.
-// 화면 오른쪽 위에 '시간' 글자와 막대 하나를 그린다. 막대는 남은 시간의 몫이고, 화면 글(ZeroHud)의 캔버스에 실행 때 만든다.
+// 화면 오른쪽 위에 'TIME' 막대(skim이 그린 시계 틀, 흰 채움에 색을 곱한 채움, 숫자 칸의 남은 초)를 그린다.
+// 채움 길이와 숫자는 같은 남은 시간(Health)을 따른다. 그림은 Resources/HairyBall/TimeBar 에 있고, 화면 글(ZeroHud)의 캔버스에 실행 때 만든다.
 // 클래스 이름은 체력이던 때의 것을 그대로 둔다(씬과 다른 코드가 이 이름으로 붙인다).
 using BeforeJam.Core;
 using BeforeJam.Flow;
@@ -15,16 +16,19 @@ namespace BeforeJam.HairyBall
 {
     public class PlayerHealth : MonoBehaviour
     {
-        // 막대의 자리와 크기. 기준 해상도 1920x1080에서의 픽셀이다. 세로 240칸으로 줄여도(4.5배) 글자가 11칸쯤 남는 크기다.
+        // 막대의 자리와 크기. 기준 해상도 1920x1080에서의 픽셀이다. 너비는 화면의 40%(768), 높이는 그림(1200x227)의 비율을 따른다.
         static readonly Vector2 BarMargin = new Vector2(24f, 24f);
-        static readonly Vector2 BarSize = new Vector2(560f, 56f);
-        const float LabelWidth = 130f;
-        const float LabelFontSize = 50f;
-        const float FillInset = 6f;
+        static readonly Vector2 BarSize = new Vector2(768f, 768f * 227f / 1200f);
         const string BarName = "PlayerHealthBar";
-        const string LabelText = "시간";
-        static readonly Color BackColor = new Color32(0x30, 0x1F, 0x32, 0xFF);
-        static readonly Color FillColor = new Color32(0xFF, 0xBC, 0x72, 0xFF);
+        const string FrameSprite = "HairyBall/TimeBar/time_bar_frame";
+        const string FillSprite = "HairyBall/TimeBar/time_bar_fill_white";
+        // 채움 그림에서 홈이 차지하는 가로 자리(그림 너비 1200의 몫, 왼쪽 끝 228 ~ 오른쪽 끝 1163). 남은 몫 0이면 비고 1이면 홈이 가득 찬다.
+        const float GrooveLeft = 228f / 1200f;
+        const float GrooveRight = 1163f / 1200f;
+        // 숫자 칸의 자리(틀 그림 1200x227에서 가로 893~1147, 위에서 137~207).
+        static readonly Vector2 NumberMin = new Vector2(893f / 1200f, 20f / 227f);
+        static readonly Vector2 NumberMax = new Vector2(1147f / 1200f, 90f / 227f);
+        const float NumberFontSize = 36f;
         // 남은 시간을 알리며 깜빡여 켜졌을 때의 채움 색(털 팔레트의 붉은 주황). 글자는 배경에 묻히지 않게 흰색 그대로 둔다.
         static readonly Color WarnColor = new Color32(0xD8, 0x5D, 0x45, 0xFF);
 
@@ -34,8 +38,8 @@ namespace BeforeJam.HairyBall
         float elapsed;
         bool failed;
         GameObject bar;
-        RectTransform fill;
         Image fillImage;
+        TMP_Text number;
         bool started;
         bool cleared;
         bool wasWarning;
@@ -173,64 +177,83 @@ namespace BeforeJam.HairyBall
             root.sizeDelta = BarSize;
             root.anchoredPosition = -BarMargin;
 
-            var labelObject = new GameObject("Label", typeof(RectTransform));
-            var labelRect = (RectTransform)labelObject.transform;
-            labelRect.SetParent(root, false);
-            labelRect.anchorMin = new Vector2(0f, 0f);
-            labelRect.anchorMax = new Vector2(0f, 1f);
-            labelRect.pivot = new Vector2(0f, 0.5f);
-            labelRect.sizeDelta = new Vector2(LabelWidth, 0f);
-            labelRect.anchoredPosition = Vector2.zero;
-            var label = labelObject.AddComponent<TextMeshProUGUI>();
-            if (sample != null && sample.font != null) label.font = sample.font;
-            label.fontSize = LabelFontSize;
-            label.color = Color.white;
-            label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.raycastTarget = false;
-            label.text = LabelText;
+            // 틀(시계, TIME, 숫자 칸 테두리)을 깔고, 그 위에 같은 자리로 채움을 얹는다. 채움 그림은 홈 모양이라 숫자 칸을 덮지 않는다.
+            Image frame = AddImage(root, "Frame", Resources.Load<Sprite>(FrameSprite));
+            frame.color = Color.white;
 
-            var backObject = new GameObject("Back", typeof(RectTransform));
-            var backRect = (RectTransform)backObject.transform;
-            backRect.SetParent(root, false);
-            backRect.anchorMin = Vector2.zero;
-            backRect.anchorMax = Vector2.one;
-            backRect.offsetMin = new Vector2(LabelWidth, 0f);
-            backRect.offsetMax = Vector2.zero;
-            var back = backObject.AddComponent<Image>();
-            back.color = BackColor;
-            back.raycastTarget = false;
+            fillImage = AddImage(root, "Fill", Resources.Load<Sprite>(FillSprite));
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImage.fillAmount = 1f;
 
-            // 채움은 안쪽 칸의 왼쪽에서부터 남은 몫만큼 차지한다.
-            var innerObject = new GameObject("Inner", typeof(RectTransform));
-            var innerRect = (RectTransform)innerObject.transform;
-            innerRect.SetParent(backRect, false);
-            innerRect.anchorMin = Vector2.zero;
-            innerRect.anchorMax = Vector2.one;
-            innerRect.offsetMin = new Vector2(FillInset, FillInset);
-            innerRect.offsetMax = new Vector2(-FillInset, -FillInset);
-
-            var fillObject = new GameObject("Fill", typeof(RectTransform));
-            fill = (RectTransform)fillObject.transform;
-            fill.SetParent(innerRect, false);
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = Vector2.one;
-            fill.offsetMin = Vector2.zero;
-            fill.offsetMax = Vector2.zero;
-            fillImage = fillObject.AddComponent<Image>();
-            fillImage.color = FillColor;
-            fillImage.raycastTarget = false;
+            // 숫자 칸: 남은 초를 흰 굵은 기울임으로 칸 가운데에 쓴다.
+            var numberObject = new GameObject("Seconds", typeof(RectTransform));
+            var numberRect = (RectTransform)numberObject.transform;
+            numberRect.SetParent(root, false);
+            numberRect.anchorMin = NumberMin;
+            numberRect.anchorMax = NumberMax;
+            numberRect.offsetMin = Vector2.zero;
+            numberRect.offsetMax = Vector2.zero;
+            var text = numberObject.AddComponent<TextMeshProUGUI>();
+            if (sample != null && sample.font != null) text.font = sample.font;
+            text.fontSize = NumberFontSize;
+            text.fontStyle = FontStyles.Bold | FontStyles.Italic;
+            text.color = Color.white;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            number = text;
         }
+
+        static Image AddImage(RectTransform parent, string name, Sprite sprite)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var image = go.AddComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>남은 몫에 따른 채움 색(초록, 노랑, 빨강). 문턱과 색은 HairyBallSettings의 timeBar 칸에 있다.</summary>
+        public Color BarColor
+        {
+            get
+            {
+                if (settings == null) return Color.white;
+                switch (PlayerHealthLogic.BarTier(Fraction, settings.timeBarYellowBelow, settings.timeBarRedBelow))
+                {
+                    case 2: return settings.timeBarRed;
+                    case 1: return settings.timeBarYellow;
+                    default: return settings.timeBarGreen;
+                }
+            }
+        }
+
+        /// <summary>숫자 칸에 쓰는 남은 초.</summary>
+        public int SecondsShown => PlayerHealthLogic.SecondsShown(Health);
 
         void RefreshBar()
         {
             if (bar == null) return;
             bool show = settings != null && settings.warpHealthEnabled;
             if (bar.activeSelf != show) bar.SetActive(show);
-            if (fill != null) fill.anchorMax = new Vector2(Fraction, 1f);
+            // 채움 길이와 숫자는 같은 남은 시간을 따른다. 시간이 멈추면(빗기 전, 정리 끝) 둘 다 그 자리에 선다.
+            if (fillImage != null) fillImage.fillAmount = PlayerHealthLogic.FillAmount(Fraction, GrooveLeft, GrooveRight);
+            if (number != null)
+            {
+                string seconds = SecondsShown.ToString();
+                if (number.text != seconds) number.text = seconds;
+            }
 
-            // 남은 시간이 적으면 채움이 평소 색과 붉은 주황 사이를 부드럽게 오간다(깜빡임의 자리 0에서 가장 붉다).
+            // 남은 시간이 적으면 채움이 단계 색과 붉은 주황 사이를 부드럽게 오간다(깜빡임의 자리 0에서 가장 붉다).
             float red = IsWarning ? 0.5f + 0.5f * Mathf.Cos(WarnPhase * 2f * Mathf.PI) : 0f;
-            if (fillImage != null) fillImage.color = Color.Lerp(FillColor, WarnColor, red);
+            if (fillImage != null) fillImage.color = Color.Lerp(BarColor, WarnColor, red);
             float pulse = settings != null ? settings.timeWarnPulse * red : 0f;
             bar.transform.localScale = Vector3.one * (1f + pulse);
         }
