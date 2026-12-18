@@ -22,6 +22,8 @@ namespace BeforeJam.VN
         [SerializeField] float inputDelay = 0.5f;
         [Tooltip("엔딩 화면 캔버스 순서. 일시 정지 메뉴(31000)보다 아래, 대화창보다 위")]
         [SerializeField] int sortingOrder = 30000;
+        [Tooltip("게임 오버 화면에서 바탕색과 게임 오버 그림 사이에 화면을 꽉 채워 까는 배경(비율 유지, 넘치는 쪽은 가운데 기준으로 잘림). 비우면 바탕색만 보인다")]
+        [SerializeField] Sprite gameOverBackground;
 
         [Serializable]
         public struct Fill
@@ -56,5 +58,6 @@ namespace BeforeJam.VN
         public Color BackgroundColor => backgroundColor;
         public float InputDelay => inputDelay;
         public int SortingOrder => sortingOrder;
+        public Sprite GameOverBackground => gameOverBackground;
     }
 }
