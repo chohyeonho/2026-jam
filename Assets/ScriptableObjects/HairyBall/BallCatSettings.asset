@@ -62,3 +62,15 @@ MonoBehaviour:
   tailSwayMaxSteps: 8
   backdropLineColor: {r: 0.1412, g: 0.2627, b: 0.4706, a: 1}
   stageFloorLine: 0
+  tailPullEnabled: 1
+  tailPullGrabScale: 1.5
+  tailPullDistance: 0.25
+  tailPullStretch: 1.4
+  tailPullReturnSeconds: 0.25
+  tailPullEffect: 1
+  tailPullHintEffect: {fileID: 11400000, guid: 67bd18515a0b62c4c95f758583f643a6, type: 2}
+  tailPullBurstEffect: {fileID: 11400000, guid: 67bd18515a0b62c4c95f758583f643a6, type: 2}
+  tailPullHintSize: 1.1
+  tailPullHintSpeed: 0.7
+  tailPullHintPause: 0.5
+  tailPullBurstSize: 2.6
