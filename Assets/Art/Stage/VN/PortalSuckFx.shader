@@ -1,7 +1,7 @@
 // 차원문 배경 위의 빨려 드는 효과를 UI(Image)로 그린다. 타원 안에서만 보이게 조각마다 타원 판정을 한다.
 // 색 처리(premultiplied 시트, 색상 돌리기, 밝기)는 이 저장소의 Assets/Art/Core/Effects/Shaders/PixelFxSprite.shader 와 같다.
 // 그 셰이더는 SpriteRenderer 용이라 VN 의 캔버스 위에 그릴 수 없어, 같은 셈을 UI 용으로 다시 적고 타원 가림을 더했다.
-// 타원은 월드 좌표로 받는다: _EllipseCenter 가 가운데, _EllipseAxisX 와 _EllipseAxisY 는 반지름 벡터를 그 길이의 제곱으로 나눈 것.
+// 타원은 뿌리 캔버스의 좌표로 받는다: _EllipseCenter 가 가운데, _EllipseAxisX 와 _EllipseAxisY 는 반지름 벡터를 그 길이의 제곱으로 나눈 것.
 Shader "BeforeJam/VN/PortalSuckFx"
 {
     Properties
@@ -85,7 +85,8 @@ Shader "BeforeJam/VN/PortalSuckFx"
             {
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
-                o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
+                // 캔버스가 묶어 넘기는 꼭짓점은 뿌리 캔버스의 좌표다. 타원도 그 좌표로 받는다.
+                o.world = v.vertex.xyz;
                 o.texcoord = v.texcoord;
                 o.color = v.color * _Color;
                 return o;

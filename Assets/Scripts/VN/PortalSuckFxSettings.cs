@@ -256,6 +256,13 @@ namespace BeforeJam.VN
 
             if (material == null) return;
             rect.GetWorldCorners(corners); // 0 왼쪽 아래, 1 왼쪽 위, 2 오른쪽 위, 3 오른쪽 아래
+            // 캔버스는 그림의 꼭짓점을 뿌리 캔버스의 좌표로 묶어 그린다(RectMask2D 의 자르기와 같다). 그래서 타원도 그 좌표로 넘긴다.
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (canvas != null)
+            {
+                Transform root = canvas.rootCanvas.transform;
+                for (int i = 0; i < 4; i++) corners[i] = root.InverseTransformPoint(corners[i]);
+            }
             Vector3 middle = (corners[0] + corners[2]) * 0.5f;
             Vector3 right = (corners[3] - corners[0]) * 0.5f;
             Vector3 up = (corners[1] - corners[0]) * 0.5f;
