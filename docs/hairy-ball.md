@@ -43,6 +43,19 @@
 - 꼬리 붙잡기: 꼬리 목표 반경 안의 털은 빗질과 끌기 효과가 `goalHoldFactor`만큼 준다. 들어온 지점이 쉽게 빠져나가지 않는다.
 - 칸마다 '너무 느슨, 너무 빡빡, 중간' 세 값을 툴팁에 적었고 에셋은 중간 값이다.
 
+## 털이 뾰족하게 솟는 지점의 동그라미
+
+털이 모여 뾰족하게 솟는 지점(지수가 0이 아닌 영점)마다 픽셀 동그라미가 뜬다. 플레이어가 끌어야 할 자리를 한눈에 찾게 하는 늘 보이는 표시이고, F1로 켜고 끄는 확인용 점과는 따로다.
+
+- 자리 셈: `Assets/Scripts/HairyBall/Ring/SpikeRingLogic.cs`의 `Visible`이 영점 목록, 공의 중심과 돌림과 반지름, 카메라 자리를 받아 보이는 동그라미 목록을 돌려준다. 지수가 0이 아닌 지점마다 하나다. 지점이 공 뒤쪽이면(법선과 카메라 쪽 방향의 각이 85도 이상, 가장자리 여유 5도) 빠진다. 정리가 끝나면(`HairyBallGoal.IsCleared`) 비어 있다.
+- 그리기: `SpikeRingLayer`가 동그라미마다 카메라를 보는 사각형을 한 메시로 매 프레임 다시 놓는다. 중심은 지점 자리에서 공 겉보다 0.24(반지름 1 기준, 솟는 털 끝 0.216보다 살짝 바깥) 띄운다. 곡면에 눕지 않는다.
+- 그림: 코드로 만든 23x23 픽셀 Texture2D다(필터 Point). 고리 바깥 지름 21픽셀에 안쪽 외곽선 1픽셀, 흰색 2픽셀, 바깥 외곽선 1픽셀이고 속은 투명하다. 외곽선 색은 #301F32다.
+- 크기: 고리 지름은 공 지름의 `SpikeRingLogic.DiameterPerBall`배다. 너무 느슨 0.3, 너무 빡빡 0.12, 중간 0.2이고 지금 값은 0.2다.
+- 겹: 깊이 판정을 꺼 털에 묻히지 않는다(UI/Default 셰이더에 ZTest Always). 재질 renderQueue는 Transparent+20이라 화살표 겹보다 뒤에 그려 그 위에 온다.
+- 끌기: 잡고 끄는 동안(`HairyBallBrush.IsGrabbing`) 잡힌 지점의 동그라미는 1.15배로 커진다.
+- 붙이기: 씬 파일에는 두지 않는다. `SpikeRingBootstrap`이 씬이 열릴 때(AfterSceneLoad와 `SceneManager.sceneLoaded`) `ZeroFinder`를 찾아 'Spike Rings' 오브젝트를 만들어 붙이고, 같은 `ZeroFinder`에 두 번 붙이지 않는다.
+- 확인: `Assets/Scripts/HairyBall/Ring/Editor/SpikeRingLogicTests.cs`(EditMode)가 지점 수만큼 뜨는지, 지점을 따라가는지, 뒤쪽 지점이 빠지는지, 정리 끝에 없어지는지를 본다.
+
 ## 빗과 감정 반응
 
 레퍼런스 영상(pin_gin_e 릴스 '털 난 공은 절대 못 빗는다')처럼 마우스 자리에 얼굴 달린 파란 빗이 뜨고, 작은 감정 반응을 낸다. 파일은 `Assets/Scripts/HairyBall/Comb/` 아래 넷이고, 그림은 실행 때 코드로 그린다.
