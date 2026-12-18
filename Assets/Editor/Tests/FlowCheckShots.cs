@@ -79,7 +79,7 @@ public class FlowCheckShots
     }
 
     static DialogueRunner Runner() { return UnityEngine.Object.FindFirstObjectByType<DialogueRunner>(); }
-    static VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(); }
+    static BeforeJam.VN.VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<BeforeJam.VN.VisualNovelStage>(); }
 
     static string CurrentNode()
     {
