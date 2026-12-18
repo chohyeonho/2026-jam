@@ -285,7 +285,18 @@ public class FlowCheckShots
         yield return AdvanceUntil(() => LineText().Contains("삐죽"), 200, "2 lines to the cat line");
         yield return Wait(2);
         Append("2 cat line: node=" + CurrentNode() + " line=" + LineText() + " portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
-        yield return Shot("고양이_이름표.png");
+        // tcatname: the script has no cat portrait command yet, so the test calls it.
+        if (Stage() != null) Stage().ShowPortrait("고양이", "normal");
+        yield return Wait(2);
+        Append("2 cat normal: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
+        yield return Shot("고양이_대사.png");
+        if (Stage() != null) Stage().ShowPortrait("고양이", "happy");
+        yield return Wait(2);
+        Append("2 cat happy: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
+        yield return Shot("고양이_기쁨_대사.png");
+        if (Stage() != null) Stage().ShowPortrait("고양이", "hide");
+        yield return Wait(1);
+        Append("2 cat hide: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
 
         // 3. minigame, skipped as a success
         yield return AdvanceUntil(() => PuzzleFlow.IsRunning, 200, "3 lines to the minigame");
@@ -300,6 +311,9 @@ public class FlowCheckShots
         yield return Wait(1.5);
         Append("4 ribbon options: node=" + CurrentNode() + " options=" + OptionTexts() + " last line=" + LineText()
             + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+        if (Stage() != null) Stage().ShowPortrait("고양이", "normal");
+        yield return Wait(2);
+        Append("4 cat normal at the options: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
         yield return Shot("고양이_선택지.png");
         // tcatname: stops here, the two paths are not walked.
         Want = null;
