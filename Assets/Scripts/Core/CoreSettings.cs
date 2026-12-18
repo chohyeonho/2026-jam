@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 여러 갈래가 함께 쓰는 값(GameTimer, AudioManager, 카메라). 숫자는 모두 원본 villesepp/UnityGameJamTemplate @16aa09c의 값 그대로다.
+// 여러 갈래가 함께 쓰는 값(GameTimer, AudioManager, 카메라, 점수와 시간 표시). 숫자는 모두 원본 villesepp/UnityGameJamTemplate @16aa09c의 값 그대로다.
 [CreateAssetMenu(menuName = "Settings/Core Settings", fileName = "CoreSettings")]
 public class CoreSettings : ScriptableObject
 {
@@ -39,6 +39,36 @@ public class CoreSettings : ScriptableObject
     [Tooltip("UI 소리 크기 기본값(0~1). 원본 1.")]
     [Range(0f, 1f)] [SerializeField] private float uiVolume = 1f;
 
+    [Header("Score Display")]
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:703 (씬이 코드 기본값 Scripts/UI/ScoreDisplay.cs:13의 빈 글을 덮는다)
+    [Tooltip("점수 앞에 붙는 글. 원본 씬 02_Game의 'SCORE '.")]
+    [SerializeField] private string scorePrefix = "SCORE ";
+
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:704 (씬이 코드 기본값 Scripts/UI/ScoreDisplay.cs:14의 6을 덮는다)
+    [Tooltip("점수를 적어도 이만큼의 자리로 0을 채워 보인다. 원본 씬 02_Game의 3.")]
+    [SerializeField] private int scoreMinimumDigits = 3;
+
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:705 (씬이 코드 기본값 Scripts/UI/ScoreDisplay.cs:17의 500을 덮는다)
+    [Tooltip("보이는 점수가 목표 점수로 올라가는 빠르기(초당 점수). 원본 씬 02_Game의 100.")]
+    [SerializeField] private float scorePointsPerSecond = 100f;
+
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:706 (코드 기본값 Scripts/UI/ScoreDisplay.cs:18도 켬)
+    [Tooltip("점수가 내려가면 올라갈 때처럼 굴리지 않고 바로 보일지. 원본 켬.")]
+    [SerializeField] private bool scoreSnapDownwardChanges = true;
+
+    [Header("Timer Display")]
+    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:13 코드 기본값(03_Tutorial.unity:6364도 10, 02_Game.unity의 값은 아직 대조하지 않았다)
+    [Tooltip("남은 초가 이만큼 이하이면 경고 색으로 보인다. 원본 10.")]
+    [SerializeField] private int timerWarningThresholdSeconds = 10;
+
+    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:14 코드 기본값
+    [Tooltip("평소 시간 글자 색. 원본 흰색.")]
+    [SerializeField] private Color timerNormalColor = Color.white;
+
+    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:15 코드 기본값
+    [Tooltip("경고일 때 시간 글자 색. 원본 빨간색.")]
+    [SerializeField] private Color timerWarningColor = Color.red;
+
     public float StartTime => startTime;
     public bool StartTimerAutomatically => startTimerAutomatically;
     public bool GameOverWhenTimeRunsOut => gameOverWhenTimeRunsOut;
@@ -47,4 +77,11 @@ public class CoreSettings : ScriptableObject
     public float MusicVolume => musicVolume;
     public float SFXVolume => sfxVolume;
     public float UIVolume => uiVolume;
+    public string ScorePrefix => scorePrefix;
+    public int ScoreMinimumDigits => scoreMinimumDigits;
+    public float ScorePointsPerSecond => scorePointsPerSecond;
+    public bool ScoreSnapDownwardChanges => scoreSnapDownwardChanges;
+    public int TimerWarningThresholdSeconds => timerWarningThresholdSeconds;
+    public Color TimerNormalColor => timerNormalColor;
+    public Color TimerWarningColor => timerWarningColor;
 }
