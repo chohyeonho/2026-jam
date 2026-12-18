@@ -19,6 +19,9 @@ namespace BeforeJam.HairyBall
         public const float Lift = 0.08f;
         // 크기로 켜지고 꺼지는 데 걸리는 시간(초).
         public const float ScaleSeconds = 0.15f;
+        // 화살표를 그리는 한계: 자리 법선과 카메라 쪽 방향 사이 각의 코사인. 깊이 판정 없이 털 위에 그리므로 뒤쪽 반구는 이 값으로 거른다.
+        // 너무 느슨 0(가장자리에서 납작하게 누운 화살표와 뒤로 넘어가는 화살표가 비친다), 너무 빡빡 0.5(앞 반구 바깥 띠가 비어 보인다), 중간 0.2.
+        public const float FacingCos = 0.2f;
 
         static readonly Color32 Body = new Color32(255, 255, 255, 255);
         static readonly Color32 Outline = new Color32(0x30, 0x1F, 0x32, 255);
@@ -43,6 +46,7 @@ namespace BeforeJam.HairyBall
         Mesh mesh;
         Material material;
         Texture2D texture;
+        Camera guideCamera;
         Vector3[] points;
         int[] pointTriangles;
         Vector3[] pointBary;
@@ -146,10 +150,13 @@ namespace BeforeJam.HairyBall
             if (texture == null) texture = BuildTexture();
             if (material == null)
             {
-                // 알파가 0 아니면 1뿐인 그림이라 섞기 셰이더를 써도 색이 섞이지 않는다. 깊이 판정(ZTest LEqual)으로 뒤쪽 반구는 구에 가린다.
-                Shader shader = Shader.Find("Sprites/Default");
-                if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+                // 알파가 0 아니면 1뿐인 그림이라 섞기 셰이더를 써도 색이 섞이지 않는다.
+                // 털(불투명, 깊이를 쓴다)이 화살표보다 길어 깊이 판정을 두면 화살표가 털에 묻힌다. 그래서 깊이 판정을 끄고(UI/Default의 unity_GUIZTestMode를 Always로)
+                // 털 위에 그린 뒤, 뒤쪽 반구는 LateUpdate에서 법선으로 걸러 그리지 않는다.
+                Shader shader = Shader.Find("UI/Default");
+                if (shader == null) shader = Shader.Find("Sprites/Default");
                 material = new Material(shader) { name = "ArrowGuide", mainTexture = texture };
+                material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
             }
             meshRenderer.sharedMaterial = material;
             meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -167,15 +174,26 @@ namespace BeforeJam.HairyBall
             float mean = field.MeanLength();
             float step = ScaleSeconds > 1e-4f ? Time.deltaTime / ScaleSeconds : 1f;
             float half = ArrowSize * 0.5f;
+            if (guideCamera == null) guideCamera = Camera.main;
+            bool hasCamera = guideCamera != null;
+            Vector3 cameraPosition = hasCamera ? guideCamera.transform.position : Vector3.zero;
             for (int i = 0; i < points.Length; i++)
             {
                 Vector3 p = points[i];
                 Vector3 v = field.EvaluateAt(pointTriangles[i], pointBary[i], p);
                 shown[i] = !cleared && ArrowGuideLogic.Next(shown[i], p, v, mean, tail);
-                scales[i] = Mathf.MoveTowards(scales[i], shown[i] ? 1f : 0f, step);
 
                 int k = i * 4;
                 Vector3 center = p * (1f + Lift);
+                // 깊이 판정을 껐으므로 카메라를 등진 자리와 가장자리에 거의 누운 자리는 여기서 거른다(shown은 그대로 두고 그리는 크기만 0으로).
+                bool facing = true;
+                if (hasCamera)
+                {
+                    Vector3 world = transform.TransformPoint(center);
+                    Vector3 normal = transform.TransformDirection(p).normalized;
+                    facing = Vector3.Dot(normal, (cameraPosition - world).normalized) > FacingCos;
+                }
+                scales[i] = Mathf.MoveTowards(scales[i], shown[i] && facing ? 1f : 0f, step);
                 if (scales[i] <= 0f || !ArrowGuideLogic.TryTailward(p, tail, out Vector3 forward))
                 {
                     positions[k] = positions[k + 1] = positions[k + 2] = positions[k + 3] = center;
