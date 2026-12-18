@@ -1,7 +1,7 @@
 // 꼬리 당기기의 셈. 순수 함수와 상태 하나만 둔다(편집기 없이 확인한다). 화면 자리는 픽셀, 끝점과 곡선은 월드 좌표다.
 // 정리가 끝난 뒤(달성도 100%) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다: 화면에 보이는 꼬리 둘레를 잡고 끌면 꼬리 끝이 포인터를 따라온다.
 // 끝점은 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점이고(TipOnPlane), 꼬리는 뿌리에서 그 끝점까지 휘어 이어진다(Curve).
-// 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '꼬리 끝(지금 교점)이 뿌리에서, 잡은 순간의 거리보다 더 멀어진 거리'로 세고(PulledFromRoot. 뿌리 쪽으로 끌면 0이다), 1에 닿으면 꼬리가 뽑힌다(한 번만).
+// 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '꼬리 가운데(쉬는 꼬리의 뿌리와 끝 사이 가운데)에서 꼬리 끝(지금 교점)까지의 거리'로 센다(PulledFromCenter. 방향은 보지 않고, 어디를 잡았든 같다). 1에 닿으면 충분히 당긴 것이다(한 번만). 화면 가장자리에 닿은 것은 따로 치지 않는다.
 // 그 전에 놓으면 당긴 양과 따라가는 몫이 0으로 되돌아간다(따라가는 몫은 SmoothDamp로 부드럽게). 입력과 그림은 TailPullLayer가 맡는다.
 using DG.Tweening;
 using UnityEngine;
@@ -49,12 +49,12 @@ namespace BeforeJam.HairyBall
             return DistanceToSegment(pointer, root, tip) <= Mathf.Max(reach, 0f);
         }
 
-        /// <summary>당긴 양 0~1. 화면에서 뿌리 root와 지금 포인터 pointer 사이의 거리가 잡은 때의 거리 grabDistance보다 fullDistance 픽셀 더 멀어지면 1이다.
-        /// 어느 쪽으로 끌든 뿌리에서 멀어진 만큼 세고, 뿌리 쪽으로 끌면 0이다.</summary>
-        public static float Pulled(Vector2 root, float grabDistance, Vector2 pointer, float fullDistance)
+        /// <summary>당긴 양 0~1. 꼬리 가운데 center에서 지금 점 point(드래그 평면 위의 꼬리 끝, 또는 화면 포인터)까지의 거리를 fullDistance로 나눈 값이고, 그 거리가 fullDistance에 닿으면 1이다.
+        /// 방향은 보지 않는다: 위로든 아래로든 왼쪽이든 오른쪽이든 가운데에서 같은 거리면 같은 값이다. 뽑힘과 당긴 양 숫자가 이 값 하나에서 나온다.</summary>
+        public static float PulledFromCenter(Vector3 center, Vector3 point, float fullDistance)
         {
             if (fullDistance <= 0f) return 0f;
-            return Mathf.Clamp01(((pointer - root).magnitude - Mathf.Max(grabDistance, 0f)) / fullDistance);
+            return Mathf.Clamp01((point - center).magnitude / fullDistance);
         }
 
         /// <summary>꼬리 끝점(월드). 마우스 광선(rayOrigin, rayDirection)이 뿌리 root를 지나고 법선이 planeNormal(카메라가 보는 방향)인 평면과 만나는 점이다.
@@ -92,33 +92,6 @@ namespace BeforeJam.HairyBall
         {
             return TipOnPlane(rayOrigin, rayDirection, planePoint, planeNormal, Vector3.zero, 0f, 0f, out point);
         }
-
-        /// <summary>당긴 양 0~1. 드래그 평면 위에서 꼬리 끝 tip이 뿌리 root에서, 잡은 순간 포인터의 평면 위 점과 뿌리의 거리 grabDistance보다 fullDistance(월드)만큼 더 멀어지면 1이다.
-        /// 어느 쪽으로든 잡은 자리보다 뿌리에서 멀어진 만큼 세고, 뿌리 쪽으로 끌면 0이다. 뽑힘과 당긴 양 숫자가 이 값 하나에서 나온다.</summary>
-        public static float PulledFromRoot(Vector3 root, Vector3 tip, float grabDistance, float fullDistance)
-        {
-            if (fullDistance <= 0f) return 0f;
-            return Mathf.Clamp01(Mathf.Max((tip - root).magnitude - Mathf.Max(grabDistance, 0f), 0f) / fullDistance);
-        }
-
-        /// <summary>포인터 pointer(화면 픽셀, 왼쪽 아래가 0)가 화면 가장자리 띠 안인지. 띠의 폭은 화면 screenSize의 짧은 변에 edgeShare를 곱한 픽셀이고, 네 변 모두에 있다.
-        /// 화면 밖으로 나간 포인터도 띠 안으로 친다. edgeShare가 0 이하거나 화면 크기가 0이면 false.</summary>
-        public static bool InEdgeBand(Vector2 pointer, Vector2 screenSize, float edgeShare)
-        {
-            if (edgeShare <= 0f || screenSize.x <= 0f || screenSize.y <= 0f) return false;
-            float band = Mathf.Min(screenSize.x, screenSize.y) * edgeShare;
-            return pointer.x <= band || pointer.y <= band || pointer.x >= screenSize.x - band || pointer.y >= screenSize.y - band;
-        }
-
-        /// <summary>바깥으로 끌어 화면 가장자리에 닿았는지. 포인터가 가장자리 띠 안이고(InEdgeBand), 지금 포인터와 뿌리의 화면 거리 nowDistance가 잡은 순간의 거리 grabDistance보다 크면(뿌리에서 멀어졌으면) 참이다.
-        /// 뿌리 쪽으로 끌어 가장자리에 닿은 것(거리가 줄었거나 같음)은 치지 않는다. 쉬는 꼬리의 끝이 화면 가장자리 가까이 있어 문턱만큼 더 끌 자리가 없어도, 어디를 잡든 바깥으로 끌면 뽑히게 한다.</summary>
-        public static bool AtEdgePullingAway(Vector2 pointer, Vector2 screenSize, float edgeShare, float grabDistance, float nowDistance)
-        {
-            return InEdgeBand(pointer, screenSize, edgeShare) && nowDistance > grabDistance;
-        }
-
-        /// <summary>가장자리까지 넣은 당긴 양. 바깥으로 끌어 가장자리에 닿았으면(atEdgePullingAway) 1, 아니면 pulled 그대로다. 뽑힘과 당긴 양 숫자가 이 값 하나에서 나온다.</summary>
-        public static float PulledWithEdge(float pulled, bool atEdgePullingAway) => atEdgePullingAway ? 1f : pulled;
 
         /// <summary>놓은 뒤 따라가는 몫이 0으로 부드럽게 되돌아가는 한 걸음(SmoothDamp, ReturnSmoothSeconds). 거의 0이면 0으로 맞춘다.</summary>
         public static float ReturnSmooth(float follow, ref float velocity, float deltaSeconds)
@@ -167,8 +140,7 @@ namespace BeforeJam.HairyBall
     /// <summary>꼬리 당기기의 상태. Enabled는 정리가 끝난 뒤에만 켠다(끄면 잡히지 않는다). Begin으로 잡고 Drag로 끌고 End로 놓는다.</summary>
     public class TailPullState
     {
-        Vector2 root;
-        float grabDistance;
+        Vector2 center; // 잡은 때 꼬리 가운데의 화면 자리(뿌리와 끝 사이 가운데). 당긴 양은 여기서 포인터까지의 거리로 센다.
         float followVelocity;
         float snapClock;
 
@@ -189,14 +161,13 @@ namespace BeforeJam.HairyBall
         public bool IsOut { get; private set; }
 
         /// <summary>포인터를 누른 때. 잡을 수 있는 자리(TailPullLogic.CanGrab)면 잡고 true를 돌려준다. 꺼져 있거나 이미 뽑혔으면 잡히지 않는다.
-        /// 당긴 양은 잡은 때의 뿌리와 포인터 사이 거리에서부터 센다(잡자마자 뽑히지 않는다).</summary>
+        /// 당긴 양은 꼬리 가운데(뿌리 root와 끝 tip 사이 가운데)에서 포인터까지의 거리로 센다(방향은 보지 않는다).</summary>
         public bool Begin(Vector2 pointer, Vector2 root, Vector2 tip, float reach, bool rootFacing, Vector2 ballCenter, float ballRadius)
         {
             if (!Enabled || IsOut) return false;
             if (!TailPullLogic.CanGrab(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius)) return false;
             Grabbing = true;
-            this.root = root;
-            grabDistance = (pointer - root).magnitude;
+            center = (root + tip) * 0.5f;
             Pulled = 0f;
             Follow = 1f;
             followVelocity = 0f;
@@ -204,18 +175,14 @@ namespace BeforeJam.HairyBall
             return true;
         }
 
-        /// <summary>잡은 채 끄는 때(뿌리의 화면 자리는 잡은 때 그대로). 당긴 양을 다시 세고, 이번에 처음 1에 닿아 뽑혔으면 true를 한 번 돌려준다.</summary>
-        public bool Drag(Vector2 pointer, float fullDistance) => Drag(pointer, root, fullDistance);
-
-        /// <summary>잡은 채 끄는 때. root는 지금 뿌리의 화면 자리다(공이 돌면 바뀐다).</summary>
-        public bool Drag(Vector2 pointer, Vector2 root, float fullDistance)
+        /// <summary>잡은 채 끄는 때. 당긴 양을 잡은 때의 꼬리 가운데에서 포인터까지의 화면 거리로 다시 세고(fullDistance 픽셀이면 1), 이번에 처음 1에 닿아 뽑혔으면 true를 한 번 돌려준다.</summary>
+        public bool Drag(Vector2 pointer, float fullDistance)
         {
             if (!Grabbing || IsOut) return false;
-            this.root = root;
-            return DragPulled(TailPullLogic.Pulled(root, grabDistance, pointer, fullDistance));
+            return DragPulled(TailPullLogic.PulledFromCenter(center, pointer, fullDistance));
         }
 
-        /// <summary>잡은 채 끄는 때, 당긴 양을 밖에서 세어 넣는다(TailPullLogic.PulledFromRoot). 이번에 처음 1에 닿아 뽑혔으면 true를 한 번 돌려준다.</summary>
+        /// <summary>잡은 채 끄는 때, 당긴 양을 밖에서 세어 넣는다(TailPullLogic.PulledFromCenter). 이번에 처음 1에 닿아 뽑혔으면 true를 한 번 돌려준다.</summary>
         public bool DragPulled(float pulled)
         {
             if (!Grabbing || IsOut) return false;
@@ -275,7 +242,7 @@ namespace BeforeJam.HairyBall
             Pulled = 0f;
             Follow = 0f;
             Snapping = false;
-            grabDistance = 0f;
+            center = Vector2.zero;
         }
     }
 }
