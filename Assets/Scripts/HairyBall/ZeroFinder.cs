@@ -46,6 +46,8 @@ namespace BeforeJam.HairyBall
         public IReadOnlyList<Zero> Zeros => zeros;
         public int IndexSum { get; private set; }
         public int ZeroCount => zeros.Count;
+        /// <summary>영점 표지 재질. 꼬리 목표 표지도 같은 재질을 쓴다. 비어 있으면 null.</summary>
+        public Material MarkerMaterial => markerMaterial;
         public event Action Found;
 
         public void Init(SphereField field, HairyBallSettings settings)
