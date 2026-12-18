@@ -15,10 +15,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class BackdropShotBTests
+public class BackdropShotTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "배경B";
+    const string Tag = "배경C";
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const int DragCap = 600;
     const float DragHalfDegrees = 15f;
@@ -78,6 +78,13 @@ public class BackdropShotBTests
             Texture tex = m != null && m.HasProperty(BallBackdrop.TextureProperty) ? m.GetTexture(BallBackdrop.TextureProperty) : null;
             Append(when + " backdrop: active " + b.gameObject.activeInHierarchy + " shader " + (m != null && m.shader != null ? m.shader.name : "none")
                 + " texture " + (tex != null ? tex.name + " " + tex.width + "x" + tex.height : "none") + " position " + b.transform.position + " scale " + b.transform.lossyScale);
+            if (m != null)
+            {
+                Vector4[] shapes = m.GetVectorArray("_WarpPinchShape");
+                Append(when + " warp: _WarpBall " + m.GetVector("_WarpBall").ToString("0.00") + " _WarpParams " + m.GetVector("_WarpParams").ToString("0.00")
+                    + " _WarpExtra " + m.GetVector("_WarpExtra").ToString("0.00") + " _WarpShift " + m.GetVector("_WarpShift").ToString("0.00")
+                    + " _WarpPinchShape " + (shapes != null && shapes.Length > 1 ? shapes[0].ToString("0.00") + " " + shapes[1].ToString("0.00") : "none"));
+            }
         }
     }
 
@@ -115,6 +122,45 @@ public class BackdropShotBTests
         IEnumerator e = Capture("0");
         while (e.MoveNext()) yield return e.Current;
 
+        // 털 색 견줌: 배경 색 지키기를 끄면(HDR이 켜진다) 털 색이 달라지는지 한 장 찍고 되돌린다.
+        if (goal != null)
+        {
+            object s0 = goal.Settings;
+            FieldInfo keep = s0 != null ? s0.GetType().GetField("backdropKeepsColor", Any) : null;
+            if (keep != null)
+            {
+                Camera cam0 = Camera.main;
+                Append("keep on: allowHDR " + (cam0 != null && cam0.allowHDR));
+                keep.SetValue(s0, false);
+                for (int i = 0; i < 6; i++) yield return null;
+                Append("keep off: allowHDR " + (cam0 != null && cam0.allowHDR));
+                e = Capture("0_hdr");
+                while (e.MoveNext()) yield return e.Current;
+                keep.SetValue(s0, true);
+                for (int i = 0; i < 6; i++) yield return null;
+            }
+        }
+
+        float[] targets = { 0.2f, 0.5f, 2f };
+        string[] names = { "20", "50", "100" };
+        for (int stage = 0; stage < targets.Length; stage++)
+        {
+            e = BrushTo(brush, goal, level, warp, targets[stage]);
+            while (e.MoveNext()) yield return e.Current;
+            Look(names[stage], goal, level, warp);
+            e = Capture(names[stage]);
+            while (e.MoveNext()) yield return e.Current;
+        }
+
+        for (int i = 0; i < 10; i++) yield return null;
+        yield return new ExitPlayMode();
+        Append("back in edit mode: isPlaying=" + EditorApplication.isPlaying);
+        if (!File.Exists(Shot("0")) || !File.Exists(Shot("50"))) Assert.Fail("no picture (log " + Report + ")");
+        Assert.Pass("pictures at " + Folder + Tag + "_*.png");
+    }
+
+    static IEnumerator BrushTo(HairyBallBrush brush, HairyBallGoal goal, WarpLevel level, BallBackdropWarp warp, float target)
+    {
         if (brush != null && goal != null)
         {
             float radius = 0.3f;
@@ -128,7 +174,7 @@ public class BackdropShotBTests
             Vector3 tail = goal.TailDirection;
             brush.enabled = false;
             int drags = 0, lastRegion = -1, repeats = 0;
-            while (goal.Achievement < 0.5f && !goal.IsCleared && drags < DragCap && goal.TryGetNextRegion(out Vector3 center))
+            while (goal.Achievement < target && !goal.IsCleared && drags < DragCap && goal.TryGetNextRegion(out Vector3 center))
             {
                 repeats = goal.NextRegion == lastRegion ? repeats + 1 : 0;
                 lastRegion = goal.NextRegion;
@@ -161,14 +207,5 @@ public class BackdropShotBTests
             if (warp != null) warp.Push(1f);
             yield return null;
         }
-        Look("50", goal, level, warp);
-        e = Capture("50");
-        while (e.MoveNext()) yield return e.Current;
-
-        for (int i = 0; i < 10; i++) yield return null;
-        yield return new ExitPlayMode();
-        Append("back in edit mode: isPlaying=" + EditorApplication.isPlaying);
-        if (!File.Exists(Shot("0")) || !File.Exists(Shot("50"))) Assert.Fail("no picture (log " + Report + ")");
-        Assert.Pass("pictures at " + Folder + Tag + "_*.png");
     }
 }
