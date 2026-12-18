@@ -79,7 +79,15 @@ public class ManagerShots
     }
 
     static DialogueRunner Runner() { return UnityEngine.Object.FindFirstObjectByType<DialogueRunner>(); }
-    static VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(); }
+    // FindFirstObjectByType<VisualNovelStage>() found none in the earlier flow check (stage=False), so the stage is found by its type's name.
+    static MonoBehaviour Stage()
+    {
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (m != null && m.GetType().Name == "VisualNovelStage") return m;
+        }
+        return null;
+    }
 
     static string LineText()
     {
@@ -215,8 +223,7 @@ public class ManagerShots
         while (done.Count < want.Count && EditorApplication.timeSinceStartup - began < 150)
         {
             yield return Wait(0.5);
-            VisualNovelStage stage = Stage();
-            string cur = stage != null ? stage.CurrentPortrait : "";
+            string cur = Get(Stage(), "CurrentPortrait") as string ?? "";
             string file = null;
             if (want.ContainsKey(cur) && !done.Contains(cur)) file = want[cur];
             else if (!heroShot && cur.StartsWith("주인공")) file = "점장_주인공비교.png";
