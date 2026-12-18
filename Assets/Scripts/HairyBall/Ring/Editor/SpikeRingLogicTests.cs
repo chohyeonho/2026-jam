@@ -26,7 +26,51 @@ namespace BeforeJam.HairyBall.Tests
         {
             var gathering = new List<float>();
             SpikeRingLogic.Gathering(zeros, field, gathering);
-            return SpikeRingLogic.Pick(zeros, gathering, hasCurrent, current);
+            var facing = new List<float>();
+            SpikeRingLogic.Facing(zeros, Center, Quaternion.identity, Radius, CameraPosition, Vector3.forward, false, facing);
+            return SpikeRingLogic.Pick(zeros, gathering, hasCurrent, current, facing);
+        }
+
+        [Test]
+        public void SpikeRing_TiedGatheringPicksTheFrontPoint()
+        {
+            Vector3 front = FrontAt(0f), back = FrontAt(180f);
+            var zeros = new List<Zero> { new Zero(back, 1), new Zero(front, 1) };
+            // 처음 장면: 둘 다 0. 목록에서 먼저인 뒤쪽이 아니라 앞에서 보이는 지점을 고른다.
+            int picked = PickOf(zeros, null, false, Vector3.zero);
+            Assert.AreEqual(1, picked);
+            var rings = Rings(zeros, false, -1, false, picked);
+            Assert.AreEqual(1, rings.Count);
+            Assert.AreEqual(1, rings[0].zero);
+            // 빗는 중: 앞쪽이 -0.02, 뒤쪽이 0이어도 비김 여유(0.1) 안이라 앞쪽이다.
+            Assert.AreEqual(1, PickOf(zeros, Field(front, -0.02f, back, 0f), false, Vector3.zero));
+            // 뒤쪽 지점을 고른 채였어도 비기는 앞쪽 지점이 있으면 앞쪽으로 옮긴다.
+            Assert.AreEqual(1, PickOf(zeros, null, true, back));
+            Assert.AreEqual(1, PickOf(zeros, Field(front, -0.02f, back, 0f), true, back));
+            // 비기는 앞쪽 지점이 여럿이면 카메라를 가장 정면으로 보는 것이다.
+            var many = new List<Zero> { new Zero(back, 1), new Zero(FrontAt(40f), 1), new Zero(FrontAt(10f), -1), new Zero(FrontAt(-30f), 0) };
+            Assert.AreEqual(2, PickOf(many, null, false, Vector3.zero));
+            // facing이 없으면 앞에서 보이는 지점이 없는 것으로 보고 가장 큰(같으면 먼저인) 지점이다. 지수 0(음의 무한대)은 후보가 아니다.
+            var gathering = new List<float>();
+            SpikeRingLogic.Gathering(many, null, gathering);
+            Assert.AreEqual(0, SpikeRingLogic.Pick(many, gathering, false, Vector3.zero, null));
+            Assert.AreEqual(-1, SpikeRingLogic.Pick(new List<Zero> { new Zero(front, 0) }, new List<float> { float.NegativeInfinity }, false, Vector3.zero, new List<float> { 1f }));
+        }
+
+        [Test]
+        public void SpikeRing_BackPointClearlyMoreGatheredShowsNone()
+        {
+            Vector3 front = FrontAt(0f), back = FrontAt(180f);
+            var zeros = new List<Zero> { new Zero(back, 1), new Zero(front, 1) };
+            Assert.AreEqual(0.1f, SpikeRingLogic.TieMargin, 1e-6f);
+            // 뒤쪽이 0.1 넘게 더 모였다: 뒤쪽을 고르고 동그라미는 없다.
+            int picked = PickOf(zeros, Field(front, 0.3f, back, 0.45f), false, Vector3.zero);
+            Assert.AreEqual(0, picked);
+            Assert.AreEqual(0, Rings(zeros, false, -1, false, picked).Count);
+            // 차이가 0.1 안이면 앞쪽을 고르고 동그라미 하나다.
+            picked = PickOf(zeros, Field(front, 0.3f, back, 0.35f), false, Vector3.zero);
+            Assert.AreEqual(1, picked);
+            Assert.AreEqual(1, Rings(zeros, false, -1, false, picked).Count);
         }
 
         static Vector3 FrontAt(float degreesFromFront)
@@ -93,11 +137,12 @@ namespace BeforeJam.HairyBall.Tests
             Vector3 current = FrontAt(3f); // 지난 프레임에 고른 자리. 지점이 조금 움직였어도 같은 지점으로 본다.
             // 0.6을 고른 채면 문턱은 0.6 x 1.25 + 0.05 = 0.8이다.
             Assert.AreEqual(0.8f, SpikeRingLogic.SwitchThreshold(0.6f), 1e-5f);
-            Assert.AreEqual(0, PickOf(zeros, Field(a, 0.6f, b, 0.7f), true, current));  // 근소한 차이: 그대로
+            // 둘 다 앞에서 보인다. 차이 0.15는 비김 여유(0.1) 밖이라 비김 규칙이 끼지 않는다.
+            Assert.AreEqual(0, PickOf(zeros, Field(a, 0.6f, b, 0.75f), true, current));  // 근소한 차이: 그대로
             Assert.AreEqual(1, PickOf(zeros, Field(a, 0.6f, b, 0.95f), true, current)); // 뚜렷한 차이: 옮긴다
-            Assert.AreEqual(1, PickOf(zeros, Field(a, 0.6f, b, 0.7f), false, current)); // 고른 것이 없었으면 가장 큰 쪽
+            Assert.AreEqual(1, PickOf(zeros, Field(a, 0.6f, b, 0.75f), false, current)); // 고른 것이 없었으면 가장 큰 쪽
             // 지금 고른 지점이 사라졌으면(가까운 지점이 없으면) 가장 큰 쪽을 새로 고른다.
-            Assert.AreEqual(1, PickOf(zeros, Field(a, 0.6f, b, 0.7f), true, FrontAt(-90f)));
+            Assert.AreEqual(1, PickOf(zeros, Field(a, 0.6f, b, 0.75f), true, FrontAt(-90f)));
         }
 
         [Test]

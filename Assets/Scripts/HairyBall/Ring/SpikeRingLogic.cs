@@ -1,5 +1,5 @@
 // 털이 모여 뾰족하게 솟는 지점(지수가 0이 아닌 영점) 가운데 털이 가장 많이 모인 한 곳에만 띄울 픽셀 동그라미의 자리 셈. 씬도 카메라도 만지지 않는 순수 함수다.
-// 지점마다 '모인 정도'를 재고(Gathering), 가장 모인 지점을 고르고(Pick), 그 지점이 보이면 동그라미 하나를 돌려준다(Visible). 그리기는 SpikeRingLayer가 한다.
+// 지점마다 '모인 정도'를 재고(Gathering), 가장 모인 지점을 고르고(Pick: 모인 정도가 비기면 앞에서 보이는 지점), 그 지점이 보이면 동그라미 하나를 돌려준다(Visible). 그리기는 SpikeRingLayer가 한다.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -37,6 +37,8 @@ namespace BeforeJam.HairyBall
         public const float SwitchRatio = 1.25f;
         /// <summary>옮길 때 더하는 작은 여유. 지금 것의 모인 정도가 0 근처여도 잡음으로 옮기지 않게 한다.</summary>
         public const float SwitchMargin = 0.05f;
+        /// <summary>비김 여유. 모인 정도가 가장 큰 값에서 이 차이 안이면 비긴 것으로 보고, 그 가운데 앞에서 보이는 지점을 고른다. 너무 느슨 0.4(뒤쪽 지점이 훨씬 더 모였는데도 앞쪽에 동그라미가 떠 끌 자리를 잘못 알린다), 너무 빡빡 0.01(처음 장면처럼 둘 다 0 근처일 때 잡음 -0.018 하나로 뒤쪽이 골라져 동그라미가 안 뜬다), 중간 0.1.</summary>
+        public const float TieMargin = 0.1f;
         /// <summary>지난 프레임에 고른 자리에서 이 각도(도) 안의 가장 가까운 지점을 같은 지점으로 본다.</summary>
         public const float KeepMatchDegrees = 15f;
 
@@ -77,9 +79,37 @@ namespace BeforeJam.HairyBall
                 gathering.Add(zeros[i].index == 0 ? float.NegativeInfinity : GatheringAt(zeros[i].position, field));
         }
 
-        /// <summary>다음에 고를 지점의 영점 목록 차례. 없으면 -1. 모인 정도가 가장 큰 지점을 고르되(공 뒤쪽 지점도 후보다),
-        /// 지금 고른 지점(current에서 KeepMatchDegrees 안의 가장 가까운 지점)이 아직 있으면 다른 지점이 SwitchThreshold보다 클 때만 옮긴다.</summary>
-        public static int Pick(IReadOnlyList<Zero> zeros, IReadOnlyList<float> gathering, bool hasCurrent, Vector3 current)
+        /// <summary>영점마다 앞에서 보이는 정도를 facing에 채운다(먼저 비운다). 카메라 쪽을 보는 지점(Faces)은 법선과 카메라 쪽 방향의 코사인(0보다 크고, 정면일수록 1에 가깝다), 뒤쪽이거나 가장자리 여유 밖이면 -1이다.</summary>
+        public static void Facing(IReadOnlyList<Zero> zeros, Vector3 center, Quaternion rotation, float radius,
+            Vector3 cameraPosition, Vector3 cameraForward, bool orthographic, List<float> facing)
+        {
+            facing.Clear();
+            if (zeros == null) return;
+            for (int i = 0; i < zeros.Count; i++)
+            {
+                Vector3 local = zeros[i].position;
+                if (local.sqrMagnitude < 1e-12f)
+                {
+                    facing.Add(-1f);
+                    continue;
+                }
+                Vector3 normal = rotation * local.normalized;
+                Vector3 surface = center + normal * radius;
+                if (!Faces(normal, surface, cameraPosition, cameraForward, orthographic))
+                {
+                    facing.Add(-1f);
+                    continue;
+                }
+                Vector3 toCamera = orthographic ? -cameraForward : cameraPosition - surface;
+                facing.Add(Vector3.Dot(normal, toCamera.normalized));
+            }
+        }
+
+        /// <summary>다음에 고를 지점의 영점 목록 차례. 없으면 -1. 모인 정도가 가장 큰 값에서 TieMargin 안에 든 지점들 가운데 앞에서 보이는 것(facing이 0보다 큰 것)이 있으면 그 가운데 가장 정면인 것을 고르고,
+        /// 없으면 가장 큰 지점을 고른다(공 뒤쪽이면 동그라미가 없다). 지금 고른 지점(current에서 KeepMatchDegrees 안의 가장 가까운 지점)이 아직 있으면 가장 큰 값이 SwitchThreshold보다 클 때만 옮기되,
+        /// 지금 고른 지점이 뒤쪽이고 비기는 앞쪽 지점이 있으면 바로 앞쪽으로 옮긴다. 지수가 0인 자리와 모인 정도가 음의 무한대인 자리는 후보가 아니다.</summary>
+        /// <param name="facing">영점마다 앞에서 보이는 정도(Facing). null이면 앞에서 보이는 지점이 없는 것으로 본다.</param>
+        public static int Pick(IReadOnlyList<Zero> zeros, IReadOnlyList<float> gathering, bool hasCurrent, Vector3 current, IReadOnlyList<float> facing)
         {
             if (zeros == null || gathering == null) return -1;
             int count = Mathf.Min(zeros.Count, gathering.Count);
@@ -89,7 +119,7 @@ namespace BeforeJam.HairyBall
             bool lookForKept = hasCurrent && current.sqrMagnitude > 1e-12f;
             for (int i = 0; i < count; i++)
             {
-                if (zeros[i].index == 0) continue; // 털이 서지 않는 짧은 벡터 자리
+                if (zeros[i].index == 0 || float.IsNegativeInfinity(gathering[i])) continue; // 털이 서지 않는 짧은 벡터 자리
                 if (best < 0 || gathering[i] > bestGathering)
                 {
                     best = i;
@@ -101,8 +131,27 @@ namespace BeforeJam.HairyBall
                 keptAngle = angle;
                 kept = i;
             }
-            if (kept < 0 || kept == best) return best;
-            return bestGathering > SwitchThreshold(gathering[kept]) ? best : kept;
+            if (best < 0) return -1;
+            // 가장 큰 값과 비기는(차이가 TieMargin 안인) 지점들 가운데 앞에서 보이는 가장 정면인 지점.
+            int front = -1;
+            float frontFacing = 0f;
+            if (facing != null)
+            {
+                int facingCount = Mathf.Min(count, facing.Count);
+                for (int i = 0; i < facingCount; i++)
+                {
+                    if (zeros[i].index == 0 || float.IsNegativeInfinity(gathering[i])) continue;
+                    if (gathering[i] < bestGathering - TieMargin) continue;
+                    if (facing[i] <= frontFacing) continue;
+                    frontFacing = facing[i];
+                    front = i;
+                }
+            }
+            int chosen = front >= 0 ? front : best;
+            if (kept < 0 || kept == chosen) return chosen;
+            bool keptIsFront = facing != null && kept < facing.Count && facing[kept] > 0f;
+            if (!keptIsFront && front >= 0) return front; // 뒤쪽 지점을 붙들고 있는데 비기는 앞쪽 지점이 있다
+            return bestGathering > SwitchThreshold(gathering[kept]) ? chosen : kept;
         }
 
         /// <summary>지금 고른 지점의 모인 정도가 current일 때, 다른 지점이 넘어야 옮기는 값. current가 음수여도 문턱이 current보다 높게 |current|로 잰다.</summary>
