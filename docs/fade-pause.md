@@ -41,7 +41,7 @@ Yarn Spinner 3.3.2의 Line Presenter는 시간 배율을 따른다(unscaled가 �
 - 글자 한 자씩(`LetterTypewriter`)은 `Time.timeAsDouble`로 잰다.
 - 자동 넘김 대기(`YarnTask.Delay`)는 이 프로젝트에 UniTask가 있어 `UniTask.Delay`가 되고, 기본값이 시간 배율을 따른다.
 
-다만 대사를 넘기는 입력(Line Advancer의 키와 클릭)은 멈춤 동안에도 들어간다. 메뉴의 바탕이 화면 전체 클릭은 막지만, 키보드로 넘기는 키는 막지 않는다. 지금은 고치지 않았다.
+멈춘 동안 대사 넘김 입력도 막는다. 메뉴의 바탕이 화면 전체 클릭을 막고, 키보드 넘김은 `PauseMenu`가 멈출 때 막는다. Yarn 3.3.2에서 키를 읽는 것은 Line Advancer 옆의 입력 컴포넌트(`LineAdvancerInput.KeyCodes`, `LegacyInputAxes`, `InputActions`)다. 멈출 때 씬의 Line Advancer와 이 입력 컴포넌트 가운데 켜져 있던 것만 끄고, `InputActions`는 콜백으로 넘기므로 켜져 있던 넘김 액션도 끈다. 풀 때는 끈 것만 다시 켠다(원래 꺼져 있던 것은 그대로, 멈춘 동안 씬이 바뀌어 사라진 것은 건너뛴다). Esc는 KeyCodes의 기본 nextLine 키와 같다. 멈출 때는 Esc 액션이 Update보다 먼저 와서 그 프레임 넘김이 돌지 않고, 풀 때는 그 프레임의 LateUpdate에서 다시 켜서 Esc나 Space가 잇는 그 프레임에 대사를 넘기지 않는다.
 
 ## 값을 바꾸는 자리
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
@@ -24,6 +25,12 @@ namespace BeforeJam.Core
         InputAction pauseAction;
         GameObject panel;
         GameObject firstButton;
+
+        // 멈출 때 꺼 둔 Yarn 대사 넘김 입력. 풀 때 이것만 다시 켠다.
+        readonly List<Behaviour> blockedBehaviours = new List<Behaviour>();
+        readonly List<InputAction> blockedActions = new List<InputAction>();
+        bool advanceBlocked;
+        bool restorePending;
 
         /// <summary>메뉴가 떠 있고 시간 배율이 0이면 참.</summary>
         public static bool IsPaused { get; private set; }
@@ -77,6 +84,9 @@ namespace BeforeJam.Core
                 Time.timeScale = 1f;
             }
 
+            restorePending = false;
+            RestoreAdvance();
+
             if (instance == this)
             {
                 instance = null;
@@ -101,6 +111,16 @@ namespace BeforeJam.Core
                 return;
             }
 
+            if (paused)
+            {
+                instance.BlockAdvance();
+            }
+            else
+            {
+                // 잇는 그 프레임에는 다시 켜지 않는다. 그 프레임 Update에서 Esc나 Space가 대사를 넘기지 않게 LateUpdate에서 켠다.
+                instance.restorePending = instance.advanceBlocked;
+            }
+
             IsPaused = paused;
             Time.timeScale = paused ? 0f : 1f;
             instance.panel.SetActive(paused);
@@ -121,6 +141,104 @@ namespace BeforeJam.Core
         void Resume()
         {
             SetPaused(false);
+        }
+
+        void LateUpdate()
+        {
+            if (restorePending && !IsPaused)
+            {
+                restorePending = false;
+                RestoreAdvance();
+            }
+        }
+
+        /// <summary>
+        /// Yarn Line Advancer의 넘김 입력을 막는다. 입력은 LineAdvancer가 아니라 같은 오브젝트의 입력 컴포넌트가 읽는다.
+        /// KeyCodes와 LegacyInputAxes는 Update에서 읽으므로 끄면 멈추고, InputActions는 액션 콜백으로 넘기므로 켜져 있던 액션을 끈다.
+        /// 지금 켜져 있던 것만 기억한다.
+        /// </summary>
+        void BlockAdvance()
+        {
+            restorePending = false;
+            if (advanceBlocked)
+            {
+                return;
+            }
+
+            advanceBlocked = true;
+
+            foreach (Yarn.Unity.LineAdvancer advancer in FindObjectsByType<Yarn.Unity.LineAdvancer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                BlockBehaviour(advancer);
+            }
+
+            foreach (Yarn.Unity.LineAdvancerInput.KeyCodes keys in FindObjectsByType<Yarn.Unity.LineAdvancerInput.KeyCodes>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                BlockBehaviour(keys);
+            }
+
+            foreach (Yarn.Unity.LineAdvancerInput.LegacyInputAxes axes in FindObjectsByType<Yarn.Unity.LineAdvancerInput.LegacyInputAxes>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                BlockBehaviour(axes);
+            }
+
+            foreach (Yarn.Unity.LineAdvancerInput.InputActions actions in FindObjectsByType<Yarn.Unity.LineAdvancerInput.InputActions>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                BlockBehaviour(actions);
+                BlockAction(actions.hurryUpLineAction);
+                BlockAction(actions.nextLineAction);
+                BlockAction(actions.hurryUpOptionsAction);
+                BlockAction(actions.cancelDialogueAction);
+            }
+        }
+
+        void BlockBehaviour(Behaviour behaviour)
+        {
+            if (behaviour == null || !behaviour.enabled)
+            {
+                return;
+            }
+
+            behaviour.enabled = false;
+            blockedBehaviours.Add(behaviour);
+        }
+
+        void BlockAction(InputActionReference reference)
+        {
+            InputAction action = reference != null ? reference.action : null;
+            if (action == null || !action.enabled || action == pauseAction || blockedActions.Contains(action))
+            {
+                return;
+            }
+
+            action.Disable();
+            blockedActions.Add(action);
+        }
+
+        /// <summary>BlockAdvance가 끈 것만 다시 켠다. 멈춘 동안 씬이 바뀌어 사라진 것은 건너뛴다.</summary>
+        void RestoreAdvance()
+        {
+            if (!advanceBlocked)
+            {
+                return;
+            }
+
+            advanceBlocked = false;
+            foreach (Behaviour behaviour in blockedBehaviours)
+            {
+                if (behaviour != null)
+                {
+                    behaviour.enabled = true;
+                }
+            }
+
+            blockedBehaviours.Clear();
+            foreach (InputAction action in blockedActions)
+            {
+                action?.Enable();
+            }
+
+            blockedActions.Clear();
         }
 
         void GoToStart()
