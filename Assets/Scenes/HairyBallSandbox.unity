@@ -558,7 +558,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 40, y: -40}
-  m_SizeDelta: {x: 1000, y: 60}
+  m_SizeDelta: {x: 1000, y: 150}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &1386533207
 GameObject:
@@ -902,7 +902,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 40, y: -100}
+  m_AnchoredPosition: {x: 40, y: -200}
   m_SizeDelta: {x: 1400, y: 40}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1874265360
@@ -925,7 +925,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC67C\uCABD \uB04C\uAE30: \uBE57\uAE30 / \uC624\uB978\uCABD \uB04C\uAE30: \uB3CC\uAE30 / \uD720: \uAC00\uAE5D\uAC8C"
+  m_text: "\uC67C\uCABD \uB04C\uAE30: \uBE57\uAE30 / \uC624\uB978\uCABD \uB04C\uAE30: \uB3CC\uAE30 / \uD720: \uAC00\uAE5D\uAC8C / F1: \uD655\uC778\uC6A9 \uC810"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
   m_sharedMaterial: {fileID: 2966397630360398498, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
