@@ -29,9 +29,18 @@ namespace BeforeJam.VN
         /// <summary>메인화면에 쓰는 제목. 두 줄이고, 줄은 글 안의 줄바꿈 문자로 나눈다(자동 줄바꿈에 기대지 않는다).</summary>
         public const string TitleLines = "회오리\n털 복복";
 
-        // 제목의 글자 크기. 두 줄이 왼쪽 어두운 자리 안에서 끝나 그림의 인형 선반과 고양이를 가리지 않고,
+        // 제목의 글자 크기. 두 줄이 왼쪽의 어둡게 빈 자리 안에서 끝나 그림 오른쪽의 털공 고양이와 빗을 가리지 않고,
         // 화면 위와 '처음부터' 단추(위 끝 470) 사이에 들어가는 크기.
         const float TitleSize = 150f;
+
+        // 제목 글꼴. 스팀 페이지의 제목과 같은 Galmuri11 Bold. Resources의 글꼴 파일에서 실행 때 동적 TMP 글꼴을 만든다.
+        // 픽셀 글꼴이라 번짐 없는 래스터로 굽는다(글꼴의 한 칸 12의 8배인 96으로 뽑는다).
+        const string TitleFontResource = "Fonts/Galmuri11-Bold";
+        const int TitleFontSampling = 96;
+
+        // 제목의 자간(글자 크기의 3%, TMP 단위로는 3)과 그림자가 오른쪽 아래로 떨어진 거리(글자 크기의 약 9%).
+        const float TitleSpacing = 3f;
+        const float TitleShadowOffset = 14f;
 
         // 제목 칸(1920x1080 기준). 왼쪽 끝은 단추와 같은 140, 위 끝 50에서 아래 끝 450까지. 글은 칸 안에서 세로 가운데에 놓인다.
         static readonly Vector2 TitlePosition = new Vector2(140f, -50f);
@@ -42,7 +51,7 @@ namespace BeforeJam.VN
 
         // 제목과 단추 밑, 바탕 그림 위에 까는 왼쪽 어둠(1920x1080 기준의 가로 길이).
         // 왼쪽 끝에서 ShadeHoldWidth까지는 ShadeAlpha로 고르게 어둡고, 거기서 ShadeWidth까지 부드럽게 옅어져 0이 된다.
-        // ShadeWidth는 그림의 보라 고양이 앞에서 끝난다. 두 줄 제목은 그 안쪽에서 끝난다.
+        // ShadeWidth는 그림 오른쪽의 털공 고양이 앞에서 끝난다. 두 줄 제목은 그 안쪽에서 끝난다.
         // 바탕 그림의 왼쪽이 이미 어두워서 어둠은 옅게만 덧댄다.
         const float ShadeAlpha = 0.35f;
         const float ShadeHoldWidth = 640f;
@@ -52,7 +61,11 @@ namespace BeforeJam.VN
         // 그림이 없을 때와 그림 뒤의 바탕색.
         static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
-        static readonly Color ShadowColor = new Color(0.16f, 0.1f, 0.32f, 1f);
+        // 제목의 색. 스팀 페이지의 제목과 같은 연한 라벤더(e9dcff)와 짙은 그림자(1c1433).
+        static readonly Color TitleColor = new Color32(0xE9, 0xDC, 0xFF, 0xFF);
+        static readonly Color ShadowColor = new Color32(0x1C, 0x14, 0x33, 0xFF);
+
+        static TMP_FontAsset titleFontAsset;
         static readonly Color SelectedFill = new Color(0.3f, 0.22f, 0.5f, 0.97f);
 
         DialogueRunner runner;
@@ -274,11 +287,14 @@ namespace BeforeJam.VN
             shade.color = Color.white;
             shade.raycastTarget = false;
 
-            // 제목. 짙은 남보라 그림자 위에 크림색 글자.
-            MakeText(root.transform, "Title Shadow", TitleLines, font, TitleSize, ShadowColor,
-                TitlePosition + new Vector2(8f, -8f), TitleBox, TextAlignmentOptions.Left);
-            MakeText(root.transform, "Title", TitleLines, font, TitleSize, CreamColor,
-                TitlePosition, TitleBox, TextAlignmentOptions.Left);
+            // 제목. 번짐 없는 짙은 그림자 위에 연한 라벤더색의 굵은 픽셀 글자.
+            TMP_FontAsset titleFont = TitleFont(font);
+            MakeText(root.transform, "Title Shadow", TitleLines, titleFont, TitleSize, ShadowColor,
+                TitlePosition + new Vector2(TitleShadowOffset, -TitleShadowOffset), TitleBox, TextAlignmentOptions.Left)
+                .characterSpacing = TitleSpacing;
+            MakeText(root.transform, "Title", TitleLines, titleFont, TitleSize, TitleColor,
+                TitlePosition, TitleBox, TextAlignmentOptions.Left)
+                .characterSpacing = TitleSpacing;
 
             MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
             MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
@@ -323,6 +339,19 @@ namespace BeforeJam.VN
             text.color = Color.white;
             text.raycastTarget = false;
             return button;
+        }
+
+        // 제목 글꼴을 한 번 만들어 두고 쓴다. 글꼴 파일이 없으면 받은 글꼴(단추 글꼴)을 그대로 쓴다.
+        static TMP_FontAsset TitleFont(TMP_FontAsset fallback)
+        {
+            if (titleFontAsset != null) return titleFontAsset;
+            Font source = Resources.Load<Font>(TitleFontResource);
+            if (source == null) return fallback;
+            titleFontAsset = TMP_FontAsset.CreateFontAsset(source, TitleFontSampling, 6,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.RASTER, 1024, 1024, AtlasPopulationMode.Dynamic);
+            if (titleFontAsset == null) return fallback;
+            titleFontAsset.name = "Galmuri11-Bold Raster";
+            return titleFontAsset;
         }
 
         Sprite FindPicture()
