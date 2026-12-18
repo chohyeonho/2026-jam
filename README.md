@@ -1,8 +1,6 @@
 # before-2026-jam
 
 코드 폴더: [docs/folders.md](docs/folders.md)
-
-샘플 씬: [docs/samples.md](docs/samples.md)
 - [플레이 봇](docs/bot.md): 프레임이 흘러야 확인되는 동작을 실제 입력 길로 플레이해 확인하는 편집기 도구
 시험: [docs/tests.md](docs/tests.md)
 씬: [docs/scenes.md](docs/scenes.md)
