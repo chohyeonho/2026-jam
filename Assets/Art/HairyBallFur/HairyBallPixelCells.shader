@@ -29,6 +29,11 @@ Shader "Raster/HairyBallPixelCells"
 
         float _GridWidth;
         float _Dither;
+        // A palette handed in by the scene's settings (HairyBallLook.Apply): when _HairyPixelCount is above 0 its
+        // colours (sRGB, 0 to 1) stand in for the seven fur colours of HAIRY_PALETTE, and the other seven stay.
+        // A colour whose w is 1 is a candidate only for a cell nearly that colour, as the cheek pink is.
+        float4 _HairyPixelPalette[16];
+        float _HairyPixelCount;
         // Global, not a material property: how far a cell of the backdrop alone goes toward its palette colour.
         float _HairyBackdropTint;
 
@@ -144,15 +149,39 @@ Shader "Raster/HairyBallPixelCells"
                 float3 second = first;
                 float best = 3.402823466e+38;
                 float next = 3.402823466e+38;
-                [loop] for (int i = 0; i < 14; i++)
+                int handed = (int)(_HairyPixelCount + 0.5);
+                [loop] for (int i = 0; i < 23; i++)
                 {
-                    float3 color = RasterHex(HAIRY_PALETTE[i]);
+                    // Slots 0 to 15 are the handed palette, 16 to 22 the last seven of HAIRY_PALETTE (background,
+                    // comb, white, cheek); with none handed, slots 0 to 13 are HAIRY_PALETTE as before.
+                    float3 color = 0.0;
+                    bool nearOnly = false;
+                    if (handed > 0)
+                    {
+                        if (i < 16)
+                        {
+                            if (i >= handed) continue;
+                            color = floor(_HairyPixelPalette[i].rgb * 255.0 + 0.5);
+                            nearOnly = _HairyPixelPalette[i].a > 0.5;
+                        }
+                        else
+                        {
+                            color = RasterHex(HAIRY_PALETTE[i - 9]);
+                            nearOnly = i == 22;
+                        }
+                    }
+                    else
+                    {
+                        if (i >= 14) continue;
+                        color = RasterHex(HAIRY_PALETTE[i]);
+                        nearOnly = i == 13;
+                    }
                     float3 d = bytes - color;
                     float distance = dot(d * d, weight);
                     // The cheek pink (the last colour) lies near the fur orange F28B53, differing in blue alone,
                     // so it was the second nearest colour of most orange cells and the dither sowed pink dots
                     // over the fur. It is a candidate only for a cell that is nearly the cheek pink itself.
-                    if (i == 13 && distance > HAIRY_CHEEK_NEAR) distance = 3.402823466e+38;
+                    if (nearOnly && distance > HAIRY_CHEEK_NEAR) distance = 3.402823466e+38;
                     if (distance < best)
                     {
                         next = best;

@@ -2,6 +2,7 @@
 // (#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149)로 칠한다. 띠 경계는 매끈하게 긋지 않고, 공에 붙은 작은 칸마다
 // 고정된 해시 값으로 띠를 한 단계쯤 흩어 두 색의 점이 섞여 찍힌 점묘로 넘어가게 한다. 칸은 공의 로컬 자리 기준이라 공이 돌면 같이 돈다.
 // 텍스처 없이 셰이더로만 그린다(URP 17, Shader Graph 없음). 굵은 외곽선은 두지 않는다. 경계는 위에 얹힌 획의 끝이 만든다.
+// 값 에셋이 털 색을 넘기면(HairyBallLook.Apply) 여섯 색 대신 그 아홉 색을 쓰고, 두 색 나눔이 켜져 있으면 공 로컬의 아래쪽을 어두운 쪽 색으로 칠한다.
 Shader "BeforeJam/HairyBall/FurBody"
 {
     Properties
@@ -16,6 +17,8 @@ Shader "BeforeJam/HairyBall/FurBody"
         // 가장 어두운 띠 안에서 한 띠 밝은 색으로 돌리는 칸의 몫(띠 어귀 기준, 가장 깊은 곳은 그 절반).
         // 너무 느슨 0(어두운 쪽이 한 색 면), 너무 빡빡 0.8(어두운 띠가 사라진다), 중간 0.4.
         _DarkMix ("Darkest band mix", Range(0, 1)) = 0.4
+        // 두 색 나눔에서 이 조각이 받는 쪽. 0 나눔을 따른다(몸), 1 늘 밝은 쪽(꼬리), -1 늘 어두운 쪽(귀 겉), 2 귀 안쪽 색 한 가지. BallCatParts가 조각마다 넣는다.
+        _Tone ("Tone side", Range(-1, 2)) = 0
     }
     SubShader
     {
@@ -29,7 +32,55 @@ Shader "BeforeJam/HairyBall/FurBody"
             float _DotScale;
             float _Dither;
             float _DarkMix;
+            float _Tone;
         CBUFFER_END
+
+        // 값 에셋이 넘기는 털 색과 두 색 나눔(HairyBallLook.Apply가 전역 값으로 넣는다. FurStrand.shader에 같은 셈이 있다).
+        // _HairyFurRampOn 1이면 아래 여섯 색 대신 _HairyFurRamp 아홉 색(sRGB, 밝은 쪽부터)을 쓴다.
+        // _HairySplit: x 나눔 켬, y 나눔 높이(공 로컬 y), z 경계가 울퉁불퉁한 정도, w 울퉁불퉁한 덩어리 수. 경계 아래쪽은 띠를 _HairySplitBands만큼 어두운 쪽으로 민다.
+        float4 _HairyFurRamp[9];
+        float _HairyFurRampOn;
+        float4 _HairySplit;
+        float _HairySplitBands;
+        float4 _HairyEarInner;
+
+        float HairyHash(float3 p)
+        {
+            p = frac(p * 0.1031);
+            p += dot(p, p.yzx + 33.33);
+            return frac((p.x + p.y) * p.z);
+        }
+
+        // 공에 붙은 부드러운 잡음 0~1. 나눔의 경계를 털 뭉치처럼 울퉁불퉁하게 한다.
+        float HairyNoise(float3 p)
+        {
+            float3 c = floor(p);
+            float3 f = frac(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float x00 = lerp(HairyHash(c), HairyHash(c + float3(1, 0, 0)), f.x);
+            float x10 = lerp(HairyHash(c + float3(0, 1, 0)), HairyHash(c + float3(1, 1, 0)), f.x);
+            float x01 = lerp(HairyHash(c + float3(0, 0, 1)), HairyHash(c + float3(1, 0, 1)), f.x);
+            float x11 = lerp(HairyHash(c + float3(0, 1, 1)), HairyHash(c + float3(1, 1, 1)), f.x);
+            return lerp(lerp(x00, x10, f.y), lerp(x01, x11, f.y), f.z);
+        }
+
+        // 넘겨받은 털 색에서 띠 band의 색(sRGB). dirOS는 공 로컬에서 그 점의 방향, tone은 _Tone이다.
+        half3 HairyRamp(int band, float3 dirOS, float tone)
+        {
+            if (tone > 1.5) return _HairyEarInner.rgb;
+            int shift = 0;
+            if (tone < -0.5)
+            {
+                shift = (int)(_HairySplitBands + 0.5) + 2;
+            }
+            else if (tone < 0.5 && _HairySplit.x > 0.5)
+            {
+                float3 n = normalize(dirOS);
+                float bump = (HairyNoise(n * _HairySplit.w + 11.0) - 0.5) * 2.0 * _HairySplit.z;
+                if (n.y + bump < _HairySplit.y) shift = (int)(_HairySplitBands + 0.5);
+            }
+            return _HairyFurRamp[clamp(band + shift, 0, 8)].rgb;
+        }
 
         struct Attributes
         {
@@ -96,6 +147,15 @@ Shader "BeforeJam/HairyBall/FurBody"
             {
                 float deep = saturate((raw - 0.8333) / 0.45);
                 if (hash.y < lerp(_DarkMix, _DarkMix * 0.5, deep)) band = 4;
+            }
+            // 값 에셋이 털 색을 넘겼으면 같은 띠를 그 색에서 고른다(띠의 셈과 점묘는 그대로라 밝기 단계가 같은 꼴로 남는다).
+            if (_HairyFurRampOn > 0.5)
+            {
+                half3 c = HairyRamp(band, i.positionOS, _Tone);
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+                #endif
+                return half4(c, 1.0);
             }
             return half4(FurPalette(band), 1.0);
         }
