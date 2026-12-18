@@ -18,8 +18,8 @@ using Object = UnityEngine.Object;
 public static class HairyCatImport252
 {
     const string OrderDir = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
-    const string Marker = OrderDir + @"\252b.marker";
-    const string LogPath = OrderDir + @"\252b_make.txt";
+    const string Marker = OrderDir + @"\252c.marker";
+    const string LogPath = OrderDir + @"\252c_make.txt";
     const string SmsDir = @"C:\Users\robor\Downloads\sms";
     const string PartsDir = OrderDir + @"\252_parts";
     const string OutDir = PartsDir + @"\out";
@@ -152,6 +152,15 @@ try:
             k += 1
         used.add(s.lower())
         parts.append((s, objs))
+    bpy.context.view_layer.update()
+    for s, objs in parts:
+        for o in objs:
+            if o.parent is not None:
+                mw = o.matrix_world.copy()
+                print('T252 unparent', o.name, 'from', o.parent.name, 'world scale', [round(v, 4) for v in mw.to_scale()])
+                o.parent = None
+                o.matrix_world = mw
+    bpy.context.view_layer.update()
     befores = [sum(tris_of(o.data) for o in objs) for s, objs in parts]
     total = sum(befores)
     print('T252 parts', len(parts), 'total before', total)
