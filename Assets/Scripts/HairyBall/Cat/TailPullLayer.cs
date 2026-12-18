@@ -180,14 +180,14 @@ namespace BeforeJam.HairyBall
             HairyBallSettings settings = goal.Settings;
             float height = cam != null ? cam.pixelHeight : Screen.height;
             float full = (settings != null ? settings.tailPullDistance : 0.25f) * height;
-            // 뽑힘은 누른 순간 만든 평면 위에서 '지금 교점 - 누른 순간의 교점'의 길이로 본다. 문턱은 예전과 같은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
+            // 뽑힘은 누른 순간 만든 평면 위에서 '꼬리 끝(지금 교점)과 뿌리의 거리 - 꼬리의 쉬는 길이'(0 아래는 0)로 본다. 뿌리 쪽으로 끌면 뽑히지 않고, 어느 쪽이든 뿌리에서 멀어지면 뽑힌다. 문턱은 예전과 같은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
             bool popped;
             if (hasPlane && cam != null && TryPlaneHeight(cam, out float planeHeight))
             {
                 Ray ray = cam.ScreenPointToRay(pointer);
                 if (TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out Vector3 now)) lastPoint = now;
                 float fullWorld = (settings != null ? settings.tailPullDistance : 0.25f) * planeHeight;
-                popped = state.DragPulled(TailPullLogic.PulledOnPlane(grabPoint, lastPoint, fullWorld));
+                popped = state.DragPulled(TailPullLogic.PulledFromRoot(RootOnPlane(), lastPoint, restLength, fullWorld));
             }
             else
             {
@@ -202,7 +202,22 @@ namespace BeforeJam.HairyBall
         }
 
         // 누른 순간: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행한 평면을 만들고, 마우스 광선이 그 평면과 만난 점을 적어 둔다. 광선은 빗(HairyBallBrush)과 같은 길(ScreenPointToRay)이다.
+        float restLength; // 누른 순간 꼬리의 길이(월드, 뿌리에서 끝까지). 뽑힘은 끝이 뿌리에서 이 길이보다 멀어진 만큼으로 센다.
+
+        // 지금 꼬리 뿌리를 누른 순간 만든 평면 위로 내린 점. 꼬리가 없으면 누른 순간의 뿌리다.
+        Vector3 RootOnPlane()
+        {
+            if (parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return planePoint;
+            return rootWorld - planeNormal * Vector3.Dot(rootWorld - planePoint, planeNormal);
+        }
+
         void SetPlane(Vector2 pointer)
+        {
+            restLength = parts != null && parts.TryGetTailLine(out Vector3 restRoot, out Vector3 _, out Vector3 restTip) ? (restTip - restRoot).magnitude : 0f;
+            SetPlaneAt(pointer);
+        }
+
+        void SetPlaneAt(Vector2 pointer)
         {
             hasPlane = false;
             Camera cam = ViewCamera;
