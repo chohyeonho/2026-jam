@@ -167,8 +167,8 @@ public class MeteorFinalShots
             bool zone = face.TryZone(out Vector3 zoneCenter, out float zoneRadius);
             if (zone && zoneCenter.sqrMagnitude > 1e-8f) faceWorld = zoneCenter.normalized;
             Vector3 turnAxis = (cam.transform.up - cam.transform.right * 0.6f).normalized;
-            Vector3 spotWorld = (Quaternion.AngleAxis(50f, turnAxis) * faceWorld).normalized;
-            if (Vector3.Dot(spotWorld, toCam) < 0.3f) spotWorld = (Quaternion.AngleAxis(-50f, turnAxis) * faceWorld).normalized;
+            // ring check: land near the front, 15 degrees off the camera's line instead of 50 off the face
+            Vector3 spotWorld = (Quaternion.AngleAxis(15f, turnAxis) * toCam).normalized;
             Vector3 probe = CombCursor.BallWorldPoint(brush, Vector3.up) - center;
             Vector3 probeX = CombCursor.BallWorldPoint(brush, Vector3.right) - center;
             Vector3 probeZ = CombCursor.BallWorldPoint(brush, Vector3.forward) - center;
@@ -189,15 +189,13 @@ public class MeteorFinalShots
             // the editor steps about 0.1 s a frame here: slow time to a quarter after landing so the 0.4 s ring and the 0.5 s hop are caught at the asked moments
             float scale0 = Time.timeScale;
             Time.timeScale = 0.25f;
-            yield return TakeFrozen("고리_1", "landing frame | ringing " + meteor.IsRinging + " | " + State(goal, meteor, face, landed));
-
             lf = Time.frameCount;
-            while (Time.time - landed < 0.155f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("고리_3", "hop peak, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
+            while (Time.time - landed < 0.13f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("고리2_1", "ring early, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
             while (Time.time - landed < 0.24f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("고리_2", "ring midway, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
+            yield return TakeFrozen("고리2_2", "ring midway, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
             Time.timeScale = scale0;
 
             for (int w = 0; w < 30; w++) yield return NextFrame();
