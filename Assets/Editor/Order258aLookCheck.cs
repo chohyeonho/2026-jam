@@ -12,8 +12,8 @@ using UnityEngine.SceneManagement;
 static class Order258aLookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "258a";
-    const string StateKey = "Order258aLook.State";
+    const string Tag = "258c";
+    const string StateKey = "Order258cLook.State";
 
     static string Marker => Folder + Tag + ".marker";
     static string Report => Folder + Tag + "_look.txt";
@@ -139,6 +139,12 @@ static class Order258aLookCheck
             Material m = r.sharedMaterial;
             string shader = m != null && m.shader != null ? m.shader.name + " supported=" + m.shader.isSupported : "none";
             Append("renderer " + r.name + " material " + (m != null ? m.name : "none") + " shader " + shader);
+            if (m != null && m.shader != null)
+            {
+                Append("  shader has errors=" + ShaderUtil.ShaderHasError(m.shader));
+                foreach (var msg in ShaderUtil.GetShaderMessages(m.shader))
+                    Append("  shader message " + msg.severity + ": " + msg.message + " at " + msg.file + ":" + msg.line);
+            }
         }
         if (hair != null && hair.Mesh != null) Append("hair mesh vertices " + hair.Mesh.vertexCount + " indices " + hair.Mesh.GetIndexCount(0));
         var zeros = finder.Zeros;
@@ -161,12 +167,11 @@ static class Order258aLookCheck
             if (facing > best) { best = facing; local = zeros[i].position.normalized; }
         }
         if (best < -1.5f) { Append("no nonzero zero: spike render skipped"); return; }
-        Vector3 center = ball.position;
+        // 카메라는 그대로 두고 공을 돌려 그 지점을 카메라 쪽(조금 위)으로 둔다.
         Vector3 dir = ball.TransformDirection(local).normalized;
-        float radius = ball.lossyScale.x;
-        cam.transform.position = center + dir * (radius * 4f) + Vector3.up * (radius * 0.6f);
-        cam.transform.LookAt(center + dir * radius, Vector3.up);
-        Append("spike view at zero " + V(local));
+        Vector3 target = (toCamera + Vector3.up * 0.35f + cam.transform.right * 0.25f).normalized;
+        ball.rotation = Quaternion.FromToRotation(dir, target) * ball.rotation;
+        Append("spike view: ball turned so zero " + V(local) + " faces " + V(target));
         Render(cam, SpikePicture);
     }
 
