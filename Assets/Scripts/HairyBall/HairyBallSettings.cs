@@ -206,6 +206,22 @@ namespace BeforeJam.HairyBall
         [Tooltip("다음에 빗을 구역(느낌표가 뜨는 곳)은 아직 빗지 않은 구역 가운데 가장 헝클어진(꼬리 쪽을 향한 털의 비율이 가장 낮은) 구역이다. 비율이 가장 낮은 값에서 이 폭 안인 구역들은 비슷하게 헝클어진 것으로 보고, 그 가운데 꼬리 자리에서 가장 먼 구역을 고른다. 너무 느슨 0.6(헝클어진 정도를 안 보고 늘 꼬리에서 먼 곳만 가리킨다), 너무 빡빡 0(털 한 올 차이로 느낌표가 이리저리 옮겨 다닌다), 중간 0.1.")]
         [Range(0f, 1f)] public float gatherTangleTie = 0.1f;
 
+        [Header("빗질 효과 (빗 앞 모서리의 작은 스파크)")]
+        [Tooltip("털이 실제로 밀릴 때 빗 앞 모서리(끄는 쪽 앞)에 작은 스파크(pixelfx의 hit-spark)를 낼지. 끄면 내지 않는다. 정리가 끝난 뒤에는 켜져 있어도 내지 않는다.")]
+        public bool combSparkEnabled = true;
+        [Tooltip("털을 밀면서 빗이 화면에서 이만큼(최종 픽셀 칸, 가로 240칸 기준) 갈 때마다 스파크 하나를 낸다. 너무 느슨 30(공을 가로질러도 한두 번이라 있는 줄 모른다), 너무 빡빡 3(빗 앞이 늘 번쩍여 털이 안 보인다), 중간 10.")]
+        [Range(1f, 60f)] public float combSparkEveryCells = 10f;
+        [Tooltip("한꺼번에 떠 있을 수 있는 스파크 수. 자리가 차 있으면 새 스파크는 건너뛴다. 너무 느슨 1(빨리 빗으면 띄엄띄엄 빠진다), 너무 빡빡 6(겹쳐 쌓여 털과 느낌표를 가린다), 중간 2.")]
+        [Range(0, 8)] public int combSparkMax = 2;
+        [Tooltip("스파크 가운데 십자 빛의 굵고 밝은 속의 폭(최종 픽셀 칸). 가는 빛줄기와 튀는 부스러기는 이보다 넓게 퍼지지만 가늘어 칸 평균에 거의 묻힌다. 너무 느슨 4(한두 칸 점이라 안 보인다), 너무 빡빡 24(빗만 한 빛이 털을 덮는다), 중간 10.")]
+        [Range(1f, 40f)] public float combSparkCells = 10f;
+        [Tooltip("재생할 효과(PixelFxAsset). 비면 스파크를 내지 않는다. 기본은 Assets/ScriptableObjects/Effects/SideScroller/hit-spark.")]
+        public Jam.Core.Effects.PixelFxAsset combSparkEffect;
+        [Tooltip("효과의 색을 색상환에서 돌리는 각도(도). 원래 주황과 노랑이라 주황 털 위에서 묻히므로 청록 쪽으로 돌린다. 0이면 원래 색이다. 너무 느슨 0(털과 같은 주황이라 안 보인다), 너무 빡빡 없음(-180~180 어느 값이든 색만 달라진다), 중간 160.")]
+        [Range(-180f, 180f)] public float combSparkHueShift = 160f;
+        [Tooltip("재생 빠르기. 1이면 효과 자신의 길이(0.53초)다. 너무 느슨 0.6(0.9초 동안 남아 빗 뒤에 쌓인다), 너무 빡빡 4(두세 프레임 만에 사라져 깜박임으로만 보인다), 중간 1.5(0.36초).")]
+        [Range(0.1f, 6f)] public float combSparkSpeed = 1.5f;
+
         [Header("꼬리 당기기 (달성도 100% 뒤 왼쪽 끌기로 꼬리를 뽑는다)")]
         [Tooltip("켜면 정리가 끝난 뒤 왼쪽 끌기로 꼬리를 잡아 당길 수 있고, 끝까지 뽑아야 미니게임이 끝난다. 끄면 예전처럼 정리가 끝나고 꼬리가 다 자라면 저절로 끝난다.")]
         public bool tailPullEnabled = true;
