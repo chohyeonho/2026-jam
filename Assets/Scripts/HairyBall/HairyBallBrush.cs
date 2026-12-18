@@ -22,6 +22,8 @@ namespace BeforeJam.HairyBall
         public bool IsCombing => dragging;
         /// <summary>빗이 지금 닿은 자리(장의 로컬 단위 구 위). 빗는 중이 아니면 마지막 자리다.</summary>
         public Vector3 CombPoint => lastLocal;
+        /// <summary>켜면 왼쪽 끌기가 털을 빗지 않는다. 꼬리를 잡아 당기는 동안(TailPullLayer) 켠다. Stroke를 직접 부르는 것은 막지 않는다.</summary>
+        public bool InputBlocked { get; set; }
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {
@@ -36,7 +38,7 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
-            if (!mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
+            if (InputBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
                 dragging = false;
                 return;

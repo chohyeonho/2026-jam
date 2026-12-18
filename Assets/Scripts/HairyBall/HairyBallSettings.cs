@@ -205,5 +205,31 @@ namespace BeforeJam.HairyBall
         [Header("느낌표가 가리키는 구역")]
         [Tooltip("다음에 빗을 구역(느낌표가 뜨는 곳)은 아직 빗지 않은 구역 가운데 가장 헝클어진(꼬리 쪽을 향한 털의 비율이 가장 낮은) 구역이다. 비율이 가장 낮은 값에서 이 폭 안인 구역들은 비슷하게 헝클어진 것으로 보고, 그 가운데 꼬리 자리에서 가장 먼 구역을 고른다. 너무 느슨 0.6(헝클어진 정도를 안 보고 늘 꼬리에서 먼 곳만 가리킨다), 너무 빡빡 0(털 한 올 차이로 느낌표가 이리저리 옮겨 다닌다), 중간 0.1.")]
         [Range(0f, 1f)] public float gatherTangleTie = 0.1f;
+
+        [Header("꼬리 당기기 (달성도 100% 뒤 왼쪽 끌기로 꼬리를 뽑는다)")]
+        [Tooltip("켜면 정리가 끝난 뒤 왼쪽 끌기로 꼬리를 잡아 당길 수 있고, 끝까지 뽑아야 미니게임이 끝난다. 끄면 예전처럼 정리가 끝나고 꼬리가 다 자라면 저절로 끝난다.")]
+        public bool tailPullEnabled = true;
+        [Tooltip("잡을 수 있는 범위. 꼬리 가운데 선에서 꼬리 굵기의 이 배수 안을 누르면 잡힌다. 너무 느슨 3(꼬리에서 먼 빈 곳을 눌러도 잡힌다), 너무 빡빡 0.5(꼬리 한가운데를 정확히 눌러야 한다), 중간 1.5.")]
+        [Range(0.25f, 4f)] public float tailPullGrabScale = 1.5f;
+        [Tooltip("끝까지 뽑는 데 드는 끌기 거리(화면 높이에 대한 비율). 꼬리가 뻗은 쪽으로 끈 거리만 센다. 너무 느슨 0.08(살짝 건드려도 뽑힌다), 너무 빡빡 0.6(화면 밖까지 끌어야 한다), 중간 0.25.")]
+        [Range(0.02f, 1f)] public float tailPullDistance = 0.25f;
+        [Tooltip("끝까지 당겼을 때 꼬리 길이의 배율. 당긴 만큼 1에서 이 값으로 늘어난다. 너무 느슨 1.1(당겨도 늘어나는 것이 안 보인다), 너무 빡빡 2.5(고무줄처럼 늘어나 꼬리로 안 보인다), 중간 1.4.")]
+        [Range(1f, 3f)] public float tailPullStretch = 1.4f;
+        [Tooltip("뽑기 전에 놓았을 때 꼬리가 제 길이로 되돌아가는 시간(초). 너무 느슨 1(느릿하게 줄어든다), 너무 빡빡 0.05(뚝 끊기듯 돌아간다), 중간 0.25.")]
+        [Range(0f, 2f)] public float tailPullReturnSeconds = 0.25f;
+        [Tooltip("꼬리를 잡을 수 있음을 알리는 효과를 켠다. 정리가 끝난 뒤 꼬리에서 되풀이해 나오고, 다 뽑는 순간 한 번 크게 터진다.")]
+        public bool tailPullEffect = true;
+        [Tooltip("꼬리에서 되풀이해 나오는 효과(픽셀 효과 에셋). 비우면 나오지 않는다.")]
+        public Jam.Core.Effects.PixelFxAsset tailPullHintEffect;
+        [Tooltip("꼬리를 다 뽑는 순간 한 번 터지는 효과(픽셀 효과 에셋). 비우면 나오지 않는다.")]
+        public Jam.Core.Effects.PixelFxAsset tailPullBurstEffect;
+        [Tooltip("되풀이 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 0.5(240칸 화면에서 뭉개져 점 몇 개), 너무 빡빡 2.5(공을 덮어 거슬린다), 중간 1.1.")]
+        [Range(0.2f, 4f)] public float tailPullHintSize = 1.1f;
+        [Tooltip("되풀이 효과의 빠르기(1이 제 빠르기). 너무 느슨 0.3(굼떠서 끊겨 보인다), 너무 빡빡 1.5(번쩍거려 거슬린다), 중간 0.7.")]
+        [Range(0.1f, 3f)] public float tailPullHintSpeed = 0.7f;
+        [Tooltip("되풀이 효과가 한 번 끝나고 다음에 나오기까지 쉬는 시간(초). 너무 느슨 2(잡을 수 있다는 것을 놓친다), 너무 빡빡 0(쉴 새 없이 번쩍인다), 중간 0.5.")]
+        [Range(0f, 5f)] public float tailPullHintPause = 0.5f;
+        [Tooltip("다 뽑는 순간 터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 1(되풀이 효과와 구별이 안 된다), 너무 빡빡 5(화면을 덮는다), 중간 2.6.")]
+        [Range(0.2f, 8f)] public float tailPullBurstSize = 2.6f;
     }
 }

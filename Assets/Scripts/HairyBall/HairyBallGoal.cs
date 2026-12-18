@@ -4,6 +4,7 @@
 // 구역마다 맞는 털의 비율을 낸다. 비율이 gatherRegionShare 이상인 구역이 빗어진 구역이다. 정리 끝은 한 번만 처리하고, 그 뒤 털이 흐트러져도 되돌리지 않는다.
 // 화면 글, 꼬리 길이, 끝 판정이 모두 이 달성도 하나를 읽는다. 털이 솟는 지점과 꼬리의 각거리(FarthestDegrees)는 확인용으로만 남긴다.
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 꼬리가 다 자란 뒤(TailPopped 뒤, 늦어도 정리 끝에서 1.5초 뒤) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
+// 꼬리 당기기 층(TailPullLayer)이 붙은 씬에서는 정리가 끝나도 닫지 않고(HoldFinish), 플레이어가 꼬리를 끝까지 뽑은 뒤(FinishAfterPull)에 닫는다.
 using System;
 using System.Collections.Generic;
 using BeforeJam.Flow;
@@ -108,6 +109,24 @@ namespace BeforeJam.HairyBall
 
         bool finishPending;
         float finishWaited;
+        bool pulledOut;
+        float pulledOutWait;
+
+        /// <summary>켜면 정리가 끝나도 퍼즐을 닫지 않고 기다린다. 꼬리 당기기 층(TailPullLayer)이 꼬리가 뽑히기 전까지 켜 둔다. 그 층이 없는 씬에서는 꺼진 채라 예전처럼 닫힌다.</summary>
+        public bool HoldFinish { get; set; }
+        /// <summary>꼬리가 다 뽑혀 끝내기를 청했는지(FinishAfterPull이 불렸는지). 퍼즐로 열리지 않은 때에도 선다.</summary>
+        public bool FinishAsked { get; private set; }
+
+        /// <summary>꼬리가 다 뽑힌 때 부른다. 기다림을 풀고, 퍼즐로 열렸으면 seconds 뒤(뽑힌 효과가 보일 틈) PuzzleFlow.Finish(true)를 부르게 한다.</summary>
+        public void FinishAfterPull(float seconds)
+        {
+            HoldFinish = false;
+            FinishAsked = true;
+            pulledOut = true;
+            pulledOutWait = Mathf.Max(0f, seconds);
+            finishWaited = 0f;
+            finishPending = IsCleared && PuzzleFlow.IsRunning;
+        }
 
         /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
         public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
@@ -325,10 +344,11 @@ namespace BeforeJam.HairyBall
 
             // 퍼즐 닫기: 정리가 끝난 뒤 TailPopped가 울린 다음에, 안 울려도 FinishWaitSeconds 뒤에는 꼭 부른다.
             // 꼬리 메시(BallCatParts)가 없는 씬에서도 이 Tick이 돌므로 같은 길로 닫힌다.
-            if (finishPending)
+            // 꼬리 당기기가 있는 씬(HoldFinish)에서는 꼬리가 뽑힐 때까지 기다리고, 뽑힌 뒤(FinishAfterPull) 정한 시간 뒤에 닫는다.
+            if (finishPending && !HoldFinish)
             {
                 finishWaited += Mathf.Max(0f, waitSeconds);
-                if (tailPopped || finishWaited >= FinishWaitSeconds)
+                if (pulledOut ? finishWaited >= pulledOutWait : tailPopped || finishWaited >= FinishWaitSeconds)
                 {
                     finishPending = false;
                     if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
@@ -355,6 +375,8 @@ namespace BeforeJam.HairyBall
             tailPopped = false;
             finishPending = false;
             finishWaited = 0f;
+            pulledOut = false;
+            FinishAsked = false;
             PlaceMarker();
             if (hair != null) hair.SetProgress(0f);
             if (finder != null) finder.Found += OnFound;
