@@ -1,9 +1,6 @@
 title: Start
 ---
 <<declare $puzzle_cleared = false>>
-<<declare $lives = 3>>
-<<declare $checkpoint = "Floor1">>
-<<declare $game_over = false>>
 <<background opening>>
 <<portrait 주인공 normal>>
 주인공: 내 이름은 XX. 스무 살, 꽃다운 청춘.
@@ -58,7 +55,6 @@ title: Start
 
 title: Floor1
 ---
-<<set $checkpoint = "Floor1">>
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
@@ -81,7 +77,7 @@ title: Floor1_Battle
 title: Floor1_After
 ---
 // 1층 퍼즐(털난 공)이 성공으로 끝난 바로 뒤. 정지 일러스트 한 장을 화면 가득 띄우고 한 줄을 읽힌 뒤 1층 배경으로 돌아간다.
-// 다시 도전하다 온 때 남아 있는 인물 그림이 일러스트를 가리지 않게 먼저 내린다.
+// 앞 대목에서 올라와 있는 인물 그림이 일러스트를 가리지 않게 먼저 내린다.
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
 <<sfx portal>>
@@ -146,23 +142,11 @@ title: ContinueBeforeBranch
 
 title: LoseLife
 ---
-// 전투에서 지면 들른다. 목숨을 하나 깎고, 부른 전투 노드로 돌아가 그 층 퍼즐에 다시 도전한다.
-// 목숨은 없다(현호님 04:27, 04:29): 실패 한 번에 실패 대사를 보이고 게임 오버 화면을 띄운다. '메인화면으로'를 누르면 메인화면으로 가고,
-// 거기서 이어하기를 누르면 Floor1의 첫 줄(미니게임 진입 직전)에서 시작한다. 아래의 목숨 줄들에는 이제 닿지 않는다.
+// 미니게임에서 지면 들른다. 한 줄을 읽히고 게임 오버 화면을 띄운다.
+// '메인화면으로'를 누르면 메인화면으로 가고, 거기서 이어하기를 누르면 Floor1의 첫 줄(미니게임 직전)에서 시작한다.
 <<portrait 주인공 sad>>
 주인공: 안 맞네. 처음부터 다시 해야겠다.
 <<sfx gameover>>
 <<gameover>>
 <<stop>>
-<<portrait 주인공 sad>>
-<<if $lives <= 0>>
-    // 목숨이 다 떨어지면 게임 오버 화면을 띄우고, 부른 전투 노드가 Retry로 보낸다.
-    <<sfx gameover>>
-    <<gameover>>
-    <<set $game_over = true>>
-    <<return>>
-<<endif>>
-주인공: 남은 목숨 {$lives}개.
-주인공: 안 맞네. 처음부터 다시 해야겠다.
-<<return>>
 ===
