@@ -154,7 +154,8 @@ MonoBehaviour:
   face: {fileID: 0}
   backgrounds:
   - name: opening
-    sprite: {fileID: 21300000, guid: 8e3f5a1c7d924b60a2c4f19b6d07e358, type: 3}
+    sprite: {fileID: 21300000, guid: 3b7d2e91c4a85f06b1e9d0a7c5f24e83, type: 3}
+    sky: {fileID: 21300000, guid: d6c0a4f8e29b7135a8f3e6b1c0d94a27, type: 3}
   - name: floor1
     sprite: {fileID: 21300000, guid: 8af7cf663be04e029663f2fa6402e6cf, type: 3}
   - name: floor2
