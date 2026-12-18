@@ -16,8 +16,8 @@ namespace BeforeJam.VN
 {
     /// <summary>
     /// Yarn 대본의 &lt;&lt;background 이름&gt;&gt;과 &lt;&lt;portrait 인물 표정&gt;&gt; 명령을 받아
-    /// 배경 그림과 인물 그림(가운데 인물과 얼굴 칸)을 바꾼다. 표정이 hide이면 그 인물을 내리고,
-    /// 그 앞에 올라와 있던 인물이 있으면 그 인물이 다시 보인다.
+    /// 배경 그림과 인물의 표정을 바꾼다. 가운데 인물과 얼굴 칸에 누가 서는지는 대사 줄마다 그 줄의 화자가 정한다(OnSpeaker, 짝은 SpeakerPortraits).
+    /// 표정이 hide이면 그 인물이 지금 서 있을 때 내린다.
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
@@ -77,10 +77,12 @@ namespace BeforeJam.VN
         // 인물이 스며 오르는 중에 불린 떨림. 그 움직임이 끝난 직후에 시작한다.
         bool shakeWaitsForPortrait;
 
-        // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
-        readonly List<string> shownWho = new List<string>();
-        readonly List<string> shownState = new List<string>();
-        readonly List<Sprite> shownSprite = new List<Sprite>();
+        // 인물마다 초상 명령으로 마지막에 받은 표정. 초상 명령은 여기에 적기만 하고, 누가 화면에 서는지는 대사 줄의 화자가 정한다(OnSpeaker).
+        readonly Dictionary<string, string> lastState = new Dictionary<string, string>();
+        // 지금 화면에 선 인물(초상 목록의 인물 이름)과 그 표정, 그림. 아무도 없으면 null.
+        string currentWho;
+        string currentState;
+        Sprite currentSprite;
         GameObject endScreen;
 
         // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
@@ -118,8 +120,7 @@ namespace BeforeJam.VN
         public string CurrentBackground { get; private set; } = "";
 
         /// <summary>지금 보이는 인물의 '인물 표정'. 아무도 없으면 빈 글.</summary>
-        public string CurrentPortrait =>
-            shownWho.Count == 0 ? "" : shownWho[shownWho.Count - 1] + " " + shownState[shownState.Count - 1];
+        public string CurrentPortrait => currentWho == null ? "" : currentWho + " " + currentState;
 
         void Awake()
         {
@@ -160,7 +161,7 @@ namespace BeforeJam.VN
                 ScaleDialogueBox(presenter);
             }
 
-            // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
+            // 줄마다 화자 이름을 받아 그 화자의 초상만 띄운다(OnSpeaker). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
@@ -197,6 +198,12 @@ namespace BeforeJam.VN
         /// </summary>
         public void Shake()
         {
+            // 초상 명령이 지금 선 인물이 아닌 인물을 불렀으면 그 인물은 다음 대사 줄에서 선다. 떨림도 그 줄에서 그 인물에게 건다.
+            if (commandedWho != null && commandedWho != currentWho)
+            {
+                shakeForNextLine = true;
+                return;
+            }
             StopShake();
             bool portraitShown = portrait != null && portraitRect != null && portrait.enabled && portrait.sprite != null;
             RectTransform target = portraitShown ? portraitRect : ShakeFallback();
@@ -715,9 +722,7 @@ namespace BeforeJam.VN
 
             await ScreenFade.Instance.FadeOut();
             if (endScreen != null) Destroy(endScreen);
-            shownWho.Clear();
-            shownState.Clear();
-            shownSprite.Clear();
+            ClearCurrent();
             ApplyPortrait(false);
             if (bgm != null) SoundManager.PlayBgm(bgm);
             await ScreenFade.Instance.FadeIn();
@@ -896,9 +901,7 @@ namespace BeforeJam.VN
             int run = ++moveRun;
             _ = PlayMoveSounds(run);
             await ScreenFade.Instance.FadeOut();
-            shownWho.Clear();
-            shownState.Clear();
-            shownSprite.Clear();
+            ClearCurrent();
             ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
             ShowBackground(place);
             // 어두운 채 문 소리와 발소리를 기다린다. 그 사이 누르면 남은 발소리를 끊고 바로 밝게 한다.
@@ -1097,41 +1100,93 @@ namespace BeforeJam.VN
             }
         }
 
-        // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다
-        // (이정과 점장의 초상은 내려 둔다).
-        bool catSpeaking;
+        /// <summary>
+        /// 대본의 화자 이름과 초상 목록의 인물 이름의 짝. 대사 줄마다 그 줄의 화자가 화면에 누가 서는지를 정하고,
+        /// 여기에 짝이 없는 화자의 줄에는 아무 초상도 띄우지 않는다.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> SpeakerPortraits = new Dictionary<string, string>
+        {
+            { "이정", "주인공" },
+            { "고양이", CatWho },
+            { "점장", RightSideWho },
+        };
+
+        // 화자가 초상 명령으로 표정을 받은 적이 없을 때의 표정.
+        public const string DefaultState = "normal";
+
+        /// <summary>화자 이름의 짝인 초상 인물 이름. 짝이 없거나 화자가 없으면 null.</summary>
+        public static string PortraitOf(string speaker)
+        {
+            if (string.IsNullOrEmpty(speaker)) return null;
+            return SpeakerPortraits.TryGetValue(speaker, out string who) ? who : null;
+        }
+
+        /// <summary>마지막 대사 줄의 화자 이름. 화자가 없는 줄(지문)은 바꾸지 않는다.</summary>
+        public string CurrentSpeaker { get; private set; } = "";
+
+        // 마지막 대사 줄 뒤에 초상 명령(hide 말고)을 받은 인물. 떨림이 누구를 떨지 가르는 데 쓴다.
+        string commandedWho;
+        // 다음 대사 줄의 초상이 선 뒤로 미룬 떨림.
+        bool shakeForNextLine;
+
+        void ClearCurrent()
+        {
+            currentWho = null;
+            currentState = null;
+            currentSprite = null;
+        }
 
         /// <summary>
-        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받는다. 고양이면 고양이 초상만 보이고(올라와 있지 않으면 초상을 모두 감춘다),
-        /// 다른 화자가 말하거나 다음 초상 명령이 오면 올라와 있던 맨 뒤 인물이 다시 보인다. 올라온 인물의 차례는 그대로 둔다.
+        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받아 화면의 초상을 정한다: 화자의 짝인 인물이 그 인물이 마지막으로 받은 표정(없으면 DefaultState)으로 서고,
+        /// 다른 인물은 내린다. 짝이 없거나 그 그림이 목록에 없으면 아무 초상도 띄우지 않는다. 화자가 없는 줄은 앞 줄의 초상을 그대로 둔다.
         /// </summary>
         public void OnSpeaker(string speaker)
         {
-            bool cat = speaker == CatWho;
-            if (cat == catSpeaking) return;
-            int before = DrawnIndex();
-            catSpeaking = cat;
-            // 그릴 인물이 그대로면(고양이 초상이 맨 위에 서 있으면) 다시 그리지 않는다.
+            if (string.IsNullOrEmpty(speaker)) return;
+            CurrentSpeaker = speaker;
+            commandedWho = null;
+            string who = PortraitOf(speaker);
+            string state = null;
+            Sprite sprite = null;
+            if (who != null)
+            {
+                state = lastState.TryGetValue(who, out string s) ? s : DefaultState;
+                sprite = Find(portraits, who + " " + state);
+                if (sprite == null)
+                {
+                    who = null;
+                    state = null;
+                }
+            }
+            // 그릴 인물과 표정이 그대로면 다시 그리지 않는다.
             // 다시 그리면 앞의 초상 명령이 건 움직임이 끊겨, 기쁜 고양이 명령 뒤에 고양이 줄이 오면 통통 튀지 않는다.
-            if (DrawnIndex() == before) return;
-            ApplyPortrait();
+            if (who != currentWho || state != currentState || sprite != currentSprite)
+            {
+                currentWho = who;
+                currentState = state;
+                currentSprite = sprite;
+                ApplyPortrait();
+            }
+            if (shakeForNextLine)
+            {
+                shakeForNextLine = false;
+                Shake();
+            }
         }
 
-        // 지금 그릴 인물의 차례 번호. 없으면 -1.
-        int DrawnIndex()
-        {
-            if (catSpeaking) return shownWho.IndexOf(CatWho);
-            return shownWho.Count - 1;
-        }
-
+        /// <summary>
+        /// 대본의 &lt;&lt;portrait 인물 표정&gt;&gt;. 그 인물의 표정만 정한다. 그 인물이 지금 서 있으면 표정을 바로 바꾸고,
+        /// 아니면 그 인물이 화자인 다음 대사 줄에서 그 표정으로 선다. hide는 그 인물이 지금 서 있으면 내린다.
+        /// </summary>
         public void ShowPortrait(string who, string state)
         {
-            catSpeaking = false;
-            int at = shownWho.IndexOf(who);
             if (state == "hide")
             {
-                if (at >= 0) RemoveAt(at);
-                ApplyPortrait();
+                if (who != null && who == currentWho)
+                {
+                    ClearCurrent();
+                    ApplyPortrait();
+                }
                 return;
             }
             Sprite sprite = Find(portraits, who + " " + state);
@@ -1140,10 +1195,11 @@ namespace BeforeJam.VN
                 Debug.LogWarning($"VisualNovelStage: 인물 '{who} {state}'이 목록에 없다", this);
                 return;
             }
-            if (at >= 0) RemoveAt(at);
-            shownWho.Add(who);
-            shownState.Add(state);
-            shownSprite.Add(sprite);
+            lastState[who] = state;
+            commandedWho = who;
+            if (who != currentWho) return;
+            currentState = state;
+            currentSprite = sprite;
             hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
         }
@@ -1161,18 +1217,10 @@ namespace BeforeJam.VN
                 .SetEase(Ease.Linear);
         }
 
-        void RemoveAt(int at)
-        {
-            shownWho.RemoveAt(at);
-            shownState.RemoveAt(at);
-            shownSprite.RemoveAt(at);
-        }
-
         void ApplyPortrait(bool animate = true)
         {
-            int index = DrawnIndex();
-            Sprite top = index < 0 ? null : shownSprite[index];
-            string who = index < 0 ? null : shownWho[index];
+            Sprite top = currentSprite;
+            string who = top == null ? null : currentWho;
             Set(face, top);
             if (portrait == null) return;
 
@@ -1183,7 +1231,7 @@ namespace BeforeJam.VN
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
             bool hop = top != null && portraitRect != null && who == CatWho
-                && shownState[index] == CatHappyState && (hopNext || entering);
+                && currentState == CatHappyState && (hopNext || entering);
             hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)
