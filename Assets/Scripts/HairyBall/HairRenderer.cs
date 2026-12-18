@@ -25,6 +25,14 @@ namespace BeforeJam.HairyBall
         const float TipWidthRatio = 0.4f;
         // 다발 안 가닥이 부채처럼 벌어지는 몫(가닥 하나 건널 때).
         const float StrandFan = 0.12f;
+        // 가닥 하나가 뻗는 길이의 위 한도(기본 길이 hairLength의 배수). 꼬리 부풀림, 솟는 지점 배율, 털끝 들림이 겹쳐도 이 한도를 넘지 않는다.
+        const float MaxReachScale = 1.5f;
+        // 털 너비 배율의 위 한도.
+        const float MaxWidthScale = 1.3f;
+        // 진척 1일 때 꼬리 한가운데 털끝을 법선 쪽으로 더 드는 몫.
+        const float TailLift = 0.2f;
+        // 진척 1일 때 털이 눕는 몫의 아래 한도. 벡터가 짧은 꼬리 둘레에서도 털이 곧게 서지 않고 꼬리 쪽으로 눕는다.
+        const float EndLie = 0.75f;
 
         [Tooltip("털 재질. HairyBallSettings.furMaterial이 있으면 그것을 쓴다.")]
         [SerializeField] Material hairMaterial;
@@ -216,22 +224,25 @@ namespace BeforeJam.HairyBall
                 // 벡터가 짧아도 털 길이는 기본 길이 아래로 줄이지 않는다. 대신 짧을수록 털 끝을 법선 쪽으로 일으킨다.
                 float length = settings.hairLength * Mathf.Clamp(relative, 1f, Mathf.Max(1f, maxLengthScale));
                 float lie = standUp > 1e-6f ? SmoothStep01(relative / standUp) : 1f;
+                if (progress > 0f) lie = Mathf.Lerp(lie, Mathf.Max(lie, EndLie), progress);
+                // 길이 배율은 꼬리 부풀림과 솟는 지점 배율 가운데 큰 것 하나만 쓴다(둘을 곱하지 않는다).
+                float boost = 1f;
                 Vector3 dir = Vector3.Lerp(n, tangent, lie);
                 if (progress > 0f)
                 {
                     // 털 길이를 기본 길이 쪽으로 고르게(매끈하게) 한 뒤, 꼬리 둘레는 부풀기 배율 쪽으로 늘린다.
                     length = Mathf.Lerp(length, settings.hairLength, progress);
-                    length *= 1f + (bulge - 1f) * progress * w;
+                    boost = 1f + (bulge - 1f) * progress * w;
                 }
                 float width = halfWidth;
                 // 털이 뾰족하게 솟는 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위 꼭짓점 쪽으로 기울여
                 // 털끝들이 한 점으로 모이게 한다. 둘레 털이 그 지점 쪽으로 일어선다.
-                float swirl = SwirlWeight(n, zeros, swirlRadius, out Vector3 spikeAxis);
+                float swirl = SwirlWeight(n, zeros, swirlRadius, tail, tailRadius, progress, out Vector3 spikeAxis);
                 if (swirl > 0f)
                 {
                     dir = Vector3.Lerp(dir, n, swirl);
-                    width *= Mathf.Lerp(1f, swirlWidth, swirl);
-                    length *= Mathf.Lerp(1f, swirlHeight, swirl);
+                    width *= Mathf.Min(MaxWidthScale, Mathf.Lerp(1f, swirlWidth, swirl));
+                    boost = Mathf.Max(boost, Mathf.Lerp(1f, swirlHeight, swirl));
                     // 꼭짓점: 그 지점의 바깥쪽 축(공 중심에서 영점으로 가는 방향) 위, 가운데 털 끝 높이.
                     Vector3 apex = spikeAxis * (1f + rootLift + settings.hairLength * swirlHeight);
                     Vector3 toApex = apex - root;
@@ -241,7 +252,10 @@ namespace BeforeJam.HairyBall
                 dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : n;
                 Vector3 side = Vector3.Cross(n, tangent).normalized;
                 // 꼬리 둘레 털은 진척만큼 더 일어선다.
-                Vector3 lift = n * (tipLiftRatio + 0.5f * progress * w);
+                Vector3 lift = n * (tipLiftRatio + TailLift * progress * w);
+                // 배율과 털끝 들림을 다 셈한 뒤 가닥이 뻗는 길이를 한도 안으로 자른다. 1.15는 가닥마다 다른 길이 몫의 끝이다.
+                length *= boost;
+                length = Mathf.Min(length, settings.hairLength * MaxReachScale / (1.15f * Mathf.Max(1f, (dir + lift).magnitude)));
                 for (int j = 0; j < strandsPerBundle; j++)
                 {
                     int strand = i * strandsPerBundle + j;
@@ -276,6 +290,9 @@ namespace BeforeJam.HairyBall
                 {
                     if (zeros[z].index == 0 || zeros[z].position.sqrMagnitude < 1e-12f) continue;
                     Vector3 axis = zeros[z].position.normalized;
+                    // 꼬리 둘레 반경 안에 든 지점의 솟는 털은 진척만큼 짧아지고, 끝나면 보이지 않는다.
+                    float fade = progress > 0f && Vector3.Angle(axis, HairyBallGoal.TailOf(settings)) < Mathf.Max(1f, settings.tailRadiusDegrees) ? 1f - progress : 1f;
+                    if (fade <= 0.01f) continue;
                     Vector3 e1 = Vector3.Cross(axis, Mathf.Abs(axis.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
                     Vector3 e2 = Vector3.Cross(axis, e1);
                     Vector3 basePoint = axis * (1f + rootLift);
@@ -286,7 +303,7 @@ namespace BeforeJam.HairyBall
                         float theta = (k + 0.35f * h) * Mathf.PI * 2f / spikeStrands;
                         Vector3 radial = e1 * Mathf.Cos(theta) + e2 * Mathf.Sin(theta);
                         Vector3 side = e2 * Mathf.Cos(theta) - e1 * Mathf.Sin(theta);
-                        float strandLength = length * (0.85f + 0.3f * h);
+                        float strandLength = length * (0.85f + 0.3f * h) * fade;
                         Vector3 reach = (axis + radial * (fan * (0.7f + 0.6f * h))).normalized * strandLength;
                         WriteStrand(strand, basePoint + radial * 0.008f, reach, radial * (0.2f * strandLength), side, halfWidth, axis);
                     }
@@ -320,7 +337,8 @@ namespace BeforeJam.HairyBall
 
         /// <summary>뿌리 n이 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점) 둘레 radiusDegrees 안에 있으면 가운데 1, 반경 끝 0인 몫. 아니면 0.
         /// axis는 몫이 가장 큰 그 지점의 바깥쪽 축(단위 벡터), 없으면 n이다.</summary>
-        static float SwirlWeight(Vector3 n, IReadOnlyList<Zero> zeros, float radiusDegrees, out Vector3 axis)
+        // 꼬리 둘레 반경 안에 든 지점의 몫은 진척만큼 줄인다. 끝난 뒤 꼬리에 모인 지점들이 둘레 털을 제각기 세우지 않는다.
+        static float SwirlWeight(Vector3 n, IReadOnlyList<Zero> zeros, float radiusDegrees, Vector3 tail, float tailRadius, float progress, out Vector3 axis)
         {
             axis = n;
             if (zeros == null || radiusDegrees <= 1e-4f) return 0f;
@@ -331,6 +349,7 @@ namespace BeforeJam.HairyBall
                 float angle = Vector3.Angle(n, zeros[j].position);
                 if (angle >= radiusDegrees) continue;
                 float weight = 1f - SmoothStep01(angle / radiusDegrees);
+                if (progress > 0f && Vector3.Angle(zeros[j].position, tail) < tailRadius) weight *= 1f - progress;
                 if (weight <= best) continue;
                 best = weight;
                 axis = zeros[j].position.sqrMagnitude > 1e-12f ? zeros[j].position.normalized : n;

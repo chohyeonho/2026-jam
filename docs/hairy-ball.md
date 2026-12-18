@@ -32,7 +32,9 @@
 - 털결 다발: 뿌리 `hairCount`(800)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(3)개가 나란히 벡터장 쪽으로 눕는다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휘고 끝으로 갈수록 가늘다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
 - 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 어두운(#301F32) 긴 가닥 `spikeStrandCount`(6)개가 한 점에서 바깥으로 벌어지며 솟는다. 여덟 지점까지 그린다.
 
-표의 기본값은 `HairyBallSettings.cs`의 처음 값이다.
+길이와 너비의 한도: 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlHeightScale`)은 곱하지 않고 큰 것 하나만 쓴다. 가닥이 뻗는 길이는 털끝 들림까지 셈해 기본 길이의 1.5배를, 너비는 1.3배를 넘지 않는다(`HairRenderer`의 `MaxReachScale`, `MaxWidthScale`). 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
+
+표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 spikeLengthScale 1.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다.
 
 ## 털이 뾰족하게 솟는 지점과 그 지점 끌기
 
@@ -104,7 +106,7 @@
 | tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
 | goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질과 끌기 효과를 줄이는 몫 0~1 | 0.6 |
-| tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율 | 2 |
+| tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
 
 기본 꼬리 방향은 처음 영점 두 자리(fieldAxis 두 끝)에서 약 117도와 63도 떨어져 있다.
