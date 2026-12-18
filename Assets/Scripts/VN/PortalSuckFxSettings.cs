@@ -46,11 +46,11 @@ namespace BeforeJam.VN
         [Tooltip("가운데로 갈수록 빨라지는 정도. 1이면 고른 빠르기, 클수록 둘레에서 느리고 가운데에서 빠르다")]
         [Range(1f, 5f)] public float accelerate = 2.5f;
         [Tooltip("빛 하나 뒤에 끌리는 꼬리의 칸 수. 0이면 꼬리가 없다")]
-        [Range(0, 24)] public int tailSegments = 14;
-        [Tooltip("꼬리의 길이(가는 길의 비율). 지나온 길을 따라 놓이므로 휘어 보인다")]
+        [Range(0, 24)] public int tailSegments = 20;
+        [Tooltip("꼬리 길이의 위쪽 끝(가는 길의 비율). 칸은 서로 닿게 놓이므로 실제 길이는 칸 수와 칸 크기로 정해지고, 이 값을 넘지 않는다")]
         [Range(0f, 0.5f)] public float tailLength = 0.1f;
         [Tooltip("꼬리 한 칸의 크기. 타원 높이에 대한 비율. 꼬리는 이 크기의 모눈에 맞춰 끊겨 놓인다")]
-        [Range(0.002f, 0.05f)] public float pixelCell = 0.008f;
+        [Range(0.002f, 0.05f)] public float pixelCell = 0.0095f;
         [Tooltip("빛이 나타나는 자리. 1이 타원 둘레, 0이 가운데")]
         [Range(0f, 1.5f)] public float startRadius = 0.95f;
         [Tooltip("빛이 사라지는 자리. 1이 타원 둘레, 0이 가운데")]
@@ -76,7 +76,7 @@ namespace BeforeJam.VN
         [Tooltip("효과 그림의 제 색을 버리고 위 빛깔로 칠하는 정도. 1이면 다 그 빛깔이다")]
         [Range(0f, 1f)] public float whiten = 1f;
         [Tooltip("밝기")]
-        [Min(0f)] public float intensity = 1.1f;
+        [Min(0f)] public float intensity = 1.25f;
 
         public bool Matches(Sprite sprite)
         {
@@ -96,7 +96,9 @@ namespace BeforeJam.VN
     {
         public const string ObjectName = "Portal Suck Fx";
         const float GoldenAngle = 2.399963f;
-        const float TailEndSize = 0.4f; // 꼬리 끝 칸의 크기(머리 쪽 칸에 대한 배율)
+        const float TailEndSize = 0.6f; // 꼬리 끝 칸의 크기(머리 쪽 칸에 대한 배율)
+        const float TailFadePower = 1.5f; // 꼬리 불투명도가 끝으로 가며 주는 빠르기(1이면 고르게, 클수록 빨리 준다)
+        const float TailStep = 0.9f; // 이웃 꼬리 칸 사이의 거리(칸 크기에 대한 배율). 1보다 작아 서로 닿는다
         static readonly int EllipseCenterId = Shader.PropertyToID("_EllipseCenter");
         static readonly int EllipseAxisXId = Shader.PropertyToID("_EllipseAxisX");
         static readonly int EllipseAxisYId = Shader.PropertyToID("_EllipseAxisY");
@@ -269,23 +271,30 @@ namespace BeforeJam.VN
                     * (1f - Mathf.SmoothStep(0f, 1f, settings.fadeOut > 0f ? (p - (1f - settings.fadeOut)) / settings.fadeOut : 0f));
                 // 꼬리: 머리가 지나온 길 위에 칸을 놓는다. 길이 휘므로 꼬리도 휜다. 자리는 모눈에 맞춰 끊고, 칸은 돌리지 않는다.
                 float cellSize = Mathf.Max(1f, area.height * settings.pixelCell);
+                // 칸 사이가 벌어지지 않게, 다음 칸은 길을 따라 그 칸의 크기만큼만 뒤에 놓는다(이웃 칸과 닿는다).
+                // 그래서 꼬리의 길이는 칸 수와 칸 크기로 정해지고, tailLength 는 그 길이의 위쪽 끝(가는 길의 비율)이다.
+                float snap = cellSize * 0.5f; // 줄어든 칸도 이웃과 닿게 반 칸 모눈에 맞춘다
+                float q = p;
                 for (int k = 0; k < tailPer; k++)
                 {
                     Image seg = tails[i * tailPer + k];
                     if (seg == null) continue;
-                    float q = p - settings.tailLength * (k + 1) / tailPer;
-                    // 머리에서 멀수록 옅고 가늘다: 불투명도는 끝으로 갈수록 더 빨리 줄고, 칸은 끝에서 TailEndSize 배까지 줄어든다.
+                    // 머리에서 멀수록 옅고 가늘다: 불투명도는 끝으로 갈수록 줄고, 칸은 끝에서 TailEndSize 배까지 줄어든다.
                     float along = (float)k / tailPer;
+                    float fullSide = cellSize * Mathf.Lerp(1f, TailEndSize, along);
+                    const float probe = 0.01f;
+                    float speed = (Point(q, angle, halfW, halfH) - Point(q - probe, angle, halfW, halfH)).magnitude / probe;
+                    q -= speed > 1e-3f ? Mathf.Min(fullSide * TailStep / speed, settings.tailLength) : settings.tailLength;
                     // 가운데에서 꺼지는 구간에서는 칸도 같이 줄어 사라진다(크고 옅은 칸이 가운데에 남지 않게).
                     float nearEnd = 1f - Mathf.SmoothStep(0f, 1f, settings.fadeOut > 0f ? (q - (1f - settings.fadeOut)) / settings.fadeOut : 0f);
-                    float segFade = fade * (1f - along) * (1f - along) * nearEnd;
-                    float side = cellSize * Mathf.Lerp(1f, TailEndSize, along) * nearEnd;
-                    bool segShow = q > 0f && segFade > 0.001f && side >= 0.5f;
+                    float segFade = fade * Mathf.Pow(1f - along, TailFadePower) * nearEnd;
+                    float side = fullSide * nearEnd;
+                    bool segShow = q > 0f && p - q <= settings.tailLength && segFade > 0.001f && side >= 0.5f;
                     if (seg.enabled != segShow) seg.enabled = segShow;
                     if (!segShow) continue;
                     Vector2 where = Point(q, angle, halfW, halfH);
-                    where.x = Mathf.Round(where.x / cellSize) * cellSize;
-                    where.y = Mathf.Round(where.y / cellSize) * cellSize;
+                    where.x = Mathf.Round(where.x / snap) * snap;
+                    where.y = Mathf.Round(where.y / snap) * snap;
                     RectTransform sr = seg.rectTransform;
                     sr.sizeDelta = new Vector2(side, side);
                     sr.anchoredPosition = where;
