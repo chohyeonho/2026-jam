@@ -1,8 +1,7 @@
-// 주문 271의 temp 확인. 가지 tcmb에만 둔다. develop에 합치지 않는다.
-// HairyBallSandbox를 Play로 열고 빗이 가만히 있을 때, 오른쪽으로 끄는 중, 아래로 끄는 중 세 장을 화면 최종 그림으로 찍는다.
+// 주문 274의 temp 확인. 가지 tbct에만 둔다. develop에 합치지 않는다.
+// BallCatSandbox를 Play로 열고 가만히 있을 때, 꼬리가 나온 뒤, 공을 y축으로 60도 돌린 뒤 세 장을 화면 최종 그림으로 찍는다.
 using System;
 using System.IO;
-using System.Reflection;
 using BeforeJam.HairyBall;
 using BeforeJam.HairyBall.Comb;
 using UnityEditor;
@@ -11,13 +10,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class OrderCmbCombCheck
+static class OrderBctCatCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "fin1b";
-    const string StateKey = "Order" + Tag + "Comb.State";
-    const int MoveFrames = 40;
-    const int HoldFrames = 300;
+    const string Tag = "bct1";
+    const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
+    const string StateKey = "Order" + Tag + "Cat.State";
 
     static string Marker => Folder + Tag + ".marker";
     static string Report => Folder + Tag + "_look.txt";
@@ -31,13 +29,9 @@ static class OrderCmbCombCheck
     static int phase;
     static int frames;
     static int lastFrame = -1;
-    static CombCursor cursor;
-    static HairyBallBrush brush;
-    static Vector2 center;
-    static float diameter;
-    static Vector2 at;
+    static BallCatParts parts;
 
-    static OrderCmbCombCheck()
+    static OrderBctCatCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
@@ -74,10 +68,7 @@ static class OrderCmbCombCheck
         Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         try
         {
-            string[] guids = AssetDatabase.FindAssets("HairyBallSandbox t:Scene");
-            if (guids.Length == 0) { Append("no HairyBallSandbox scene found"); return; }
-            string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Append("opened " + SceneManager.GetActiveScene().path);
         }
         catch (Exception e)
@@ -146,9 +137,9 @@ static class OrderCmbCombCheck
                 case 0:
                     // 픽셀화가 걸리게 15프레임과 2초를 기다린다.
                     if (now - startAt < 2 || Time.frameCount - startFrame < 15) return;
-                    if (!Setup()) { Stop("missing cursor, brush or camera"); return; }
-                    at = center + new Vector2(0f, diameter * 0.25f);
-                    cursor.PlaceForCheck(at, Vector2.zero);
+                    parts = UnityEngine.Object.FindAnyObjectByType<BallCatParts>();
+                    Append("BallCatParts attached=" + (parts != null) + " Screen " + Screen.width + "x" + Screen.height);
+                    PlaceComb();
                     Next(1);
                     return;
                 case 1:
@@ -157,29 +148,31 @@ static class OrderCmbCombCheck
                     Next(2);
                     return;
                 case 2:
-                    // 찍힌 뒤 오른쪽으로 끈다. PinnedScreenPosition만 옮겨 CombCursor의 LateUpdate가 실제로 각도를 돌리게 한다.
                     if (frames < 4) return;
-                    Drag(new Vector2(center.x - diameter * 0.25f, center.y + diameter * 0.25f), new Vector2(diameter * 0.5f / MoveFrames, 0f), 90f, "right", 3);
+                    if (parts != null) parts.ShowTailForCheck();
+                    Append("ShowTailForCheck called=" + (parts != null));
+                    Next(3);
                     return;
                 case 3:
-                    if (frames < 3) return;
-                    Capture("right");
+                    if (frames < 30) return;
+                    Capture("tail");
                     Next(4);
                     return;
                 case 4:
                     if (frames < 4) return;
-                    Drag(new Vector2(center.x, center.y + diameter * 0.5f), new Vector2(0f, -diameter * 0.4f / MoveFrames), 0f, "down", 5);
+                    if (parts != null) parts.transform.Rotate(Vector3.up, 60f, Space.World);
+                    Next(5);
                     return;
                 case 5:
-                    if (frames < 3) return;
-                    Capture("down");
+                    if (frames < 10) return;
+                    Capture("side");
                     Next(6);
                     return;
                 case 6:
                     if (frames < 30) return;
                     Shrink("still");
-                    Shrink("right");
-                    Shrink("down");
+                    Shrink("tail");
+                    Shrink("side");
                     Stop("done");
                     return;
             }
@@ -191,45 +184,50 @@ static class OrderCmbCombCheck
         }
     }
 
-    // phase에 든 뒤 4프레임째부터 MoveFrames 동안 step씩 옮기고, 그 뒤 각도가 target에 닿을 때까지(많아야 HoldFrames) 멈춰 기다린다.
-    static void Drag(Vector2 from, Vector2 step, float target, string name, int nextPhase)
+    // 빗을 전의 그림(fin1)과 같은 자리, 공 위쪽에 둔다. 없으면 적고 넘어간다.
+    static void PlaceComb()
     {
-        int i = frames - 4;
-        if (i <= MoveFrames)
-        {
-            at = from + step * i;
-            cursor.PinnedScreenPosition = at;
-            if (i % 5 == 0) Append(name + " move " + i + " at " + V(at) + " angle " + cursor.AngleDegrees.ToString("0.0"));
-            return;
-        }
-        bool reached = Mathf.Abs(Mathf.DeltaAngle(cursor.AngleDegrees, target)) < 0.5f;
-        if (!reached && i < MoveFrames + HoldFrames) return;
-        Append(name + " drag end: reached=" + reached + " frames " + i + " angle " + cursor.AngleDegrees.ToString("0.0") + " step " + V(step));
-        if (name == "right") TrySweat();
-        Next(nextPhase);
-    }
-
-    static bool Setup()
-    {
-        cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
-        brush = cursor != null ? cursor.Brush : null;
+        CombCursor cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
+        HairyBallBrush brush = cursor != null ? cursor.Brush : null;
         Camera cam = brush != null ? CombCursor.ViewCamera(brush) : null;
-        Append("cursor=" + (cursor != null) + " brush=" + (brush != null) + " camera=" + (cam != null) + " Screen " + Screen.width + "x" + Screen.height);
-        if (cursor == null || brush == null || cam == null) return false;
+        Append("cursor=" + (cursor != null) + " brush=" + (brush != null) + " camera=" + (cam != null));
+        if (cursor == null || brush == null || cam == null) return;
         Vector3 c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
-        center = new Vector2(c.x, c.y);
-        diameter = CombCursor.BallScreenDiameter(brush);
-        Append("camera pixels " + cam.pixelWidth + "x" + cam.pixelHeight + " ball center " + V(center) + " ball diameter " + diameter.ToString("0.0"));
-        return true;
+        float diameter = CombCursor.BallScreenDiameter(brush);
+        cursor.PlaceForCheck(new Vector2(c.x, c.y + diameter * 0.25f), Vector2.zero);
+        Append("ball center (" + c.x.ToString("0.0") + ", " + c.y.ToString("0.0") + ") ball diameter " + diameter.ToString("0.0"));
     }
 
     static void Capture(string name)
     {
-        RectTransform r = cursor.CombRect;
-        Append("shot " + name + ": AngleDegrees " + cursor.AngleDegrees.ToString("0.0") + " asked at " + V(at) + " comb anchored " + V(r.anchoredPosition)
-            + " localEuler z " + r.localEulerAngles.z.ToString("0.0") + " size " + V(r.sizeDelta) + " PixelScale " + cursor.PixelScale
-            + " width/ball " + (r.sizeDelta.x / Mathf.Max(diameter, 1f)).ToString("0.00") + " face " + cursor.Face + " frame " + Time.frameCount);
+        string line = "shot " + name + ": frame " + Time.frameCount + " parts=" + (parts != null);
+        if (parts != null)
+        {
+            Transform ball = parts.transform;
+            line += " ball '" + ball.name + "' localScale " + V(ball.localScale) + " euler " + V(ball.eulerAngles) + " pos " + V(ball.position);
+            line += " | ears " + Part(parts.Ears, ball);
+            line += " | tail " + Part(parts.Tail, ball) + " IsTailShown " + parts.IsTailShown + " TailScale " + parts.TailScale.ToString("0.00");
+            if (parts.Tail != null)
+            {
+                Vector3 local = parts.Tail.transform.localPosition;
+                Vector3 world = parts.Tail.transform.position - ball.position;
+                line += " tail dir local " + V(local.normalized) + " world " + V(world.normalized);
+            }
+            line += " look: bodyScale " + parts.look.bodyScale.ToString("0.00");
+        }
+        Append(line);
         ScreenCapture.CaptureScreenshot(Shot(name));
+    }
+
+    static string Part(GameObject part, Transform ball)
+    {
+        if (part == null) return "null";
+        var r = part.GetComponent<MeshRenderer>();
+        var f = part.GetComponent<MeshFilter>();
+        string s = "active " + part.activeInHierarchy + " localScale " + V(part.transform.localScale) + " localPos " + V(part.transform.localPosition);
+        if (r != null) s += " renderer " + r.enabled + " material " + (r.sharedMaterial != null ? r.sharedMaterial.name + " / " + r.sharedMaterial.shader.name : "null");
+        if (f != null && f.sharedMesh != null) s += " mesh verts " + f.sharedMesh.vertexCount + " bounds center " + V(f.sharedMesh.bounds.center) + " size " + V(f.sharedMesh.bounds.size);
+        return s;
     }
 
     // 1920x1080처럼 넓으면 절반으로 줄여 다시 저장한다.
@@ -259,40 +257,7 @@ static class OrderCmbCombCheck
         UnityEngine.Object.DestroyImmediate(small);
     }
 
-    // 땀방울이 빗과 함께 돌지 않는지 보려고 오른쪽 그림 직전에 띄워 본다. 시그니처를 모르니 리플렉션으로 부른다.
-    static void TrySweat()
-    {
-        try
-        {
-            Type t = typeof(CombCursor).Assembly.GetType("BeforeJam.HairyBall.Comb.CombReactions");
-            if (t == null) { Append("no CombReactions type"); return; }
-            MethodInfo m = t.GetMethod("ShowSweat", BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
-            if (m == null) { Append("no ShowSweat"); return; }
-            ParameterInfo[] ps = m.GetParameters();
-            var args = new object[ps.Length];
-            string sig = "";
-            for (int i = 0; i < ps.Length; i++)
-            {
-                Type pt = ps[i].ParameterType;
-                sig += (i > 0 ? ", " : "") + pt.Name + " " + ps[i].Name;
-                if (ps[i].HasDefaultValue) args[i] = ps[i].DefaultValue;
-                else if (pt == typeof(Vector2)) args[i] = at;
-                else if (pt == typeof(Vector3)) args[i] = new Vector3(at.x, at.y, 0f);
-                else if (pt == typeof(float)) args[i] = 0.8f;
-                else args[i] = pt.IsValueType ? Activator.CreateInstance(pt) : null;
-            }
-            object target = m.IsStatic ? null : UnityEngine.Object.FindFirstObjectByType(t);
-            Append("ShowSweat(" + sig + ") static=" + m.IsStatic + " target=" + (target != null));
-            if (!m.IsStatic && target == null) return;
-            m.Invoke(target, args);
-        }
-        catch (Exception e)
-        {
-            Append("sweat failed: " + e.Message);
-        }
-    }
-
-    static string V(Vector2 v) => "(" + v.x.ToString("0.0") + ", " + v.y.ToString("0.0") + ")";
+    static string V(Vector3 v) => "(" + v.x.ToString("0.00") + ", " + v.y.ToString("0.00") + ", " + v.z.ToString("0.00") + ")";
 
     static void Append(string line)
     {
