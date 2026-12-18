@@ -15,10 +15,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class BgDBackdropShots
+public class BgEBackdropShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "배경D";
+    const string Tag = "배경E";
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const int DragCap = 600;
     const float DragHalfDegrees = 15f;
@@ -141,8 +141,8 @@ public class BgDBackdropShots
             }
         }
 
-        float[] targets = { 0.2f, 0.5f, 2f };
-        string[] names = { "20", "50", "100" };
+        float[] targets = { 0.22f, 0.5f, 2f };
+        string[] names = { "23", "50", "100" };
         for (int stage = 0; stage < targets.Length; stage++)
         {
             e = BrushTo(brush, goal, level, warp, targets[stage]);
