@@ -26,5 +26,15 @@ namespace BeforeJam.HairyBall
         [Range(0, 8)] public int refineDepth = 4;
         [Tooltip("정점 벡터 평균 길이에 대한 비율. 이보다 짧은 샘플이 둘레에 있으면 그 조각을 더 나눠 본다.")]
         [Min(0f)] public float smallVectorThreshold = 0.05f;
+
+        [Header("꼬리 목표")]
+        [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
+        public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
+        [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
+        [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
+        [Tooltip("정리가 끝났을 때 꼬리 둘레 털 길이에 곱하는 배율. 진척에 따라 1에서 이 값으로 늘어난다.")]
+        [Min(1f)] public float tailBulge = 2f;
+        [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
+        [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
     }
 }

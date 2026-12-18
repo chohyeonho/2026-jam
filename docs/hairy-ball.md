@@ -1,0 +1,62 @@
+# 털난 공
+
+털난 공 정리(hairy ball theorem)를 만지는 퍼즐 바탕이다. 구 위에 털을 빗으면 털이 서는 점(영점)이 반드시 남는다. 그 점을 꼬리 쪽 목표 자리로 옮기면 정리가 끝난다.
+
+## 무엇을 만들었나
+
+- 구 위의 털: `SphereField`가 아이코스피어 정점마다 접평면 위 벡터 하나를 가진다. `HairRenderer`가 그 벡터를 따라 털 리본을 한 메시로 그린다.
+- 빗질: `HairyBallBrush`가 붓 반지름 안의 벡터를 끈 쪽으로 돌린다.
+- 영점과 지수: `ZeroFinder`가 삼각형 둘레의 감김수로 영점을 찾고, 지수에 따라 색 구 표지를 둔다(+1 빨강, -1 파랑). 지수 합은 늘 +2다. 처음 장은 기울인 축 a에 대해 Cross(a, n)이고, 영점 둘이 축 두 끝에 지수 +1씩 나온다.
+- 꼬리 목표: `HairyBallGoal`이 꼬리 자리에 초록 표지를 두고, 영점이 바뀔 때마다 꼬리까지의 각거리를 잰다. 지수가 0이 아닌 영점이 모두 목표 반경 안에 들면 정리 끝이다. 진척이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다.
+- 화면 글: `ZeroHud`가 '영점 N개, 지수 합 +S'와 그 아래 '꼬리까지 P%'를 보인다. 샌드박스로 혼자 열어 정리가 끝나면 '정리 끝'을 더한다.
+
+## 조작
+
+- 왼쪽 끌기: 빗기
+- 오른쪽 끌기: 공 둘레로 돌기
+- 휠: 가까이, 멀리
+
+## 값 에셋
+
+`Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset`. 길이와 붓 반지름은 구 반지름 1 기준이다. 화면은 1920x1080 기준이다.
+
+| 칸 | 뜻 | 기본값 |
+|---|---|---|
+| hairCount | 털 수 | 1500 |
+| hairLength | 털 기본 길이 | 0.12 |
+| hairWidth | 털 리본 너비 | 0.01 |
+| brushRadius | 붓 반지름(각거리 라디안) | 0.35 |
+| brushStrength | 붓 세기 0~1 | 0.6 |
+| icosphereSubdivisions | 아이코스피어 세분 | 3 |
+| fieldAxis | 처음 장 Cross(축, 법선)의 축 | (0.28, 0.94, 0.19) |
+| boundarySamplesPerEdge | 감김수를 잴 때 변마다 샘플 수 | 4 |
+| refineDepth | 영점 자리를 좁히는 깊이 | 4 |
+| smallVectorThreshold | 이보다 짧은 벡터가 있으면 더 나눠 본다(평균 길이 비율) | 0.05 |
+| tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
+| goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
+| tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율 | 2 |
+| tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
+
+기본 꼬리 방향은 처음 영점 두 자리(fieldAxis 두 끝)에서 약 117도와 63도 떨어져 있다.
+
+## 진척 셈
+
+처음 영점을 셀 때 꼬리에서 가장 먼 영점의 각거리를 D0로 둔다. 지금 가장 먼 각거리를 D, 목표 반경을 r이라 하면 진척은 (D0 - D) / (D0 - r)을 0~1로 자른 값이다. D가 r 이하이면 1이고 정리 끝이다. 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
+
+## 게임을 얹을 자리
+
+- `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
+- `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
+- `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다.
+
+`HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
+
+## 퍼즐로 쓰는 법
+
+VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
+
+1. `PuzzleFlowSettings` 에셋에서 쓸 번호의 씬 이름을 `HairyBallSandbox`로 바꾼다.
+2. `Assets/Scenes/HairyBallSandbox.unity`를 빌드 목록(EditorBuildSettings)에 넣는다.
+3. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
+
+이 씬의 EventSystem: 씬 파일 끝의 뿌리 목록(SceneRoots)은 넷이고 그 하나가 Canvas다. 씬을 만든 기록(카메라, 공, Canvas와 글)에도 EventSystem은 없다. 그러니 이 씬에는 EventSystem이 없는 것으로 본다. 나머지 셋이 무엇인지는 씬 파일 전체를 읽어 다시 확인할 일이다.

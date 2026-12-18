@@ -1,0 +1,139 @@
+// 털난 공의 꼬리 목표. 털이 서는 점(영점)을 모두 꼬리 자리 둘레로 옮기면 정리가 끝난다.
+// 영점 찾기가 다시 셀 때마다 영점과 꼬리의 각거리를 재어 진척(0~1)을 알리고, 정리 끝은 한 번만 처리한다.
+// 퍼즐로 열렸으면(PuzzleFlow.IsRunning) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
+using System;
+using System.Collections.Generic;
+using BeforeJam.Flow;
+using UnityEngine;
+
+namespace BeforeJam.HairyBall
+{
+    public class HairyBallGoal : MonoBehaviour
+    {
+        [SerializeField] float markerSize = 0.12f;
+        [SerializeField] float markerLift = 1.04f;
+        [SerializeField] Color markerColor = new Color(0.2f, 0.9f, 0.35f, 1f);
+
+        SphereField field;
+        ZeroFinder finder;
+        HairRenderer hair;
+        HairyBallSettings settings;
+        GameObject marker;
+        float startFarthest = -1f;
+
+        /// <summary>진척 0~1. 처음 영점들의 꼬리까지 가장 먼 각거리에서, 지금 가장 먼 각거리가 목표 반경 쪽으로 줄어든 몫이다.</summary>
+        public float Progress { get; private set; }
+        /// <summary>모든 영점이 꼬리 목표 반경 안에 들었는지. 한 번 true가 되면 그대로 둔다.</summary>
+        public bool IsCleared { get; private set; }
+        /// <summary>지금 꼬리에서 가장 먼 영점까지의 각거리(도). 영점이 없으면 -1.</summary>
+        public float FarthestDegrees { get; private set; } = -1f;
+        /// <summary>꼬리 방향(장의 로컬 단위 구 위).</summary>
+        public Vector3 TailDirection => TailOf(settings);
+
+        /// <summary>진척이 바뀔 때. 0~1.</summary>
+        public event Action<float> ProgressChanged;
+        /// <summary>정리가 끝났을 때 한 번.</summary>
+        public event Action Cleared;
+
+        public void Init(SphereField field, ZeroFinder finder, HairRenderer hair, HairyBallSettings settings)
+        {
+            if (this.finder != null) this.finder.Found -= OnFound;
+            this.field = field;
+            this.finder = finder;
+            this.hair = hair;
+            this.settings = settings;
+            startFarthest = -1f;
+            Progress = 0f;
+            IsCleared = false;
+            FarthestDegrees = -1f;
+            PlaceMarker();
+            if (hair != null) hair.SetProgress(0f);
+            if (finder != null) finder.Found += OnFound;
+        }
+
+        void OnDestroy()
+        {
+            if (finder != null) finder.Found -= OnFound;
+        }
+
+        public static Vector3 TailOf(HairyBallSettings settings)
+        {
+            if (settings == null || settings.tailDirection.sqrMagnitude < 1e-8f) return Vector3.back;
+            return settings.tailDirection.normalized;
+        }
+
+        /// <summary>지수가 0이 아닌 영점 가운데 꼬리에서 가장 먼 것의 각거리(도). 그런 영점이 없으면 -1.</summary>
+        public static float Farthest(IReadOnlyList<Zero> zeros, Vector3 tail)
+        {
+            float farthest = -1f;
+            if (zeros == null) return farthest;
+            for (int i = 0; i < zeros.Count; i++)
+            {
+                if (zeros[i].index == 0) continue; // 털이 서지 않는 짧은 벡터 자리는 세지 않는다
+                farthest = Mathf.Max(farthest, Vector3.Angle(zeros[i].position, tail));
+            }
+            return farthest;
+        }
+
+        /// <summary>처음 가장 먼 각거리 start에서 지금 now가 목표 반경 goal까지 줄어든 몫. 0~1.</summary>
+        public static float ProgressFor(float start, float now, float goal)
+        {
+            if (now < 0f) return 0f;
+            if (now <= goal) return 1f;
+            float span = start - goal;
+            if (span <= 1e-4f) return 0f;
+            return Mathf.Clamp01((start - now) / span);
+        }
+
+        void OnFound()
+        {
+            if (finder == null || settings == null || IsCleared) return;
+            float now = Farthest(finder.Zeros, TailOf(settings));
+            FarthestDegrees = now;
+            if (now < 0f) return;
+            if (startFarthest < 0f) startFarthest = now;
+
+            float progress = ProgressFor(startFarthest, now, settings.goalRadiusDegrees);
+            if (!Mathf.Approximately(progress, Progress))
+            {
+                Progress = progress;
+                if (hair != null) hair.SetProgress(progress);
+                ProgressChanged?.Invoke(progress);
+            }
+
+            if (now <= settings.goalRadiusDegrees) Clear();
+        }
+
+        void Clear()
+        {
+            if (IsCleared) return;
+            IsCleared = true;
+            Progress = 1f;
+            if (hair != null) hair.SetProgress(1f);
+            Cleared?.Invoke();
+            if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
+        }
+
+        void PlaceMarker()
+        {
+            if (field == null) return;
+            if (marker == null)
+            {
+                marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marker.name = "Tail Goal Marker";
+                var markerCollider = marker.GetComponent<Collider>();
+                if (markerCollider != null) DestroyImmediate(markerCollider); // 붓 광선을 막지 않게 바로 지운다
+                marker.transform.SetParent(field.transform, false);
+                var markerRenderer = marker.GetComponent<Renderer>();
+                if (finder != null && finder.MarkerMaterial != null) markerRenderer.sharedMaterial = finder.MarkerMaterial;
+                var block = new MaterialPropertyBlock();
+                markerRenderer.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", markerColor);
+                block.SetColor("_Color", markerColor);
+                markerRenderer.SetPropertyBlock(block);
+            }
+            marker.transform.localPosition = TailOf(settings) * markerLift;
+            marker.transform.localScale = Vector3.one * markerSize;
+        }
+    }
+}

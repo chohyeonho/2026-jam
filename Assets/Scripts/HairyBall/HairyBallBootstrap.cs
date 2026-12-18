@@ -1,4 +1,4 @@
-// 털난 공 씬의 시작점. 값 에셋을 받아 벡터장, 털 메시, 영점 찾기, 붓, 화면 글을 차례로 잇는다.
+// 털난 공 씬의 시작점. 값 에셋을 받아 벡터장, 털 메시, 영점 찾기, 붓, 꼬리 목표, 화면 글을 차례로 잇는다.
 // 씬에서 부를 길은 이 한 곳에 모은다. 비워 둔 칸은 자기와 자식에서 찾는다.
 using UnityEngine;
 
@@ -12,12 +12,15 @@ namespace BeforeJam.HairyBall
         [SerializeField] ZeroFinder zeroFinder;
         [SerializeField] HairyBallBrush brush;
         [SerializeField] ZeroHud hud;
+        [Tooltip("비워 두면 자기와 자식에서 찾고, 없으면 실행 때 이 오브젝트에 붙인다.")]
+        [SerializeField] HairyBallGoal goal;
         [Tooltip("붓 광선이 닿을 구의 콜라이더. 장 transform의 로컬 단위 구(반지름 1)와 겹쳐야 한다.")]
         [SerializeField] SphereCollider sphereCollider;
         [SerializeField] Camera viewCamera;
 
         public SphereField Field => field;
         public ZeroFinder ZeroFinder => zeroFinder;
+        public HairyBallGoal Goal => goal;
 
         void Start()
         {
@@ -47,7 +50,13 @@ namespace BeforeJam.HairyBall
             if (hair != null) hair.Init(field, settings);
             if (zeroFinder != null) zeroFinder.Init(field, settings);
             if (brush != null) brush.Init(field, settings, sphereCollider, viewCamera);
-            if (hud != null) hud.Init(zeroFinder);
+            if (zeroFinder != null)
+            {
+                if (goal == null) goal = GetComponentInChildren<HairyBallGoal>();
+                if (goal == null) goal = gameObject.AddComponent<HairyBallGoal>();
+                goal.Init(field, zeroFinder, hair, settings);
+            }
+            if (hud != null) hud.Init(zeroFinder, goal);
         }
     }
 }
