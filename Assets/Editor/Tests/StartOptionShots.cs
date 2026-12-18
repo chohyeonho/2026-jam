@@ -151,7 +151,7 @@ public class StartOptionShots
             OptionItem item = items[i];
             TMP_Text own = Get(item, "text") as TMP_Text;
             object line = Get(Get(item, "_option"), "Line");
-            Append("단추 " + (i + 1) + " (" + item.name + ") 화면 글: [" + (own != null ? own.text : "(글 객체 없음)") + "] 글 객체 id " + (own != null ? own.GetInstanceID().ToString() : "-"));
+            Append("단추 " + (i + 1) + " (" + item.name + ") 화면 글: [" + (own != null ? own.text : "(글 객체 없음)") + "] 글 객체 id " + (own != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(own).ToString() : "-"));
             Append("  대본 줄 id: " + Get(line, "TextID") + ", 원문: [" + Get(line, "RawText") + "], 이름: [" + Get(line, "CharacterName") + "]");
             foreach (TMP_Text t in item.GetComponentsInChildren<TMP_Text>(true))
                 Append("  자식 글 " + t.name + (t.gameObject.activeInHierarchy ? "" : " (꺼짐)") + ": [" + t.text + "]");
