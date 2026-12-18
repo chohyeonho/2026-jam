@@ -279,13 +279,15 @@ namespace BeforeJam.HairyBall
         public const float CheekY = EyeY - 0.145f;
 
         /// <summary>눈 중심의 로컬 가로 벌림(공 반지름 1 기준). 두 눈이 넓게 떨어져 있다.</summary>
-        public const float EyeX = 0.24f;
+        public const float EyeX = 0.19f;
         /// <summary>눈 중심의 로컬 높이. 밝은 털 쪽(나눔 높이보다 위)이다.</summary>
-        public const float EyeY = 0.12f;
+        public const float EyeY = 0.18f;
         /// <summary>코의 로컬 높이. 두 눈 사이 가운데에서 조금 아래다.</summary>
-        public const float NoseY = 0.04f;
+        public const float NoseY = 0.10f;
         /// <summary>리본 그림 가운데의 로컬 높이. 매듭은 그림 가운데보다 위라, 얼굴 바로 밑 두 색의 경계쯤에 온다.</summary>
-        public const float RibbonY = -0.3f;
+        public const float RibbonY = -0.34f;
+        /// <summary>리본 사각형을 키우는 배수. 기준 그림에서 리본 너비가 두 눈 사이의 두 배쯤이라 그림 칸은 그대로 두고 사각형만 키운다.</summary>
+        public const float RibbonScale = 1.25f;
 
         /// <summary>그림(한 장에 눈, 코, 리본을 나란히 둔다)의 가로 세로 칸 수.</summary>
         public const int AtlasWidth = 40;
@@ -314,7 +316,7 @@ namespace BeforeJam.HairyBall
         /// <summary>리본 너비 / 두 눈 중심 사이. 1보다 조금 크다.</summary>
         public static float RibbonWidthPerEyeGap()
         {
-            return Cells(Ribbon).width * BallFaceLogic.TexelPerRadius / (2f * EyeX * (1f + BallFaceLogic.Lift));
+            return Cells(Ribbon).width * BallFaceLogic.TexelPerRadius * RibbonScale / (2f * EyeX * (1f + BallFaceLogic.Lift));
         }
 
         /// <summary>부분의 사각형 네 모서리(월드). 차례와 틀은 BallFaceLogic.Quad와 같다(왼쪽 아래, 왼쪽 위, 오른쪽 위, 오른쪽 아래).</summary>
@@ -324,7 +326,7 @@ namespace BeforeJam.HairyBall
             BallFaceLogic.Frame(rotation, 0f, out Vector3 right, out Vector3 up, out _);
             Vector3 c = center + rotation * Local(part) * (radius * (1f + BallFaceLogic.Lift));
             RectInt cells = Cells(part);
-            float texel = radius * BallFaceLogic.TexelPerRadius;
+            float texel = radius * BallFaceLogic.TexelPerRadius * (part == Ribbon ? RibbonScale : 1f);
             Vector3 hx = right * (cells.width * texel * 0.5f);
             Vector3 hy = up * (cells.height * texel * 0.5f);
             corners[0] = c - hx - hy;
@@ -333,7 +335,7 @@ namespace BeforeJam.HairyBall
             corners[3] = c + hx - hy;
         }
 
-        /// <summary>그림의 칸 (x, y)가 무엇인지(y는 아래에서 위로): 0 투명, 1 어두운 색(눈과 코), 2 흰색(리본), 4 리본의 그늘.</summary>
+        /// <summary>그림의 칸 (x, y)가 무엇인지(y는 아래에서 위로): 0 투명, 1 어두운 색(눈과 코), 2 흰색(리본), 3 분홍(볼), 4 리본의 그늘.</summary>
         public static int Texel(int x, int y)
         {
             if (x < 0 || y < 0 || x >= AtlasWidth || y >= AtlasHeight) return 0;
