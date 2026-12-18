@@ -57,6 +57,15 @@ namespace BeforeJam.HairyBall
             return Next(shown, AngleFromTailward(p, fieldVector, meanLength, tail));
         }
 
+        /// <summary>자리 p(구 위 방향)가 구역(가운데 방향 zoneCenter, 각반경 zoneRadiusDegrees) 안인지. 얼굴 구역 안의 자리에는 화살표를 띄우지 않는다.
+        /// 각반경이 0 이하이거나 방향이 없으면 false(구역이 없다).</summary>
+        public static bool InZone(Vector3 p, Vector3 zoneCenter, float zoneRadiusDegrees)
+        {
+            if (zoneRadiusDegrees <= 0f) return false;
+            if (p.sqrMagnitude < 1e-12f || zoneCenter.sqrMagnitude < 1e-12f) return false;
+            return Vector3.Angle(p, zoneCenter) <= zoneRadiusDegrees;
+        }
+
         /// <summary>구 위에 고르게 퍼진 자리 count개(피보나치 격자, 단위 벡터).</summary>
         public static Vector3[] FibonacciPoints(int count)
         {
