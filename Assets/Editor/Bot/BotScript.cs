@@ -59,7 +59,7 @@ namespace EditorBot
     [CreateAssetMenu(fileName = "BotScript", menuName = "Play Bot/Bot Script")]
     public sealed class BotScript : ScriptableObject
     {
-        [Tooltip("The scene asset path play starts in, such as Assets/Scenes/SampleScene.unity. Empty starts in the scene open now.")]
+        [Tooltip("The scene asset path play starts in, such as Assets/Scenes/DoNotBuild/SampleScene.unity. Empty starts in the scene open now.")]
         public string startScene = "";
 
         [Tooltip("The steps, played in order. The run succeeds when the last step's evidence is seen.")]
