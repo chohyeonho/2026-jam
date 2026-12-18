@@ -15,8 +15,8 @@ namespace BeforeJam.HairyBall
         /// <summary>집는 점을 두는 자리(공 반지름 배). 윤곽 바로 바깥이다.</summary>
         public const float PinchRadius = 1.15f;
 
-        // 집는 점 둘의 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸), 그 점으로 조여드는 몫.
-        static readonly Vector4[] PinchShapes = { new Vector4(30f, 22f, 36f, 0.8f), new Vector4(22f, 26f, 40f, 0.6f) };
+        // 집는 점 둘의 엇갈려 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸). 그 점으로 조이지 않는다(조이면 방이 공 쪽으로 오그라든다).
+        static readonly Vector4[] PinchShapes = { new Vector4(30f, 22f, 36f, 0f), new Vector4(22f, 26f, 40f, 0f) };
 
         static readonly int BallId = Shader.PropertyToID("_WarpBall");
         static readonly int ParamsId = Shader.PropertyToID("_WarpParams");
@@ -149,7 +149,7 @@ namespace BeforeJam.HairyBall
                 Vector2 direction = shownDirection[i].sqrMagnitude > 1e-8f ? shownDirection[i].normalized : Vector2.right;
                 pinch[i] = new Vector4(position.x, position.y, direction.x, direction.y);
                 Vector4 shape = PinchShapes[i];
-                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, shape.w * scale * shownWeight[i]);
+                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, 0f);
             }
 
             // 잡음을 느리게 옮겨 일그러짐이 꿈틀거린다. 꺼 두면 화면에 고정된다.

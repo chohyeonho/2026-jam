@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace BeforeJam.HairyBall
 {
-    /// <summary>집는 점 하나. position은 화면 자리(칸), direction은 그 근처의 단위 털 방향, strength/length/breadth는 미는 칸 수와 털 방향 쪽, 옆쪽 퍼짐(칸). squeeze는 그 점으로 조여드는 몫(0이면 조이지 않는다).</summary>
+    /// <summary>집는 점 하나. position은 화면 자리(칸), direction은 그 근처의 단위 털 방향, strength/length/breadth는 엇갈려 미는 칸 수와 털 방향 쪽, 옆쪽 퍼짐(칸). 그 점으로 조이지 않는다.</summary>
     public struct BackdropPinch
     {
         public Vector2 position;
@@ -13,7 +13,6 @@ namespace BeforeJam.HairyBall
         public float strength;
         public float length;
         public float breadth;
-        public float squeeze;
     }
 
     /// <summary>울퉁불퉁하게 일그러뜨리는 값. farShare는 닿는 거리 밖(방 가장자리)에 남는 몫 0~1, noiseShare는 털 방향과 상관없이 잡음만으로 미는 몫(털 변위 칸 수의 배), turnRadians는 잡음이 미는 방향을 트는 가장 큰 각도, shift는 잡음을 옮기는 양(잡음 간격 단위. 시간에 따라 느리게 바뀌면 꿈틀거린다).</summary>
@@ -35,6 +34,9 @@ namespace BeforeJam.HairyBall
         public const int PinchCount = 2;
         /// <summary>세기가 목표를 따라가는 시간(초).</summary>
         public const float FollowSeconds = 0.2f;
+
+        /// <summary>털 방향 쪽 밀기의 흔들림 폭: 덩어리 값(평균 0)에 이 배를 곱한 만큼 털 방향 앞뒤로 민다. 셰이더의 WARP_HAIR_SWING과 같다.</summary>
+        public const float HairSwing = 1.3f;
 
         /// <summary>평평한 구간의 세기.</summary>
         public const float FlatLevel = 0.45f;
@@ -95,7 +97,7 @@ namespace BeforeJam.HairyBall
             return NoiseAt(cell.x / s, cell.y / s);
         }
 
-        /// <summary>울퉁불퉁한 덩어리 값(두 성분, 대략 -1.4~1.4): 잡음 간격의 잔 덩어리에 그 2.7배 간격의 큰 덩어리를 더한다. x는 미는 방향을 트는 데, y는 미는 양을 늘이고 줄이는 데 쓰고, 둘 다 잡음만으로 미는 데 쓴다.</summary>
+        /// <summary>울퉁불퉁한 덩어리 값(두 성분, 대략 -1.4~1.4): 잡음 간격의 잔 덩어리에 그 2.7배 간격의 큰 덩어리를 더한다. x는 미는 방향을 트는 데, y는 털 방향 앞뒤로 미는 양에 쓰고, 둘 다 잡음만으로 미는 데 쓴다.</summary>
         public static Vector2 Lump(Vector2 cell, float spacing, Vector2 shift)
         {
             float s = Mathf.Max(spacing, 1f);
@@ -136,8 +138,9 @@ namespace BeforeJam.HairyBall
             => HairOffset(cell, ballCenter, ballRadius, level, hairCells, inner, outer, noiseSpacing, rim, default);
 
         /// <summary>
-        /// 털 변위(칸): 세기 * 닿는 몫 * 털 변위 칸 수 * (덩어리 값으로 튼 털 방향 * 덩어리 값으로 늘이고 줄인 양 + 덩어리 값 * noiseShare).
-        /// 덩어리 값(Lump)이 자리마다 방향과 양을 달리해, 고르게 휘지 않고 울퉁불퉁하게 일그러진다.
+        /// 털 변위(칸): 세기 * 닿는 몫 * 털 변위 칸 수 * (덩어리 값으로 튼 털 방향 * 덩어리 값 * HairSwing + 덩어리 값 * noiseShare).
+        /// 덩어리 값(Lump)은 평균이 0이라, 자리마다 털 방향의 앞으로도 뒤로도 밀려 제자리에서 울퉁불퉁하게 일그러진다.
+        /// 한쪽으로 고르게 미는 몫이 없어, 화면 전체로 평균하면 어느 쪽으로도(공 쪽으로도) 끌리지 않는다: 방은 제 크기와 자리에 남는다.
         /// </summary>
         public static Vector2 HairOffset(Vector2 cell, Vector2 ballCenter, float ballRadius, float level, float hairCells,
             float inner, float outer, float noiseSpacing, Vector4[] rim, BackdropWarpShape shape)
@@ -151,8 +154,8 @@ namespace BeforeJam.HairyBall
             float turn = lump.x * shape.turnRadians;
             float cs = Mathf.Cos(turn), sn = Mathf.Sin(turn);
             dir = new Vector2(dir.x * cs - dir.y * sn, dir.x * sn + dir.y * cs);
-            float gain = Mathf.Max(0f, 1f + lump.y * 0.8f);
-            return (dir * gain + lump * shape.noiseShare) * (level * m * hairCells);
+            float swing = lump.y * HairSwing;
+            return (dir * swing + lump * shape.noiseShare) * (level * m * hairCells);
         }
 
         /// <summary>집는 점 하나가 moved(털 변위로 이미 민 자리, 칸)를 더 미는 양(칸). reach는 밀기 전 자리의 닿는 몫이다.</summary>
@@ -165,8 +168,8 @@ namespace BeforeJam.HairyBall
             float u = Vector2.Dot(q, a) / Mathf.Max(pinch.length, 0.001f);
             float v = Vector2.Dot(q, b) / Mathf.Max(pinch.breadth, 0.001f);
             float w = Mathf.Exp(-0.5f * (u * u + v * v));
-            // 털 방향으로 밀고, 집는 점에서 먼 쪽의 그림을 읽어 와 그림이 그 점으로 조여든다.
-            return (a * pinch.strength + q * pinch.squeeze) * (level * reach * w);
+            // 털 방향으로 엇갈려 민다: 집는 점의 한 옆은 털 방향 앞으로, 다른 옆은 뒤로. 그 점에서 그림이 꺾이되 그 점으로 모이지 않는다(양옆이 서로 지워져 알짜 밀림이 0이다).
+            return a * (pinch.strength * v * level * reach * w);
         }
 
         /// <summary>화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸), 잡음으로 틀지 않고 방 가장자리 몫도 없는 꼴. 닿는 거리 밖과 세기 0에서는 0이다.</summary>
@@ -174,7 +177,7 @@ namespace BeforeJam.HairyBall
             float inner, float outer, float noiseSpacing, Vector4[] rim, BackdropPinch[] pinches)
             => Offset(cell, ballCenter, ballRadius, level, hairCells, inner, outer, noiseSpacing, rim, pinches, default);
 
-        /// <summary>화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸): 털 변위에 집는 점들의 밀기와 조임을 더한다. 세기 0에서는 0이다.</summary>
+        /// <summary>화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸): 털 변위에 집는 점들의 엇갈린 밀기를 더한다. 세기 0에서는 0이다.</summary>
         public static Vector2 Offset(Vector2 cell, Vector2 ballCenter, float ballRadius, float level, float hairCells,
             float inner, float outer, float noiseSpacing, Vector4[] rim, BackdropPinch[] pinches, BackdropWarpShape shape)
         {

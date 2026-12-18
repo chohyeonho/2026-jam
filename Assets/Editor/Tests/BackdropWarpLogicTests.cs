@@ -81,10 +81,51 @@ public class BackdropWarpLogicTests
         Assert.Greater(far, 0f);
         Assert.AreEqual(1f, BackdropWarpLogic.Reach(Radius * 1.2f, Radius, 1.25f, 2.4f), 0.0001f);
 
-        // 집는 점에서 먼 아래쪽에서, 공 가까운 자리가 먼 자리보다 많이 밀린다.
-        float nearMove = OffsetAt(Center + new Vector2(0f, -Radius * 1.3f), 1f).magnitude;
-        float farMove = OffsetAt(Center + new Vector2(0f, -Radius * 2.3f), 1f).magnitude;
-        Assert.Greater(nearMove, farMove);
+        // 방 가장자리 몫을 주면 닿는 거리 밖에도 그 몫이 남는다.
+        Assert.AreEqual(0.7f, BackdropWarpLogic.ReachFar(Radius * 4f, Radius, 1.25f, 2.4f, 0.7f), 0.0001f);
+        Assert.AreEqual(1f, BackdropWarpLogic.ReachFar(Radius * 1.2f, Radius, 1.25f, 2.4f, 0.7f), 0.0001f);
+    }
+
+    [Test]
+    public void NoNetPullTowardTheBall()
+    {
+        // 화면 격자점들의 미는 벡터를 공 중심 쪽 성분으로 평균하면 0에 가깝다: 방이 공 쪽으로 오그라들지 않는다.
+        // 털 방향이 모두 공 바깥을 향하는(예전 셈이면 가장 크게 오그라드는) 둘레로 본다. 잡음을 여러 자리로 옮겨 가며 평균한다.
+        var rim = new Vector4[BackdropWarpLogic.RimCount];
+        for (int i = 0; i < rim.Length; i++)
+        {
+            float angle = i * Mathf.PI * 2f / rim.Length;
+            rim[i] = new Vector4(Mathf.Cos(angle), Mathf.Sin(angle), 0f, 0f);
+        }
+        var pinches = new[]
+        {
+            new BackdropPinch { position = Center + new Vector2(Radius * 1.15f, 0f), direction = Vector2.right, strength = 30f, length = 22f, breadth = 36f },
+            new BackdropPinch { position = Center + new Vector2(0f, Radius * 1.15f), direction = Vector2.up, strength = 22f, length = 26f, breadth = 40f },
+        };
+        double towardBall = 0, size = 0, sumX = 0, sumY = 0;
+        int count = 0;
+        for (int s = 0; s < 16; s++)
+        {
+            var shape = new BackdropWarpShape { farShare = 0.7f, noiseShare = 0.5f, turnRadians = 50f * Mathf.Deg2Rad, shift = new Vector2(s * 13.7f, s * 29.3f) };
+            for (float y = 4f; y < 240f; y += 8f)
+                for (float x = 4f; x < 320f; x += 8f)
+                {
+                    var cell = new Vector2(x, y);
+                    Vector2 toBall = Center - cell;
+                    if (toBall.sqrMagnitude < 1f) continue;
+                    Vector2 offset = BackdropWarpLogic.Offset(cell, Center, Radius, 1f, 24f, 1.15f, 2.6f, 16f, rim, pinches, shape);
+                    towardBall += Vector2.Dot(offset, toBall.normalized);
+                    sumX += offset.x;
+                    sumY += offset.y;
+                    size += offset.magnitude;
+                    count++;
+                }
+        }
+        double meanSize = size / count;
+        Assert.Greater(meanSize, 3.0, "밀리기는 해야 한다");
+        Assert.Less(System.Math.Abs(towardBall / count), 0.12 * meanSize, "공 쪽으로 모이는 알짜 끌림");
+        Assert.Less(System.Math.Abs(sumX / count), 0.12 * meanSize, "가로로 치우친 알짜 밀림");
+        Assert.Less(System.Math.Abs(sumY / count), 0.12 * meanSize, "세로로 치우친 알짜 밀림");
     }
 
     [Test]
