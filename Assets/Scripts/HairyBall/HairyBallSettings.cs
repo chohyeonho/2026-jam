@@ -127,6 +127,16 @@ namespace BeforeJam.HairyBall
         public bool warpHealthEnabled = true;
         [Tooltip("시간 제한(초). 처음 공을 빗은 순간부터 흐르고, 다 되면 게임오버다. 정리가 끝나면 멈춘다. 화면 오른쪽 위 '시간' 막대가 이 시간에 걸쳐 고르게 줄어든다.")]
         [Min(1f)] public float timeLimitSeconds = 60f;
+        [Tooltip("남은 시간이 이 초 이하가 되면 '시간' 막대가 붉게 물들었다 돌아오기를 되풀이하며 서두르라고 알린다. 0이면 알리지 않는다.")]
+        [Min(0f)] public float timeWarnSeconds = 10f;
+        [Tooltip("알리는 동안 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnBlinkHz = 1f;
+        [Tooltip("남은 시간이 이 초 이하면 더 빠르게 깜빡인다(timeWarnFastBlinkHz).")]
+        [Min(0f)] public float timeWarnFastSeconds = 3f;
+        [Tooltip("막바지에 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnFastBlinkHz = 2f;
+        [Tooltip("가장 붉을 때 막대가 커지는 몫(0.1이면 1.1배). 색과 함께 부드럽게 오간다. 0이면 크기는 그대로다.")]
+        [Range(0f, 0.5f)] public float timeWarnPulse = 0f;
         [Tooltip("이제 쓰지 않는다(체력은 시간 제한 timeLimitSeconds로 바뀌었다). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("이제 쓰지 않는다(일그러짐은 더는 아무것도 깎지 않는다). 에셋에 값이 남아 있어 칸만 둔다.")]
@@ -318,22 +328,38 @@ namespace BeforeJam.HairyBall
         [Range(0f, 1f)] public float meteorStrength = 0.9f;
         [Tooltip("뽈록: 닿은 자리 털끝이 잠깐 솟는 높이(구 반지름 1 기준). 너무 느슨 0.04(솟은 줄 모른다), 너무 빡빡 0.4(가시처럼 뻗친다), 중간 0.14.")]
         [Range(0f, 0.6f)] public float meteorBumpHeight = 0.14f;
-        [Tooltip("뽈록이 부풀었다 가라앉는 데 걸리는 시간(초). 너무 느슨 2(느릿하게 숨 쉬는 것 같다), 너무 빡빡 0.1(깜박임으로만 보인다), 중간 0.6.")]
-        [Range(0.05f, 3f)] public float meteorBumpSeconds = 0.6f;
+        [Tooltip("뽈록이 부풀었다 가라앉는 데 걸리는 시간(초). 너무 느슨 2(느릿하게 숨 쉬는 것 같다), 너무 빡빡 0.1(깜박임으로만 보인다), 중간 0.3(톡 솟았다 가라앉는다).")]
+        [Range(0.05f, 3f)] public float meteorBumpSeconds = 0.3f;
         [Tooltip("뽈록이 솟는 둘레의 반지름(닿은 자리에서 잰 각거리, 라디안). 뭉치는 반지름보다 크면 뭉치는 반지름까지만 솟는다. 0이면 뭉치는 반지름과 같다. 너무 느슨 0.15(털 몇 올만 솟는다), 너무 빡빡 1(공의 위쪽 절반이 통째로 부푼다), 중간 0.45.")]
         [Range(0f, 2f)] public float meteorBumpRadius = 0.45f;
+        [Tooltip("엉킨 결: 별똥별로 뭉쳐 아직 빗어 풀지 않은 자리의 털을 엉킨 결로 그리는 둘레의 반지름(닿은 자리에서 잰 각거리, 라디안). 그리는 법만 바꾸고 뭉치는 셈과 진행률에는 들지 않는다. 한가운데에서 가장 엉키고 끝에서 0이다. 뭉치는 반지름보다 크면 뭉치는 반지름까지만 그린다. 0이면 뭉치는 반지름과 같다. 너무 느슨 0.2(털 몇 다발만 엉켜 안 보인다), 너무 빡빡 0.8(공의 한 면이 통째로 엉켜 '그 자리만'으로 안 읽힌다), 중간 0.5.")]
+        [Range(0f, 2f)] public float meteorTangleRadius = 0.5f;
+        [Tooltip("엉킨 결의 세기 0~1: 털결이 닿은 자리를 도는 소용돌이 쪽으로 도는 몫(다발마다 ±70도 엇갈린다). 너무 느슨 0.3(결이 조금 틀어질 뿐 둘레와 같아 보인다), 너무 빡빡 1(한가운데가 동그란 무늬처럼 반듯하게 돈다), 중간 0.8.")]
+        [Range(0f, 1f)] public float meteorTangleSwirl = 0.8f;
+        [Tooltip("엉킨 자리에서 다발 둘에 하나가 삐죽 서는 몫 0~1. 너무 느슨 0(누워 있어 결만 다르다), 너무 빡빡 1(가시처럼 곧추선다), 중간 0.55.")]
+        [Range(0f, 1f)] public float meteorTangleStand = 0.55f;
+        [Tooltip("엉킨 자리 털의 색 띠를 어두운 쪽으로 미는 값(한가운데에서 이만큼, 끝에서 0). 0.12쯤이 한 띠다. 너무 느슨 0(밝기가 둘레와 같다), 너무 빡빡 0.3(어두운 얼룩이 도장처럼 찍힌다), 중간 0.12.")]
+        [Range(0f, 0.6f)] public float meteorTangleDarken = 0.12f;
+        [Tooltip("빗질로 풀렸다고 보는 각도(도). 별똥별이 흐트러뜨린 털 벡터가 그때보다 이만큼 넘게 돌면 그 털은 풀린 것으로 보고, 그 자리 털 가운데 아직 엉킨 몫만큼 엉킨 결을 그린다. 그리는 데만 쓰고 진행률에는 들지 않는다. 너무 느슨 80(다 빗어도 엉킨 결이 남는다), 너무 빡빡 10(살짝 스치기만 해도 사라진다), 중간 35.")]
+        [Range(1f, 180f)] public float meteorTangleCombedDegrees = 35f;
         [Tooltip("날아오는 흰 십자 반짝이(머리)의 한 변(공 반지름 1 기준). 그림은 11칸이라 이 값이 0.31이면 화면의 한 픽셀이 그림 한 칸쯤이다. 뒤따르는 가루도 같은 칸 크기로 그린다. 닿을 때 튀는 작은 별은 이 값을 따르지 않는다. 너무 느슨 0.12(점 두엇으로 뭉개진다), 너무 빡빡 0.8(얼굴만 한 별이 된다), 중간 0.45.")]
         [Range(0.05f, 1.5f)] public float meteorSparkleSize = 0.45f;
         [Tooltip("머리 뒤로 따라오는 가루의 수. 너무 느슨 0(머리만 떨어져 어디서 왔는지 모른다), 너무 빡빡 16(줄기처럼 이어져 불꼬리로 보인다), 중간 6.")]
         [Range(0, 16)] public int meteorDustCount = 6;
-        [Tooltip("닿는 순간 뜨는 흰 네 갈래 별의 한 변(공 반지름 1 기준). 너무 느슨 0.25(밝은 털 위에서 안 읽힌다), 너무 빡빡 1(쾅 하고 터지는 것처럼 세다), 중간 0.42.")]
+        [Tooltip("닿는 순간 가운데에서 잠깐 커졌다 꺼지는 흰 동그란 퐁의 그림 한 변(공 반지름 1 기준. 동그라미의 지름은 이 값의 0.8배쯤이다). 너무 느슨 0.25(밝은 털 위에서 안 읽힌다), 너무 빡빡 1(쾅 하고 터지는 것처럼 세다), 중간 0.42.")]
         [Range(0.05f, 2f)] public float meteorPopSize = 0.42f;
-        [Tooltip("닿는 별 둘레로 튀는 작은 별의 수. 너무 느슨 0(별 하나만 떠 퐁 하는 맛이 없다), 너무 빡빡 10(불꽃놀이처럼 세다), 중간 5.")]
-        [Range(0, 10)] public int meteorPopStars = 5;
-        [Tooltip("작은 별이 닿은 자리에서 튀어 나가는 거리(공 반지름 1 기준). 너무 느슨 0.2(가운데 별에 겹쳐 안 보인다), 너무 빡빡 1.2(공 밖까지 흩어진다), 중간 0.5.")]
-        [Range(0.1f, 2f)] public float meteorPopSpread = 0.5f;
+        [Tooltip("닿은 자리에서 바깥으로 튀는 작은 별과 반짝이 조각의 수(번갈아 별, 조각). 너무 느슨 4(몇 개만 튀어 팡 하는 맛이 없다), 너무 빡빡 12(더 많으면 불꽃놀이처럼 세다. 12가 끝), 중간 10.")]
+        [Range(0, 12)] public int meteorPopStars = 10;
+        [Tooltip("작은 별이 닿은 자리에서 튀어 나가는 거리(공 반지름 1 기준). 너무 느슨 0.2(가운데 별에 겹쳐 안 보인다), 너무 빡빡 1.2(공 밖까지 흩어진다), 중간 0.6.")]
+        [Range(0.1f, 2f)] public float meteorPopSpread = 0.6f;
         [Tooltip("닿는 별과 작은 별이 떠 있는 시간(초). 이 안에 칸이 줄어 스러진다. 너무 느슨 1.5(별이 얼굴 앞에 오래 남는다), 너무 빡빡 0.1(깜박임이라 못 본다), 중간 0.45.")]
         [Range(0.05f, 3f)] public float meteorPopSeconds = 0.45f;
+        [Tooltip("가운데 흰 동그란 퐁이 떠 있는 시간(초). 작은 동그라미로 떴다가 큰 동그라미가 되고 꺼진다. 0이면 뜨지 않는다. 너무 느슨 0.02(한 프레임도 안 돼 못 본다), 너무 빡빡 0.25(흰 덩어리가 남아 번쩍임처럼 세다), 중간 0.07.")]
+        [Range(0f, 0.3f)] public float meteorPopFlashSeconds = 0.07f;
+        [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 아주 연한 노랑. 나머지는 흰색과 아래 분홍이다.")]
+        public Color meteorPopYellow = new Color(1f, 0.96f, 0.72f, 1f);
+        [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 연한 분홍.")]
+        public Color meteorPopPink = new Color(1f, 0.84f, 0.92f, 1f);
         [Tooltip("반짝이와 가루, 닿는 별의 색. 흰색이다.")]
         public Color meteorSparkleColor = new Color(1f, 1f, 1f, 1f);
         [Tooltip("반짝이마다 두르는 한 픽셀 테두리의 색. 짙은 보라다. 밝은 털 위에서 흰 별이 읽히게 한다.")]

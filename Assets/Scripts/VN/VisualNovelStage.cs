@@ -113,10 +113,19 @@ namespace BeforeJam.VN
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
+                WrapPortraitInClip();
+                Canvas.willRenderCanvases += OnWillRenderCanvases;
                 portraitHome = portraitRect.anchoredPosition;
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
+
+            // 대사 창(Yarn의 LinePresenter)의 글에 문장 단위 줄바꿈을 붙인다. 대본의 글은 그대로다.
+            foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
+                    presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
+            }
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
@@ -130,6 +139,7 @@ namespace BeforeJam.VN
         void OnDestroy()
         {
             portraitTween?.Kill();
+            Canvas.willRenderCanvases -= OnWillRenderCanvases;
             // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.
             YarnCommands.Unbind(this, "background");
             YarnCommands.Unbind(this, "portrait");
@@ -171,6 +181,193 @@ namespace BeforeJam.VN
 
         // 인물이 나오는 움직임(DOTween, Update)이 자리를 쓴 뒤에 가로만 덮어쓴다.
         void LateUpdate()
+        {
+            UpdatePortraitClip(true);
+            UpdateShake();
+        }
+
+        // 캔버스가 그려지기 직전에 한 번 더 잰다. LateUpdate 뒤에 대사 창의 크기가 바뀌었으면 그 프레임에 바로 자른다.
+        void OnWillRenderCanvases()
+        {
+            if (this == null || !isActiveAndEnabled) return;
+            if (UpdatePortraitClip(false) && portraitClip != null) portraitClip.PerformClipping();
+        }
+
+        // 대사 창에서 화면에 보이는 짙은 바탕 그림의 칸. 대사 창 안의 켜진 그림 가운데 가장 넓은 것이다(이름표와 얼굴 칸, 넘김 단추는 그보다 작다).
+        RectTransform dialogueBackground;
+
+        // 선택지 창(Yarn의 OptionsPresenter)에서 화면에 보이는 짙은 바탕 그림의 칸. 고르는 법은 대사 창과 같다.
+        RectTransform optionsBackground;
+
+        static RectTransform FindDialogueBackground(RectTransform box)
+        {
+            RectTransform best = null;
+            float bestArea = 0f;
+            foreach (Image image in box.GetComponentsInChildren<Image>(false))
+            {
+                if (!image.enabled || image.color.a <= 0.001f) continue;
+                Rect rect = image.rectTransform.rect;
+                float area = rect.width * rect.height;
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    best = image.rectTransform;
+                }
+            }
+            return best;
+        }
+
+        // 가운데 인물 그림을 자르는 칸. 인물 그림의 부모와 같은 크기이고, 대사 창이 떠 있는 동안 아래쪽을 대사 창의 위 끝까지 잘라
+        // 반투명한 대사 창 뒤로 그림이 비치지 않게 한다. 그림의 자리와 크기는 그대로다.
+        RectMask2D portraitClip;
+        RectTransform portraitClipRect;
+        RectTransform dialogueBox;
+        CanvasGroup dialogueGroup;
+        float nextDialogueBoxSearch;
+        readonly Vector3[] clipCorners = new Vector3[4];
+
+        void WrapPortraitInClip()
+        {
+            Transform parent = portraitRect.parent;
+            if (parent == null) return;
+            var go = new GameObject("Portrait Clip", typeof(RectTransform));
+            go.layer = portrait.gameObject.layer;
+            portraitClipRect = (RectTransform)go.transform;
+            portraitClipRect.SetParent(parent, false);
+            portraitClipRect.anchorMin = Vector2.zero;
+            portraitClipRect.anchorMax = Vector2.one;
+            portraitClipRect.offsetMin = Vector2.zero;
+            portraitClipRect.offsetMax = Vector2.zero;
+            // 그림이 있던 차례에 끼워, 대사 창과 이름표와의 앞뒤 순서를 그대로 둔다.
+            portraitClipRect.SetSiblingIndex(portraitRect.GetSiblingIndex());
+            portraitRect.SetParent(portraitClipRect, false);
+            portraitClip = go.AddComponent<RectMask2D>();
+        }
+
+        void FindDialogueBox()
+        {
+            if (dialogueBox == null)
+            {
+                LinePresenter presenter = runner != null ? runner.GetComponentInChildren<LinePresenter>(true) : null;
+                if (presenter == null) presenter = FindAnyObjectByType<LinePresenter>(FindObjectsInactive.Include);
+                if (presenter != null)
+                {
+                    dialogueGroup = presenter.canvasGroup;
+                    dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
+                }
+            }
+            if (optionsBox == null && !optionsBoxSearched)
+            {
+                // 선택지 창은 씬에 없을 수도 있으므로 한 번만 찾는다.
+                optionsBoxSearched = true;
+                OptionsPresenter options = runner != null ? runner.GetComponentInChildren<OptionsPresenter>(true) : null;
+                if (options == null) options = FindAnyObjectByType<OptionsPresenter>(FindObjectsInactive.Include);
+                if (options != null)
+                {
+                    // OptionsPresenter의 canvasGroup은 밖에서 읽을 수 없어, 그 오브젝트나 그 아래의 CanvasGroup을 쓴다.
+                    optionsGroup = options.GetComponentInChildren<CanvasGroup>(true);
+                    optionsBox = (optionsGroup != null ? optionsGroup.transform : options.transform) as RectTransform;
+                }
+            }
+        }
+
+        // 선택지 창. 선택지가 뜨면 대사 창 대신 이 창이 보이고, 선택지 줄만큼 위로 더 크다.
+        RectTransform optionsBox;
+        CanvasGroup optionsGroup;
+        bool optionsBoxSearched;
+
+        static bool BoxShown(RectTransform box, CanvasGroup group)
+        {
+            return box != null && box.gameObject.activeInHierarchy && (group == null || group.alpha > 0.001f);
+        }
+
+        // 창의 바탕 그림의 위 끝에서 조금 내린 선의 높이(맨 위 캔버스의 단위).
+        float BoxCutTop(RectTransform box, ref RectTransform background, Transform root, bool forceLayout)
+        {
+            if (forceLayout) LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            if (background == null || !background.gameObject.activeInHierarchy)
+                background = FindDialogueBackground(box);
+            // 이름표가 아니라 화면에 보이는 짙은 바탕 그림의 지금 위 끝에 맞춘다.
+            (background != null ? background : box).GetWorldCorners(clipCorners);
+            return root.InverseTransformPoint(clipCorners[1]).y - BackgroundTopInset(background);
+        }
+
+        // 대사 창 바탕 그림(DialoguePanel.png)의 둘레에 깔린 흐린 빛의 너비(그림의 픽셀, tools/gen_dialogue_box.py의 MARGIN).
+        // 그림의 칸은 보이는 짙은 바탕보다 이만큼씩 넓다.
+        const float DialoguePanelGlow = 12f;
+        // 인물 그림을 짙은 바탕의 위 끝보다 더 내려 바탕 뒤로 넣는 길이(캔버스 단위). 바탕의 위 테가 덮어 틈이 보이지 않는다.
+        const float PortraitTuck = 2f;
+        // 대사 창이 꺼진 뒤에도 마지막 자른 선을 그대로 두는 시간(초).
+        const float CutHoldSeconds = 0.2f;
+        float heldCut;
+        float cutHeldUntil;
+
+        // 대사 창 바탕 그림의 칸의 위 끝에서, 화면에 보이는 짙은 바탕 뒤로 조금 들어간 곳까지의 길이(맨 위 캔버스의 단위).
+        // 바탕 그림이 9-slice가 아니면(둘레 빛이 없는 그림) 0.
+        float BackgroundTopInset(RectTransform dialogueBackground)
+        {
+            if (dialogueBackground == null) return 0f;
+            Image image = dialogueBackground.GetComponent<Image>();
+            if (image == null || image.sprite == null || image.type != Image.Type.Sliced || image.sprite.border.w <= 0f)
+                return 0f;
+            float perUnit = image.pixelsPerUnit * image.pixelsPerUnitMultiplier;
+            if (perUnit <= 0f) return 0f;
+            Canvas canvas = portrait.canvas;
+            float rootScale = canvas != null ? canvas.rootCanvas.transform.lossyScale.y : 1f;
+            float localScale = rootScale > 0f ? dialogueBackground.lossyScale.y / rootScale : 1f;
+            return (DialoguePanelGlow / perUnit) * localScale + PortraitTuck;
+        }
+
+        // 대사 창의 높이는 대사가 한 줄인지 두 줄인지에 따라 바뀌므로, 자르는 선을 매 프레임 대사 창의 지금 위 끝에 맞춘다.
+        // 선택지가 떠 있으면 선택지 창의 위 끝에 맞춘다. 두 창이 다 꺼져 있으면(끝 화면 등) 자르지 않는다.
+        // forceLayout이면 대사 창의 레이아웃을 그 자리에서 다시 셈한 뒤 잰다(글이 두 줄이 되어 커진 높이가 같은 프레임에 잡힌다).
+        // 자르는 여백이 바뀌었으면 true.
+        bool UpdatePortraitClip(bool forceLayout)
+        {
+            if (portraitClip == null) return false;
+            if ((dialogueBox == null || (optionsBox == null && !optionsBoxSearched))
+                && portrait != null && portrait.enabled && Time.unscaledTime >= nextDialogueBoxSearch)
+            {
+                nextDialogueBoxSearch = Time.unscaledTime + 1f;
+                FindDialogueBox();
+            }
+
+            float cut = 0f;
+            bool boxShown = BoxShown(dialogueBox, dialogueGroup);
+            bool optionsShown = BoxShown(optionsBox, optionsGroup);
+            if (boxShown || optionsShown)
+            {
+                // RectMask2D의 여백은 맨 위 캔버스의 단위로 센다.
+                Canvas canvas = portrait.canvas;
+                Transform root = canvas != null ? canvas.rootCanvas.transform : portraitClipRect;
+                // 대사 창과 선택지 창 가운데 지금 보이는 것의 위 끝. 둘 다 보이면 더 높은 쪽이다.
+                float boxTop = float.NegativeInfinity;
+                if (boxShown) boxTop = BoxCutTop(dialogueBox, ref dialogueBackground, root, forceLayout);
+                if (optionsShown)
+                    boxTop = Mathf.Max(boxTop, BoxCutTop(optionsBox, ref optionsBackground, root, forceLayout));
+                portraitClipRect.GetWorldCorners(clipCorners);
+                float clipBottom = root.InverseTransformPoint(clipCorners[0]).y;
+                cut = Mathf.Max(0f, boxTop - clipBottom);
+                heldCut = cut;
+                cutHeldUntil = Time.unscaledTime + CutHoldSeconds;
+            }
+            else if (Time.unscaledTime < cutHeldUntil)
+            {
+                // 줄 사이에 대사 창이 잠깐 꺼진 동안은 마지막 자른 선을 그대로 둔다. 그 뒤에도 꺼져 있으면 다 보인다.
+                cut = heldCut;
+            }
+
+            Vector4 padding = portraitClip.padding;
+            if (!Mathf.Approximately(padding.y, cut))
+            {
+                padding.y = cut; // 여백의 y가 아래쪽이다.
+                portraitClip.padding = padding;
+                return true;
+            }
+            return false;
+        }
+
+        void UpdateShake()
         {
             if (shakeRect == null) return;
             if (shakeWaitsForPortrait)

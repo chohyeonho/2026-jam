@@ -110,14 +110,22 @@ MonoBehaviour:
   meteorRadius: 0.8
   meteorStrength: 0.9
   meteorBumpHeight: 0.5
-  meteorBumpSeconds: 0.6
+  meteorBumpSeconds: 0.3
   meteorBumpRadius: 0.45
+  meteorTangleRadius: 0.5
+  meteorTangleSwirl: 0.8
+  meteorTangleStand: 0.55
+  meteorTangleDarken: 0.12
+  meteorTangleCombedDegrees: 35
   meteorSparkleSize: 0.45
   meteorDustCount: 6
   meteorPopSize: 0.42
-  meteorPopStars: 5
-  meteorPopSpread: 0.5
+  meteorPopStars: 10
+  meteorPopSpread: 0.6
   meteorPopSeconds: 0.45
+  meteorPopFlashSeconds: 0.07
+  meteorPopYellow: {r: 1, g: 0.96, b: 0.72, a: 1}
+  meteorPopPink: {r: 1, g: 0.84, b: 0.92, a: 1}
   meteorSparkleColor: {r: 1, g: 1, b: 1, a: 1}
   meteorOutlineColor: {r: 0.24, g: 0.14, b: 0.45, a: 1}
   meteorSeed: 0
