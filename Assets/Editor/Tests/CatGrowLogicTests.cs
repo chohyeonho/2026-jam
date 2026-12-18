@@ -4,8 +4,8 @@ using NUnit.Framework;
 
 public class CatGrowLogicTests
 {
-    const float Full = 1.55f;
-    const float Steep = 4f;
+    const float Full = 1.58f;
+    const float Steep = 6f;
 
     [Test]
     public void Scale_IsOneAtZero_AndFullAtOne()

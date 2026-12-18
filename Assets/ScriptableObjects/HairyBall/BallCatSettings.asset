@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: BallCatSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
   catGrowEnabled: 1
-  catGrowFullScale: 1.55
-  catGrowSteepness: 4
+  catGrowFullScale: 1.58
+  catGrowSteepness: 6
   hairCount: 4000
   strandsPerBundle: 1
   hairLength: 0.075
