@@ -230,6 +230,8 @@ public class FlowCheckShots
         try { File.AppendAllText(WidthReport, line + "\n"); } catch (Exception) { }
     }
 
+    static global::BeforeJam.VN.VisualNovelStage VnStage() { return UnityEngine.Object.FindFirstObjectByType<global::BeforeJam.VN.VisualNovelStage>(); }
+
     static MonoBehaviour Presenter()
     {
         foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -255,7 +257,7 @@ public class FlowCheckShots
 
     static string Measure()
     {
-        VisualNovelStage stage = Stage();
+        global::BeforeJam.VN.VisualNovelStage stage = VnStage();
         MonoBehaviour presenter = Presenter();
         if (stage == null || presenter == null) return "(no stage or presenter)";
         CanvasGroup group = Get(presenter, "canvasGroup") as CanvasGroup;
@@ -314,8 +316,8 @@ public class FlowCheckShots
         yield return WaitFor(() => ShownMenu() != null, 15);
         yield return Wait(1);
         VnMainMenu menu = ShownMenu();
-        W("menu shown=" + (menu != null) + " runner=" + (Runner() != null) + " stage=" + (Stage() != null));
-        if (menu == null || Runner() == null || Stage() == null)
+        W("menu shown=" + (menu != null) + " runner=" + (Runner() != null) + " stage=" + (VnStage() != null));
+        if (menu == null || Runner() == null || VnStage() == null)
         {
             yield return new ExitPlayMode();
             Assert.Fail("no runner, stage or main menu");
