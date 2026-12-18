@@ -23,6 +23,7 @@ namespace BeforeJam.VN
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
     /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다.
     /// &lt;&lt;sfx 이름&gt;&gt;은 VnSoundSettings의 목록에서 그 이름의 효과음을 한 번 낸다. 기다리지 않는다.
+    /// &lt;&lt;shake&gt;&gt;는 가운데 인물 그림(없으면 대사 창)을 짧게 좌우로 잘게 떤다(부들부들). 기다리지 않는다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
@@ -55,6 +56,16 @@ namespace BeforeJam.VN
         [SerializeField] VnPortraitSettings portraitSettings;
         [Tooltip("<<sfx 이름>>이 내는 효과음의 이름 목록. 비워 두면 효과음을 내지 않는다")]
         [SerializeField] VnSoundSettings soundSettings;
+        [Tooltip("<<shake>>(부들부들 떨림)의 길이(초)")]
+        [SerializeField] float shakeDuration = VnShake.DefaultDuration;
+        [Tooltip("<<shake>>의 좌우 진폭. 캔버스 기준(1920x1080)의 픽셀")]
+        [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
+        [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
+        [SerializeField] RectTransform shakeFallback;
+
+        RectTransform shakeRect;
+        float shakeHomeX;
+        float shakeStartedAt;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
@@ -88,6 +99,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
+            YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -108,6 +120,60 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "sfx");
             YarnCommands.Unbind(this, "hold");
             YarnCommands.Unbind(this, "stopbgm");
+            YarnCommands.Unbind(this, "shake");
+        }
+
+        /// <summary>
+        /// 부들부들 떨림. 가운데 인물 그림(내려가 없으면 대사 창)이 shakeDuration초 동안 좌우로 잘게 떨리고 제자리로 돌아온다.
+        /// 기다리지 않는다. 다음 대사가 뜨는 것과 함께 떨린다.
+        /// </summary>
+        public void Shake()
+        {
+            StopShake();
+            bool portraitShown = portrait != null && portraitRect != null && portrait.enabled && portrait.sprite != null;
+            RectTransform target = portraitShown ? portraitRect : ShakeFallback();
+            if (target == null) return;
+            shakeRect = target;
+            // 인물이 나오는 움직임은 세로로만 움직이므로, 인물 그림의 가로 제자리는 늘 portraitHome.x다.
+            shakeHomeX = portraitShown ? portraitHome.x : target.anchoredPosition.x;
+            shakeStartedAt = Time.time;
+        }
+
+        /// <summary>지금 떨림이 낸 가로 어긋남(픽셀). 떨리지 않으면 0.</summary>
+        public float ShakeOffsetX => shakeRect == null ? 0f : shakeRect.anchoredPosition.x - shakeHomeX;
+
+        RectTransform ShakeFallback()
+        {
+            if (shakeFallback != null) return shakeFallback;
+            // 대사 창을 따로 잇지 않았으면 얼굴 칸이 든 칸(대사 창)을 쓴다.
+            return face != null ? face.transform.parent as RectTransform : null;
+        }
+
+        // 인물이 나오는 움직임(DOTween, Update)이 자리를 쓴 뒤에 가로만 덮어쓴다.
+        void LateUpdate()
+        {
+            if (shakeRect == null) return;
+            float elapsed = Time.time - shakeStartedAt;
+            if (elapsed >= shakeDuration)
+            {
+                StopShake();
+                return;
+            }
+            SetShakeX(shakeHomeX + VnShake.OffsetX(elapsed, shakeDuration, shakeAmplitude));
+        }
+
+        void StopShake()
+        {
+            if (shakeRect == null) return;
+            SetShakeX(shakeHomeX);
+            shakeRect = null;
+        }
+
+        void SetShakeX(float x)
+        {
+            Vector2 at = shakeRect.anchoredPosition;
+            at.x = x;
+            shakeRect.anchoredPosition = at;
         }
 
         /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;hold 초&gt;&gt;를 쓴다.</summary>
