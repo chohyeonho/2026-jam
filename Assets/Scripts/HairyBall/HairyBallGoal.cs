@@ -1,4 +1,4 @@
-// 털난 공의 꼬리 목표. 공 겉을 구역으로 나눠 '구역마다 꼬리 쪽으로 빗었는가'로 날것 진행률(0~1)을 재고, 그 값이 clearAtAchievement(0.9)에 닿으면 보이는 달성도가 1이고 정리가 끝난다.
+// 털난 공의 꼬리 목표. 공 겉을 구역으로 나눠 '구역마다 꼬리 쪽으로 빗었는가'로 날것 진행률(0~1)을 재고, 그 값을 clearAtAchievement(0.9)로 나눈 것이 보이는 진행률이다. 화면에 보이는 숫자(ShownPercent: 보이는 진행률을 백분율로 반올림한 값)가 100이 되면 정리가 끝난다.
 // 구역마다의 기준(gatherRegionShare)은 날것 진행률의 셈과 느낌표가 가리킬 구역을 고르는 데에만 쓰고, 정리 끝을 막지 않는다.
 // 장이 바뀔 때마다(영점 찾기가 다시 센 뒤) 표본 점(장의 정점)마다 털 방향이 꼬리 자리로 가는 겉면 위 방향과 gatherAngleDegrees 안인지 보고,
 // 구역마다 맞는 털의 비율을 낸다. 비율이 gatherRegionShare 이상인 구역이 빗어진 구역이다. 정리 끝은 한 번만 처리하고, 그 뒤 털이 흐트러져도 되돌리지 않는다.
@@ -51,7 +51,7 @@ namespace BeforeJam.HairyBall
         public float Progress { get; private set; }
         /// <summary>날것 진행률 0~1: 구역마다 꼬리 쪽으로 빗은 정도(RegionAchievement를 처음 장에서 편 값). 정리가 끝난 뒤에는 끝난 때의 값에 멈춘다.</summary>
         public float RawAchievement { get; private set; }
-        /// <summary>정리가 끝났는지: 보이는 진행률이 1에 닿았을 때(날것 진행률이 clearAtAchievement 이상). 한 번 true가 되면 그 뒤 털이 흐트러져도 그대로 둔다.</summary>
+        /// <summary>정리가 끝났는지: 화면에 보이는 숫자가 100이 됐을 때(ShownPercent(보이는 진행률) >= 100). 한 번 true가 되면 그 뒤 털이 흐트러져도 그대로 둔다.</summary>
         public bool IsCleared { get; private set; }
         /// <summary>지금 꼬리에서 가장 먼, 털이 솟는 지점까지의 각거리(도). 없으면 -1. 확인용이고 판정에는 쓰지 않는다.</summary>
         public float FarthestDegrees { get; private set; } = -1f;

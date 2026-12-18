@@ -717,7 +717,7 @@ public class TailGatherTests
         BotResult far = RunBot(BotFarFirst);
         BotResult middle = RunBot(BotMiddleFirst);
         BotResult next = RunBot(BotFollowNext);
-        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 날것 0.9, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
+        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 화면에 보이는 숫자 100, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
             + "꼬리에서 먼 곳부터 띠로: " + far + "\n"
             + "가운데 띠부터: " + middle + "\n"
             + "느낌표(NextRegion) 따라: " + next + "\n";

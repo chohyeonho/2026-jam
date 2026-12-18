@@ -5,7 +5,7 @@
 ## 흐름: 꼬리는 달성도만큼 자란다
 
 - 처음엔 꼬리가 없고 털이 뒤섞여 있다. 시작 때 꼬리 모양으로 그려지는 것은 없다.
-- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 보이는 진행률이다: 아래 '진척 셈'의 날것 진행률(`RawAchievement`)을 `clearAtAchievement`(0.9)로 나눠 0~1로 자른 값이고(날것 0.45면 0.5, 0.9 이상이면 1) 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
+- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 보이는 진행률이다: 아래 '진척 셈'의 날것 진행률(`RawAchievement`)을 `clearAtAchievement`(0.9)로 나눠 0~1로 자른 값이고(날것 0.45면 0.5, 0.9 이상이면 1) 정리가 끝나면 1이다. 정리는 화면에 보이는 숫자가 100이 되는 순간 끝난다: 보이는 진행률을 백분율로 반올림한 값(`HairyBallGoal.ShownPercent`)이 100이면 클리어이고(`IsClearAt`), 화면 글도 같은 함수로 숫자를 낸다. 화면에 100이 보이는데 클리어가 아닌 때는 없다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
 - 털이 뾰족하게 솟는 지점을 얼굴의 정반대편 '모을 곳'(`HairyBallGoal.TailOf`가 내는 방향, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
