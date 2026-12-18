@@ -3,6 +3,7 @@
 // 구역마다 맞는 털의 비율을 낸다. 비율이 gatherRegionShare 이상인 구역이 빗어진 구역이다. 정리 끝은 한 번만 처리하고, 그 뒤 털이 흐트러져도 되돌리지 않는다.
 // 화면 글, 꼬리 길이, 끝 판정이 모두 이 달성도 하나를 읽는다. 털이 솟는 지점과 꼬리의 각거리(FarthestDegrees)는 확인용으로만 남긴다.
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 꼬리가 다 자란 뒤(TailPopped 뒤, 늦어도 정리 끝에서 1.5초 뒤) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
+// 정리 끝에 공이 스스로 돌면(ClearTurn) 그동안은 기다림을 세지 않고(HoldFinish), 다 돈 뒤부터 1.5초를 다 센 다음 닫는다.
 using System;
 using System.Collections.Generic;
 using BeforeJam.Flow;
@@ -97,6 +98,17 @@ namespace BeforeJam.HairyBall
 
         bool finishPending;
         float finishWaited;
+        bool finishHeld;
+        bool finishWasHeld;
+
+        /// <summary>퍼즐을 닫는 기다림을 멈추거나(held 참) 다시 센다(거짓). 정리가 끝나 공이 스스로 도는 동안(ClearTurn) 멈춰 두고,
+        /// 풀면 그때부터 FinishWaitSeconds를 처음부터 다 센 뒤 닫는다(돌아온 꼬리를 볼 시간).</summary>
+        public void HoldFinish(bool held)
+        {
+            finishHeld = held;
+            if (held) finishWasHeld = true;
+            else finishWaited = 0f;
+        }
 
         /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
         public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
@@ -254,10 +266,11 @@ namespace BeforeJam.HairyBall
 
             // 퍼즐 닫기: 정리가 끝난 뒤 TailPopped가 울린 다음에, 안 울려도 FinishWaitSeconds 뒤에는 꼭 부른다.
             // 꼬리 메시(BallCatParts)가 없는 씬에서도 이 Tick이 돌므로 같은 길로 닫힌다.
-            if (finishPending)
+            // 공이 스스로 도는 동안(HoldFinish)에는 세지 않고, 돈 뒤에는 TailPopped와 상관없이 FinishWaitSeconds를 다 센다.
+            if (finishPending && !finishHeld)
             {
                 finishWaited += Mathf.Max(0f, waitSeconds);
-                if (tailPopped || finishWaited >= FinishWaitSeconds)
+                if ((tailPopped && !finishWasHeld) || finishWaited >= FinishWaitSeconds)
                 {
                     finishPending = false;
                     if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
@@ -283,6 +296,8 @@ namespace BeforeJam.HairyBall
             tailPopped = false;
             finishPending = false;
             finishWaited = 0f;
+            finishHeld = false;
+            finishWasHeld = false;
             PlaceMarker();
             if (hair != null) hair.SetProgress(0f);
             if (finder != null) finder.Found += OnFound;

@@ -171,5 +171,13 @@ namespace BeforeJam.HairyBall
         public Color backdropLineColor = new Color(0.1412f, 0.2627f, 0.4706f, 1f);
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
         public bool stageFloorLine = false;
+
+        [Header("정리 끝에 공이 스스로 돌기 (꼬리 쪽을 화면에 보인다)")]
+        [Tooltip("정리가 끝난 순간 공이 스스로 돌아 꼬리 쪽이 화면을 향하게 할지. 꼬리 자리가 얼굴의 정반대편이라 끄면 다 자란 꼬리가 공 뒤에 가린 채 끝날 수 있다. 켜면 도는 동안과 그 뒤에 빗질과 공 돌리기를 받지 않는다.")]
+        public bool clearTurnEnabled = true;
+        [Tooltip("공이 스스로 도는 시간(초). 처음과 끝이 부드럽다. 너무 느슨 2(끝난 뒤가 늘어진다), 너무 빡빡 0.3(휙 돌아 어지럽다), 중간 0.8.")]
+        [Range(0f, 3f)] public float clearTurnSeconds = 0.8f;
+        [Tooltip("다 돈 뒤 꼬리가 화면 정면에서 옆으로 비끼는 각(도). 0이면 꼬리가 화면을 똑바로 찔러 길이가 안 보인다. 너무 느슨 60(꼬리 뿌리가 공 옆으로 돌아간다), 너무 빡빡 5(꼬리 끝만 보인다), 중간 25.")]
+        [Range(0f, 80f)] public float clearTurnSideDegrees = 25f;
     }
 }

@@ -29,9 +29,12 @@ namespace BeforeJam.HairyBall
             set => target = value;
         }
 
+        /// <summary>켜면 오른쪽 끌기와 휠 입력을 받지 않는다. 정리가 끝나 공이 스스로 돌 때(ClearTurn) 켠다.</summary>
+        public bool InputBlocked { get; set; }
+
         void LateUpdate()
         {
-            Mouse mouse = Mouse.current;
+            Mouse mouse = InputBlocked ? null : Mouse.current;
             Quaternion view = Quaternion.Euler(pitch, yaw, 0f);
             if (mouse != null)
             {

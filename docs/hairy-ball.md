@@ -9,7 +9,8 @@
 - 털이 뾰족하게 솟는 지점을 얼굴의 정반대편 '모을 곳'(`HairyBallGoal.TailOf`가 내는 방향, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
-- 퍼즐로 열렸으면 정리 끝에서 바로 닫지 않는다. `TailPopped`가 울린 뒤에, 안 울려도 정리 끝에서 1.5초(`HairyBallGoal.FinishWaitSeconds`) 뒤에는 `PuzzleFlow.Finish(true)`를 부른다. 꼬리 메시가 없는 씬에서도 같다.
+- 정리가 끝난 순간(`HairyBallGoal.Cleared`) 공이 스스로 돌아 꼬리 쪽이 화면을 향한다(`ClearTurn`, 셈은 `ClearTurnLogic`). 꼬리 자리가 얼굴의 정반대편이라, 얼굴이 화면을 본 채 끝나면 다 자란 꼬리가 공 뒤에 가리기 때문이다. `clearTurnSeconds`(0.8초) 동안 처음과 끝이 부드럽게(SmoothStep) 가장 짧은 길로 돌고, 꼬리는 화면 정면에서 옆으로 `clearTurnSideDegrees`(25도) 비낀 자리에 온다(똑바로 찌르면 길이가 안 보여서. 비끼는 쪽은 그때 꼬리가 있던 쪽이다). 오른쪽 끌기가 돌리는 것과 같은 공 오브젝트를 돌리므로 털, 얼굴, 꼬리, 동그라미가 함께 돈다. 도는 동안과 그 뒤에는 빗질(`HairyBallBrush.InputBlocked`)과 공 돌리기, 휠(`OrbitCamera.InputBlocked`)을 받지 않는다. 값 에셋의 `clearTurnEnabled`를 끄면 돌지 않고 입력도 막지 않는다. 꼬리가 자라는 도중에 꼬리 쪽을 알려 주는 표시는 없다(공을 돌려 찾는다). 확인은 `Assets/Editor/Tests/ClearTurnLogicTests.cs`(EditMode)다.
+- 퍼즐로 열렸으면 정리 끝에서 바로 닫지 않는다. 공이 스스로 도는 동안에는 기다림을 세지 않고(`HairyBallGoal.HoldFinish`), 다 돈 뒤부터 1.5초(`HairyBallGoal.FinishWaitSeconds`)를 다 센 다음 `PuzzleFlow.Finish(true)`를 부른다(돌아온 꼬리가 다 자라 흔들리는 것을 볼 시간). `clearTurnEnabled`를 껐으면 예전대로다: `TailPopped`가 울린 뒤에, 안 울려도 정리 끝에서 1.5초 뒤에 부른다. 꼬리 메시가 없는 씬에서도 같다.
 - 화면 글은 '꼬리 P%'(모을수록 0에서 100으로 오른다)이고, 화살표의 뜻(털이 아직 모을 곳을 향하지 않은 자리)은 그대로다.
 
 ## 무엇을 만들었나
@@ -125,6 +126,9 @@
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
+| clearTurnEnabled | 정리가 끝난 순간 공이 스스로 돌아 꼬리 쪽이 화면을 향하게 할지. 켜면 도는 동안과 그 뒤에 빗질과 공 돌리기를 받지 않는다 | 켬 |
+| clearTurnSeconds | 공이 스스로 도는 시간(초) | 0.8 |
+| clearTurnSideDegrees | 다 돈 뒤 꼬리가 화면 정면에서 옆으로 비끼는 각(도) | 25 |
 
 기본 꼬리 방향은 처음 영점 두 자리(fieldAxis 두 끝)에서 약 117도와 63도 떨어져 있다.
 

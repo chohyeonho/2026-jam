@@ -74,6 +74,8 @@ namespace BeforeJam.HairyBall
             // 공간의 왜곡 정도와 플레이어 체력. 다른 코드는 Warp.Level을 읽는다. 배경 일그러짐보다 먼저 만든다(배경이 이 값을 읽는다).
             Warp = WarpLevel.Attach(gameObject, settings, field, goal);
             Health = PlayerHealth.Attach(gameObject, settings, Warp, goal, hud != null ? hud.transform : null);
+            // 정리가 끝난 순간 공이 스스로 돌아 꼬리 쪽을 화면에 보이게 하는 부품. 도는 동안과 그 뒤에는 빗질과 돌리기 입력을 막는다.
+            ClearTurn.Attach(gameObject, settings, goal, brush, field, viewCamera);
             // 방 그림 배경이 털 방향대로 일그러지게 값을 넘기는 부품. 배경 판에 한 번만 붙인다.
             if (backdrop != null)
             {
