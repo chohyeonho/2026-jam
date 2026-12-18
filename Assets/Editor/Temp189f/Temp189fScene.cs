@@ -196,6 +196,14 @@ static class Temp189fScene
         else L("RasterRendererSwitch 타입 " + (switchType != null) + ", 씬 " + rasterScene);
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // 씬을 Single로 열면 쓰지 않는 에셋이 내려가므로 다시 읽는다
+        project = AssetDatabase.LoadAssetAtPath<YarnProject>(ProjectPath);
+        alice = AssetDatabase.LoadAssetAtPath<Sprite>(ArtDir + "Alice_normal.png");
+        rabbit = AssetDatabase.LoadAssetAtPath<Sprite>(ArtDir + "WhiteRabbit_normal.png");
+        clearing = AssetDatabase.LoadAssetAtPath<Sprite>(ArtDir + "Bg_clearing.png");
+        body = FindFont("Galmuri11");
+        label = FindFont("NeoDunggeunmo", "DungGeunMo", "Neo둥근모", "둥근모", "Dunggeun");
+        L("다시 읽음: yarnproject " + (project != null) + ", 그림 " + (alice != null && rabbit != null && clearing != null) + ", 글꼴 " + (body != null && label != null));
 
         var camGo = new GameObject("Main Camera");
         camGo.tag = "MainCamera";
@@ -241,6 +249,14 @@ static class Temp189fScene
         var lpRect = (RectTransform)lp.transform;
         lpRect.anchorMin = new Vector2(0, 0); lpRect.anchorMax = new Vector2(1, 0); lpRect.pivot = new Vector2(0.5f, 0);
         lpRect.offsetMin = new Vector2(16, 16); lpRect.offsetMax = new Vector2(-16, 296);
+        // 프리팹의 세로 배치가 아래 자리를 덮지 않게 뺀다
+        foreach (var lg in lp.GetComponents<LayoutGroup>()) UnityEngine.Object.DestroyImmediate(lg);
+        foreach (var fit in lp.GetComponents<ContentSizeFitter>()) UnityEngine.Object.DestroyImmediate(fit);
+        var lpBg = lp.transform.Find("Background") as RectTransform;
+        if (lpBg != null) Stretch(lpBg, 0, 0, 0, 0);
+        var btn = lp.transform.Find("Button Container") as RectTransform;
+        if (btn != null) { btn.anchorMin = btn.anchorMax = new Vector2(1, 0); btn.pivot = new Vector2(1, 0); btn.sizeDelta = new Vector2(72, 72); btn.anchoredPosition = new Vector2(-12, 12); }
+        L("Line Presenter 배치 끔, Background " + (lpBg != null) + ", Button Container " + (btn != null));
         var panel = lp.GetComponent<Image>();
         if (panel == null) panel = lp.gameObject.AddComponent<Image>();
         panel.sprite = null; panel.type = Image.Type.Simple; panel.color = C("#2A0A26", 0.75f);
