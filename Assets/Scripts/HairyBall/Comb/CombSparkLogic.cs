@@ -19,10 +19,13 @@ namespace BeforeJam.HairyBall.Comb
 
     public static class CombSparkLogic
     {
-        /// <summary>효과 그림(hit-spark)에서 가운데 십자 빛이 차지하는 폭(원본 픽셀). combSparkCells는 이 폭이 화면에서 몇 칸이 되는지다.</summary>
-        public const float FlarePixels = 40f;
-        /// <summary>빗이 닿은 자리에서 끄는 쪽 앞으로 스파크 가운데를 내미는 거리(칸). 빗살 끝(3칸쯤) 바깥 한두 칸이다.</summary>
-        public const float LeadCells = 5f;
+        /// <summary>효과 그림(hit-spark)에서 십자 빛의 굵고 밝은 속이 차지하는 폭(원본 픽셀). combSparkCells는 이 폭이 화면에서 몇 칸이 되는지다. 가는 빛줄기는 칸 평균에 묻혀 거의 안 보이므로 속의 폭으로 맞춘다(십자 전체 40픽셀로 맞추면 화면에 두세 칸만 남았다).</summary>
+        public const float FlarePixels = 20f;
+        /// <summary>빗 그림의 앞 모서리(빗살 끝)에서 끄는 쪽 앞으로 스파크 가운데를 더 내미는 거리(칸).</summary>
+        public const float EdgeGapCells = 3f;
+
+        /// <summary>빗이 닿은 자리(빗살 한가운데)에서 스파크 가운데까지의 거리(칸): 빗살 끝까지의 거리 combEdgeCells에 EdgeGapCells를 더한다. 빗 그림에 가려지지 않게 한다.</summary>
+        public static float Lead(float combEdgeCells) => Mathf.Max(combEdgeCells, 0f) + EdgeGapCells;
 
         /// <summary>
         /// 한 프레임을 센다. 이번 프레임에 스파크 하나를 내야 하면 true.
@@ -57,8 +60,8 @@ namespace BeforeJam.HairyBall.Comb
             return active < max && state.direction.sqrMagnitude > 0f;
         }
 
-        /// <summary>스파크 가운데가 놓일 자리(칸): 빗이 닿은 자리에서 끄는 쪽으로 LeadCells 앞.</summary>
-        public static Vector2 Front(Vector2 at, Vector2 direction) => at + direction * LeadCells;
+        /// <summary>스파크 가운데가 놓일 자리(칸): 빗이 닿은 자리에서 끄는 쪽으로 leadCells 앞.</summary>
+        public static Vector2 Front(Vector2 at, Vector2 direction, float leadCells) => at + direction * leadCells;
 
         /// <summary>효과의 긴 빛줄기(그림에서 오른쪽)를 끄는 쪽으로 돌리는 각도(도, 반시계가 +).</summary>
         public static float AngleDegrees(Vector2 direction) => Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;

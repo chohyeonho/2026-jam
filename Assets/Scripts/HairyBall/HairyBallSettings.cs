@@ -211,7 +211,7 @@ namespace BeforeJam.HairyBall
         [Range(1f, 60f)] public float combSparkEveryCells = 10f;
         [Tooltip("한꺼번에 떠 있을 수 있는 스파크 수. 자리가 차 있으면 새 스파크는 건너뛴다. 너무 느슨 1(빨리 빗으면 띄엄띄엄 빠진다), 너무 빡빡 6(겹쳐 쌓여 털과 느낌표를 가린다), 중간 2.")]
         [Range(0, 8)] public int combSparkMax = 2;
-        [Tooltip("스파크 가운데 십자 빛의 폭(최종 픽셀 칸). 튀는 부스러기는 이보다 넓게 퍼지지만 가늘어 거의 묻힌다. 너무 느슨 4(한두 칸 점이라 안 보인다), 너무 빡빡 24(빗만 한 빛이 털을 덮는다), 중간 10.")]
+        [Tooltip("스파크 가운데 십자 빛의 굵고 밝은 속의 폭(최종 픽셀 칸). 가는 빛줄기와 튀는 부스러기는 이보다 넓게 퍼지지만 가늘어 칸 평균에 거의 묻힌다. 너무 느슨 4(한두 칸 점이라 안 보인다), 너무 빡빡 24(빗만 한 빛이 털을 덮는다), 중간 10.")]
         [Range(1f, 40f)] public float combSparkCells = 10f;
         [Tooltip("재생할 효과(PixelFxAsset). 비면 스파크를 내지 않는다. 기본은 Assets/ScriptableObjects/Effects/SideScroller/hit-spark.")]
         public Jam.Core.Effects.PixelFxAsset combSparkEffect;
