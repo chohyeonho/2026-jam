@@ -18,7 +18,10 @@ namespace BeforeJam.HairyBall
         [SerializeField] SphereCollider sphereCollider;
         [SerializeField] Camera viewCamera;
 
+        BallBackdrop backdrop;
+
         public SphereField Field => field;
+        public BallBackdrop Backdrop => backdrop;
         public ZeroFinder ZeroFinder => zeroFinder;
         public HairyBallGoal Goal => goal;
 
@@ -46,6 +49,13 @@ namespace BeforeJam.HairyBall
                 return;
             }
 
+            // 방 그림 배경 판. 공의 자식이 아니라 공을 돌려도 화면에 고정되어 있다. 한 번만 만든다.
+            if (backdrop == null)
+            {
+                Camera backdropCamera = viewCamera != null ? viewCamera : Camera.main;
+                backdrop = BallBackdrop.Create(settings, backdropCamera, gameObject.scene);
+            }
+
             field.Init(settings);
             if (hair != null) hair.Init(field, settings);
             if (zeroFinder != null) zeroFinder.Init(field, settings);
@@ -57,6 +67,13 @@ namespace BeforeJam.HairyBall
                 goal.Init(field, zeroFinder, hair, settings);
             }
             if (hud != null) hud.Init(zeroFinder, goal);
+            // 방 그림 배경이 털 방향대로 일그러지게 값을 넘기는 부품. 배경 판에 한 번만 붙인다.
+            if (backdrop != null)
+            {
+                BallBackdropWarp warp = backdrop.GetComponent<BallBackdropWarp>();
+                if (warp == null) warp = backdrop.gameObject.AddComponent<BallBackdropWarp>();
+                warp.Init(backdrop, field, zeroFinder, goal, settings, viewCamera);
+            }
             // 확인용 점은 평소에 숨기고 F1로 켜고 끈다. 표지는 장 오브젝트 아래에 생긴다.
             if (field.GetComponent<DebugMarkersToggle>() == null) field.gameObject.AddComponent<DebugMarkersToggle>();
         }
