@@ -116,7 +116,12 @@
 | refineDepth | 영점 자리를 좁히는 깊이 | 4 |
 | smallVectorThreshold | 이보다 짧은 벡터가 있으면 더 나눠 본다(평균 길이 비율) | 0.05 |
 | tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
-| goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
+| goalRadiusDegrees | 꼬리 자리 둘레 이 각도(도) 안에서는 빗질이 덜 먹는다. 정리 끝 판정에는 쓰지 않는다 | 15 |
+| gatherAngleDegrees | 털 방향이 꼬리 자리로 가는 방향과 이 각도(도) 안이면 맞는 털 | 45 |
+| gatherRegionCount | 공 겉을 나누는 구역 수 | 24 |
+| gatherRegionShare | 구역이 빗어졌다고 보는 맞는 털의 비율 | 0.6 |
+| gatherPoleDegrees | 꼬리 자리와 정반대 점 둘레 이 각도(도) 안은 세지 않는다 | 12 |
+| gatherMinLength | 털이 누워 있다고 보는 가장 짧은 길이(장 평균 길이에 대한 비율) | 0.1 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
@@ -126,7 +131,13 @@
 
 ## 진척 셈
 
-처음 영점을 셀 때 꼬리에서 가장 먼 영점의 각거리를 D0로 둔다. 지금 가장 먼 각거리를 D, 목표 반경을 r이라 하면 진척은 (D0 - D) / (D0 - r)을 0~1로 자른 값이다. D가 r 이하이면 1이고 정리 끝이다. 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
+진척(달성도)은 구역마다 털을 꼬리 쪽으로 빗었는지로 센다(`HairyBallGoal`). 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
+
+- 맞는 털: 장의 정점(표본)마다 털 방향이 그 점에서 꼬리 자리로 가는 겉면 위 방향과 `gatherAngleDegrees`(45도) 안이면 맞는 털이다(`IsTowardTail`). 털이 누워 있지 않은 점(길이가 장 평균 길이의 `gatherMinLength`(0.1)배 이하, 털이 솟는 곳)은 맞지 않는 털이다.
+- 구역: 공 겉에 고르게 놓은 방향 `gatherRegionCount`(24)개(피보나치 나선, 공의 로컬 좌표)에 가장 가까운 표본끼리 묶는다(`BuildRegionCenters`, `AssignRegions`). 넓이가 비슷하다. 꼬리 자리와 그 정반대 점에서 `gatherPoleDegrees`(12도) 안의 표본은 어느 구역에도 세지 않는다.
+- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 모든 구역이 빗어지면 정리가 끝난다. 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다.
+- 달성도: 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`). 100%와 정리 끝은 같은 때다.
+- 다음에 빗을 구역(`NextRegion`): 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역이다. 꼬리에서 먼 쪽부터 꼬리 쪽으로 빗어 오게 이끄는 데 쓴다.
 
 ## 방향 획
 
@@ -154,7 +165,7 @@
 
 - 판정(`ArrowGuideLogic`): 자리 p의 '꼬리 쪽 방향'은 p에서 꼬리로 가는 큰 원의 접선이다. 그 자리 털결(장의 접선 성분)과 꼬리 쪽 방향 사이 각이 `ShowAngleDegrees`(60도)보다 크면 켜지고, `HideAngleDegrees`(40도)보다 작으면 꺼진다. 그 사이에서는 앞 상태를 지켜 깜빡이지 않는다.
 - 화살표를 두지 않는 곳: 장 벡터가 평균 길이의 0.25배보다 짧은 곳(털이 뾰족하게 솟는 지점 둘레), 꼬리와 그 맞은편에서 12도 안.
-- 얼굴 둘레: 씬에 얼굴 겹(`BallFaceLayer`)이 있으면 얼굴 구역 안의 자리에는 화살표를 띄우지 않는다(`ArrowGuideLogic.InZone`). 구역은 `BallFaceLogic.Zone`이 주는 공 로컬의 원뿔로, 가운데는 얼굴 다섯 부분 방향의 평균이고 각반경은 가장 먼 부분(볼, 15.8도)까지의 각에 여유 6도(`ZoneMarginDegrees`)를 더한 21.8도쯤이다. 자리 80개 가운데 서너 개가 빠진다. 얼굴이 없는 고양이 씬에서는 전과 같다.
+- 얼굴 둘레: 씬에 얼굴 겹(`BallFaceLayer`)이 있으면 얼굴 구역 안의 자리에는 화살표를 띄우지 않는다(`ArrowGuideLogic.InZone`). 구역은 `BallFaceLogic.Zone`이 주는 공 로컬의 원뿔로, 가운데는 얼굴 다섯 부분 방향의 평균이고 각반경은 가장 먼 부분(볼, 18도쯤)까지의 각에 여유 8도(`ZoneMarginDegrees`)를 더한 26도쯤이다. 자리 80개 가운데 너덧 개가 빠진다. 얼굴이 없는 고양이 씬에서는 전과 같다.
 - 그리기(`ArrowGuideLayer`): 피보나치 격자 자리 80개에 한 변 0.2(구 반지름 1 기준)인 사각형을 구 표면에서 0.08 띄워 접해 눕히고 한 메시로 그린다. 그림은 코드로 만든 11x11 픽셀 화살표(흰 몸, #301F32 외곽선, Point 필터)다. 켜지고 꺼질 때는 0.15초 동안 크기만 바뀐다. 정리가 끝나면 모두 사라진다.
 - 겹: 털(가닥 기본 길이 0.38)이 화살표 높이보다 길어, 깊이 판정을 꺼 털 위에 그린다(UI/Default 셰이더에 ZTest Always, 동그라미 겹과 같은 방식). 뒤쪽 반구는 깊이로 가려지지 않으니 자리 법선과 카메라 쪽 방향 사이 각의 코사인이 `FacingCos`(0.2) 이하인 자리는 크기를 0으로 줄여 그리지 않는다. 너무 느슨 0, 너무 빡빡 0.5, 중간 0.2다.
 - 붙이기: 씬에 두지 않는다. `ArrowGuideBootstrap`이 씬이 열릴 때 `SphereField`마다 자식 `ArrowGuide`를 한 번만 붙인다.
@@ -165,7 +176,8 @@
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
 - `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
-- 달성도는 털이 꼬리 자리로 모인 정도다: 장의 정점마다 털 방향과 그 점에서 꼬리 자리로 가는 겉면 위 방향의 내적(0 아래는 0)을 평균한 몫(`HairyBallGoal.GatheredShare`, `Gathered`)을 `gatherZeroShare`(0.4, 처음 장의 몫이 더 낮으면 그 값)에서 0, `gatherFullShare`(0.75)에서 1로 곧게 이은 값이다(`AchievementFor`). 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 1에 닿으면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 모든 구역이 빗어져 1이 되면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 구역 값: `HairyBallGoal.RegionCount`(구역 수), `RegionCenter(i)`(구역 가운데 방향, 공의 로컬 좌표), `RegionShare(i)`(꼬리 쪽을 향한 털의 비율 0~1), `IsRegionCombed(i)`(빗어졌는지), `NextRegion`(다음에 빗을 구역의 번호, 없으면 -1)과 `TryGetNextRegion(out 방향)`, `RegionsChanged`(다시 센 뒤 알림). 다음에 빗을 구역은 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역이다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
 
@@ -210,11 +222,11 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 
 털난 공(HairyBallSandbox)의 공 앞면에 픽셀 얼굴이 있다. 눈 둘, 입, 볼 둘이다. 고양이 씬에는 붙지 않는다(고양이는 제 얼굴이 있다).
 
-- 자리(`Face/BallFaceLogic.cs`, 순수 함수): 부분마다 공 로컬의 방향이 상수라 공을 돌리면 얼굴도 같이 돈다. 처음에는 카메라 쪽(로컬 -z)을 본다. 눈은 (±0.22, -0.03), 입은 (0, -0.13), 볼은 (±0.27, -0.11)이고 z는 단위 구가 되게 채운다.
+- 자리(`Face/BallFaceLogic.cs`, 순수 함수): 부분마다 공 로컬의 방향이 상수라 공을 돌리면 얼굴도 같이 돈다. 처음에는 카메라 쪽(로컬 -z)을 본다. 눈은 (±0.24, -0.02), 입은 (0, -0.17), 볼은 (±0.30, -0.165)이고 z는 단위 구가 되게 채운다. 왼볼 바깥 끝에서 오른볼 바깥 끝까지가 화면에 보이는 공 지름의 절반쯤(0.49, `FaceWidthPerDiameter`)이다.
 - 얼굴이 먼저, 꼬리가 그 반대: 얼굴 자리는 꼬리 값에 기대지 않는다. 얼굴의 가운데 방향 `BallFaceLogic.FaceDirection`의 정반대가 털을 모을 곳(`BallFaceLogic.TailDirection`)이다. 예전에는 꼬리가 입 아래 3.8도에 있어 얼굴을 8.2도 올렸지만, 지금은 꼬리가 공 반대편이라 올리지 않는다(`RaiseDegrees`가 0). 얼굴은 기준 그림의 자리(앞면 가운데)에 그대로 있다. 꼬리를 얼굴 12도 안에 따로 줄 때 올리는 순수 함수(`RaiseDegrees`, 위 끝 15도)는 남아 있다.
 - 보이는지: 부분의 법선이 카메라 쪽에서 80도 넘게 벌어지면 그 부분은 그리지 않는다.
-- 그리기(`Face/BallFaceLayer.cs`): 부분마다 카메라를 보는 작은 사각형을 공 겉에서 0.14 띄워 한 메시로 매 프레임 놓는다. 그림은 코드로 만든 13x5칸 Texture2D(Point 필터)다. 눈 4x5칸(어두운 `#1A2035` 네모에 흰 점), 입 4x1칸, 볼 3x2칸(분홍 `#F28B9B`). 한 칸은 공 반지름의 0.027배다.
-- 차례: UI/Default 셰이더에 깊이 판정을 꺼 털 위에 그린다. renderQueue는 2990이라 동그라미(3020)와 화살표보다 아래에 온다.
+- 그리기(`Face/BallFaceLayer.cs`): 부분마다 카메라를 보는 작은 사각형을 공 겉에서 0.14 띄워 한 메시로 매 프레임 놓는다. 그림은 코드로 만든 22x9칸 Texture2D(Point 필터)다. 눈 7x9칸(모서리를 깎은 어두운 `#1A2035` 점에 흰 반짝이 2x2칸), 입 8x3칸(양 끝이 올라간 선), 볼 5x4칸(모서리를 깎은 분홍 `#F28B9B` 점). 한 칸은 공 반지름의 0.0245배로 화면 1.2칸쯤이다. 표정이 공에서 드러나게 조각을 처음(눈 4x5칸, 입 4x1칸, 볼 3x2칸, 한 칸 0.027배)의 1.8배쯤으로 키운 값이다.
+- 차례: UI/Default 셰이더에 깊이 판정을 꺼 털 위에 그린다. renderQueue는 2990이라 털, 방향 획, 솟는 털(모두 깊이 판정을 하는 불투명 차례 2000)보다 뒤에 그려 그 위에 오고, 동그라미(3020)와 화살표보다는 아래에 온다.
 - 붙이기(`BallFaceBootstrap`): 씬이 열릴 때 `HairyBallBrush`(없으면 `ZeroFinder`)가 있고 형 이름이 `HairSurface`인 컴포넌트가 없으면 'Ball Face' 오브젝트를 만들어 붙인다. 같은 공에 두 번 붙이지 않는다.
 
 ## 공 모양 고양이

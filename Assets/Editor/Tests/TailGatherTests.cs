@@ -1,4 +1,5 @@
-// 꼬리 달성도 셈(HairyBallGoal.GatheredShare, AchievementFor)을 확인한다: 털이 꼬리 자리로 모인 정도를 따라 오르는지, 그 값으로 정리가 끝나는지.
+// 꼬리 달성도 셈(HairyBallGoal의 구역 셈)을 확인한다: 구역마다 꼬리 쪽으로 빗었는지로 달성도가 나오는지, 모든 구역이 빗어져야 정리가 끝나는지,
+// 다음에 빗을 구역이 꼬리에서 가장 먼 안 빗은 구역인지. 끝의 봇 시험은 실제 장과 붓으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다.
 using System.Collections.Generic;
 using BeforeJam.HairyBall;
 using NUnit.Framework;
@@ -7,6 +8,10 @@ using UnityEngine;
 public class TailGatherTests
 {
     const int PointCount = 600;
+    const float Angle = HairyBallGoal.DefaultAngleDegrees;
+    const float Need = HairyBallGoal.DefaultRegionShare;
+    const float Pole = HairyBallGoal.DefaultPoleDegrees;
+    const float MinLength = 0.01f;
     static readonly Vector3 Tail = new Vector3(0f, -0.2f, -1f).normalized;
 
     // 공 위에 고르게 놓은 점(피보나치 나선).
@@ -26,19 +31,75 @@ public class TailGatherTests
     // 점 p에서 꼬리 자리로 가는 겉면 위 방향.
     static Vector3 TowardTail(Vector3 p, Vector3 tail) => Vector3.ProjectOnPlane(tail, p).normalized;
 
-    static float Achievement(float share) =>
-        HairyBallGoal.AchievementFor(share, HairyBallGoal.DefaultZeroShare, HairyBallGoal.DefaultFullShare);
+    static List<Vector3> AllToward(List<Vector3> points)
+    {
+        var vectors = new List<Vector3>(points.Count);
+        for (int i = 0; i < points.Count; i++) vectors.Add(TowardTail(points[i], Tail));
+        return vectors;
+    }
+
+    // 아무렇게나 흩어진 털(씨앗이 같으면 늘 같다).
+    static List<Vector3> AllScattered(List<Vector3> points, int seed)
+    {
+        var random = new System.Random(seed);
+        var vectors = new List<Vector3>(points.Count);
+        for (int i = 0; i < points.Count; i++)
+        {
+            float angle = (float)(random.NextDouble() * 360.0);
+            vectors.Add(Quaternion.AngleAxis(angle, points[i]) * TowardTail(points[i], Tail));
+        }
+        return vectors;
+    }
+
+    static float[] Shares(List<Vector3> points, List<Vector3> vectors, Vector3[] centers, int[] regionOf)
+    {
+        var shares = new float[centers.Length];
+        var counts = new int[centers.Length];
+        HairyBallGoal.CountRegionShares(points, vectors, regionOf, Tail, Angle, MinLength, shares, counts);
+        return shares;
+    }
+
+    static float Raw(List<Vector3> points, List<Vector3> vectors)
+    {
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        return HairyBallGoal.RegionAchievement(Shares(points, vectors, centers, regionOf), Need);
+    }
 
     [Test]
-    public void AllTowardTail_Is100()
+    public void AllTowardTail_Is100_AndNothingLeftToComb()
     {
         List<Vector3> points = Points();
         var vectors = new List<Vector3>();
         // 길이는 제각각이어도 방향만 본다.
         for (int i = 0; i < points.Count; i++) vectors.Add(TowardTail(points[i], Tail) * (0.2f + (i % 7) * 0.3f));
-        float share = HairyBallGoal.GatheredShare(points, vectors, Tail);
-        Assert.AreEqual(1f, share, 0.001f);
-        Assert.AreEqual(1f, Achievement(share));
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        float[] shares = Shares(points, vectors, centers, regionOf);
+        for (int r = 0; r < shares.Length; r++) Assert.AreEqual(1f, shares[r], 0.0001f, "region " + r);
+        Assert.AreEqual(1f, HairyBallGoal.RegionAchievement(shares, Need));
+        Assert.AreEqual(-1, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+    }
+
+    [Test]
+    public void AllOffBy30Degrees_StillClears()
+    {
+        List<Vector3> points = Points();
+        var vectors = new List<Vector3>();
+        for (int i = 0; i < points.Count; i++)
+            vectors.Add(Quaternion.AngleAxis(i % 2 == 0 ? 30f : -30f, points[i]) * TowardTail(points[i], Tail));
+        Assert.AreEqual(1f, Raw(points, vectors));
+    }
+
+    [Test]
+    public void AngleLimit_Is45Degrees()
+    {
+        Vector3 p = Vector3.up;
+        Vector3 toward = TowardTail(p, Tail);
+        Assert.IsTrue(HairyBallGoal.IsTowardTail(p, Quaternion.AngleAxis(44f, p) * toward, Tail, 45f, MinLength));
+        Assert.IsTrue(HairyBallGoal.IsTowardTail(p, Quaternion.AngleAxis(-44f, p) * toward, Tail, 45f, MinLength));
+        Assert.IsFalse(HairyBallGoal.IsTowardTail(p, Quaternion.AngleAxis(46f, p) * toward, Tail, 45f, MinLength));
+        Assert.IsFalse(HairyBallGoal.IsTowardTail(p, -toward, Tail, 45f, MinLength));
     }
 
     [Test]
@@ -47,83 +108,163 @@ public class TailGatherTests
         List<Vector3> points = Points();
         var vectors = new List<Vector3>();
         for (int i = 0; i < points.Count; i++) vectors.Add(-TowardTail(points[i], Tail));
-        float share = HairyBallGoal.GatheredShare(points, vectors, Tail);
-        Assert.AreEqual(0f, share, 0.0001f);
-        Assert.AreEqual(0f, Achievement(share));
+        float raw = Raw(points, vectors);
+        Assert.AreEqual(0f, raw);
+        Assert.AreEqual(0f, HairyBallGoal.FromStart(raw, 0.4f));
     }
 
     [Test]
-    public void Scattered_IsLow()
+    public void Regions_AreSimilarInSize_AndPolesAreLeftOut()
     {
         List<Vector3> points = Points();
-        var vectors = new List<Vector3>();
-        var random = new System.Random(12345);
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        Assert.AreEqual(24, centers.Length);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        var counts = new int[centers.Length];
+        int leftOut = 0;
         for (int i = 0; i < points.Count; i++)
         {
-            Vector3 toward = TowardTail(points[i], Tail);
-            float angle = (float)(random.NextDouble() * 360.0);
-            vectors.Add(Quaternion.AngleAxis(angle, points[i]) * toward);
+            float fromTail = Vector3.Angle(points[i], Tail);
+            bool nearPole = fromTail < Pole - 0.01f || fromTail > 180f - Pole + 0.01f;
+            bool farFromPole = fromTail > Pole + 0.01f && fromTail < 180f - Pole - 0.01f;
+            if (nearPole) Assert.AreEqual(-1, regionOf[i], "point " + i);
+            if (farFromPole) Assert.GreaterOrEqual(regionOf[i], 0, "point " + i);
+            if (regionOf[i] < 0) leftOut++;
+            else counts[regionOf[i]]++;
         }
-        float share = HairyBallGoal.GatheredShare(points, vectors, Tail);
-        // 아무렇게나 흩어진 털은 1/π(약 0.32)쯤이다.
-        Assert.AreEqual(1f / Mathf.PI, share, 0.06f, "share " + share);
-        Assert.LessOrEqual(Achievement(share), 0.05f);
-    }
-
-    [Test]
-    public void MoreHairTowardTail_RisesMonotonically()
-    {
-        List<Vector3> points = Points();
-        float lastShare = -1f, lastAchievement = -1f;
-        for (int step = 0; step <= 10; step++)
+        Assert.Greater(leftOut, 0);
+        Assert.Less(leftOut, 30);
+        // 표본 600개를 24구역으로 나누면 구역마다 25개쯤이다.
+        for (int r = 0; r < counts.Length; r++)
         {
-            var vectors = new List<Vector3>();
-            // 점을 고르게 섞어(i * 7 % 10) step/10만큼은 꼬리 쪽, 나머지는 반대쪽을 본다.
-            for (int i = 0; i < points.Count; i++)
-            {
-                Vector3 toward = TowardTail(points[i], Tail);
-                vectors.Add(i * 7 % 10 < step ? toward : -toward);
-            }
-            float share = HairyBallGoal.GatheredShare(points, vectors, Tail);
-            float achievement = Achievement(share);
-            Assert.Greater(share, lastShare, "step " + step);
-            Assert.GreaterOrEqual(achievement, lastAchievement, "step " + step);
-            Assert.AreEqual(step / 10f, share, 0.01f, "step " + step);
-            lastShare = share;
-            lastAchievement = achievement;
+            Assert.GreaterOrEqual(counts[r], 10, "region " + r);
+            Assert.LessOrEqual(counts[r], 40, "region " + r);
         }
-        Assert.AreEqual(0f, Achievement(0f));
-        Assert.AreEqual(1f, lastAchievement);
     }
 
     [Test]
-    public void AchievementFor_IsStraightBetweenThresholds()
-    {
-        Assert.AreEqual(0f, HairyBallGoal.AchievementFor(0.1f, 0.4f, 0.8f));
-        Assert.AreEqual(0f, HairyBallGoal.AchievementFor(0.4f, 0.4f, 0.8f), 0.0001f);
-        Assert.AreEqual(0.25f, HairyBallGoal.AchievementFor(0.5f, 0.4f, 0.8f), 0.0001f);
-        Assert.AreEqual(0.5f, HairyBallGoal.AchievementFor(0.6f, 0.4f, 0.8f), 0.0001f);
-        Assert.AreEqual(1f, HairyBallGoal.AchievementFor(0.8f, 0.4f, 0.8f), 0.0001f);
-        Assert.AreEqual(1f, HairyBallGoal.AchievementFor(1f, 0.4f, 0.8f));
-        // 처음 장이 설정 문턱보다 낮으면 처음 장의 몫이 0%다.
-        Assert.AreEqual(0.3f, HairyBallGoal.ZeroShareFor(0.4f, 0.3f), 0.0001f);
-        Assert.AreEqual(0.4f, HairyBallGoal.ZeroShareFor(0.4f, 0.6f), 0.0001f);
-    }
-
-    [Test]
-    public void ZeroLengthHair_CountsAsZero_AndBadInputIsZero()
+    public void OneRegionScattered_IsNotCleared_AndThatRegionIsNext()
     {
         List<Vector3> points = Points();
-        var vectors = new List<Vector3>();
-        for (int i = 0; i < points.Count; i++) vectors.Add(i % 2 == 0 ? TowardTail(points[i], Tail) : Vector3.zero);
-        Assert.AreEqual(0.5f, HairyBallGoal.GatheredShare(points, vectors, Tail), 0.01f);
-        Assert.AreEqual(0f, HairyBallGoal.GatheredShare(null, vectors, Tail));
-        Assert.AreEqual(0f, HairyBallGoal.GatheredShare(points, null, Tail));
-        Assert.AreEqual(0f, HairyBallGoal.GatheredShare(points, vectors, Vector3.zero));
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        List<Vector3> scattered = AllScattered(points, 12345);
+        for (int missed = 0; missed < centers.Length; missed += 5)
+        {
+            List<Vector3> vectors = AllToward(points);
+            for (int i = 0; i < points.Count; i++)
+                if (regionOf[i] == missed) vectors[i] = scattered[i];
+            float[] shares = Shares(points, vectors, centers, regionOf);
+            Assert.IsFalse(HairyBallGoal.IsCombed(shares[missed], Need), "region " + missed + " share " + shares[missed]);
+            float raw = HairyBallGoal.RegionAchievement(shares, Need);
+            Assert.Less(raw, 1f, "region " + missed);
+            Assert.Greater(raw, 0.9f, "region " + missed);
+            Assert.AreEqual(missed, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+        }
     }
 
     [Test]
-    public void Goal_StartsAtZero_RisesWithCombing_AndClearsAt100()
+    public void TwoRegionsLeft_NextIsTheOneFartherFromTail()
+    {
+        List<Vector3> points = Points();
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        int far = 0, near = 0;
+        for (int r = 1; r < centers.Length; r++)
+        {
+            if (Vector3.Angle(centers[r], Tail) > Vector3.Angle(centers[far], Tail)) far = r;
+            if (Vector3.Angle(centers[r], Tail) < Vector3.Angle(centers[near], Tail)) near = r;
+        }
+        Assert.AreNotEqual(far, near);
+        int middle = (far + 7) % centers.Length;
+        if (middle == near) middle = (middle + 1) % centers.Length;
+
+        // 가까운 구역과 먼 구역을 안 빗으면 먼 쪽이 다음이다.
+        List<Vector3> vectors = AllToward(points);
+        for (int i = 0; i < points.Count; i++)
+            if (regionOf[i] == far || regionOf[i] == near) vectors[i] = -vectors[i];
+        float[] shares = Shares(points, vectors, centers, regionOf);
+        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+
+        // 먼 구역을 빗으면 남은 가까운 구역이 다음이다.
+        for (int i = 0; i < points.Count; i++)
+            if (regionOf[i] == far) vectors[i] = -vectors[i];
+        shares = Shares(points, vectors, centers, regionOf);
+        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+
+        // 가운데쯤의 구역과 가까운 구역이 남으면 꼬리에서 더 먼 가운데 구역이 다음이다.
+        for (int i = 0; i < points.Count; i++)
+            if (regionOf[i] == middle) vectors[i] = -vectors[i];
+        shares = Shares(points, vectors, centers, regionOf);
+        Assert.AreEqual(middle, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+    }
+
+    [Test]
+    public void OnlyNearTailCombed_ProgressIsLow()
+    {
+        List<Vector3> points = Points();
+        List<Vector3> scattered = AllScattered(points, 777);
+        // 처음의 흩어진 장이 0%다.
+        float start = Raw(points, scattered);
+        Assert.Greater(start, 0.2f, "start " + start);
+        Assert.Less(start, 0.65f, "start " + start);
+        Assert.AreEqual(0f, HairyBallGoal.FromStart(start, start), 0.0001f);
+
+        var vectors = new List<Vector3>(scattered);
+        for (int i = 0; i < points.Count; i++)
+            if (Vector3.Angle(points[i], Tail) <= 40f) vectors[i] = TowardTail(points[i], Tail);
+        float raw = Raw(points, vectors);
+        float progress = HairyBallGoal.FromStart(raw, start);
+        Assert.GreaterOrEqual(progress, 0f);
+        Assert.Less(progress, 0.3f, "raw " + raw + " start " + start);
+    }
+
+    [Test]
+    public void StandingHair_IsNotCounted()
+    {
+        List<Vector3> points = Points();
+        Vector3 p = Vector3.up;
+        Vector3 toward = TowardTail(p, Tail);
+        Assert.IsFalse(HairyBallGoal.IsTowardTail(p, Vector3.zero, Tail, 45f, 0.1f));
+        Assert.IsFalse(HairyBallGoal.IsTowardTail(p, toward * 0.05f, Tail, 45f, 0.1f));
+        Assert.IsFalse(HairyBallGoal.IsTowardTail(p, p * 3f, Tail, 45f, 0.1f)); // 곧게 솟은 털
+        Assert.IsTrue(HairyBallGoal.IsTowardTail(p, toward * 0.2f, Tail, 45f, 0.1f));
+
+        // 모두 길이 0이면 0이다.
+        var none = new List<Vector3>();
+        for (int i = 0; i < points.Count; i++) none.Add(Vector3.zero);
+        Assert.AreEqual(0f, Raw(points, none));
+
+        // 한 구역의 털만 솟아 있으면(길이 0) 그 구역은 빗어지지 않은 것이다.
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, Tail, Pole);
+        List<Vector3> vectors = AllToward(points);
+        for (int i = 0; i < points.Count; i++)
+            if (regionOf[i] == 3) vectors[i] = Vector3.zero;
+        float[] shares = Shares(points, vectors, centers, regionOf);
+        Assert.AreEqual(0f, shares[3]);
+        Assert.Less(HairyBallGoal.RegionAchievement(shares, Need), 1f);
+        Assert.AreEqual(3, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+    }
+
+    [Test]
+    public void RegionAchievement_CapsEachRegionAtTheNeededShare()
+    {
+        Assert.AreEqual(0.625f, HairyBallGoal.RegionAchievement(new[] { 0.6f, 0.3f, 0f, 1f }, 0.6f), 0.0001f);
+        Assert.AreEqual(1f, HairyBallGoal.RegionAchievement(new[] { 0.6f, 0.7f, 1f }, 0.6f));
+        // 하나라도 기준에 못 미치면 1이 아니다.
+        Assert.Less(HairyBallGoal.RegionAchievement(new[] { 1f, 1f, 0.5999f }, 0.6f), 1f);
+        Assert.AreEqual(0f, HairyBallGoal.RegionAchievement(new float[0], 0.6f));
+        // 처음 값이 0%, 모든 구역이 빗어진 값(1)이 100%다.
+        Assert.AreEqual(0f, HairyBallGoal.FromStart(0.42f, 0.42f), 0.0001f);
+        Assert.AreEqual(0f, HairyBallGoal.FromStart(0.2f, 0.42f));
+        Assert.AreEqual(0.5f, HairyBallGoal.FromStart(0.71f, 0.42f), 0.0001f);
+        Assert.AreEqual(1f, HairyBallGoal.FromStart(1f, 0.42f));
+        Assert.Less(HairyBallGoal.FromStart(0.9999f, 0.42f), 1f);
+    }
+
+    [Test]
+    public void Goal_StartsAtZero_RisesWithCombing_ClearsAt100_AndStaysCleared()
     {
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
         var ball = new GameObject("TailGatherTests Ball");
@@ -135,12 +276,20 @@ public class TailGatherTests
             goal.Init(field, null, null, settings);
             Vector3 tail = goal.TailDirection;
 
-            // 처음 장(축 둘레로 도는 털)은 0%에서 시작하고, 다 된 것과는 멀다.
-            Assert.AreEqual(0f, goal.Achievement, 0.0001f, "start share " + goal.Gathered);
+            // 처음 장(축 둘레로 도는 털)은 0%에서 시작하고, 빗을 구역이 남아 있다.
+            Assert.AreEqual(0f, goal.Achievement, 0.0001f);
             Assert.IsFalse(goal.IsCleared);
-            Assert.Less(goal.Gathered, settings.gatherFullShare - 0.2f, "start share " + goal.Gathered);
+            Assert.AreEqual(settings.gatherRegionCount, goal.RegionCount);
+            Assert.GreaterOrEqual(goal.NextRegion, 0);
+            Assert.IsFalse(goal.IsRegionCombed(goal.NextRegion));
+            Assert.IsTrue(goal.TryGetNextRegion(out Vector3 nextDirection));
+            Assert.AreEqual(1f, nextDirection.magnitude, 0.001f);
+            // 다음에 빗을 구역은 안 빗은 구역 가운데 꼬리에서 가장 멀다.
+            for (int r = 0; r < goal.RegionCount; r++)
+                if (!goal.IsRegionCombed(r))
+                    Assert.LessOrEqual(Vector3.Angle(goal.RegionCenter(r), tail), Vector3.Angle(nextDirection, tail) + 0.001f, "region " + r);
 
-            // 꼬리 자리에 가까운 쪽부터 털을 꼬리 쪽으로 빗어 간다: 달성도가 내려가지 않고 오른다.
+            // 꼬리 자리에 가까운 쪽부터 털을 꼬리 쪽으로 빗어 간다: 달성도가 내려가지 않고 오르지만 끝나지는 않는다.
             IReadOnlyList<Vector3> vertices = field.Vertices;
             float last = goal.Achievement;
             float[] reach = { 30f, 50f, 70f };
@@ -153,8 +302,9 @@ public class TailGatherTests
                 last = goal.Achievement;
             }
             Assert.Greater(last, 0f);
-            Assert.Less(last, 1f, "share " + goal.Gathered);
+            Assert.Less(last, 1f);
             Assert.IsFalse(goal.IsCleared);
+            Assert.GreaterOrEqual(goal.NextRegion, 0);
 
             // 모두 빗으면 100%이고 그때 정리가 끝난다. 꼬리도 끝까지 자란다.
             int cleared = 0, popped = 0;
@@ -165,6 +315,8 @@ public class TailGatherTests
             Assert.AreEqual(1f, goal.Achievement);
             Assert.IsTrue(goal.IsCleared);
             Assert.AreEqual(1, cleared);
+            Assert.AreEqual(-1, goal.NextRegion);
+            Assert.IsFalse(goal.TryGetNextRegion(out _));
             Assert.AreEqual("꼬리 100%\n정리 끝", ZeroHud.FormatGoal(goal.Achievement, goal.IsCleared));
             for (int i = 0; i < 600; i++) goal.Tick(1f / 60f);
             Assert.AreEqual(1f, goal.TailShown);
@@ -174,12 +326,137 @@ public class TailGatherTests
             for (int i = 0; i < vertices.Count; i++) field.SetVector(i, -TowardTail(vertices[i], tail));
             goal.Recount();
             Assert.AreEqual(1f, goal.Achievement);
+            Assert.IsTrue(goal.IsCleared);
             Assert.AreEqual(1, cleared);
+            Assert.AreEqual(-1, goal.NextRegion);
+            for (int r = 0; r < goal.RegionCount; r++) Assert.IsTrue(goal.IsRegionCombed(r), "region " + r);
         }
         finally
         {
             Object.DestroyImmediate(ball);
             Object.DestroyImmediate(settings);
         }
+    }
+
+    // ---- 봇: 실제 장(SphereField)과 붓(HairyBallBrush.Stroke)으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다 ----
+
+    const int BotDragLimit = 400;
+    const float BotDragHalfDegrees = 15f;
+
+    struct BotResult
+    {
+        public int drags;
+        public int strokes;
+        public bool cleared;
+        public float achievement;
+        public override string ToString() =>
+            (cleared ? "정리 끝" : "정리 못 끝냄") + ", 빗질 " + drags + "번(Stroke " + strokes + "번), 달성도 " + achievement.ToString("0.000");
+    }
+
+    // 꼬리에서 각거리 theta(도), 꼬리 둘레 방위 phi(도)인 공 위의 점.
+    static Vector3 OnBall(Vector3 tail, float theta, float phi)
+    {
+        Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+        Vector3 other = Vector3.Cross(tail, side).normalized;
+        float t = theta * Mathf.Deg2Rad, p = phi * Mathf.Deg2Rad;
+        return (tail * Mathf.Cos(t) + (side * Mathf.Cos(p) + other * Mathf.Sin(p)) * Mathf.Sin(t)).normalized;
+    }
+
+    // 빗질 한 번: 방위 phi에서 꼬리 쪽으로 thetaFrom에서 thetaTo까지 끈다. 게임의 붓처럼 붓 반지름 절반 간격으로 Stroke를 부른다. 부른 Stroke 수를 돌려준다.
+    static int Drag(HairyBallBrush brush, HairyBallGoal goal, HairyBallSettings settings, float thetaFrom, float thetaTo, float phi)
+    {
+        Vector3 tail = goal.TailDirection;
+        Vector3 a = OnBall(tail, Mathf.Clamp(thetaFrom, 2f, 178f), phi);
+        Vector3 b = OnBall(tail, Mathf.Clamp(thetaTo, 2f, 178f), phi);
+        float angle = Vector3.Angle(a, b) * Mathf.Deg2Rad;
+        int steps = Mathf.Max(1, Mathf.CeilToInt(angle / Mathf.Max(settings.brushRadius * 0.5f, 1e-3f)));
+        Vector3 previous = a;
+        for (int i = 1; i <= steps; i++)
+        {
+            Vector3 current = Vector3.Slerp(a, b, i / (float)steps).normalized;
+            brush.Stroke(previous, current);
+            previous = current;
+        }
+        goal.Recount();
+        return steps;
+    }
+
+    // followNext가 false면 띠 대본(꼬리에서 먼 띠부터 띠를 한 바퀴씩 꼬리 쪽으로 빗는다), true면 goal.NextRegion(느낌표가 가리킬 구역)을 따라 빗는다.
+    static BotResult RunBot(float regionShare, bool followNext)
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        settings.gatherRegionShare = regionShare;
+        var ball = new GameObject("TailGatherTests Bot Ball");
+        var result = new BotResult();
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var brush = ball.AddComponent<HairyBallBrush>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            brush.Init(field, settings, null, null);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            float bandStep = settings.brushRadius * Mathf.Rad2Deg;
+
+            if (followNext)
+            {
+                int lastRegion = -1, repeats = 0;
+                while (!goal.IsCleared && result.drags < BotDragLimit && goal.TryGetNextRegion(out Vector3 center))
+                {
+                    repeats = goal.NextRegion == lastRegion ? repeats + 1 : 0;
+                    lastRegion = goal.NextRegion;
+                    float theta = Vector3.Angle(center, tail);
+                    Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+                    Vector3 other = Vector3.Cross(tail, side).normalized;
+                    float phi = Mathf.Atan2(Vector3.Dot(center, other), Vector3.Dot(center, side)) * Mathf.Rad2Deg;
+                    // 같은 구역을 거듭 빗게 되면 옆으로 조금씩 비켜 빗는다(가운데, 왼쪽, 오른쪽).
+                    float shift = repeats % 3 == 1 ? 10f : repeats % 3 == 2 ? -10f : 0f;
+                    phi += shift / Mathf.Max(Mathf.Sin(theta * Mathf.Deg2Rad), 0.2f);
+                    result.strokes += Drag(brush, goal, settings, theta + BotDragHalfDegrees, theta - BotDragHalfDegrees, phi);
+                    result.drags++;
+                }
+            }
+            else
+            {
+                for (int pass = 0; pass < 8 && !goal.IsCleared && result.drags < BotDragLimit; pass++)
+                {
+                    for (float theta = 180f - bandStep; theta > bandStep * 0.5f && !goal.IsCleared; theta -= bandStep)
+                    {
+                        int around = Mathf.Max(1, Mathf.CeilToInt(360f * Mathf.Sin(theta * Mathf.Deg2Rad) / bandStep));
+                        for (int k = 0; k < around && !goal.IsCleared && result.drags < BotDragLimit; k++)
+                        {
+                            float phi = 360f * (k + (pass % 2) * 0.5f) / around;
+                            result.strokes += Drag(brush, goal, settings, theta + BotDragHalfDegrees, theta - BotDragHalfDegrees, phi);
+                            result.drags++;
+                        }
+                    }
+                }
+            }
+            result.cleared = goal.IsCleared;
+            result.achievement = goal.Achievement;
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+        return result;
+    }
+
+    [Test]
+    public void Bot_CombingFromFarToTail_ClearsTheStartField()
+    {
+        BotResult band60 = RunBot(0.6f, false);
+        BotResult band50 = RunBot(0.5f, false);
+        BotResult next60 = RunBot(0.6f, true);
+        BotResult next50 = RunBot(0.5f, true);
+        string report = "꼬리 봇(빗질 한 번은 꼬리 쪽으로 30도 끌기): "
+            + "띠 대본 기준 0.6: " + band60 + " / 띠 대본 기준 0.5: " + band50
+            + " / 다음 구역 따라 빗기 기준 0.6: " + next60 + " / 다음 구역 따라 빗기 기준 0.5: " + next50;
+        Debug.Log(report);
+        Assert.IsTrue(band60.cleared, report);
+        Assert.IsTrue(next60.cleared, report);
+        Assert.Pass(report);
     }
 }

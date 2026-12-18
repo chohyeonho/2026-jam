@@ -75,6 +75,16 @@ namespace BeforeJam.HairyBall
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
 
+        [Header("빗질이 둘레 털을 미는 것")]
+        [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다.")]
+        public bool combSpill = true;
+        [Tooltip("흐트러짐이 닿는 거리. 빗 자리 한가운데에서 잰 각거리이고 붓 반지름에 대한 배수다. 1이면 붓 안쪽 가장자리만 흐트러진다. 너무 느슨 1.1(띠가 얇아 잘 안 보인다), 너무 빡빡 2.5(빗 한 번에 공 넓은 곳이 흐트러져 끝내기 어렵다), 중간 1.5.")]
+        [Range(1f, 3f)] public float combSpillReach = 1.5f;
+        [Tooltip("흐트러뜨리는 세기 0~1. 빗 가장자리 바로 앞의 털이 빗질 한 걸음에 이만큼 옆으로 섞인다. 붓 세기(brushStrength)의 절반쯤에서 시작한다. 너무 느슨 0.1(빗는 차례가 뜻이 없다), 너무 빡빡 0.6(앞쪽 털이 한 번에 뒤집혀 어디서 빗어도 끝내기 어렵다), 중간 0.3.")]
+        [Range(0f, 1f)] public float combSpillStrength = 0.3f;
+        [Tooltip("양옆이 받는 세기를 앞쪽에 대한 비율로 둔다 0~1. 0이면 바로 앞만, 1이면 양옆도 앞쪽만큼 흐트러진다. 뒤쪽은 늘 0이다. 너무 느슨 0.1(빗 지나간 길 옆에 띠가 안 남는다), 너무 빡빡 1(나란히 빗은 옆 줄이 다 흐트러진다), 중간 0.5.")]
+        [Range(0f, 1f)] public float combSpillSideRatio = 0.5f;
+
         [Header("벡터장")]
         [Range(0, 6)] public int icosphereSubdivisions = 3;
         [Tooltip("처음 장 Cross(축, 법선)의 축. 아이코스피어 꼭짓점이나 모서리 위에 영점이 오지 않게 기울인다.")]
@@ -91,12 +101,18 @@ namespace BeforeJam.HairyBall
         public bool tailOppositeFace = true;
         [Tooltip("tailOppositeFace가 켜져 있으면 쓰이지 않는다(꼬리 자리는 얼굴의 정반대다). 꺼져 있을 때의 꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
         public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
-        [Tooltip("꼬리 자리 둘레 이 각도(도) 안에서는 빗질과 끌기가 goalHoldFactor만큼 덜 먹는다. 정리 끝 판정에는 쓰지 않는다(판정은 아래 모인 몫이다).")]
+        [Tooltip("꼬리 자리 둘레 이 각도(도) 안에서는 빗질이 goalHoldFactor만큼 덜 먹는다. 정리 끝 판정에는 쓰지 않는다(판정은 아래 구역 값들이다).")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
-        [Tooltip("달성도 0%의 문턱. 털 방향이 꼬리 자리 쪽과 맞는 몫(공 전체 평균 0~1)이 이 값이면 0%다. 처음 장의 몫이 이보다 낮으면 그 값을 0%로 삼는다. 아무렇게나 흩어진 털은 0.32쯤이다. 너무 느슨 0.2(안 빗어도 퍼센트가 올라 있다), 너무 빡빡 0.6(한참 빗어도 0%), 중간 0.4.")]
-        [Range(0f, 1f)] public float gatherZeroShare = 0.4f;
-        [Tooltip("달성도 100%의 문턱. 맞는 몫이 이 값에 닿으면 꼬리가 다 자라고 정리가 끝난다. 너무 느슨 0.55(반쯤 빗어도 끝난다), 너무 빡빡 0.95(꼬리 자리 둘레와 맞은편까지 한 올도 어긋나면 안 돼 손으로 닿기 어렵다), 중간 0.75.")]
-        [Range(0f, 1f)] public float gatherFullShare = 0.75f;
+        [Tooltip("맞는 털의 각도(도). 한 점의 털 방향이 그 점에서 꼬리 자리로 가는 겉면 위 방향과 이 각도 안이면 꼬리 쪽으로 빗은 털로 센다. 너무 느슨 80(옆으로 빗어도 맞는다), 너무 빡빡 15(정확히 꼬리 쪽으로 빗어야만 맞는다), 중간 45.")]
+        [Range(1f, 90f)] public float gatherAngleDegrees = 45f;
+        [Tooltip("공 겉을 나누는 구역 수. 구역은 넓이가 비슷하고, 모든 구역이 빗어져야 정리가 끝난다. 너무 느슨 6(구역이 커서 반쯤 빗다 만 면이 있어도 끝난다), 너무 빡빡 80(구역이 붓보다 작아 손바닥만 한 빈 곳도 남기면 안 된다), 중간 24.")]
+        [Range(1, 120)] public int gatherRegionCount = 24;
+        [Tooltip("구역이 빗어졌다고 보는 맞는 털의 비율 0~1. 구역마다 이 비율을 넘어야 한다. 달성도는 구역마다 비율을 이 값에서 자른 평균이다. 너무 느슨 0.35(대충 훑어도 끝난다), 너무 빡빡 0.9(한 올도 빠짐없이 빗어야 한다), 중간 0.6.")]
+        [Range(0.05f, 1f)] public float gatherRegionShare = 0.6f;
+        [Tooltip("꼬리 자리 바로 위와 그 정반대 점 둘레 이 각도(도) 안의 털은 어느 구역에도 세지 않는다. 거기서는 꼬리로 가는 방향이 뚜렷하지 않다. 너무 느슨 30(꼬리 둘레를 빗지 않아도 된다), 너무 빡빡 2(꼬리 바로 위 한 점까지 방향을 맞춰야 한다), 중간 12.")]
+        [Range(0f, 45f)] public float gatherPoleDegrees = 12f;
+        [Tooltip("털이 누워 있다고 보는 가장 짧은 길이(장 벡터 평균 길이에 대한 비율). 이보다 짧은 점(털이 솟는 곳)은 맞지 않는 털로 센다. 너무 느슨 0.01(솟은 털도 방향만 맞으면 센다), 너무 빡빡 0.6(조금만 짧아도 안 센다), 중간 0.1.")]
+        [Range(0f, 1f)] public float gatherMinLength = 0.1f;
         [Tooltip("꼬리 목표 반경 안에서 빗질과 끌기의 효과를 줄이는 몫 0~1. 들어온 털이 뾰족하게 솟는 지점이 쉽게 빠져나가지 않게 한다. 너무 느슨 0.2(살짝 빗어도 빠져나간다), 너무 빡빡 0.95(목표 안 털이 거의 안 움직여 둘째 지점을 넣을 때 막힌 듯하다), 중간 0.6.")]
         [Range(0f, 1f)] public float goalHoldFactor = 0.6f;
         [Tooltip("정리가 끝났을 때 꼬리 둘레 털 길이에 곱하는 배율. 진척에 따라 1에서 이 값으로 늘어난다.")]
