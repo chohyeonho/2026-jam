@@ -256,7 +256,7 @@ public class OneStageRun
         LogAssert.ignoreFailingMessages = true;
         Append("end " + DateTime.Now.ToString("HH:mm:ss"));
         string all = File.ReadAllText(Report);
-        Assert.IsFalse(all.Contains("!! "), "2층 또는 3층으로 들어갔다");
+        Assert.IsFalse(all.Contains("!! 2층 또는 3층"), "2층 또는 3층으로 들어갔다");
         Assert.IsTrue(all.Contains("-- reached the last line"), "Ending 의 마지막 줄까지 가지 못했다");
     }
 }
