@@ -238,6 +238,66 @@ public class TailPullLogicTests
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f), false));
     }
 
+    // 화면 1920x1080, 가장자리 몫 0.03: 띠의 폭은 짧은 변 1080의 3%인 32.4픽셀이다.
+    static readonly Vector2 ScreenSize = new Vector2(1920f, 1080f);
+    const float EdgeShare = 0.03f;
+
+    [Test]
+    public void Edge_PullingAway_IsOne_OnAllFourSides()
+    {
+        // 네 변 모두: 띠 안이고 뿌리에서 멀어졌으면(지금 거리 300 > 잡은 거리 100) 참이고, 당긴 양은 1이다.
+        Vector2[] atEdge = { new Vector2(20f, 540f), new Vector2(1900f, 540f), new Vector2(960f, 20f), new Vector2(960f, 1060f) };
+        foreach (Vector2 p in atEdge)
+        {
+            Assert.IsTrue(TailPullLogic.InEdgeBand(p, ScreenSize, EdgeShare), p.ToString());
+            Assert.IsTrue(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f), p.ToString());
+            Assert.AreEqual(1f, TailPullLogic.PulledWithEdge(0.2f, TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f)), 1e-6f);
+        }
+        // 화면 밖으로 나간 포인터와 모서리도 띠 안이다.
+        Assert.IsTrue(TailPullLogic.AtEdgePullingAway(new Vector2(-50f, 540f), ScreenSize, EdgeShare, 100f, 300f));
+        Assert.IsTrue(TailPullLogic.AtEdgePullingAway(new Vector2(1910f, 1070f), ScreenSize, EdgeShare, 100f, 300f));
+        // 그 값으로 한 번 뽑힌다.
+        TailPullState state = Cleared();
+        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.IsTrue(state.DragPulled(TailPullLogic.PulledWithEdge(0.2f, true)));
+        Assert.IsTrue(state.IsOut);
+        Assert.AreEqual(1f, state.Pulled, 1e-6f);
+    }
+
+    [Test]
+    public void Edge_TowardRoot_StaysAsItIs()
+    {
+        // 띠 안이어도 뿌리 쪽으로 끌었거나(지금 거리 < 잡은 거리) 거리가 그대로면 치지 않는다. 당긴 양은 그대로다.
+        Vector2[] atEdge = { new Vector2(20f, 540f), new Vector2(1900f, 540f), new Vector2(960f, 20f), new Vector2(960f, 1060f) };
+        foreach (Vector2 p in atEdge)
+        {
+            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 300f, 100f), p.ToString());
+            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 300f, 300f), p.ToString());
+        }
+        Assert.AreEqual(0f, TailPullLogic.PulledWithEdge(0f, TailPullLogic.AtEdgePullingAway(atEdge[0], ScreenSize, EdgeShare, 300f, 100f)), 1e-6f);
+        TailPullState state = Cleared();
+        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledWithEdge(0f, false)));
+        Assert.IsFalse(state.IsOut);
+        Assert.AreEqual(0f, state.Pulled, 1e-6f);
+    }
+
+    [Test]
+    public void NotAtEdge_StaysAsItIs()
+    {
+        // 띠 밖(가장자리에서 32.4픽셀보다 안쪽)이면 멀어졌어도 치지 않는다. 당긴 양은 그대로다.
+        Vector2[] inside = { new Vector2(40f, 540f), new Vector2(1880f, 540f), new Vector2(960f, 40f), new Vector2(960f, 1040f), new Vector2(960f, 540f) };
+        foreach (Vector2 p in inside)
+        {
+            Assert.IsFalse(TailPullLogic.InEdgeBand(p, ScreenSize, EdgeShare), p.ToString());
+            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f), p.ToString());
+        }
+        Assert.AreEqual(0.4f, TailPullLogic.PulledWithEdge(0.4f, TailPullLogic.AtEdgePullingAway(inside[0], ScreenSize, EdgeShare, 100f, 300f)), 1e-6f);
+        // 몫이 0이거나 화면 크기가 0이면 가장자리를 쓰지 않는다.
+        Assert.IsFalse(TailPullLogic.AtEdgePullingAway(new Vector2(0f, 540f), ScreenSize, 0f, 100f, 300f));
+        Assert.IsFalse(TailPullLogic.AtEdgePullingAway(new Vector2(0f, 0f), Vector2.zero, EdgeShare, 100f, 300f));
+    }
+
     [Test]
     public void BeforeClear_Disabled()
     {
