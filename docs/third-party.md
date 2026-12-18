@@ -1,34 +1,46 @@
-# 참고한 바깥 저장소
+# 남의 코드
 
-파일이나 그림을 들이지 않았다. 동작과 값만 읽고 우리 구조로 새로 짰다.
+## Game-Side-Mobile
 
-| 저장소 | 라이선스 | 본 판 | 무엇을 참고했나 |
-|---|---|---|---|
-| [taha-heidaryfard/Game-Side-Mobile](https://github.com/taha-heidaryfard/Game-Side-Mobile) | MIT, Copyright (c) 2025 Taxtander | 커밋 5ae801ef7176cc48e72f9df7b8d648fe05afdca4 | 횡스크롤 샘플의 이동 동작과 모든 값, 카메라 감쇠, 레벨 모양(Lv3) |
-| [Daagudelop/Platformer-Game-Example](https://github.com/Daagudelop/Platformer-Game-Example) | MIT | 받아 둔 사본 | 이동 값을 ScriptableObject로 나누는 꼴 |
-| [Tarodev/Ultimate-2D-Controller](https://github.com/Tarodev/Ultimate-2D-Controller) | MIT, Copyright (c) 2022 Matthew Spencer | 받아 둔 사본 | 손맛 값의 이름과 뜻(코요테, 버퍼). 값은 가져오지 않았다 |
+- 주소: https://github.com/taha-heidaryfard/Game-Side-Mobile
+- 커밋: 5ae801ef7176cc48e72f9df7b8d648fe05afdca4 (main)
+- 라이선스: MIT, Copyright (c) 2025 Taxtander (전문은 아래)
+- 들인 방식: 원본 프로젝트나 파일을 들이지 않고, 코드를 읽어 로직은 그대로 두고 우리 파일로 다시 적었다. 숫자는 값 에셋 칸으로 뺐고, 기본값은 원본 `Assets/Game Objects/Player/Virtual Guy/Player.prefab`에 직렬화된 값(없으면 코드 안의 값)이다. 각 파일 머리 주석에 원본 경로를 적었다.
 
-## 횡스크롤 샘플에 옮긴 값
+### 베낀 파일
 
-원본 프리팹에 직렬화된 값이 코드 기본값을 덮으면 프리팹 값을 썼다.
+| 우리 파일 | 원본 파일 |
+|---|---|
+| Assets/Scripts/Player/PlayerMovement.cs | Assets/Scripts/Player/PlayerMovement.cs |
+| Assets/Scripts/Player/PlayerHealthManager.cs | Assets/Scripts/Player/PlayerHealthManager.cs |
+| Assets/Scripts/Player/PlayerKeyboardInput.cs | Assets/Scripts/Player/PlayerMovement.cs의 입력 줄(94, 96, 139) |
+| Assets/Scripts/Player/PlayerMoveSettings.cs | Assets/Scripts/Player/PlayerMovement.cs의 숫자와 Player.prefab:139-149 |
+| Assets/Scripts/Player/PlayerHealthSettings.cs | Assets/Scripts/Player/PlayerHealthManager.cs의 숫자와 Player.prefab:162 |
 
-| 값 | 원본 파일:줄 (Game-Side-Mobile) | 우리 자리 |
-|---|---|---|
-| 10 | Assets/Game Objects/Player/Virtual Guy/Player.prefab:139 (코드 기본값 6, Assets/Scripts/Player/PlayerMovement.cs:43) | PlayerMoveStats.asset, Move Speed |
-| 14 | Player.prefab:140 (코드 기본값 12, PlayerMovement.cs:44) | Jump Velocity |
-| 2 | Player.prefab:141, PlayerMovement.cs:45 | Max Jump Count |
-| 0.15 | Player.prefab:148, PlayerMovement.cs:54 | Coyote Time |
-| 0.2 | Player.prefab:149, PlayerMovement.cs:55 | Jump Buffer Time |
-| 6 | PlayerMovement.cs:146, 153 | Wall Jump Horizontal |
-| 0.7 | PlayerMovement.cs:187 | Wall Jump Lock Time |
-| 8 | PlayerMovement.cs:105 | Wall Slide Damping |
-| 3 | Player.prefab:115 (m_GravityScale) | Gravity Scale |
-| 1.32 | Player.prefab:143 | Ground Check Distance |
-| 0.65 | Player.prefab:144 | Wall Check Distance |
-| 8 | Player.prefab:112 (m_Mass) | Assets/Prefabs/Player/Player.prefab, Rigidbody2D Mass |
-| 0.125 (프레임마다 Lerp) | Assets/Game Objects/Camera/Main Camera.prefab:100 (smoothSpeed), Assets/Scripts/Camera/SmoothCameraFollow.cs:14, 62 | SideScroll.unity Follow Camera, Position Composer Damping X, Y = 0.58 |
-| (0, -0.5, -10) | Main Camera.prefab:101 (offset) | Position Composer Target Offset (0, -0.5, 0)과 Camera Distance 10 |
+원본 `Assets/Scripts/Camera/SmoothCameraFollow.cs`는 베끼지 않고 Cinemachine으로 대신했다(docs/samples.md). 원본 `Assets/Scripts/Player/PlayerVariabls.cs`(UI가 들여다보던 상태 모음)는 베끼지 않고 C# event로 대신했다.
 
-### 카메라 감쇠를 옮긴 셈
+### MIT 전문
 
-원본은 LateUpdate마다 `Lerp(현재, 목표, 0.125)`라 한 프레임에 남은 거리의 0.875가 남는다. Cinemachine의 Damping은 남은 거리가 약 1%가 되는 시간이다. 60fps에서 0.875^n = 0.01이면 n은 약 34.5프레임, 곧 0.575초라 Damping X, Y를 0.58로 두었다. 원본은 프레임 수에 따라 빠르기가 바뀌지만 Cinemachine은 시간으로 맞춘다. 원본의 경계(useBounds)와 앞보기(useLookAhead)는 Main Camera.prefab:102, 107에서 꺼져 있어 옮기지 않았다.
+```
+MIT License
+
+Copyright (c) 2025 Taxtander
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
