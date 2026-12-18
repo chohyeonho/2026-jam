@@ -116,7 +116,12 @@
 | refineDepth | 영점 자리를 좁히는 깊이 | 4 |
 | smallVectorThreshold | 이보다 짧은 벡터가 있으면 더 나눠 본다(평균 길이 비율) | 0.05 |
 | tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
-| goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
+| goalRadiusDegrees | 꼬리 자리 둘레 이 각도(도) 안에서는 빗질이 덜 먹는다. 정리 끝 판정에는 쓰지 않는다 | 15 |
+| gatherAngleDegrees | 털 방향이 꼬리 자리로 가는 방향과 이 각도(도) 안이면 맞는 털 | 45 |
+| gatherRegionCount | 공 겉을 나누는 구역 수 | 24 |
+| gatherRegionShare | 구역이 빗어졌다고 보는 맞는 털의 비율 | 0.6 |
+| gatherPoleDegrees | 꼬리 자리와 정반대 점 둘레 이 각도(도) 안은 세지 않는다 | 12 |
+| gatherMinLength | 털이 누워 있다고 보는 가장 짧은 길이(장 평균 길이에 대한 비율) | 0.1 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
@@ -126,7 +131,13 @@
 
 ## 진척 셈
 
-처음 영점을 셀 때 꼬리에서 가장 먼 영점의 각거리를 D0로 둔다. 지금 가장 먼 각거리를 D, 목표 반경을 r이라 하면 진척은 (D0 - D) / (D0 - r)을 0~1로 자른 값이다. D가 r 이하이면 1이고 정리 끝이다. 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
+진척(달성도)은 구역마다 털을 꼬리 쪽으로 빗었는지로 센다(`HairyBallGoal`). 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
+
+- 맞는 털: 장의 정점(표본)마다 털 방향이 그 점에서 꼬리 자리로 가는 겉면 위 방향과 `gatherAngleDegrees`(45도) 안이면 맞는 털이다(`IsTowardTail`). 털이 누워 있지 않은 점(길이가 장 평균 길이의 `gatherMinLength`(0.1)배 이하, 털이 솟는 곳)은 맞지 않는 털이다.
+- 구역: 공 겉에 고르게 놓은 방향 `gatherRegionCount`(24)개(피보나치 나선, 공의 로컬 좌표)에 가장 가까운 표본끼리 묶는다(`BuildRegionCenters`, `AssignRegions`). 넓이가 비슷하다. 꼬리 자리와 그 정반대 점에서 `gatherPoleDegrees`(12도) 안의 표본은 어느 구역에도 세지 않는다.
+- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 모든 구역이 빗어지면 정리가 끝난다. 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다.
+- 달성도: 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`). 100%와 정리 끝은 같은 때다.
+- 다음에 빗을 구역(`NextRegion`): 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역이다. 꼬리에서 먼 쪽부터 꼬리 쪽으로 빗어 오게 이끄는 데 쓴다.
 
 ## 방향 획
 
@@ -165,7 +176,8 @@
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
 - `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
-- 달성도는 털이 꼬리 자리로 모인 정도다: 장의 정점마다 털 방향과 그 점에서 꼬리 자리로 가는 겉면 위 방향의 내적(0 아래는 0)을 평균한 몫(`HairyBallGoal.GatheredShare`, `Gathered`)을 `gatherZeroShare`(0.4, 처음 장의 몫이 더 낮으면 그 값)에서 0, `gatherFullShare`(0.75)에서 1로 곧게 이은 값이다(`AchievementFor`). 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 1에 닿으면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 모든 구역이 빗어져 1이 되면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 구역 값: `HairyBallGoal.RegionCount`(구역 수), `RegionCenter(i)`(구역 가운데 방향, 공의 로컬 좌표), `RegionShare(i)`(꼬리 쪽을 향한 털의 비율 0~1), `IsRegionCombed(i)`(빗어졌는지), `NextRegion`(다음에 빗을 구역의 번호, 없으면 -1)과 `TryGetNextRegion(out 방향)`, `RegionsChanged`(다시 센 뒤 알림). 다음에 빗을 구역은 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역이다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
 

@@ -1,5 +1,6 @@
-// 털난 공의 꼬리 목표. 털이 꼬리 자리로 모인 정도(달성도 0~1)를 재고, 달성도가 1에 닿으면 정리가 끝난다.
-// 장이 바뀔 때마다(영점 찾기가 다시 센 뒤) 공 위 표본 점마다 털 방향이 꼬리 자리로 가는 겉면 위 방향과 맞는 몫을 평균해(GatheredShare) 달성도를 내고, 정리 끝은 한 번만 처리한다.
+// 털난 공의 꼬리 목표. 공 겉을 구역으로 나눠 '구역마다 꼬리 쪽으로 빗었는가'로 달성도(0~1)를 재고, 모든 구역이 빗어지면 정리가 끝난다.
+// 장이 바뀔 때마다(영점 찾기가 다시 센 뒤) 표본 점(장의 정점)마다 털 방향이 꼬리 자리로 가는 겉면 위 방향과 gatherAngleDegrees 안인지 보고,
+// 구역마다 맞는 털의 비율을 낸다. 비율이 gatherRegionShare 이상인 구역이 빗어진 구역이다. 정리 끝은 한 번만 처리하고, 그 뒤 털이 흐트러져도 되돌리지 않는다.
 // 화면 글, 꼬리 길이, 끝 판정이 모두 이 달성도 하나를 읽는다. 털이 솟는 지점과 꼬리의 각거리(FarthestDegrees)는 확인용으로만 남긴다.
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 꼬리가 다 자란 뒤(TailPopped 뒤, 늦어도 정리 끝에서 1.5초 뒤) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
 using System;
@@ -20,18 +21,29 @@ namespace BeforeJam.HairyBall
         HairRenderer hair;
         HairyBallSettings settings;
         GameObject marker;
-        float zeroShare = DefaultZeroShare;
 
-        /// <summary>설정이 없을 때 쓰는 문턱: 맞는 몫이 이 값이면 달성도 0, FullShare면 1.</summary>
-        public const float DefaultZeroShare = 0.4f;
-        public const float DefaultFullShare = 0.75f;
+        // 구역 셈의 상태. 구역 나눔은 표본 수, 구역 수, 꼬리 자리, 빼는 둘레가 바뀔 때만 다시 만든다.
+        Vector3[] regionCenters;
+        int[] regionOf;
+        float[] regionShares;
+        int[] regionCounts;
+        Vector3 regionsTail;
+        float regionsPole = -1f;
+        float startRaw;
 
-        /// <summary>진척 0~1. 털이 꼬리 자리로 모인 정도다(달성도와 같은 값). 털을 꼬리 쪽으로 빗으면 오르고 흩으면 내린다.</summary>
+        /// <summary>설정이 없을 때 쓰는 값들. HairyBallSettings의 gather 값들과 같은 뜻이다.</summary>
+        public const float DefaultAngleDegrees = 45f;
+        public const int DefaultRegionCount = 24;
+        public const float DefaultRegionShare = 0.6f;
+        public const float DefaultPoleDegrees = 12f;
+        public const float DefaultMinLength = 0.1f;
+        /// <summary>빗어지지 않은 구역이 하나라도 있을 때 달성도가 넘지 않는 값. 100%와 정리 끝이 같은 때가 되게 한다.</summary>
+        public const float AlmostFull = 0.999f;
+
+        /// <summary>진척 0~1. 구역마다 꼬리 쪽으로 빗은 정도다(달성도와 같은 값). 털을 꼬리 쪽으로 빗으면 오르고 흩으면 내린다.</summary>
         public float Progress { get; private set; }
-        /// <summary>달성도가 1에 닿았는지. 한 번 true가 되면 그대로 둔다.</summary>
+        /// <summary>모든 구역이 빗어졌는지. 한 번 true가 되면 그 뒤 털이 흐트러져도 그대로 둔다.</summary>
         public bool IsCleared { get; private set; }
-        /// <summary>표본 점에서 털 방향이 꼬리 자리 쪽과 맞는 몫의 평균 0~1(문턱을 대기 전 값). 확인용이다.</summary>
-        public float Gathered { get; private set; }
         /// <summary>지금 꼬리에서 가장 먼, 털이 솟는 지점까지의 각거리(도). 없으면 -1. 확인용이고 판정에는 쓰지 않는다.</summary>
         public float FarthestDegrees { get; private set; } = -1f;
         /// <summary>꼬리 방향(장의 로컬 단위 구 위).</summary>
@@ -42,11 +54,33 @@ namespace BeforeJam.HairyBall
         /// <summary>판정이 쓰는 꼬리 목표 반경(도). 지수가 0이 아닌 영점이 모두 꼬리에서 이 각도 안이면 정리 끝이다. 값 에셋이 없으면 0.</summary>
         public float GoalRadiusDegrees => settings != null ? settings.goalRadiusDegrees : 0f;
 
+        /// <summary>구역 수. 아직 세지 않았으면 0.</summary>
+        public int RegionCount => regionCenters != null ? regionCenters.Length : 0;
+        /// <summary>다음에 빗을 구역의 번호: 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역. 없으면(모두 빗어졌거나 정리가 끝났으면) -1.</summary>
+        public int NextRegion { get; private set; } = -1;
+        /// <summary>구역 값을 다시 센 뒤(장이 바뀐 프레임) 알린다.</summary>
+        public event Action RegionsChanged;
+
+        /// <summary>구역 region의 가운데 방향(공의 로컬 좌표, 단위 벡터). 번호가 틀리면 0 벡터.</summary>
+        public Vector3 RegionCenter(int region) => InRange(region) ? regionCenters[region] : Vector3.zero;
+        /// <summary>구역 region에서 꼬리 쪽을 향한 털의 비율 0~1. 번호가 틀리면 0.</summary>
+        public float RegionShare(int region) => InRange(region) ? regionShares[region] : 0f;
+        /// <summary>구역 region이 빗어졌는지(맞는 털의 비율이 gatherRegionShare 이상). 정리가 끝났으면 모두 true.</summary>
+        public bool IsRegionCombed(int region) => InRange(region) && (IsCleared || IsCombed(regionShares[region], NeedShare()));
+        /// <summary>다음에 빗을 구역의 가운데 방향(공의 로컬 좌표)을 준다. 그런 구역이 없으면 false.</summary>
+        public bool TryGetNextRegion(out Vector3 direction)
+        {
+            direction = RegionCenter(NextRegion);
+            return InRange(NextRegion);
+        }
+
+        bool InRange(int region) => regionCenters != null && region >= 0 && region < regionCenters.Length;
+
         /// <summary>진척이 바뀔 때. 0~1.</summary>
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>
         public event Action Cleared;
-        /// <summary>달성도 0~1(0 아무것도 안 됨, 1 다 됨). 털이 꼬리 자리로 모인 정도다. 화면 글(ZeroHud), 꼬리 길이, 끝 판정이 이 값 하나를 읽는다.</summary>
+        /// <summary>달성도 0~1(0 아무것도 안 됨, 1 다 됨). 구역마다 꼬리 쪽으로 빗은 정도다. 화면 글(ZeroHud), 꼬리 길이, 끝 판정이 이 값 하나를 읽는다.</summary>
         public float Achievement => AchievementOf(Progress, IsCleared);
         /// <summary>보이는 꼬리 길이 몫 0~1. 달성도를 부드럽게 따라간다(BallCatLogic.TailFollow). 꼬리 메시(BallCatParts)가 이 값만큼 자란다.</summary>
         public float TailShown { get; private set; }
@@ -67,44 +101,141 @@ namespace BeforeJam.HairyBall
         /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
         public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
 
-        /// <summary>털이 꼬리 자리로 모인 몫 0~1. 표본 점 points(단위 구 위)마다 그 점의 털 방향 vectors[i]와, 그 점에서 꼬리 자리 tail로 가는 겉면 위 방향의 내적(0 아래는 0)을 평균한다.
-        /// 털 길이는 보지 않고 방향만 본다. 털이 없는(길이 0) 점은 0으로 세고, 꼬리 자리와 그 정반대 점(가는 방향이 없다)은 세지 않는다.
-        /// 모두 꼬리 쪽이면 1, 모두 반대쪽이면 0, 아무렇게나 흩어져 있으면 1/π(약 0.32)쯤이다.</summary>
-        public static float GatheredShare(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> vectors, Vector3 tail)
+        /// <summary>공 겉에 고르게 놓은 구역 가운데 방향 count개(피보나치 나선, 단위 벡터). 구역은 이 방향들에 가장 가까운 표본끼리 묶은 것이라 넓이가 비슷하다.</summary>
+        public static Vector3[] BuildRegionCenters(int count)
         {
-            if (points == null || vectors == null || tail.sqrMagnitude < 1e-12f) return 0f;
-            Vector3 t = tail.normalized;
-            int n = Mathf.Min(points.Count, vectors.Count);
-            float sum = 0f;
-            int counted = 0;
+            count = Mathf.Max(1, count);
+            var centers = new Vector3[count];
+            float golden = Mathf.PI * (3f - Mathf.Sqrt(5f));
+            for (int i = 0; i < count; i++)
+            {
+                float y = 1f - 2f * (i + 0.5f) / count;
+                float r = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y));
+                centers[i] = new Vector3(Mathf.Cos(golden * i) * r, y, Mathf.Sin(golden * i) * r);
+            }
+            return centers;
+        }
+
+        /// <summary>표본 점 points(단위 구 위)마다 가장 가까운 구역 가운데(centers)의 번호를 준다.
+        /// 꼬리 자리 tail과 그 정반대 점에서 poleDegrees(도) 안의 표본은 꼬리로 가는 방향이 뚜렷하지 않아 어느 구역에도 세지 않는다(-1).</summary>
+        public static int[] AssignRegions(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> centers, Vector3 tail, float poleDegrees)
+        {
+            int n = points != null ? points.Count : 0;
+            var regionOf = new int[n];
+            bool usable = centers != null && centers.Count > 0 && tail.sqrMagnitude > 1e-12f;
+            Vector3 t = usable ? tail.normalized : Vector3.zero;
+            float poleCos = Mathf.Cos(Mathf.Clamp(poleDegrees, 0f, 89f) * Mathf.Deg2Rad);
             for (int i = 0; i < n; i++)
             {
+                regionOf[i] = -1;
                 Vector3 p = points[i];
-                if (p.sqrMagnitude < 1e-12f) continue;
+                if (!usable || p.sqrMagnitude < 1e-12f) continue;
                 p.Normalize();
-                Vector3 toTail = t - p * Vector3.Dot(t, p);
-                float toTailLength = toTail.magnitude;
-                if (toTailLength < 1e-3f) continue;
-                counted++;
-                Vector3 v = vectors[i];
-                v -= p * Vector3.Dot(v, p);
-                float length = v.magnitude;
-                if (length < 1e-6f) continue;
-                float dot = Vector3.Dot(v, toTail) / (length * toTailLength);
-                if (dot > 0f) sum += dot;
+                if (Mathf.Abs(Vector3.Dot(p, t)) >= poleCos) continue;
+                float best = float.NegativeInfinity;
+                for (int c = 0; c < centers.Count; c++)
+                {
+                    float dot = Vector3.Dot(p, centers[c]);
+                    if (dot <= best) continue;
+                    best = dot;
+                    regionOf[i] = c;
+                }
             }
-            return counted > 0 ? Mathf.Clamp01(sum / counted) : 0f;
+            return regionOf;
         }
 
-        /// <summary>모인 몫 share를 달성도 0~1로 바꾼다. zeroShare에서 0, fullShare에서 1이고 그 사이는 곧게 잇는다.</summary>
-        public static float AchievementFor(float share, float zeroShare, float fullShare)
+        /// <summary>점 point(단위 구 위)의 털 vector가 '맞는 털'인지: 그 점에서 꼬리 자리 tail로 가는 겉면 위 방향과 angleDegrees(도) 안이면 true.
+        /// 털이 누워 있지 않은 점(겉면 위 길이가 minLength 이하, 털이 솟는 곳)은 맞지 않는 것으로 센다.</summary>
+        public static bool IsTowardTail(Vector3 point, Vector3 vector, Vector3 tail, float angleDegrees, float minLength)
         {
-            if (fullShare - zeroShare <= 1e-4f) return share >= fullShare ? 1f : 0f;
-            return Mathf.Clamp01((share - zeroShare) / (fullShare - zeroShare));
+            if (point.sqrMagnitude < 1e-12f || tail.sqrMagnitude < 1e-12f) return false;
+            Vector3 p = point.normalized;
+            Vector3 t = tail.normalized;
+            Vector3 toTail = t - p * Vector3.Dot(t, p);
+            float toTailLength = toTail.magnitude;
+            if (toTailLength < 1e-4f) return false;
+            Vector3 v = vector - p * Vector3.Dot(vector, p);
+            float length = v.magnitude;
+            if (length <= Mathf.Max(minLength, 1e-6f)) return false;
+            float cos = Vector3.Dot(v, toTail) / (length * toTailLength);
+            return cos >= Mathf.Cos(Mathf.Clamp(angleDegrees, 0f, 180f) * Mathf.Deg2Rad) - 1e-5f;
         }
 
-        /// <summary>달성도 0의 문턱. 설정값 settingZero와 처음 장의 모인 몫 startShare 가운데 작은 쪽이다. 처음 장이 0%에서 시작해, 빗자마자 오르게 한다.</summary>
-        public static float ZeroShareFor(float settingZero, float startShare) => Mathf.Min(settingZero, startShare);
+        /// <summary>구역마다 맞는 털의 비율을 shares에 채운다(counts는 구역마다 센 표본 수). 표본이 하나도 없는 구역은 1(빗어진 것)로 둔다.</summary>
+        public static void CountRegionShares(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> vectors, int[] regionOf, Vector3 tail,
+            float angleDegrees, float minLength, float[] shares, int[] counts)
+        {
+            if (shares == null || counts == null) return;
+            int regions = Mathf.Min(shares.Length, counts.Length);
+            for (int r = 0; r < regions; r++)
+            {
+                shares[r] = 0f;
+                counts[r] = 0;
+            }
+            if (points != null && vectors != null && regionOf != null)
+            {
+                int n = Mathf.Min(points.Count, Mathf.Min(vectors.Count, regionOf.Length));
+                for (int i = 0; i < n; i++)
+                {
+                    int r = regionOf[i];
+                    if (r < 0 || r >= regions) continue;
+                    counts[r]++;
+                    if (IsTowardTail(points[i], vectors[i], tail, angleDegrees, minLength)) shares[r] += 1f;
+                }
+            }
+            for (int r = 0; r < regions; r++) shares[r] = counts[r] > 0 ? shares[r] / counts[r] : 1f;
+        }
+
+        /// <summary>구역이 빗어졌는지: 맞는 털의 비율 share가 기준 regionShare 이상.</summary>
+        public static bool IsCombed(float share, float regionShare) => share >= regionShare - 1e-6f;
+
+        /// <summary>구역 비율들로 낸 달성도 0~1: 구역마다 비율을 기준 regionShare에서 자른 값의 평균을 regionShare로 나눈 값.
+        /// 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 AlmostFull을 넘지 않는다.</summary>
+        public static float RegionAchievement(IReadOnlyList<float> shares, float regionShare)
+        {
+            if (shares == null || shares.Count == 0) return 0f;
+            float need = Mathf.Clamp(regionShare, 1e-4f, 1f);
+            float sum = 0f;
+            bool all = true;
+            for (int r = 0; r < shares.Count; r++)
+            {
+                if (IsCombed(shares[r], need)) sum += need;
+                else
+                {
+                    all = false;
+                    sum += Mathf.Clamp(shares[r], 0f, need);
+                }
+            }
+            if (all) return 1f;
+            return Mathf.Min(sum / (shares.Count * need), AlmostFull);
+        }
+
+        /// <summary>처음 장의 값 start를 0%로 삼아 눈금을 편다: raw가 start면 0, 1이면 1. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보아 처음 값이 0이 아니기 때문이다.
+        /// raw가 1(모든 구역이 빗어짐)일 때만 1이 된다.</summary>
+        public static float FromStart(float raw, float start)
+        {
+            if (raw >= 1f) return 1f;
+            if (start <= 0f || start >= AlmostFull) return Mathf.Clamp(raw, 0f, AlmostFull);
+            return Mathf.Clamp((raw - start) / (1f - start), 0f, AlmostFull);
+        }
+
+        /// <summary>다음에 빗을 구역: 아직 빗어지지 않은 구역 가운데 가운데 방향이 꼬리 자리 tail에서 각거리가 가장 먼 구역의 번호. 없으면 -1.</summary>
+        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare)
+        {
+            if (shares == null || centers == null) return -1;
+            int n = Mathf.Min(shares.Count, centers.Count);
+            int next = -1;
+            float farthest = -1f;
+            for (int r = 0; r < n; r++)
+            {
+                if (IsCombed(shares[r], regionShare)) continue;
+                float angle = Vector3.Angle(centers[r], tail);
+                if (angle <= farthest) continue;
+                farthest = angle;
+                next = r;
+            }
+            return next;
+        }
 
         void Update() => Tick(Time.deltaTime, Time.unscaledDeltaTime);
 
@@ -144,9 +275,10 @@ namespace BeforeJam.HairyBall
             Progress = 0f;
             IsCleared = false;
             FarthestDegrees = -1f;
-            // 처음 장의 모인 몫을 한 번 재어 달성도 0의 문턱을 정한다.
-            Gathered = field != null && field.IsReady ? GatheredShare(field.Vertices, field.Vectors, TailOf(settings)) : 0f;
-            zeroShare = ZeroShareFor(settings != null ? settings.gatherZeroShare : DefaultZeroShare, Gathered);
+            regionCenters = null;
+            NextRegion = -1;
+            // 처음 장의 값을 한 번 재어 달성도 0%로 삼는다.
+            startRaw = field != null && field.IsReady ? Measure() : 0f;
             TailShown = 0f;
             tailPopped = false;
             finishPending = false;
@@ -191,21 +323,49 @@ namespace BeforeJam.HairyBall
             Recount();
         }
 
-        /// <summary>지금 장에서 달성도를 다시 센다. 장의 정점(아이코스피어, 고르게 놓인 점)이 표본이다. 달성도가 1에 닿으면 정리를 끝낸다. 장이 바뀐 뒤 OnFound가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
+        float NeedShare() => settings != null ? settings.gatherRegionShare : DefaultRegionShare;
+
+        // 지금 장에서 구역마다의 비율과 다음에 빗을 구역을 다시 세고, 눈금을 펴기 전 달성도(RegionAchievement)를 돌려준다.
+        float Measure()
+        {
+            Vector3 tail = TailOf(settings);
+            int count = Mathf.Max(1, settings != null ? settings.gatherRegionCount : DefaultRegionCount);
+            float pole = settings != null ? settings.gatherPoleDegrees : DefaultPoleDegrees;
+            IReadOnlyList<Vector3> points = field.Vertices;
+            if (regionCenters == null || regionCenters.Length != count || regionOf == null || regionOf.Length != points.Count
+                || regionsTail != tail || !Mathf.Approximately(regionsPole, pole))
+            {
+                regionCenters = BuildRegionCenters(count);
+                regionOf = AssignRegions(points, regionCenters, tail, pole);
+                regionShares = new float[count];
+                regionCounts = new int[count];
+                regionsTail = tail;
+                regionsPole = pole;
+            }
+            float angle = settings != null ? settings.gatherAngleDegrees : DefaultAngleDegrees;
+            float minLength = (settings != null ? settings.gatherMinLength : DefaultMinLength) * field.MeanLength();
+            float need = NeedShare();
+            CountRegionShares(points, field.Vectors, regionOf, tail, angle, minLength, regionShares, regionCounts);
+            NextRegion = NextRegionOf(regionShares, regionCenters, tail, need);
+            return RegionAchievement(regionShares, need);
+        }
+
+        /// <summary>지금 장에서 달성도를 다시 센다. 장의 정점(아이코스피어, 고르게 놓인 점)이 표본이다. 모든 구역이 빗어지면(달성도 1) 정리를 끝낸다.
+        /// 정리가 끝난 뒤에는 세지 않는다(털이 흐트러져도 되돌리지 않는다). 장이 바뀐 뒤 OnFound가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
         public void Recount()
         {
             if (field == null || !field.IsReady || IsCleared) return;
-            Gathered = GatheredShare(field.Vertices, field.Vectors, TailOf(settings));
-            float full = settings != null ? settings.gatherFullShare : DefaultFullShare;
-            float progress = AchievementFor(Gathered, zeroShare, full);
+            float raw = Measure();
+            float progress = FromStart(raw, startRaw);
             if (!Mathf.Approximately(progress, Progress))
             {
                 Progress = progress;
                 if (hair != null) hair.SetProgress(progress);
                 ProgressChanged?.Invoke(progress);
             }
+            RegionsChanged?.Invoke();
 
-            if (progress >= 1f) Clear();
+            if (raw >= 1f) Clear();
         }
 
         void Clear()
@@ -213,6 +373,7 @@ namespace BeforeJam.HairyBall
             if (IsCleared) return;
             IsCleared = true;
             Progress = 1f;
+            NextRegion = -1;
             if (hair != null) hair.SetProgress(1f);
             Cleared?.Invoke();
             // 바로 닫지 않는다: 꼬리가 다 자라 TailPopped가 울린 뒤(늦어도 FinishWaitSeconds 뒤) Tick이 PuzzleFlow.Finish(true)를 부른다.
