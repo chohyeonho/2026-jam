@@ -1,4 +1,4 @@
-// 공 모양 고양이의 귀와 꼬리 셈. 순수 함수만 둔다: 귀 방향, 귀 원뿔 메시, 꼬리 대롱 메시, 꼬리가 '뿅' 나오는 배율.
+// 공 모양 고양이의 귀와 꼬리 셈. 순수 함수만 둔다: 귀 방향, 귀 원뿔 메시, 꼬리 대롱 메시, 달성도에 따른 꼬리 길이와 그 길이를 부드럽게 따라가기.
 // 자리는 모두 공 로컬(반지름 1, 위 +y, 얼굴과 카메라 쪽 -z)이다. 메시는 배열 묶음(BallCatMeshData)으로 돌려줘 편집기 없이도 확인한다.
 using UnityEngine;
 
@@ -31,8 +31,13 @@ namespace BeforeJam.HairyBall
         public const int TailVertexCount = (TailSegments + 1) * TailSides + 1;
         /// <summary>꼬리 뿌리가 구 겉에서 안으로 묻히는 깊이.</summary>
         public const float TailSink = 0.1f;
-        /// <summary>꼬리가 다 나오는 데 걸리는 시간(초).</summary>
-        public const float TailPopSeconds = 0.35f;
+        /// <summary>보이는 꼬리 길이가 달성도를 따라가는 시간 상수(초). 이 시간마다 남은 차이가 약 37%로 준다. 너무 굼뜸 0.6, 너무 빠름(떨림) 0.05, 중간 0.25.</summary>
+        public const float TailFollowSeconds = 0.25f;
+        /// <summary>보이는 길이와 목표의 차이가 이보다 작으면 목표에 닿은 것으로 맞춘다.</summary>
+        public const float TailFollowSnap = 0.002f;
+        /// <summary>아주 짧은 꼬리의 굵기 몫. 길이 몫이 0일 때 이 굵기에서 시작해 TailThickAt에서 제 굵기가 된다.</summary>
+        public const float TailThinShare = 0.6f;
+        public const float TailThickAt = 0.3f;
 
         /// <summary>귀의 공 로컬 방향(단위 벡터). side가 음수면 왼쪽(-x), 아니면 오른쪽(+x). 꼭대기(+y)에서 좌우로 earSpread만큼 벌리고 앞(-z)으로 earTilt만큼 기울인다.</summary>
         public static Vector3 EarDirection(BallCatLook look, int side)
@@ -106,16 +111,41 @@ namespace BeforeJam.HairyBall
             return up.normalized;
         }
 
-        /// <summary>꼬리 메시. 자리는 뿌리(TailRoot)를 원점으로 한 공 로컬 방향이다. 그래서 뿌리에서 배율을 0에서 1로 키우면 꼬리가 그 자리에서 나온다.
-        /// 꼬리 방향으로 뻗다 끝이 위로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 둥글게 오므린다.</summary>
-        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection)
+        /// <summary>달성도(0 아무것도 안 됨, 1 다 됨)에서의 꼬리 길이. 달성도에 비례한다: 0이면 0, 0.5면 절반, 1이면 look.tailLength.</summary>
+        public static float TailLength(BallCatLook look, float achievement) => Mathf.Max(look.tailLength, 0f) * Mathf.Clamp01(achievement);
+
+        /// <summary>길이 몫 grow(0~1)에서의 굵기 몫. 아주 짧을 때 넓적한 원반으로 보이지 않게 TailThinShare에서 시작해 TailThickAt부터 1이다.</summary>
+        public static float TailThickness(float grow)
         {
+            float t = Mathf.Clamp01(Mathf.Clamp01(grow) / TailThickAt);
+            return Mathf.Lerp(TailThinShare, 1f, t * t * (3f - 2f * t));
+        }
+
+        /// <summary>보이는 길이 몫 current가 목표 target을 부드럽게 따라간 다음 값. 지수 따라가기라 목표를 넘지 않고, 차이가 TailFollowSnap보다 작아지면 목표가 된다.</summary>
+        public static float TailFollow(float current, float target, float deltaSeconds) => TailFollow(current, target, deltaSeconds, TailFollowSeconds);
+
+        public static float TailFollow(float current, float target, float deltaSeconds, float timeConstant)
+        {
+            if (deltaSeconds <= 0f) return current;
+            if (timeConstant <= 0f) return target;
+            float next = target + (current - target) * Mathf.Exp(-deltaSeconds / timeConstant);
+            return Mathf.Abs(next - target) < TailFollowSnap ? target : next;
+        }
+
+        /// <summary>다 자란 꼬리 메시(길이 몫 1).</summary>
+        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection) => TailMesh(look, tailDirection, 1f);
+
+        /// <summary>꼬리 메시. 자리는 뿌리(TailRoot)를 원점으로 한 공 로컬 방향이다. grow(0~1)는 보이는 길이 몫이고, 길이가 그만큼만 뿌리에서 밖으로 자란다.
+        /// 꼬리 방향으로 뻗다 끝이 위로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 둥글게 오므린다.</summary>
+        public static BallCatMeshData TailMesh(BallCatLook look, Vector3 tailDirection, float grow)
+        {
+            grow = Mathf.Clamp01(grow);
             Vector3 tail = SafeTail(tailDirection);
             Vector3 up = TailCurlUp(tail);
             Vector3 side = Vector3.Cross(tail, up).normalized;
-            float length = Mathf.Max(look.tailLength, 1e-3f);
-            float radius = Mathf.Max(look.tailRadius, 1e-3f);
-            float curl = Mathf.Max(look.tailCurl, 0f) * 1.6f; // 끝에서 선 각(라디안)
+            float length = Mathf.Max(TailLength(look, grow), 1e-3f);
+            float radius = Mathf.Max(look.tailRadius * TailThickness(grow), 1e-3f);
+            float curl = Mathf.Max(look.tailCurl, 0f) * 1.6f * grow; // 끝에서 선 각(라디안). 짧을 때는 덜 말린다
             float step = length / TailSegments;
 
             var data = new BallCatMeshData
@@ -180,21 +210,6 @@ namespace BeforeJam.HairyBall
         {
             float angle = curl * s * s;
             return (tail * Mathf.Cos(angle) + up * Mathf.Sin(angle)).normalized;
-        }
-
-        /// <summary>꼬리가 나오는 배율. 지난 시간 0에서 0, TailPopSeconds(0.35초)부터 1이고, 그 사이에 1을 살짝 넘겼다 돌아온다('뿅').</summary>
-        public static float TailPop(float elapsedSeconds) => TailPop(elapsedSeconds, TailPopSeconds);
-
-        /// <summary>꼬리의 배율. 끝 조건이 차기 전(cleared가 false)에는 0이라 꼬리가 없고, 찬 뒤에는 지난 시간에 따라 TailPop대로 커져 0.35초부터 1이다.</summary>
-        public static float TailScale(bool cleared, float secondsSinceCleared) => cleared ? TailPop(secondsSinceCleared) : 0f;
-
-        public static float TailPop(float elapsedSeconds, float duration)
-        {
-            if (elapsedSeconds <= 0f) return 0f;
-            if (duration <= 0f || elapsedSeconds >= duration) return 1f;
-            const float back = 1.70158f;
-            float t = elapsedSeconds / duration - 1f;
-            return 1f + (back + 1f) * t * t * t + back * t * t;
         }
 
         static Vector3 SafeTail(Vector3 tailDirection)
