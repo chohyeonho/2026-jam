@@ -1,5 +1,6 @@
 // 털난 공(Ball)에 귀 둘과 꼬리를 붙여 공 모양 고양이로 만든다. 모양은 BallCatLogic이 세고, 여기서는 공의 자식 'Cat Ears'와 'Cat Tail'에 메시를 얹는다.
-// 자식이라 공을 돌리면 같이 돈다. 꼬리는 마디 사슬(TailChainLogic)이라 뿌리는 공에 붙어 돌고 끝은 늦게 따라오며 흔들린다. 재질은 몸(Body)의 것을 그대로 쓴다. 꼬리는 처음에 없다가 달성도(HairyBallGoal.Achievement)만큼 꼬리 자리에서 밖으로 자라고, 달성도가 줄면 다시 들어간다.
+// 자식이라 공을 돌리면 같이 돈다. 꼬리는 마디 사슬(TailChainLogic)이라 뿌리는 공에 붙어 돌고 끝은 늦게 따라오며 흔들린다. 귀와 꼬리 몸통의 재질은 몸(Body)의 것을 그대로 쓴다.
+// 꼬리 겉에는 털 올(TailFurLogic, 'Cat Tail'의 자식 'Cat Tail Fur')을 공의 털 가닥 재질로 세워, 매끈한 대롱이 아니라 털 꼬리로 보이게 한다. 몸통 대롱은 올 속에 숨게 가늘다. 꼬리는 처음에 없다가 달성도(HairyBallGoal.Achievement)만큼 꼬리 자리에서 밖으로 자라고, 달성도가 줄면 다시 들어간다.
 // 씬 파일은 고치지 않는다. BallCatBootstrap이 이름이 'BallCat'으로 시작하는 씬에서 털난 공을 찾아 붙인다.
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,6 +12,10 @@ namespace BeforeJam.HairyBall
     {
         public const string EarsName = "Cat Ears";
         public const string TailName = "Cat Tail";
+        /// <summary>꼬리 겉의 털 올 오브젝트 이름. 꼬리('Cat Tail')의 자식이다.</summary>
+        public const string TailFurName = "Cat Tail Fur";
+        // 털 올을 놓을 때 꼬리 곡선을 읽는 자리 수.
+        const int FurFrames = 17;
 
         /// <summary>생김새 값. 바꾼 뒤 Rebuild()를 부른다.</summary>
         public BallCatLook look = BallCatLook.Default;
@@ -35,11 +40,20 @@ namespace BeforeJam.HairyBall
         TailChainState chainState;
         bool chainReady;
         BallCatMeshData tailData;
+        // 꼬리 겉의 털 올: 오브젝트, 메시, 잡아 둔 올 수, 꼬리 곡선(가운데, 진행 방향, 둘레 기준 축), 정점과 법선.
+        GameObject tailFur;
+        MeshRenderer tailFurRenderer;
+        Mesh tailFurMesh;
+        int furCapacity = -1;
+        readonly Vector3[] furCenters = new Vector3[FurFrames], furTangents = new Vector3[FurFrames], furSides = new Vector3[FurFrames];
+        Vector3[] furPositions, furNormals;
 
         /// <summary>귀 오브젝트. 아직 만들지 않았으면 null.</summary>
         public GameObject Ears => ears;
         /// <summary>꼬리 오브젝트. 아직 만들지 않았으면 null.</summary>
         public GameObject Tail => tail;
+        /// <summary>꼬리 겉의 털 올 오브젝트. 아직 만들지 않았으면 null.</summary>
+        public GameObject TailFur => tailFur;
         /// <summary>꼬리가 조금이라도 나왔는지.</summary>
         public bool IsTailShown => shown > 0f;
         /// <summary>지금 보이는 꼬리 길이 몫. 없으면 0, 다 자랐으면 1.</summary>
@@ -116,6 +130,7 @@ namespace BeforeJam.HairyBall
             bool wasVisible = drawn > 0f;
             drawn = grow;
             if (tailRenderer != null) tailRenderer.enabled = grow > 0f;
+            if (tailFurRenderer != null && grow <= 0f) tailFurRenderer.enabled = false;
             if (grow <= 0f)
             {
                 chainReady = false;
@@ -167,10 +182,78 @@ namespace BeforeJam.HairyBall
             TailChainLogic.Assemble(chainState, rootWorld, segmentLength, chainWorld);
             for (int i = 0; i < points; i++) chainLocal[i] = root.InverseTransformPoint(chainWorld[i]);
 
-            BallCatLogic.WriteTailAlong(look, tailDirection, chainLocal, grow, tailData);
+            TailFurTuning fur = TailFurTuning.From(goal != null ? goal.Settings : null);
+            BallCatLogic.WriteTailAlong(look, tailDirection, chainLocal, grow, fur, tailData);
             tailMesh.vertices = tailData.vertices;
             tailMesh.normals = tailData.normals;
             tailMesh.RecalculateBounds();
+            DrawTailFur(fur, grow, !wasVisible);
+        }
+
+        // 꼬리 겉의 털 올을 지금 마디 자리(chainLocal)를 따라 다시 놓는다. 올은 꼬리와 함께 자라고 함께 흔들린다. 셈은 TailFurLogic(순수 함수)이 한다.
+        void DrawTailFur(TailFurTuning fur, float grow, bool refreshMaterial)
+        {
+            int capacity = TailFurLogic.Capacity(fur);
+            if (tailFur == null || tailFurMesh == null || furCapacity != capacity) BuildTailFur(capacity);
+            if (tailFurRenderer == null) return;
+            tailFurRenderer.enabled = capacity > 0;
+            if (capacity == 0) return;
+            if (refreshMaterial || tailFurRenderer.sharedMaterial == null)
+            {
+                Material material = FurMaterial();
+                if (material != null) tailFurRenderer.sharedMaterial = material;
+            }
+            float radius = Mathf.Max(look.tailRadius * BallCatLogic.TailThickness(grow), 1e-3f);
+            TailFurLogic.Frames(tailDirection, chainLocal, furCenters, furTangents, furSides);
+            TailFurLogic.WriteStrands(fur, radius, grow, furCenters, furTangents, furSides, furPositions, furNormals);
+            tailFurMesh.vertices = furPositions;
+            tailFurMesh.normals = furNormals;
+            tailFurMesh.RecalculateBounds();
+        }
+
+        // 털 올 메시를 올 capacity개 몫으로 (다시) 만든다. 꼬리의 자식이라 자리가 꼬리 로컬(뿌리가 원점)이다.
+        // 재질은 공의 털 가닥 재질(FurStrand)이라 색이 공의 털과 같은 팔레트의 점묘다. 정점 색과 삼각형 번호는 바뀌지 않아 한 번만 넣는다.
+        void BuildTailFur(int capacity)
+        {
+            if (tail == null) return;
+            if (tailFur == null)
+            {
+                tailFur = new GameObject(TailFurName);
+                tailFur.transform.SetParent(tail.transform, false);
+                tailFur.AddComponent<MeshFilter>();
+                tailFurRenderer = tailFur.AddComponent<MeshRenderer>();
+                tailFurRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                tailFurRenderer.receiveShadows = false;
+                tailFurRenderer.sharedMaterial = FurMaterial();
+            }
+            Drop(tailFurMesh);
+            furCapacity = capacity;
+            int vertexCount = capacity * TailFurLogic.VertsPerStrand;
+            furPositions = new Vector3[vertexCount];
+            furNormals = new Vector3[vertexCount];
+            for (int i = 0; i < vertexCount; i++) furNormals[i] = Vector3.up;
+            var colors = new Color[vertexCount];
+            var indices = new int[capacity * TailFurLogic.IndicesPerStrand];
+            TailFurLogic.WriteStatic(capacity, colors, indices);
+            tailFurMesh = new Mesh { name = "BallCatTailFur" };
+            tailFurMesh.MarkDynamic();
+            tailFurMesh.vertices = furPositions;
+            tailFurMesh.normals = furNormals;
+            tailFurMesh.colors = colors;
+            tailFurMesh.uv = new Vector2[vertexCount]; // FurStrand가 읽는 '어둡게 미는 값'. 꼬리 올은 0이다
+            tailFurMesh.triangles = indices;
+            tailFur.GetComponent<MeshFilter>().sharedMesh = tailFurMesh;
+        }
+
+        // 털 올의 재질: 값 에셋의 털 가닥 재질, 없으면 공의 털('Hair')이 쓰는 재질, 그것도 없으면 몸의 재질.
+        Material FurMaterial()
+        {
+            HairyBallSettings settings = goal != null ? goal.Settings : null;
+            if (settings != null && settings.furMaterial != null) return settings.furMaterial;
+            MeshRenderer[] all = GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].gameObject.name == "Hair" && all[i].sharedMaterial != null) return all[i].sharedMaterial;
+            return BodyMaterial();
         }
 
         // 목표는 공에 붙어 있다. 없으면 씬에서 찾는다. 처음 찾으면 꼬리 방향이 정해졌으니 다시 만든다.
@@ -200,7 +283,7 @@ namespace BeforeJam.HairyBall
             {
                 if (all[i] == null || all[i].sharedMaterial == null) continue;
                 string partName = all[i].gameObject.name;
-                if (partName == EarsName || partName == TailName) continue;
+                if (partName == EarsName || partName == TailName || partName == TailFurName) continue;
                 return all[i].sharedMaterial;
             }
             return null;
@@ -234,6 +317,11 @@ namespace BeforeJam.HairyBall
             Drop(tail);
             Drop(earsMesh);
             Drop(tailMesh);
+            Drop(tailFurMesh); // 올 오브젝트는 꼬리의 자식이라 꼬리와 함께 사라진다
+            tailFur = null;
+            tailFurRenderer = null;
+            tailFurMesh = null;
+            furCapacity = -1;
             ears = null;
             tail = null;
             earsMesh = null;
@@ -251,6 +339,7 @@ namespace BeforeJam.HairyBall
         {
             Drop(earsMesh);
             Drop(tailMesh);
+            Drop(tailFurMesh);
         }
     }
 
