@@ -22,8 +22,8 @@ namespace BeforeJam.HairyBall
 
     public static class HairWarpLogic
     {
-        /// <summary>진행값 0일 때의 세기 몫. 처음부터 빗는 쪽 배경이 조금은 따라 휘게 0보다 크게 둔다.</summary>
-        public const float StartShare = 0.3f;
+        /// <summary>진행값 0일 때의 세기 몫. 0이라 처음에는 전혀 휘지 않고, 진행값이 오르면서만 휜다(현호님이 고른 것).</summary>
+        public const float StartShare = 0f;
         /// <summary>표본 가중치의 부드러움(공 반지름 배 거리의 제곱에 더한다). 작을수록 가장 가까운 표본 하나만 따른다.</summary>
         public const float Softness = 0.01f;
         /// <summary>픽셀 처리의 가로 칸 수. 한 칸씩 밀 때의 칸 크기를 여기서 센다.</summary>

@@ -36,7 +36,7 @@ public class HairWarpLogicTests
         float weakest = HairWarpLogic.Amount(true, 0.18f, 0f);
         float strongest = HairWarpLogic.Amount(true, 0.18f, 1f);
 
-        Assert.Greater(weakest, 0f);
+        Assert.AreEqual(0f, weakest, 1e-6f); // 처음에는 전혀 휘지 않는다
         Assert.AreEqual(0.18f, strongest, 1e-6f);
         float before = weakest;
         for (int i = 1; i <= 10; i++)
