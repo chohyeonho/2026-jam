@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Scenes/HairyCatSandbox.unity
     guid: 7c9e742006dc8f7488faa2f5367dd2a5
   - enabled: 1
+    path: Assets/Scenes/BallCatSandbox.unity
+    guid: 8b4e2c7f1a9d4e36b05c7d18f3a6e924
+  - enabled: 1
     path: Assets/Scenes/Alice/VisualNovelAlice.unity
     guid: 46412dcc87f5e4f4881f9b203c467520
   m_configObjects:

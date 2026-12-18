@@ -153,6 +153,8 @@ MonoBehaviour:
   portrait: {fileID: 1251702065}
   face: {fileID: 0}
   backgrounds:
+  - name: opening
+    sprite: {fileID: 21300000, guid: 7515da9b033e54b4fb4f308ab4967af5, type: 3}
   - name: floor1
     sprite: {fileID: 21300000, guid: 086834c95583715459247bbfd10284b6, type: 3}
   - name: floor2

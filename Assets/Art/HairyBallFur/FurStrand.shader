@@ -12,6 +12,9 @@ Shader "BeforeJam/HairyBall/FurStrand"
         _Jitter ("Per strand jitter", Range(0, 1)) = 0.25
         // 끝을 밝히는 몫. 너무 느슨 0(다발 끝이 몸에 묻힌다), 너무 빡빡 0.5(끝마다 노란 점), 중간 0.18.
         _TipLight ("Tip light", Range(0, 1)) = 0.18
+        // 가장 어두운 띠 안에서 한 띠 밝은 색으로 돌리는 획의 몫(띠 어귀 기준, 가장 깊은 곳은 그 절반).
+        // 너무 느슨 0(어두운 쪽이 한 색 면), 너무 빡빡 0.8(어두운 띠가 사라진다), 중간 0.45.
+        _DarkMix ("Darkest band mix", Range(0, 1)) = 0.45
         _SpikeColor ("Spike color (sRGB)", Color) = (0.188, 0.122, 0.196, 1)
     }
     SubShader
@@ -26,6 +29,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
             float _BandShift;
             float _Jitter;
             float _TipLight;
+            float _DarkMix;
             float4 _SpikeColor;
         CBUFFER_END
 
@@ -79,9 +83,18 @@ Shader "BeforeJam/HairyBall/FurStrand"
             }
             else
             {
-                float t = saturate((FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35
-                    + (i.data.g - 0.5) * _Jitter - i.data.r * _TipLight);
-                c = FurPalette(min(5, (int)floor(t * 6.0)));
+                float raw = (FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35
+                    + (i.data.g - 0.5) * _Jitter - i.data.r * _TipLight;
+                int band = min(5, (int)floor(saturate(raw) * 6.0));
+                // 가장 어두운 띠는 그 아래 띠가 없어 한 색 면으로 뭉친다. 그래서 그 안에서도 획마다 고정된 값으로
+                // 일부 획을 한 띠 밝은 색(#A13F50)으로 돌려 두 색 점이 섞이게 한다. 깊이 들어갈수록 밝은 획이 준다.
+                if (band == 5)
+                {
+                    float deep = saturate((raw - 0.8333) / 0.45);
+                    float pick = frac(i.data.g * 7.13 + 0.37);
+                    if (pick < lerp(_DarkMix, _DarkMix * 0.5, deep)) band = 4;
+                }
+                c = FurPalette(band);
                 // 팔레트는 sRGB 값이다. 재질의 Color 칸(_SpikeColor)은 Unity가 이미 선형으로 바꿔 넘기니 팔레트만 바꾼다.
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                 c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);

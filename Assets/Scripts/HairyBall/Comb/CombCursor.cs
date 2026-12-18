@@ -1,6 +1,6 @@
 // 마우스 자리에 얼굴 달린 파란 빗을 띄운다. 빗이 있는 동안만 시스템 커서를 숨기고, 빗이 사라지면(씬을 떠나면) 되돌린다.
 // 빗 너비는 화면의 털공 지름의 약 40%이고, 픽셀이 또렷하도록 정수 배로 키운다.
-// 빗은 마우스가 움직이는 방향에 맞춰 돈다: 빗살 쪽이 앞서고 얼굴 쪽이 뒤따른다(CombAngle). 처음과 아래로 끌 때 똑바로 선다. 털결 정돈은 HairyBallBrush가 하는 대로 둔다.
+// 빗은 마우스가 움직이는 동안 그 방향에 맞춰 돈다: 빗살 쪽이 앞서고 얼굴 쪽이 뒤따른다(CombAngle). 마우스가 멈추면 빗도 그 각도에서 멈춘다. 처음과 아래로 끌 때 똑바로 선다. 털결 정돈은 HairyBallBrush가 하는 대로 둔다.
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -21,9 +21,7 @@ namespace BeforeJam.HairyBall.Comb
         CombFace heldFace;
         float heldUntil;
         bool cursorWasVisible = true;
-        float angle;
-        Vector2 pending;
-        Vector2 heading;
+        CombTurn turn;
         Vector2 lastAt;
         bool hasLastAt;
 
@@ -31,7 +29,7 @@ namespace BeforeJam.HairyBall.Comb
         public RectTransform CombRect => combRect;
         public CombFace Face => face;
         /// <summary>빗 그림의 지금 각도(도, 반시계가 +). 규칙은 CombAngle에 있다.</summary>
-        public float AngleDegrees => angle;
+        public float AngleDegrees => turn.angle;
         /// <summary>빗 픽셀 한 칸이 화면 몇 픽셀인지.</summary>
         public int PixelScale { get; private set; } = 2;
         /// <summary>값이 있으면 마우스 대신 이 화면 자리에 빗을 둔다. 확인과 연출용.</summary>
@@ -112,16 +110,9 @@ namespace BeforeJam.HairyBall.Comb
             Vector2 move = hasLastAt ? at - lastAt : Vector2.zero;
             lastAt = at;
             hasLastAt = true;
-            // 작은 움직임은 문턱을 넘을 때까지 모은다(프레임이 빨라 한 프레임 움직임이 작아도 방향을 놓치지 않는다). 멈추면 버린다.
-            pending = move == Vector2.zero ? Vector2.zero : pending + move;
-            if (CombAngle.Moves(pending))
-            {
-                heading = pending;
-                pending = Vector2.zero;
-            }
-            // 마지막으로 끈 방향 쪽으로 속도 한도 안에서 돈다. 멈춰도 그 방향을 지킨다.
-            angle = CombAngle.Next(angle, heading, dt);
-            combRect.localRotation = Quaternion.Euler(0f, 0f, angle);
+            // 이 프레임에 움직인 거리만큼만 끄는 방향 쪽으로 돈다. 포인터가 멈춘 프레임부터 각도가 바뀌지 않는다(CombAngle.Step).
+            turn = CombAngle.Step(turn, move, dt, CombAngle.ThresholdFor(Screen.height), CombAngle.DegreesPerPixelFor(Screen.height));
+            combRect.localRotation = Quaternion.Euler(0f, 0f, turn.angle);
         }
 
         /// <summary>확인용 자리 넣기: 빗을 화면 자리 screen에 두고, move 쪽으로 끄는 중인 각도로 바로 맞춘다. move가 문턱보다 작으면 각도를 0으로 둔다.</summary>
@@ -130,9 +121,7 @@ namespace BeforeJam.HairyBall.Comb
             PinnedScreenPosition = screen;
             lastAt = screen;
             hasLastAt = true;
-            pending = Vector2.zero;
-            heading = CombAngle.Moves(move) ? move : Vector2.zero;
-            angle = CombAngle.Moves(move) ? CombAngle.Target(move) : 0f;
+            turn = CombTurn.At(CombAngle.Moves(move) ? CombAngle.Target(move) : 0f);
             Place();
         }
 

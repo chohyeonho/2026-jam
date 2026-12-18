@@ -12,6 +12,8 @@ namespace BeforeJam.HairyBall
     {
         // 화살표 자리 수. 너무 느슨 40(앞 반구에 20개뿐이라 빈 곳이 많다), 너무 빡빡 160(화살표끼리 닿아 털을 가린다), 중간 80(앞 반구에 40개쯤).
         public const int ArrowCount = 80;
+        /// <summary>화살표 겹을 끄는 칸. 기본으로 꺼져 있다(털의 방향은 방향 획 겹이 보여 준다). 꺼져 있으면 화살표를 만들지도 그리지도 않는다.</summary>
+        public static bool Enabled = false;
         // 화살표 사각형 한 변(구 반지름 1 기준). 정면 카메라 거리 4, FOV 40도, 144칸 격자에서 0.2가 7칸쯤이다.
         // 너무 느슨 0.1(3~4칸이라 화살표 모양이 뭉개진다), 너무 빡빡 0.35(이웃 화살표와 닿고 털을 가린다), 중간 0.2.
         public const float ArrowSize = 0.2f;
@@ -47,6 +49,8 @@ namespace BeforeJam.HairyBall
         Material material;
         Texture2D texture;
         Camera guideCamera;
+        BallFaceLayer face;
+        int faceLookFrame = -1000;
         Vector3[] points;
         int[] pointTriangles;
         Vector3[] pointBary;
@@ -165,6 +169,10 @@ namespace BeforeJam.HairyBall
 
         void LateUpdate()
         {
+            // 끄는 칸이 꺼져 있으면 이미 만든 겹도 그리지 않는다.
+            var shownRenderer = GetComponent<MeshRenderer>();
+            if (shownRenderer != null && shownRenderer.enabled != Enabled) shownRenderer.enabled = Enabled;
+            if (!Enabled) return;
             if (field == null || !field.IsReady || points == null) return;
             if (builtForVertices != field.Vertices.Count) FindTriangles();
             if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
@@ -177,11 +185,26 @@ namespace BeforeJam.HairyBall
             if (guideCamera == null) guideCamera = Camera.main;
             bool hasCamera = guideCamera != null;
             Vector3 cameraPosition = hasCamera ? guideCamera.transform.position : Vector3.zero;
+            // 얼굴 구역: 씬에 얼굴 겹(BallFaceLayer)이 있으면 얼굴 둘레의 자리에는 화살표를 띄우지 않는다. 얼굴이 없는 씬(고양이)에서는 구역이 없다.
+            // 얼굴 겹은 이 겹보다 늦게 붙을 수 있어 없는 동안 30프레임마다 다시 찾는다.
+            if (face == null && Time.frameCount - faceLookFrame >= 30)
+            {
+                faceLookFrame = Time.frameCount;
+                face = FindFirstObjectByType<BallFaceLayer>();
+            }
+            Vector3 faceCenter = Vector3.zero;
+            float faceRadius = 0f;
+            if (face != null && face.TryZone(out Vector3 faceWorld, out float faceDegrees))
+            {
+                faceCenter = transform.InverseTransformDirection(faceWorld);
+                faceRadius = faceDegrees;
+            }
             for (int i = 0; i < points.Length; i++)
             {
                 Vector3 p = points[i];
                 Vector3 v = field.EvaluateAt(pointTriangles[i], pointBary[i], p);
-                shown[i] = !cleared && ArrowGuideLogic.Next(shown[i], p, v, mean, tail);
+                shown[i] = !cleared && !ArrowGuideLogic.InZone(p, faceCenter, faceRadius)
+                    && ArrowGuideLogic.Next(shown[i], p, v, mean, tail);
 
                 int k = i * 4;
                 Vector3 center = p * (1f + Lift);
@@ -241,6 +264,7 @@ namespace BeforeJam.HairyBall
 
         public static void Attach()
         {
+            if (!ArrowGuideLayer.Enabled) return;
             SphereField[] fields = Object.FindObjectsByType<SphereField>(FindObjectsSortMode.None);
             for (int i = 0; i < fields.Length; i++)
             {

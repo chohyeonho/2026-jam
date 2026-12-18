@@ -10,8 +10,8 @@ namespace BeforeJam.HairyBall
     public class OrbitCamera : MonoBehaviour
     {
         [SerializeField] Transform target;
-        [Tooltip("1920x1080에서 공이 화면 너비의 약 42%가 되는 거리")]
-        [SerializeField] float distance = 3.9f;
+        [Tooltip("1920x1080에서 공 지름이 화면 높이의 약 60%가 되는 거리. 둘레에 여백이 넉넉하게 남는다.")]
+        [SerializeField] float distance = 4.55f;
         [SerializeField] float minDistance = 2f;
         [SerializeField] float maxDistance = 8f;
         [Tooltip("끌기 한 픽셀에 공이 도는 각(도)")]
