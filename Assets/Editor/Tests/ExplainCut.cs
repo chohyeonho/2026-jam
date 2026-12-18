@@ -11,11 +11,12 @@ public class ExplainCut
 {
     const string Dir = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string Source = Dir + "점장설명_배경_dawn_0632.png";
-    const string Out = Dir + "점장설명_dawn_올림_1920x1080.png";
+    const string Out = Dir + "점장설명_dawn_내림_1920x1080.png";
     const int W = 1920, H = 1080;
-    const float Lift = 290f;       // 위로 올리는 픽셀(1080 기준)
-    const float FadeTop = 680f;    // 페이드 시작(위에서 센 줄)
-    const float FadeBottom = 860f; // 페이드 끝, 그 아래는 짙은 보라
+    // 고양이를 내린다(order 290, 08:21): 올리는 양 290 -> 110, 페이드도 같은 180 만큼 내린다. 값은 이 세 줄에만 둔다.
+    const float Lift = 110f;       // 위로 올리는 픽셀(1080 기준)
+    const float FadeTop = 860f;    // 페이드 시작(위에서 센 줄)
+    const float FadeBottom = 1040f; // 페이드 끝, 그 아래는 짙은 보라
     static readonly Color MenuDark = new Color(0.05f, 0.03f, 0.12f, 1f);
     const float MenuShadeAlpha = 0.6f;
 
@@ -58,7 +59,7 @@ public class ExplainCut
         var dst = new Texture2D(W, H, TextureFormat.RGBA32, false);
         dst.SetPixels(px); dst.Apply();
         File.WriteAllBytes(Out, dst.EncodeToPNG());
-        File.WriteAllText(Dir + "점장설명_dawn_올림_1920x1080.txt",
+        File.WriteAllText(Dir + "점장설명_dawn_내림_1920x1080.txt",
             $"src {sw}x{sh} scale {scale:F4} lift {Lift} picBottom {picBottom:F1} fade {FadeTop}-{FadeBottom} " +
             $"floor {floor.r * 255f:F0},{floor.g * 255f:F0},{floor.b * 255f:F0} dark {dark.r * 255f:F0},{dark.g * 255f:F0},{dark.b * 255f:F0}");
         Assert.AreEqual(W, dst.width);
