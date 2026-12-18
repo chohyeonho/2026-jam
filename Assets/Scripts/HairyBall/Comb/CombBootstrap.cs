@@ -1,4 +1,4 @@
-// 씬에 HairyBallBrush가 있으면 얼굴 달린 빗 커서와 감정 반응을 만들어 붙인다.
+// 씬에 HairyBallBrush가 있으면 얼굴 달린 빗 커서와 감정 반응, 빗질 소리를 만들어 붙인다.
 // 처음 씬이 열린 뒤와 씬이 열릴 때마다 보니, 퍼즐 씬이 VNMain에 덧붙어 열려도 붙는다. 이미 붙은 브러시에는 다시 붙이지 않는다.
 // 빗 오브젝트는 브러시의 씬에 두어, 그 씬이 닫히면 함께 사라지고 시스템 커서도 되돌아온다.
 using UnityEngine;
@@ -51,6 +51,7 @@ namespace BeforeJam.HairyBall.Comb
             cursor.Init(brush, rect);
             var reactions = root.AddComponent<CombReactions>();
             reactions.Init(cursor, brush, rect);
+            root.AddComponent<CombSound>().Init(brush);
         }
     }
 }
