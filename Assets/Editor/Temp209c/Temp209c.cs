@@ -15,9 +15,9 @@ static class Temp209c
     const string Report = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/209c_run.txt";
     const string BotResult = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/209c_bot.txt";
     const string Track = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/209c_track.txt";
-    const string Marker = "run c1";
+    const string Marker = "run c2";
     const string ScenePath = "Assets/Scenes/Samples/ChickxelAnimationSample.unity";
-    const string BotPath = "Assets/Editor/Temp209c/Chickxel_Temp209c.asset";
+    const string BotPath = "Assets/Editor/Temp209c/Chickxel_Temp209c2.asset";
     const string Hero = "BeforeJam.Samples.ChickxelHero.ChickxelHeroController";
     const string Target = "BeforeJam.Samples.ChickxelHero.ChickxelTarget";
     static readonly StringBuilder sb = new StringBuilder();
@@ -91,15 +91,19 @@ static class Temp209c
         var plan = new (string note, Key key, float hold, string type, string member, string expected, float timeout)[]
         {
             ("서 있다가 땅에 닿음", Key.None, 0f, Hero, "Grounded", "True", 3f),
-            ("D로 오른쪽 걷기 0.85초(x 약 -1.6까지)", Key.D, 0.85f, "", "", "", 3f),
+            // 첫 실행(209c_bot_run1.txt, 209c_track_run1.txt): 발판은 떠 있어 그 밑을 걸어 지나가고, 바닥은 x 약 7.8에서 끝난다.
+            // D 0.85초가 1.08초로 늘어 x -0.93에서 뛰었고, Space와 D 사이에 0.33초 한 장이 끼어 D가 정점 뒤에 눌려
+            // 발판 왼쪽 모서리(x -0.24, y -1.91)에 걸렸다가 바닥에 떨어졌다. 그 뒤 D는 발판 밑을 지나 바닥 끝 너머로 떨어졌다.
+            // 고침: 걷기를 0.8초로(x 약 -1.6..-1.0에서 뜀), 공중 D를 0.8초로, 떨어진 뒤 표적 앞 걷기를 0.2초로.
+            ("D로 오른쪽 걷기 0.8초(x 약 -1.6..-1.0까지)", Key.D, 0.8f, "", "", "", 3f),
             ("D를 누른 채 걷는 입력(moveInput 1)", Key.D, 0.1f, Hero, "moveInput", "1", 2f),
             ("오른쪽을 봄", Key.None, 0f, Hero, "FacingLeft", "False", 2f),
             ("발판 앞에서 Space로 뛰어오름", Key.Space, 0.1f, Hero, "Grounded", "False", 2f),
-            ("공중에서 D로 발판 위로 0.55초", Key.D, 0.55f, "", "", "", 2f),
+            ("공중에서 D로 발판 위로 0.8초", Key.D, 0.8f, "", "", "", 2f),
             ("발판에 착지", Key.None, 0f, Hero, "Grounded", "True", 3f),
             ("발판 끝 x 4 너머로 걸어 떨어짐", Key.D, 3f, Hero, "Grounded", "False", 4f),
             ("바닥에 착지", Key.None, 0f, Hero, "Grounded", "True", 3f),
-            ("표적 앞(x 5.0..6.1)까지 D 0.3초", Key.D, 0.3f, "", "", "", 2f),
+            ("표적 앞(x 5.0..6.1)까지 D 0.2초", Key.D, 0.2f, "", "", "", 2f),
             ("표적 쪽(오른쪽)을 봄", Key.None, 0f, Hero, "FacingLeft", "False", 2f),
             ("J로 공격", Key.J, 0.1f, Hero, "AttackCount", "1", 2f),
             ("표적이 맞음", Key.None, 0f, Target, "HitCount", "1", 2f),
