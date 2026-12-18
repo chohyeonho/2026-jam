@@ -1,4 +1,5 @@
 // 털난 공의 털 가닥(털결 다발 층과 솟는 털 층). HairRenderer가 정점에 넣은 값을 읽는다:
+// UV0의 x = 띠를 어둡게 미는 값(털이 뾰족하게 솟는 지점 둘레 털만 0보다 크다. UV0이 없는 메시는 0),
 // 법선 = 뿌리의 구 법선(다발 하나가 같은 빛 띠를 받는다), 색 r = 뿌리 0 ~ 끝 1, g = 가닥마다 다른 0~1 값, b = 1이면 솟는 털.
 // 빛은 화면 왼쪽 위에서 온다고 두고 털 팔레트 여섯 색(#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149) 중에서 띠를 고른다.
 // 끝으로 갈수록 한 띠쯤 밝고, 가닥마다 띠가 조금 달라 다발 안에서 가닥이 갈려 보인다. 솟는 털은 #301F32 하나다.
@@ -38,6 +39,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
             float4 color : COLOR;
+            float2 uv : TEXCOORD0;
         };
 
         struct Varyings
@@ -45,6 +47,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
             float4 positionCS : SV_POSITION;
             float3 normalWS : TEXCOORD0;
             float4 data : TEXCOORD1;
+            float darken : TEXCOORD2;
         };
 
         Varyings Vert(Attributes v)
@@ -53,6 +56,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
             o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
             o.data = v.color;
+            o.darken = v.uv.x;
             return o;
         }
 
@@ -83,7 +87,7 @@ Shader "BeforeJam/HairyBall/FurStrand"
             }
             else
             {
-                float raw = (FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35
+                float raw = (FurShade(normalize(i.normalWS)) - 0.05 + _BandShift + i.darken) * 1.35
                     + (i.data.g - 0.5) * _Jitter - i.data.r * _TipLight;
                 int band = min(5, (int)floor(saturate(raw) * 6.0));
                 // 가장 어두운 띠는 그 아래 띠가 없어 한 색 면으로 뭉친다. 그래서 그 안에서도 획마다 고정된 값으로

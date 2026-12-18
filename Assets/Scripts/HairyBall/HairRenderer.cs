@@ -1,12 +1,13 @@
 // 털난 공의 털을 세 층으로 그린다.
 // 1. 바탕 털: 공 몸(Body)에 HairyBallSettings.bodyMaterial(FurBody 셰이더)을 입힌다. 빛 띠 다섯 색에 작은 점과 짧은 획이 빽빽하다.
 // 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 표면에 눕는다.
-//    가닥은 격자 두세 칸짜리 작은 사각형 획(정점 4개)이다. 화면에서는 획 하나가 점 한두 칸으로 찍혀 점 결이 된다.
+//    가닥은 격자 두세 칸짜리 작은 획(마디 세 줄, 정점 6개)이고, 뿌리에서 서서 나와 끝이 털결 쪽으로 눕는 호로 휜다(HairStrandShape).
 //    벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않는다.
 //    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
 //    획 넷에 셋은 표면에 누워 MaxHeight보다 높이 나가지 않는다. 넷에 하나(보송 획)는 더 서서 FluffMaxHeight까지 나가,
 //    공은 둥근 덩어리로 남으면서 윤곽에서만 털 점이 한두 칸 삐져나와 보송하다.
-// 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 짧은 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
+// 3. 솟는 털: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
+//    그 지점 둘레 털도 가까울수록 어두운 띠 쪽으로 밀린다(spikeDarken, 정점 UV0의 x).
 // 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
 // 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 조금 굵어진다.
 using System.Collections.Generic;
@@ -17,8 +18,9 @@ namespace BeforeJam.HairyBall
 {
     public class HairRenderer : MonoBehaviour
     {
-        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 2줄이면 획 하나가 사각형 하나(정점 4개)다. 획은 격자 두세 칸짜리라 휘는 마디가 필요 없다.
-        const int Rows = 2;
+        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 3줄이면 획 하나가 사각형 둘(정점 6개)이고, 가운데 마디가 호만큼 들려
+        // 뿌리는 법선 쪽으로 서고 끝은 털결 쪽으로 눕는 휜 올이 된다(HairStrandShape).
+        const int Rows = HairStrandShape.Rows;
         const int VertsPerStrand = Rows * 2;
         const int IndicesPerStrand = (Rows - 1) * 6;
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
@@ -39,8 +41,8 @@ namespace BeforeJam.HairyBall
         const float FluffShare = 0f;
         const float FluffLift = 0.9f;
         const float FluffMaxHeight = 0.09f;
-        // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
-        const float SpikeMaxLength = 0.13f;
+        // 솟는 털 한 가닥 길이의 위 한도(HairSpikeLogic.MaxLength)와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
+        const float SpikeMaxLength = HairSpikeLogic.MaxLength;
         const float SpikeMaxHeight = 0.12f;
         // 솟는 지점 한가운데에서 털이 법선 쪽으로 서는 몫의 위 한도.
         const float SwirlStand = 0.4f;
@@ -66,6 +68,8 @@ namespace BeforeJam.HairyBall
         Vector3[] rootBary;
         Vector3[] positions;
         Vector3[] normals;
+        // 정점마다 띠를 어둡게 미는 값(x). 털이 뾰족하게 솟는 지점 둘레 털만 0보다 크다. 셰이더가 UV0으로 읽는다.
+        Vector2[] shades;
         int strandsPerBundle;
         int spikeStrands;
         bool dirty;
@@ -162,6 +166,7 @@ namespace BeforeJam.HairyBall
             int strands = bundleStrands + MaxSpikePoints * spikeStrands;
             positions = new Vector3[strands * VertsPerStrand];
             normals = new Vector3[positions.Length];
+            shades = new Vector2[positions.Length];
             var colors = new Color[positions.Length];
             var indices = new int[strands * IndicesPerStrand];
             for (int s = 0; s < strands; s++)
@@ -189,6 +194,7 @@ namespace BeforeJam.HairyBall
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, shades);
             mesh.SetTriangles(indices, 0, false);
             // 가닥은 표면에서 높이 한도 안에 있다. 다른 표면(고양이 몸)으로 옮겨질 때를 보아 넉넉히 잡는다.
             float reach = 1f + rootLift + settings.hairLength * 2f + SpikeMaxLength * 2f;
@@ -219,6 +225,7 @@ namespace BeforeJam.HairyBall
             float swirlWidth = Mathf.Max(1f, settings.swirlWidthScale);
             float swirlHeight = Mathf.Max(1f, settings.swirlHeightScale);
             float spikeConverge = Mathf.Clamp01(settings.spikeConverge);
+            float spikeDarken = Mathf.Max(0f, settings.spikeDarken);
             IReadOnlyList<Zero> zeros = finder != null ? finder.Zeros : null;
             for (int i = 0; i < roots.Length; i++)
             {
@@ -262,6 +269,9 @@ namespace BeforeJam.HairyBall
                 Vector3 side = Vector3.Cross(n, tangent).normalized;
                 // 털끝은 아주 조금만 든다. 꼬리 둘레 털은 진척만큼 조금 더 든다.
                 Vector3 lift = n * (TipLift + TailLift * progress * w);
+                // 털이 뾰족하게 솟는 지점 둘레 털은 그 지점에 가까울수록 어두운 띠 쪽으로 민다.
+                var shade = new Vector2(HairSpikeLogic.Darken(spikeDarken, swirl), 0f);
+                for (int s = i * strandsPerBundle * VertsPerStrand, end = s + strandsPerBundle * VertsPerStrand; s < end; s++) shades[s] = shade;
                 for (int j = 0; j < strandsPerBundle; j++)
                 {
                     int strand = i * strandsPerBundle + j;
@@ -287,13 +297,15 @@ namespace BeforeJam.HairyBall
             WriteSpikes(zeros);
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
+            mesh.SetUVs(0, shades);
         }
 
-        // 솟는 털 층: 지수가 0이 아닌 영점마다 어두운 짧은 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
+        // 솟는 털 층: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
         void WriteSpikes(IReadOnlyList<Zero> zeros)
         {
             int first = roots.Length * strandsPerBundle;
-            float length = Mathf.Min(SpikeMaxLength, settings.hairLength * Mathf.Max(0f, settings.spikeLengthScale));
+            // 솟는 털은 둘레 털보다 길다(가닥 기본 길이 x spikeLengthScale, 한도와 아래 끝은 HairSpikeLogic).
+            float length = HairSpikeLogic.SpikeLength(settings);
             float halfWidth = settings.spikeWidth * 0.5f;
             float fan = Mathf.Max(0f, settings.spikeFan);
             int slot = 0;
@@ -332,7 +344,7 @@ namespace BeforeJam.HairyBall
             }
         }
 
-        // 가닥 하나: 뿌리 root에서 reach로 뻗고, 끝으로 갈수록 bend만큼 (u 제곱으로) 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
+        // 가닥 하나: 뿌리 root에서 reach로 뻗고, 가운데 마디가 법선 쪽으로 호만큼 들리고, 끝으로 갈수록 bend만큼 (u 제곱으로) 옆으로 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
         // 마디마다 표면(단위 구)에서의 높이를 maxHeight 안으로 누른다. 그래서 어느 가닥도 공 윤곽 밖으로 길게 나가지 않는다.
         void WriteStrand(int strand, Vector3 root, Vector3 reach, Vector3 bend, Vector3 side, float halfWidth, Vector3 normal, float maxHeight)
         {
@@ -340,8 +352,8 @@ namespace BeforeJam.HairyBall
             float limit = 1f + rootLift + maxHeight;
             for (int r = 0; r < Rows; r++)
             {
-                float u = r / (float)(Rows - 1);
-                Vector3 p = root + reach * u + bend * (u * u);
+                float u = HairStrandShape.U(r);
+                Vector3 p = HairStrandShape.Node(root, reach, bend, normal, u);
                 float radius = p.magnitude;
                 if (radius > limit) p *= limit / radius;
                 Vector3 half = side * (halfWidth * Mathf.Lerp(1f, TipWidthRatio, u));
