@@ -151,11 +151,49 @@ public class TailPullLogicTests
         state.End();
         state.Tick(0.05f, 0.25f);
         Assert.AreEqual(0.3f, state.Pulled, 1e-4f);
-        Assert.AreEqual(0.8f, state.Follow, 1e-4f);
-        state.Tick(0.25f, 0.25f);
+        // 따라가는 몫은 부드럽게(SmoothDamp, 0.12초쯤) 줄어든다: 곧바로 0이 되지 않고, 조금 뒤에는 0이다.
+        Assert.Less(state.Follow, 1f);
+        Assert.Greater(state.Follow, 0.5f);
+        float before = state.Follow;
+        state.Tick(0.05f, 0.25f);
+        Assert.Less(state.Follow, before);
+        for (int i = 0; i < 20; i++) state.Tick(0.05f, 0.25f);
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
-        Assert.AreEqual(0f, state.Follow, 1e-4f);
+        Assert.AreEqual(0f, state.Follow, 1e-6f);
         Assert.IsFalse(state.IsOut);
+    }
+
+    [Test]
+    public void PullOnPlane_CountsFromGrabPoint_AnyDirection()
+    {
+        // 누른 순간 만든 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 누른 순간의 교점에서 지금 교점까지의 길이로 센다.
+        var eye = new Vector3(0f, 0f, -10f);
+        var root = new Vector3(0f, 0f, -1f);
+        Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(0f, 1f, 9f), root, Vector3.forward, out Vector3 grab));
+        Assert.AreEqual(0f, (grab - new Vector3(0f, 1f, -1f)).magnitude, 1e-4f);
+        // 포인터가 공 위에 있어도 재는 점은 평면 위다(공 겉으로 당기지 않는다).
+        Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(-2f, 1f, 9f), root, Vector3.forward, out Vector3 left));
+        Assert.AreEqual(-1f, left.z, 1e-4f);
+        Assert.AreEqual(0.5f, TailPullLogic.PulledOnPlane(grab, left, 4f), 1e-4f);
+        Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(0f, -1f, 9f), root, Vector3.forward, out Vector3 down));
+        Assert.AreEqual(0.5f, TailPullLogic.PulledOnPlane(grab, down, 4f), 1e-4f);
+        Assert.AreEqual(0f, TailPullLogic.PulledOnPlane(grab, grab, 4f), 1e-6f);
+        Assert.AreEqual(1f, TailPullLogic.PulledOnPlane(grab, grab + Vector3.right * 9f, 4f), 1e-6f);
+        // 평면과 나란한 광선은 만나지 않는다(부르는 쪽이 마지막 값을 쥔다).
+        Assert.IsFalse(TailPullLogic.RayOnPlane(eye, Vector3.up, root, Vector3.forward, out Vector3 _));
+    }
+
+    [Test]
+    public void DragPulled_PopsOnceAtOne()
+    {
+        TailPullState state = Cleared();
+        Assert.IsFalse(state.DragPulled(1f));
+        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.IsFalse(state.DragPulled(0.6f));
+        Assert.AreEqual(0.6f, state.Pulled, 1e-6f);
+        Assert.IsTrue(state.DragPulled(1.2f));
+        Assert.IsTrue(state.IsOut);
+        Assert.IsFalse(state.DragPulled(1f));
     }
 
     [Test]

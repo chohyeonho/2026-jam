@@ -132,13 +132,14 @@ public class TailPtrShots
 
             string[] names = { "왼", "오른", "위" };
             Vector2[] directions = { Vector2.left, Vector2.right, Vector2.up };
-            float reach = Screen.height * 0.2f;
+            float reach = Screen.height * 0.14f;
             for (int s = 0; s < names.Length; s++)
             {
                 bool has = layer.TryGetTailOnScreen(out Vector2 root, out Vector2 restTip);
-                Vector2 grab = Vector2.Lerp(root, restTip, 0.7f);
+                Vector2 grab = Vector2.Lerp(root, restTip, 0.3f);
                 bool grabbed = layer.Begin(grab);
-                Vector2 pointer = root + directions[s] * reach;
+                // the pull is counted from the grab point on the plane, so the pointer stays under the threshold from it
+                Vector2 pointer = grab + directions[s] * reach;
                 bool popped = false;
                 // drag in steps, one per frame, as a mouse would
                 for (int i = 1; i <= 8 && !popped; i++)
