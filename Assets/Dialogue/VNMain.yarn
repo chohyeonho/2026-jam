@@ -62,6 +62,8 @@ title: Floor1
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
+// 2층 도착 대사('2층이다. 저건 고양이인가.')에서 고양이를 처음 보는 말만 옮겨 왔다.
+주인공: 저건 고양이인가.
 고양이: 아무리 빗어도 한 군데는 꼭 털이 삐죽 선다냥. 그게 특이점이다냥.
 주인공: 없앨 수 없으면... 꼬리 밑으로 몰아서 숨기면 되겠네.
 <<jump Floor1_Battle>>
@@ -92,9 +94,11 @@ title: Floor1_After
 <<background floor1>>
 <<portrait 주인공 smile>>
 주인공: 됐다. 오늘은 일찍 퇴근이다.
-<<portrait 주인공 sad>>
-주인공: ...아직 2층이 남았지.
-<<jump Floor2>>
+// 스테이지 2와 3을 흐름에서 뺐다(노드는 아래에 그대로 남아 있다). 되돌리려면 아래 세 줄을 살리고 <<jump Ending>>을 지운다.
+// <<portrait 주인공 sad>>
+// 주인공: ...아직 2층이 남았지.
+// <<jump Floor2>>
+<<jump Ending>>
 ===
 
 title: Floor2
