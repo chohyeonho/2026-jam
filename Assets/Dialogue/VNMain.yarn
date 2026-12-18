@@ -21,6 +21,7 @@ title: Start
 
 title: Floor1
 ---
+<<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
 점장: 빗질해서 정리해 줘.
@@ -49,6 +50,7 @@ title: Floor1_After
 
 title: Floor2
 ---
+<<move floor2>>
 <<portrait 주인공 normal>>
 주인공: 2층이다. 저건 고양이인가.
 점장: 부품이 빠지는 장난감이야. 하나씩 잡아서 빗겨.

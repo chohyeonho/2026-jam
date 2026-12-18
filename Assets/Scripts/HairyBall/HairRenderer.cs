@@ -1,8 +1,12 @@
-// 구의 털을 리본 하나씩(정점 4, 삼각형 2) 한 메시로 그린다. 뿌리는 피보나치 구로 고르게 두고,
-// 뿌리에서 읽은 벡터 쪽으로 눕힌다. 벡터가 짧아져도 털 길이는 기본 길이 아래로 줄이지 않고, 짧을수록 털 끝을 법선 쪽으로 일으켜
-// 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 털이 곧게 선다. 그 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위
-// 한 꼭짓점 쪽으로 모아 뾰족한 원뿔 다발로 보이게 한다. 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다.
-// 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다. 진척이 바뀐 때만 다시 셈한다.
+// 털난 공의 털을 세 층으로 그린다.
+// 1. 바탕 털: 공 몸(Body)에 HairyBallSettings.bodyMaterial(FurBody 셰이더)을 입힌다. 빛 띠 다섯 색에 작은 점과 짧은 획이 빽빽하다.
+// 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 눕는다.
+//    가닥은 세 마디 곡선이라 끝이 옆으로 살짝 휘고 끝으로 갈수록 가늘어진다. 벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않고,
+//    짧을수록 끝을 법선 쪽으로 일으켜 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 털이 곧게 선다.
+//    그 지점 둘레 털은 더 굵고 높게 세우고 털끝을 그 지점 위 한 꼭짓점 쪽으로 모은다.
+// 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 긴 가닥(spikeStrandCount)이 한 점에서 바깥으로 솟는다.
+// 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
+// 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,10 +15,19 @@ namespace BeforeJam.HairyBall
 {
     public class HairRenderer : MonoBehaviour
     {
-        [Tooltip("정점 색을 쓰는 재질(URP Unlit 정점 색). 다음 단계에서 만든다.")]
+        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 4줄이면 세 마디라 끝이 휜다.
+        const int Rows = 4;
+        const int VertsPerStrand = Rows * 2;
+        const int IndicesPerStrand = (Rows - 1) * 6;
+        // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
+        const int MaxSpikePoints = 8;
+        // 가닥 끝 너비 / 뿌리 너비.
+        const float TipWidthRatio = 0.4f;
+        // 다발 안 가닥이 부채처럼 벌어지는 몫(가닥 하나 건널 때).
+        const float StrandFan = 0.12f;
+
+        [Tooltip("털 재질. HairyBallSettings.furMaterial이 있으면 그것을 쓴다.")]
         [SerializeField] Material hairMaterial;
-        [SerializeField] Color rootColor = new Color(0.22f, 0.13f, 0.07f, 1f);
-        [SerializeField] Color tipColor = new Color(0.96f, 0.82f, 0.56f, 1f);
         [Tooltip("뿌리를 구 표면에서 띄우는 높이(구 반지름 1 기준). 몸통 구와 겹쳐 깜박이지 않게 한다.")]
         [SerializeField] float rootLift = 0.002f;
         [SerializeField] float maxLengthScale = 1.5f;
@@ -31,6 +44,9 @@ namespace BeforeJam.HairyBall
         int[] rootTriangles;
         Vector3[] rootBary;
         Vector3[] positions;
+        Vector3[] normals;
+        int strandsPerBundle;
+        int spikeStrands;
         bool dirty;
         float progress;
 
@@ -53,8 +69,9 @@ namespace BeforeJam.HairyBall
             if (finder != null) finder.Found -= OnChanged;
             this.field = field;
             this.settings = settings;
-            // 털이 뾰족하게 솟는 지점 둘레 털을 세우려고 같은 공의 영점 찾기를 읽는다. 없으면 둘레 털은 세우지 않는다.
+            // 털이 뾰족하게 솟는 지점 둘레 털과 솟는 털을 그리려고 같은 공의 영점 찾기를 읽는다. 없으면 둘 다 그리지 않는다.
             finder = GetComponent<ZeroFinder>();
+            ApplyBodyMaterial();
             BuildRoots();
             BuildMesh();
             field.Changed += OnChanged;
@@ -76,6 +93,15 @@ namespace BeforeJam.HairyBall
             if (!dirty) return;
             dirty = false;
             UpdateHair();
+        }
+
+        // 바탕 털 층: 장 아래 몸(Body)의 재질을 바탕 털 재질로 바꾼다. 장면 파일은 고치지 않는다.
+        void ApplyBodyMaterial()
+        {
+            if (settings.bodyMaterial == null) return;
+            Transform body = field.transform.Find("Body");
+            Renderer bodyRenderer = body != null ? body.GetComponent<Renderer>() : null;
+            if (bodyRenderer != null) bodyRenderer.sharedMaterial = settings.bodyMaterial;
         }
 
         void BuildRoots()
@@ -109,32 +135,49 @@ namespace BeforeJam.HairyBall
             mesh = new Mesh { name = "Hair", indexFormat = IndexFormat.UInt32 };
             mesh.MarkDynamic();
 
-            int count = roots.Length;
-            positions = new Vector3[count * 4];
-            var colors = new Color[count * 4];
-            var indices = new int[count * 6];
-            for (int i = 0; i < count; i++)
+            strandsPerBundle = Mathf.Max(1, settings.strandsPerBundle);
+            spikeStrands = Mathf.Max(0, settings.spikeStrandCount);
+            int bundleStrands = roots.Length * strandsPerBundle;
+            int strands = bundleStrands + MaxSpikePoints * spikeStrands;
+            positions = new Vector3[strands * VertsPerStrand];
+            normals = new Vector3[positions.Length];
+            var colors = new Color[positions.Length];
+            var indices = new int[strands * IndicesPerStrand];
+            for (int s = 0; s < strands; s++)
             {
-                int v = i * 4;
-                colors[v] = rootColor;
-                colors[v + 1] = rootColor;
-                colors[v + 2] = tipColor;
-                colors[v + 3] = tipColor;
-                // 차례 0,2,1 / 0,3,2는 바깥(법선 쪽)에서 앞면이다.
-                int k = i * 6;
-                indices[k] = v; indices[k + 1] = v + 2; indices[k + 2] = v + 1;
-                indices[k + 3] = v; indices[k + 4] = v + 3; indices[k + 5] = v + 2;
+                // 정점 색: r 뿌리 0 ~ 끝 1, g 가닥마다 다른 값(셰이더가 띠를 흔든다), b 솟는 털이면 1.
+                float kind = s >= bundleStrands ? 1f : 0f;
+                // 다발의 가닥은 같은 값을 받아 다발 하나가 한 색 줄이 되고, 옆 다발과 밝고 어두운 줄이 번갈아 보인다.
+                float jitter = s < bundleStrands ? Hash01((s / strandsPerBundle) * 3 + 1) : Hash01(s * 3 + 1);
+                int v = s * VertsPerStrand;
+                for (int r = 0; r < Rows; r++)
+                {
+                    var c = new Color(r / (float)(Rows - 1), jitter, kind, 1f);
+                    colors[v + r * 2] = c;
+                    colors[v + r * 2 + 1] = c;
+                }
+                // 줄 r의 왼쪽 a, 오른쪽 a+1, 다음 줄 왼쪽 a+2, 오른쪽 a+3. 차례 a,a+3,a+1 / a,a+2,a+3은 바깥(법선 쪽)에서 앞면이다.
+                int k = s * IndicesPerStrand;
+                for (int r = 0; r < Rows - 1; r++)
+                {
+                    int a = v + r * 2;
+                    indices[k++] = a; indices[k++] = a + 3; indices[k++] = a + 1;
+                    indices[k++] = a; indices[k++] = a + 2; indices[k++] = a + 3;
+                }
             }
             mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
             mesh.SetColors(colors);
             mesh.SetTriangles(indices, 0, false);
-            float reach = 1f + rootLift + settings.hairLength * maxLengthScale * Mathf.Max(1f, settings.tailBulge)
-                * Mathf.Max(1f, settings.swirlHeightScale) * 1.5f;
+            float longest = Mathf.Max(maxLengthScale * Mathf.Max(1f, settings.tailBulge) * Mathf.Max(1f, settings.swirlHeightScale),
+                Mathf.Max(1f, settings.spikeLengthScale) * 1.15f);
+            float reach = 1f + rootLift + settings.hairLength * longest * 2f;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2f * reach));
 
             hairObject.GetComponent<MeshFilter>().sharedMesh = mesh;
             var meshRenderer = hairObject.GetComponent<MeshRenderer>();
-            if (hairMaterial != null) meshRenderer.sharedMaterial = hairMaterial;
+            Material material = settings.furMaterial != null ? settings.furMaterial : hairMaterial;
+            if (material != null) meshRenderer.sharedMaterial = material;
             meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
             meshRenderer.receiveShadows = false;
         }
@@ -145,6 +188,9 @@ namespace BeforeJam.HairyBall
             float mean = field.MeanLength();
             if (mean < 1e-6f) mean = 1f;
             float halfWidth = settings.hairWidth * 0.5f;
+            float spread = Mathf.Max(0f, settings.bundleSpread);
+            float curl = Mathf.Clamp01(settings.strandCurl);
+            float middle = (strandsPerBundle - 1) * 0.5f;
             Vector3 tail = HairyBallGoal.TailOf(settings);
             float tailRadius = Mathf.Max(1f, settings.tailRadiusDegrees);
             float bulge = Mathf.Max(1f, settings.tailBulge);
@@ -162,7 +208,7 @@ namespace BeforeJam.HairyBall
                 Vector3 v = field.EvaluateAt(rootTriangles[i], rootBary[i], n);
                 float magnitude = v.magnitude;
                 Vector3 root = n * (1f + rootLift);
-                // 눕는 쪽 접선. 영점 위면 기존의 대체 접선을 쓴다. 리본 폭 방향도 이 접선으로 정해 털이 서도 폭이 0이 되지 않는다.
+                // 눕는 쪽 접선. 영점 위면 대체 접선을 쓴다. 가닥 폭 방향도 이 접선으로 정해 털이 서도 폭이 0이 되지 않는다.
                 Vector3 tangent = magnitude > 1e-6f
                     ? v / magnitude
                     : Vector3.Cross(n, Mathf.Abs(n.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
@@ -179,7 +225,7 @@ namespace BeforeJam.HairyBall
                 }
                 float width = halfWidth;
                 // 털이 뾰족하게 솟는 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위 꼭짓점 쪽으로 기울여
-                // 털끝들이 한 점으로 모이는 원뿔 다발이 되게 한다. 색 구슬 없이도 그 지점이 보인다.
+                // 털끝들이 한 점으로 모이게 한다. 둘레 털이 그 지점 쪽으로 일어선다.
                 float swirl = SwirlWeight(n, zeros, swirlRadius, out Vector3 spikeAxis);
                 if (swirl > 0f)
                 {
@@ -193,17 +239,83 @@ namespace BeforeJam.HairyBall
                         dir = Vector3.Lerp(dir.normalized, toApex.normalized, swirl * spikeConverge);
                 }
                 dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : n;
-                Vector3 side = Vector3.Cross(n, tangent).normalized * width;
+                Vector3 side = Vector3.Cross(n, tangent).normalized;
                 // 꼬리 둘레 털은 진척만큼 더 일어선다.
-                Vector3 tip = root + dir * length + n * (length * (tipLiftRatio + 0.5f * progress * w));
-                int k = i * 4;
-                positions[k] = root - side;
-                positions[k + 1] = root + side;
-                positions[k + 2] = tip + side;
-                positions[k + 3] = tip - side;
-                if (surface != null) surface.Place(i, n, positions, k);
+                Vector3 lift = n * (tipLiftRatio + 0.5f * progress * w);
+                for (int j = 0; j < strandsPerBundle; j++)
+                {
+                    int strand = i * strandsPerBundle + j;
+                    float offset = j - middle;
+                    float h = Hash01(strand * 13 + 5);
+                    // 가닥은 다발 너비 쪽으로 나란히, 뿌리 앞뒤로 조금 어긋나게 둔다. 길이도 가닥마다 0.8~1.15배로 다르다.
+                    Vector3 strandRoot = root + side * (offset * spread) + tangent * ((h - 0.5f) * spread);
+                    Vector3 strandDir = (dir + side * (offset * StrandFan)).normalized;
+                    float strandLength = length * (0.8f + 0.35f * h);
+                    // 다발의 가닥은 모두 같은 쪽으로 휜다. 그래서 다발마다 곡선 털결이 같은 쪽으로 흐른다.
+                    Vector3 bend = side * (curl * strandLength * (0.7f + 0.6f * Hash01(i * 7 + 3)));
+                    WriteStrand(strand, strandRoot, (strandDir + lift) * strandLength, bend, side, width, n);
+                }
+                if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }
+            WriteSpikes(zeros);
             mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
+        }
+
+        // 솟는 털 층: 지수가 0이 아닌 영점마다 어두운 긴 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지며 솟고 끝이 바깥으로 휜다.
+        void WriteSpikes(IReadOnlyList<Zero> zeros)
+        {
+            int first = roots.Length * strandsPerBundle;
+            float length = settings.hairLength * Mathf.Max(1f, settings.spikeLengthScale);
+            float halfWidth = settings.spikeWidth * 0.5f;
+            float fan = Mathf.Max(0f, settings.spikeFan);
+            int slot = 0;
+            if (zeros != null)
+            {
+                for (int z = 0; z < zeros.Count && slot < MaxSpikePoints; z++)
+                {
+                    if (zeros[z].index == 0 || zeros[z].position.sqrMagnitude < 1e-12f) continue;
+                    Vector3 axis = zeros[z].position.normalized;
+                    Vector3 e1 = Vector3.Cross(axis, Mathf.Abs(axis.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
+                    Vector3 e2 = Vector3.Cross(axis, e1);
+                    Vector3 basePoint = axis * (1f + rootLift);
+                    for (int k = 0; k < spikeStrands; k++)
+                    {
+                        int strand = first + slot * spikeStrands + k;
+                        float h = Hash01(strand * 31 + 11);
+                        float theta = (k + 0.35f * h) * Mathf.PI * 2f / spikeStrands;
+                        Vector3 radial = e1 * Mathf.Cos(theta) + e2 * Mathf.Sin(theta);
+                        Vector3 side = e2 * Mathf.Cos(theta) - e1 * Mathf.Sin(theta);
+                        float strandLength = length * (0.85f + 0.3f * h);
+                        Vector3 reach = (axis + radial * (fan * (0.7f + 0.6f * h))).normalized * strandLength;
+                        WriteStrand(strand, basePoint + radial * 0.008f, reach, radial * (0.2f * strandLength), side, halfWidth, axis);
+                    }
+                    if (surface != null) surface.Place(-1, axis, basePoint, positions, normals, (first + slot * spikeStrands) * VertsPerStrand, spikeStrands * VertsPerStrand);
+                    slot++;
+                }
+            }
+            // 쓰지 않는 자리는 공 한가운데 한 점으로 접어 보이지 않게 한다.
+            for (int v = (first + slot * spikeStrands) * VertsPerStrand; v < positions.Length; v++)
+            {
+                positions[v] = Vector3.zero;
+                normals[v] = Vector3.up;
+            }
+        }
+
+        // 가닥 하나: 뿌리 root에서 reach로 뻗고, 끝으로 갈수록 bend만큼 (u 제곱으로) 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
+        void WriteStrand(int strand, Vector3 root, Vector3 reach, Vector3 bend, Vector3 side, float halfWidth, Vector3 normal)
+        {
+            int v = strand * VertsPerStrand;
+            for (int r = 0; r < Rows; r++)
+            {
+                float u = r / (float)(Rows - 1);
+                Vector3 p = root + reach * u + bend * (u * u);
+                Vector3 half = side * (halfWidth * Mathf.Lerp(1f, TipWidthRatio, u));
+                positions[v + r * 2] = p - half;
+                positions[v + r * 2 + 1] = p + half;
+                normals[v + r * 2] = normal;
+                normals[v + r * 2 + 1] = normal;
+            }
         }
 
         /// <summary>뿌리 n이 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점) 둘레 radiusDegrees 안에 있으면 가운데 1, 반경 끝 0인 몫. 아니면 0.
@@ -231,6 +343,18 @@ namespace BeforeJam.HairyBall
         {
             t = Mathf.Clamp01(t);
             return t * t * (3f - 2f * t);
+        }
+
+        // 정수 하나에서 0~1 값 하나(PCG 해시). 가닥마다 같은 값이 나와 매 셈마다 털이 떨리지 않는다.
+        static float Hash01(int x)
+        {
+            unchecked
+            {
+                uint h = (uint)x * 747796405u + 2891336453u;
+                h = ((h >> (int)((h >> 28) + 4u)) ^ h) * 277803737u;
+                h = (h >> 22) ^ h;
+                return (h & 0xFFFFFFu) / 16777216f;
+            }
         }
     }
 }

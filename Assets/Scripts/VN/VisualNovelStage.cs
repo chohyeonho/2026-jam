@@ -2,6 +2,7 @@
 // 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 동작은 같다.
 using System;
 using System.Collections.Generic;
+using BeforeJam.Core;
 using UnityEngine;
 using UnityEngine.UI;
 using Yarn.Unity;
@@ -12,6 +13,8 @@ namespace BeforeJam.VN
     /// Yarn 대본의 &lt;&lt;background 이름&gt;&gt;과 &lt;&lt;portrait 인물 표정&gt;&gt; 명령을 받아
     /// 배경 그림과 인물 그림(가운데 인물과 얼굴 칸)을 바꾼다. 표정이 hide이면 그 인물을 내리고,
     /// 그 앞에 올라와 있던 인물이 있으면 그 인물이 다시 보인다.
+    /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
+    /// 밝아질 때까지 대사는 기다린다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
     public sealed class VisualNovelStage : MonoBehaviour
@@ -33,6 +36,8 @@ namespace BeforeJam.VN
         [SerializeField] Image face;
         [SerializeField] List<NamedSprite> backgrounds = new List<NamedSprite>();
         [SerializeField] List<NamedSprite> portraits = new List<NamedSprite>();
+        [Tooltip("<<move>>의 문 소리와 발소리. 비워 두면 소리 없이 어둡게, 밝게만 한다")]
+        [SerializeField] VnMoveSettings moveSettings;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
@@ -52,6 +57,7 @@ namespace BeforeJam.VN
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
             runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
             runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
+            runner.AddCommandHandler("move", (Func<string, YarnTask>)(place => Move(place)));
             ApplyPortrait();
         }
 
@@ -60,6 +66,47 @@ namespace BeforeJam.VN
             if (runner == null) return;
             runner.RemoveCommandHandler("background");
             runner.RemoveCommandHandler("portrait");
+            runner.RemoveCommandHandler("move");
+        }
+
+        /// <summary>Yarn은 돌려준 YarnTask가 끝날 때까지(화면이 다시 밝아질 때까지) 다음 줄로 가지 않는다.</summary>
+        public async YarnTask Move(string place)
+        {
+            if (Find(backgrounds, place) == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 장소 '{place}'의 배경이 목록에 없어 옮기지 않는다", this);
+                return;
+            }
+
+            YarnTask steps = PlayMoveSounds();
+            await ScreenFade.Instance.FadeOut();
+            shownWho.Clear();
+            shownState.Clear();
+            shownSprite.Clear();
+            ApplyPortrait();
+            ShowBackground(place);
+            await steps;
+            await ScreenFade.Instance.FadeIn();
+        }
+
+        async YarnTask PlayMoveSounds()
+        {
+            if (moveSettings == null) return;
+            if (moveSettings.Door != null)
+            {
+                SoundManager.PlaySfx(moveSettings.Door);
+                await YarnTask.Delay(TimeSpan.FromSeconds(moveSettings.DoorLead));
+            }
+
+            AudioClip[] clips = moveSettings.Footsteps;
+            if (clips == null || clips.Length == 0) return;
+            TimeSpan interval = TimeSpan.FromSeconds(moveSettings.StepInterval);
+            for (int i = 0; i < moveSettings.StepCount; i++)
+            {
+                AudioClip clip = clips[i % clips.Length];
+                if (clip != null) SoundManager.PlaySfx(clip);
+                await YarnTask.Delay(interval);
+            }
         }
 
         // 등장과 퇴장 연출이 들어오면 이 두 처리에 건다.

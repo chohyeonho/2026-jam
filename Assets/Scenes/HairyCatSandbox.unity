@@ -495,7 +495,15 @@ MonoBehaviour:
   catName: HairyCat
   bodyPart: tripo_part_0
   tailPart: tripo_part_1
-  hairlessParts: []
+  hairlessParts:
+  - tripo_part_2
+  - tripo_part_3
+  - tripo_part_4
+  - tripo_part_5
+  - tripo_part_6
+  - tripo_part_7
+  - tripo_part_8
+  - tripo_part_9
   tailDirection: {x: 0, y: 0, z: 0}
   radiusScale: 1
   hairScale: 1

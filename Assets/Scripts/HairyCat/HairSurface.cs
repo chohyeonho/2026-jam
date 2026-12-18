@@ -1,6 +1,7 @@
 // 2층 고양이: 털난 공 계산은 보이지 않는 구에서 그대로 돌리고, 털만 고양이 몸 겉으로 옮긴다.
 // 구 방향 n마다 몸 가운데 C에서 n 쪽 먼 점에서 C로 광선을 쏘아 고양이 파트 MeshCollider에 처음 닿는 점과 법선을 구해 둔다.
-// HairRenderer가 구 위에서 셈한 털 리본 정점 넷을 그 표면 점으로 옮기고, n을 표면 법선으로 돌리는 회전으로 눕는 방향을 접평면에 맞춘다.
+// HairRenderer가 구 위에서 셈한 털 다발(세 층 털의 가닥 정점들)을 그 표면 점으로 옮기고, n을 표면 법선으로 돌리는 회전으로 눕는 방향을 접평면에 맞춘다.
+// 솟는 가닥과 동그라미(SpikeRingLayer)도 같은 광선으로 고양이 겉에 놓는다.
 // 이 컴포넌트가 고양이 씬의 시작점도 맡는다: 구를 몸 가운데에 놓고, 꼬리 방향을 값에 넣어 벡터장, 털, 영점 찾기, 붓, 꼬리 목표를 잇는다.
 using System.Collections.Generic;
 using System.Text;
@@ -30,16 +31,21 @@ namespace BeforeJam.HairyCat
         [SerializeField] float surfaceLift = 0.01f;
         [Tooltip("표면 법선을 구 방향 쪽으로 섞는 몫 0~1. 삼각형마다 튀는 법선을 고르게 한다.")]
         [Range(0f, 1f)] [SerializeField] float normalRound = 0.35f;
+        [Tooltip("구 방향 광선이 비스듬히 닿거나 몸 가운데에서 먼 겉(귀, 꼬리)은 뿌리가 성기다. 그런 뿌리의 털 다발을 이 배율까지 키워 빈 곳을 덮는다. 1이면 키우지 않는다.")]
+        [Min(1f)] [SerializeField] float sparseScaleMax = 1.8f;
+        [Tooltip("이 고양이 씬의 꼬리 목표 반경(도). 0이면 값 에셋의 goalRadiusDegrees를 그대로 쓴다.")]
+        [Range(0f, 90f)] [SerializeField] float goalRadiusDegrees = 22f;
         [Tooltip("공용 RasterPixel(픽셀 렌더러)을 켠다.")]
         [SerializeField] bool rasterPixel = true;
 
         readonly List<MeshCollider> colliders = new List<MeshCollider>();
         readonly List<bool> colliderHairless = new List<bool>();
         readonly StringBuilder report = new StringBuilder();
-        Vector3[] points;
-        Vector3[] normals;
-        float[] tailWeights;
-        byte[] states; // 0 아직 안 구함, 1 털 있음, 2 털 없음
+        Vector3[] points = new Vector3[0];
+        Vector3[] normals = new Vector3[0];
+        float[] tailWeights = new float[0];
+        float[] sizes = new float[0];
+        byte[] states = new byte[0]; // 0 아직 안 구함, 1 털 있음, 2 털 없음
         Vector3 tail = Vector3.back;
         float tailRadius = 35f;
         float tailFluff = 1f;
@@ -127,10 +133,12 @@ namespace BeforeJam.HairyCat
                 Debug.LogError("HairSurface: settings가 비어 있다.", this);
                 return;
             }
-            // 1층 값 에셋은 그대로 두고, 복사본의 꼬리 방향만 이 고양이의 꼬리 쪽으로 바꾼다.
+            // 1층 값 에셋은 그대로 두고, 복사본의 꼬리 방향과 꼬리 목표 반경만 이 고양이에 맞게 바꾼다.
             HairyBallSettings runtime = Instantiate(settings);
             runtime.tailDirection = tail;
+            if (goalRadiusDegrees > 0f) runtime.goalRadiusDegrees = goalRadiusDegrees;
             tailRadius = Mathf.Max(1f, runtime.tailRadiusDegrees);
+            report.AppendLine("goalRadiusDegrees " + runtime.goalRadiusDegrees.ToString("F1"));
 
             SphereField field = GetComponent<SphereField>();
             HairRenderer hair = GetComponent<HairRenderer>();
@@ -145,11 +153,17 @@ namespace BeforeJam.HairyCat
             // HairyBallBootstrap.Build와 같은 차례다.
             field.Init(runtime);
             hair.Init(field, runtime);
+            // 털이 구 밖(꼬리 끝, 귀)까지 나가니 털 메시의 경계 상자를 고양이 전체가 들게 넓힌다.
+            if (hair.Mesh != null)
+                hair.Mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2f * (reach / Mathf.Max(1e-4f, Radius) + 1f)));
             finder.Init(field, runtime);
             if (brush != null) brush.Init(field, runtime, sphere, viewCamera != null ? viewCamera : Camera.main);
             goal = GetComponent<HairyBallGoal>();
             if (goal == null) goal = gameObject.AddComponent<HairyBallGoal>();
             goal.Init(field, finder, hair, runtime);
+
+            // 확인용 점(영점 표지와 초록 꼬리 목표 표지)은 평소에 숨기고 F1로 켠다. 1층 공과 같다.
+            if (GetComponent<DebugMarkersToggle>() == null) gameObject.AddComponent<DebugMarkersToggle>();
 
             TailFluff fluff = GetComponent<TailFluff>();
             if (fluff == null) fluff = gameObject.AddComponent<TailFluff>();
@@ -201,44 +215,99 @@ namespace BeforeJam.HairyCat
             tailFluff = Mathf.Max(0f, scale);
         }
 
-        /// <summary>HairRenderer의 갈고리. 구 방향 n의 털 i가 positions[k..k+3]에 구 위 자리로 들어 있으면, 그 넷을 고양이 표면으로 옮긴다.</summary>
-        public void Place(int i, Vector3 n, Vector3[] positions, int k)
+        /// <summary>HairRenderer의 갈고리. 구 방향 n의 뿌리 root(구 위 자리)에서 난 가닥들의 정점이 positions[start..start+count)에 구 위 자리로 들어 있으면,
+        /// 그 정점들을 고양이 겉으로 옮기고 vertexNormals도 겉의 법선 쪽으로 돌린다.
+        /// i는 털 다발의 번호(0부터, 자리를 한 번만 구해 둔다)이고, 솟는 가닥처럼 자리가 움직이는 것은 -1을 주어 매번 새로 구한다.</summary>
+        public void Place(int i, Vector3 n, Vector3 root, Vector3[] positions, Vector3[] vertexNormals, int start, int count)
         {
             if (colliders.Count == 0 || positions == null) return;
-            int count = positions.Length / 4;
-            if (states == null || states.Length != count)
+            Vector3 p;
+            Vector3 normal;
+            float scale;
+            bool bare;
+            if (i >= 0)
             {
-                states = new byte[count];
-                points = new Vector3[count];
-                normals = new Vector3[count];
-                tailWeights = new float[count];
+                if (i >= states.Length) Grow(i + 1);
+                if (states[i] == 0) Compute(i, n);
+                p = points[i];
+                normal = normals[i];
+                bare = states[i] == 2;
+                scale = hairScale * sizes[i] * (1f + (tailFluff - 1f) * tailWeights[i]);
             }
-            if (i < 0 || i >= count) return;
-            if (states[i] == 0) Compute(i, n);
-
-            Vector3 p = points[i];
-            if (states[i] == 2)
+            else
             {
-                // 털 없는 파트(눈, 코, 수염)에 닿은 방향은 리본을 한 점으로 접어 그리지 않는다.
-                positions[k] = p; positions[k + 1] = p; positions[k + 2] = p; positions[k + 3] = p;
+                // 솟는 가닥은 털 없는 파트 위라도 그린다(동그라미가 가리키는 자리라서). 아무 데도 닿지 않을 때만 접는다.
+                bare = !Cast(n, out p, out normal, out _, out _);
+                scale = hairScale;
+            }
+            int end = Mathf.Min(positions.Length, start + count);
+            if (bare)
+            {
+                // 털 없는 파트(눈, 코, 수염)에 닿은 방향은 가닥을 한 점으로 접어 그리지 않는다.
+                for (int v = start; v < end; v++) positions[v] = p;
                 return;
             }
-            Vector3 normal = normals[i];
-            Vector3 root = (positions[k] + positions[k + 1]) * 0.5f;
             // n을 표면 법선으로 돌리는 가장 작은 회전. 구의 접평면에 누운 털이 표면의 접평면에 눕는다.
             Quaternion turn = Quaternion.FromToRotation(n, normal);
-            float scale = hairScale * (1f + (tailFluff - 1f) * tailWeights[i]);
             Vector3 basePoint = p + normal * surfaceLift;
-            for (int j = 0; j < 4; j++)
-                positions[k + j] = basePoint + turn * ((positions[k + j] - root) * scale);
+            for (int v = start; v < end; v++)
+            {
+                positions[v] = basePoint + turn * ((positions[v] - root) * scale);
+                if (vertexNormals != null) vertexNormals[v] = turn * vertexNormals[v];
+            }
+        }
+
+        /// <summary>구 위 방향(월드, 단위 벡터가 아니어도 된다)을 받아 고양이 겉의 자리와 법선(월드)을 돌려준다. 아무 파트에도 닿지 않으면 false이고 구 위 자리를 돌려준다.</summary>
+        public bool Project(Vector3 direction, out Vector3 worldPoint, out Vector3 worldNormal)
+        {
+            Vector3 n = direction.sqrMagnitude > 1e-12f ? direction.normalized : Vector3.up;
+            worldPoint = Center + n * Radius;
+            worldNormal = n;
+            if (colliders.Count == 0 || !Cast(n, out Vector3 local, out Vector3 normal, out _, out _)) return false;
+            worldPoint = transform.TransformPoint(local + normal * surfaceLift);
+            worldNormal = normal;
+            return true;
+        }
+
+        /// <summary>SpikeRingLayer의 갈고리. 보이지 않는 구 위(또는 그 조금 밖)의 월드 자리를, 같은 방향의 고양이 겉에서 같은 높이만큼 뜬 자리로 옮긴다.</summary>
+        public Vector3 RingPoint(Vector3 sphereWorld)
+        {
+            Vector3 offset = sphereWorld - Center;
+            if (!Project(offset, out Vector3 worldPoint, out Vector3 worldNormal)) return sphereWorld;
+            float lift = Mathf.Max(0f, offset.magnitude - Radius);
+            return worldPoint + worldNormal * lift;
+        }
+
+        void Grow(int count)
+        {
+            int size = Mathf.Max(count, states.Length * 2);
+            System.Array.Resize(ref states, size);
+            System.Array.Resize(ref points, size);
+            System.Array.Resize(ref normals, size);
+            System.Array.Resize(ref tailWeights, size);
+            System.Array.Resize(ref sizes, size);
         }
 
         void Compute(int i, Vector3 n)
         {
+            tailWeights[i] = 1f - Mathf.SmoothStep(0f, 1f, Vector3.Angle(n, tail) / tailRadius);
+            if (!Cast(n, out points[i], out normals[i], out int part, out sizes[i]))
+            {
+                states[i] = 2;
+                return;
+            }
+            states[i] = colliderHairless[part] ? (byte)2 : (byte)1;
+        }
+
+        // 몸 가운데에서 n 쪽 먼 점에서 가운데로 광선을 쏘아 처음 닿는 겉의 점(장의 로컬 좌표)과 법선, 닿은 파트 번호를 구한다.
+        // size는 그 뿌리의 털 다발 크기 배율이다: 구 방향 뿌리는 겉이 가운데에서 멀수록(거리 d), 광선이 비스듬히 닿을수록(cos) 성기게 놓이므로
+        // d / sqrt(cos)만큼, sparseScaleMax까지 키워 귀와 꼬리의 빈 곳을 덮는다.
+        bool Cast(Vector3 n, out Vector3 localPoint, out Vector3 normal, out int part, out float size)
+        {
             Vector3 c = transform.position;
             Ray ray = new Ray(c + n * reach, -n);
             float best = float.MaxValue;
-            int bestIndex = -1;
+            part = -1;
             RaycastHit bestHit = default;
             for (int j = 0; j < colliders.Count; j++)
             {
@@ -246,22 +315,23 @@ namespace BeforeJam.HairyCat
                 if (colliders[j].Raycast(ray, out RaycastHit hit, reach) && hit.distance < best)
                 {
                     best = hit.distance;
-                    bestIndex = j;
+                    part = j;
                     bestHit = hit;
                 }
             }
-            tailWeights[i] = 1f - Mathf.SmoothStep(0f, 1f, Vector3.Angle(n, tail) / tailRadius);
-            if (bestIndex < 0)
+            if (part < 0)
             {
-                states[i] = 2;
-                points[i] = n;
-                normals[i] = n;
-                return;
+                localPoint = n;
+                normal = n;
+                size = 1f;
+                return false;
             }
-            points[i] = transform.InverseTransformPoint(bestHit.point);
-            Vector3 normal = Vector3.Lerp(bestHit.normal, n, normalRound);
-            normals[i] = normal.sqrMagnitude > 1e-10f ? normal.normalized : n;
-            states[i] = colliderHairless[bestIndex] ? (byte)2 : (byte)1;
+            localPoint = transform.InverseTransformPoint(bestHit.point);
+            float cos = Mathf.Max(0.2f, Vector3.Dot(bestHit.normal, n));
+            size = Mathf.Clamp(localPoint.magnitude / Mathf.Sqrt(cos), 1f, Mathf.Max(1f, sparseScaleMax));
+            Vector3 mixed = Vector3.Lerp(bestHit.normal, n, normalRound);
+            normal = mixed.sqrMagnitude > 1e-10f ? mixed.normalized : n;
+            return true;
         }
     }
 }
