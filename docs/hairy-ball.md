@@ -232,18 +232,20 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
-## 공간의 왜곡과 체력
+## 공간의 왜곡과 시간 제한
 
-털난 공 화면에서 지는 길은 하나다. 공간의 왜곡이 플레이어 체력을 깎고, 체력이 다 떨어지면 게임오버다. 시간이 정해진 타임어택이 아니고, 줄어드는 빠르기가 털을 얼마나 정돈했느냐로 정해진다.
+털난 공 화면에서 지는 길은 하나다. 시간 제한 1분(`timeLimitSeconds` 60초)이다. 처음 공을 빗은 순간(왼쪽 끌기 빗질이 공에 닿은 때)부터 시간이 흐르고, 60초가 다 되면 게임오버다. 클리어하면 시간이 멈춘다. 공간의 왜곡은 배경을 일그러뜨릴 뿐 시간을 깎지 않는다(예전에는 왜곡이 체력을 깎았다).
 
 - 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.05, 0.95~1)이 안전 구역이라 정확히 0, 0.05와 0.95에서 계단, 평평한 단(0.05~0.3, 0.7~0.95) 0.45, 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려오는 언덕이다. 좌우가 대칭이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 가면(0.95부터) 0이다. 곡선은 Unity에서 바꿀 수 있고, 키를 모두 지우면 처음 곡선으로 돌아간다.
-- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 체력이 줄지 않고 배경도 전혀 휘지 않는다.
-- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 그래서 배경이 휘는 세기와 체력이 줄어드는 빠르기가 늘 같은 값이다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
+- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 배경이 전혀 휘지 않는다.
+- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
 - 털을 한 번도 건드리지 않았으면 왜곡은 0이다. 빗질이 장을 바꾼 뒤(`SphereField.Changed`)부터 곡선 값을 쓴다. 정리가 끝나면 0으로 풀린다.
 - 읽는 길: `HairyBallBootstrap.Warp.Level`(부드럽게 따라간 값, `warpFollowSeconds` 0.2초)과 `Warp.Raw`(그 전의 값). 씬에서 찾을 때는 `FindFirstObjectByType<WarpLevel>()`.
-- 체력(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`): 매 프레임 '왜곡 정도 x `warpDrainPerSecond` x 지난 시간'만큼 준다. 총량은 `playerHealthTotal`(100), 빠르기는 초당 2.5(꼭대기에 계속 머물면 40초)다. 둘 다 아직 재지 않고 둔 처음 값이다.
-- 체력이 0이 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 정리가 끝난 뒤에는 줄지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
-- 화면: 오른쪽 위에 '체력' 글자와 막대. 화면 글의 캔버스에 실행 때 만든다.
+- 시간 제한(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`. 클래스 이름은 체력이던 때의 것 그대로다): 처음 빗은 뒤(`WarpLevel.Touched`: 빗질 `HairyBallBrush.Stroke`가 공에 닿아 장의 신호 `SphereField.Changed`가 울린 때. 오른쪽 끌기 돌리기나 씬이 열릴 때 장이 만들어지는 것으로는 시작하지 않는다)부터 지난 시간이 쌓인다(`Elapsed`). 빗기 전에는 흐르지 않는다. 남은 시간은 `Health`(= `timeLimitSeconds` - 흐른 시간), 그 몫은 `Fraction`이다. 한도는 값 에셋의 `timeLimitSeconds`(60초, 두 값 에셋이 같다)다.
+- 60초가 다 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 클리어하면(`HairyBallGoal.IsCleared`) 시간이 멈추고 실패도 부르지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
+- 이제 쓰지 않는 값: `playerHealthTotal`과 `warpDrainPerSecond`. 왜곡에 따라 체력이 줄던 때의 값이고 지금은 어디서도 읽지 않는다.
+- 화면: 오른쪽 위에 '시간' 글자와 막대(남은 시간의 몫). 화면 글의 캔버스에 실행 때 만든다.
+- 확인: `Assets/Editor/Tests/OneMinuteLimitTests.cs`와 `WarpHealthTests.cs`(EditMode).
 - 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
 
 ## 1층과 2층 고양이
@@ -328,20 +330,24 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
   - 까닭 둘(얼굴에서 떠나지 않는 것): 얼굴 한가운데의 15번은 꼬리 정반대 점을 둘러싸고 있어 '꼬리 쪽'이 구역 안에서 사방으로(얼굴 가운데에서 바깥으로) 갈라진다. 털을 어느 한 방향으로 다 눕혀도 맞는 털의 비율은 0.52까지만 오르고(기준 0.6), 얼굴 가운데에서 바깥으로 여러 방향으로 빗어야 찬다. 그래서 다른 구역이 풀릴수록 이 구역이 가장 헝클어진 곳으로 남아 느낌표가 얼굴 위에 머문다.
 - 안 뜨는 곳: 털이 솟는 지점이나 빙 도는 지점에는 띄우지 않는다. 영점 목록은 읽지 않는다. 정리가 끝났거나(`IsCleared`) 다음 구역이 없으면(`NextRegion`이 -1) 없다.
 - 몇 개: 언제나 하나를 넘지 않는다. 예전에는 빗의 반응(`CombReactions`)이 털이 솟는 지점이 새로 생기거나 옮겨 갈 때 그 곁에 작은 느낌표를 1초씩(한 번에 셋까지) 따로 띄워 느낌표가 둘 넘게 보일 수 있었다. 그 반응은 없앴다.
-- 공 뒤쪽일 때: 다음 구역이 카메라에서 안 보이는 쪽이면 숨기지 않고, 화면에서 그 구역 쪽에 가장 가까운 공 테두리 곁에 띄워 공을 돌리라고 알린다. 공을 돌려 구역이 앞으로 오면 느낌표가 테두리에서 구역 위로 끊김 없이 따라 들어온다.
+- 공 뒤쪽일 때: 다음 구역이 카메라에서 안 보이는 쪽이면 숨기지 않고, 화면에서 그 구역 쪽에 가장 가까운 공 테두리 바로 밖에 띄워 공을 돌리라고 알린다. 공을 돌려 그 자리가 앞으로 오면 느낌표가 테두리 밖에서 그 자리 위로 들어온다(테두리를 넘는 순간 그림이 털 길이와 그림 높이쯤 안쪽으로 옮겨 앉는다).
 - 옮기는 규칙(`SpikeExclaimLogic.Step`, 순수 함수): 빗는 동안 다음 구역이 자주 바뀌어도 정신없지 않게, 새 다음 구역이 0.3초(`HoldSeconds`) 이어진 뒤에 옮긴다. 그 전에 원래 구역으로 돌아오거나 또 다른 구역으로 바뀌면 0.3초를 처음부터 센다. 옮길 때는 0.15초(`SlideSeconds`) 동안 전 구역 방향에서 새 구역 방향으로 공 겉을 따라 미끄러진다(`Current`, 처음과 끝이 느린 Slerp). 다음 구역이 없어지면 기다리지 않고 바로 사라지고, 없다가 생기면 바로 나타난다. 빗의 반응 그림(`CombReactions`의 땀방울과 반짝이)이 떠 있어도 그대로 떠 있다.
-- 자리 셈(`SpikeExclaimLogic.MarkSpot`, 순수 함수): 구역 가운데 방향 d(월드 단위 벡터), 공 가운데 C, 공 반지름 R, 카메라 자리 E를 받는다. v = (E - C)의 단위 벡터, h = R / |E - C|(테두리의 코사인, `RimCos`)라 할 때, d·v >= h면(보이는 쪽) 바깥 방향 n = d다. 아니면(뒤쪽) p = (d - (d·v)v)의 단위 벡터로 n = h v + sqrt(1 - h²) p, 곧 화면에서 그 방향에 가장 가까운 테두리 점이다. 느낌표가 가리키는 자리는 C + n R (1 + `SpikeRingLogic.Lift`)다. d가 딱 테두리에 있으면 두 식이 같은 점이라 앞과 뒤의 경계에서 자리가 튀지 않는다. d가 카메라 정반대라 p가 없으면 카메라의 위쪽 테두리다. 직교 카메라는 아주 먼 곳에서 보는 것으로 셈한다(h가 0에 가깝다).
+- 자리 셈(`SpikeExclaimLogic.MarkSpot`, 순수 함수): 구역 가운데 방향 d(월드 단위 벡터), 공 가운데 C, 공 반지름 R, 카메라 자리 E를 받는다. v = (E - C)의 단위 벡터, h = R / |E - C|(테두리의 코사인, `RimCos`)라 할 때, d·v >= h면(보이는 쪽) 바깥 방향 n = d다. 아니면(뒤쪽) p = (d - (d·v)v)의 단위 벡터로 n = h v + sqrt(1 - h²) p, 곧 화면에서 그 방향에 가장 가까운 테두리 점이다. 느낌표가 가리키는 자리는 C + n R다(공 겉에서 띄우지 않는다). d가 딱 테두리에 있으면 두 식이 같은 점이라 앞과 뒤의 경계에서 자리가 튀지 않는다. d가 카메라 정반대라 p가 없으면 카메라의 위쪽 테두리다. 직교 카메라는 아주 먼 곳에서 보는 것으로 셈한다(h가 0에 가깝다).
 - 그림(`Reactions/SpikeExclaim.cs`): 가는 세로 막대와 그 아래 점으로 된 3x8칸 픽셀 느낌표다. 흰 몸은 폭 1칸(높이 4칸 막대, 1칸 띄고, 1칸 점)이고 어두운 테두리(#301F32) 1칸을 두른다. Point 필터로 ScreenSpaceOverlay에 띄운다. 한 칸은 화면의 픽셀 격자 한 칸에 맞춘다(`SpikeExclaimLogic.MarkScale`: 화면 너비 / 카메라의 `RasterRendererSwitch`가 든 픽셀 재질의 `_GridWidth`, 1920 너비에 240칸이면 8픽셀). 격자를 알 수 없으면 빗 배율(`CombCursor.ScaleFor`)의 절반(올림, 최소 1)이다. 그림 오브젝트는 하나를 미리 만들어 두고 켜고 끄기만 한다. 처음 나타날 때 한 번만 0.25초에 3칸 튀어 올랐다 내려온다(다른 구역으로 옮길 때는 튀지 않는다).
-- 화면 자리(`SpikeExclaimLogic.MarkCenter`, 순수 함수): 느낌표 가운데는 위에서 센 자리의 화면 자리에서, 공 가운데의 화면 자리에서 그 자리로 가는 방향(공 밖 쪽)으로 공 화면 지름의 0.06 + 느낌표 높이의 절반만큼 나간 곳이다. 곧 구역 가운데 바로 곁의 공 밖 쪽이고, 테두리에 뜰 때는 공 밖이다. 자리가 공 한복판(지름의 0.05 안)이면 위쪽으로 나간다. 왼쪽 아래 모서리를 칸의 배수 자리에 맞춰 화면의 픽셀 격자와 줄이 맞는다.
+- 화면 자리(`SpikeExclaimLogic.MarkFoot`, 순수 함수): 그림의 기준점은 아래 가운데(점이 있는 아래 끝)다.
+  - 보이는 면: 아래 끝이 위에서 센 자리(가리키는 털)의 화면 자리에 온다. 그림이 그 자리 바로 위에 선다. 사람은 느낌표의 점이 찍힌 곳에서 꼬리 쪽으로 빗으면 된다. 제일 뭉친 곳이 눈 위면 눈 위에 겹쳐 뜬다.
+  - 뒤쪽: 공 가운데의 화면 자리에서 그쪽 테두리 점 방향으로, 공의 화면 테두리 반지름 + 그림 높이 x `exclaimRimGap`(값 에셋, 0.5)인 곳에 그림의 가운데가 온다. 테두리 반지름은 털 길이(`hairLength`)까지 든 공의 윤곽을 그때의 카메라로 잰 것이라(`SilhouetteRadius`), 카메라가 다가가 공이 커져도 테두리에서 그림 가운데까지의 거리는 그림 높이의 절반 한 값이다.
+  - 왼쪽 아래 모서리를 칸의 배수 자리에 맞춰 화면의 픽셀 격자와 줄이 맞는다(그래서 아래 끝은 가리키는 자리에서 반 칸까지 어긋날 수 있다).
+  - 예전 셈(`MarkCenter`: 가리키는 자리에서 공 밖 쪽으로 공 화면 지름의 0.06 + 그림 높이의 절반만큼 민 곳이 그림 가운데, 기준점은 왼쪽 아래)은 그림이 가리키는 자리에서 80픽셀쯤 떨어져 엉뚱한 곳에서 빗기 시작하게 해서 쓰지 않는다. 함수는 남아 있다.
 - 붙이기(`SpikeExclaimBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공이 있으면 스스로 붙는다. 고양이용 `HairSurface`가 있는 씬에는 붙지 않는다. 씬 파일은 그대로다.
-- 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`(EditMode).
+- 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`, 화면 자리는 `Assets/Editor/Tests/SpikeExclaimSpotTests.cs`(EditMode).
 
 ## 고양이 커지기 (진행률이 오를수록 고양이만 화면에서 커진다)
 
 1층 고양이(`BallCatSandbox`, 값 에셋 `BallCatSettings`)에서만 켠다. 2층(`HairyBallSettings`)은 꺼져 있어 그대로다.
 
 - 무엇이 커지나: 고양이뿐이다. 공, 털, 얼굴, 귀, 꼬리, 꼬리 효과, 바닥 그림자, 느낌표. 고양이는 그대로이고 카메라가 다가가는 느낌이다.
-- 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 체력 막대, 빗 그림(마우스 포인터).
+- 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 시간 막대, 빗 그림(마우스 포인터).
 - 곡선(`CatGrowLogic.Scale`, 순수 함수): 배율 = 1 + (`catGrowFullScale` - 1) x 보이는 진행률^`catGrowSteepness`. 값은 1.58과 6이다. 0%에서 1.000배, 50%에서 1.009배, 90%에서 1.308배, 100%에서 1.580배(공이 화면 높이를 거의 채운다). 진행률은 화면에 보이는 값(`HairyBallGoal.Achievement`)이다. 진행률이 내려가면 같은 곡선으로 작아지고, 정리가 끝난 뒤(꼬리 당기기 동안)에는 100%의 크기에 머문다.
 - 길(`OrbitCamera`): 고양이 오브젝트는 키우지 않고, 카메라가 휠로 정한 거리를 배율로 나눈 거리에 선다(`CatGrowLogic.Distance`, `OrbitCamera.GrowScale`). 휠 줌은 그 위에 전처럼 곱해진다. 털 획, 얼굴, 귀, 꼬리가 다가간 만큼 크게 보이고 픽셀 칸의 화면 크기는 그대로다. 배경 판(`BallBackdrop`)은 카메라 앞에 화면을 덮게 놓이므로 다가가도 확대되지 않는다.
 - 빗 그림(`CombCursor.ScaleFor`): 빗 너비는 공의 화면 지름의 40%로 정하는데, 그 지름을 배율로 나눠 커지기 전의 지름으로 셈한다. 그래서 진행률이 올라도 빗 그림은 화면에서 같은 크기다(휠 줌에는 전처럼 따라간다).

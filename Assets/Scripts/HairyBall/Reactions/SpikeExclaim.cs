@@ -1,7 +1,7 @@
 // '다음에 빗을 구역' 하나 위에 작은 픽셀 느낌표(가는 막대와 점) 하나를 계속 띄운다. 느낌표는 하나뿐이다.
 // 다음에 빗을 구역은 목표 판정(HairyBallGoal.TryGetNextRegion)이 준다: 아직 빗지 않은 구역 가운데 가장 헝클어진 구역(비슷하면 꼬리 자리에서 가장 먼 구역). 제일 뭉친 한 곳으로 이끈다.
 // 느낌표가 뜨는 자리는 그 구역의 가운데가 아니라, 그 구역에서 아직 꼬리 쪽을 안 향한 털들 가운데 꼬리에서 가장 먼 쪽 끝이다(HairyBallGoal.TryGetNextMark). 거기서 꼬리 쪽으로 그으면 뭉친 털 위를 지나간다.
-// 그 구역이 카메라에서 보이는 쪽이면 그 방향의 공 겉 곁에, 공 뒤쪽이면 그쪽 공 테두리 곁에 놓여 공을 돌리라고 알린다. 처음 나타날 때 한 번만 살짝 튀어 오른다.
+// 그 자리가 카메라에서 보이는 쪽이면 느낌표의 아래 끝(점)이 그 털의 화면 자리에 와서 그림이 바로 위에 서고, 공 뒤쪽이면 그쪽 공 테두리(털 길이까지 든 화면 반지름)에서 한 값(그림 높이 x exclaimRimGap)만큼 밖에 떠서 공을 돌리라고 알린다. 처음 나타날 때 한 번만 살짝 튀어 오른다.
 // 다음 구역이 바뀌면 새 구역이 0.3초 이어진 뒤에 0.15초 동안 미끄러져 옮긴다. 정리가 끝나면 없다. 털이 솟는 지점이나 빙 도는 지점에는 띄우지 않는다.
 // 어디에 띄울지는 SpikeExclaimLogic이 센다. 씬 파일은 고치지 않는다: SpikeExclaimBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공에 붙인다(고양이용 HairSurface가 있는 씬은 뺀다).
 using BeforeJam.HairyBall.Comb;
@@ -100,7 +100,7 @@ namespace BeforeJam.HairyBall
             markRect.SetParent(transform, false);
             markRect.anchorMin = Vector2.zero;
             markRect.anchorMax = Vector2.zero;
-            markRect.pivot = Vector2.zero;
+            markRect.pivot = new Vector2(0.5f, 0f); // 기준점은 아래 가운데: 느낌표의 아래 끝(점)이 가리키는 자리에 온다
             markImage = go.GetComponent<Image>();
             markImage.sprite = Art;
             markImage.raycastTarget = false;
@@ -151,8 +151,8 @@ namespace BeforeJam.HairyBall
             // 직교 카메라는 아주 먼 곳에서 보는 것으로 셈한다(테두리가 딱 반구의 끝이 된다).
             Vector3 eye = cam.orthographic ? ball.position - view.forward * (Mathf.Max(radius, 1e-3f) * 10000f) : view.position;
             Vector3 direction = ball.rotation * SpikeExclaimLogic.Current(guide, now);
-            // 보이는 쪽이면 그 방향의 공 겉, 뒤쪽이면 그쪽 공 테두리다.
-            Vector3 world = SpikeExclaimLogic.MarkSpot(direction, ball.position, radius, eye, view.up, SpikeRingLogic.Lift);
+            // 보이는 쪽이면 그 방향의 공 겉(띄우지 않는다), 뒤쪽이면 그쪽 공 테두리다.
+            Vector3 world = SpikeExclaimLogic.MarkSpot(direction, ball.position, radius, eye, view.up);
             Vector3 screen = cam.WorldToScreenPoint(world);
             if (screen.z <= 0f) return;
             // 한 칸을 화면의 픽셀 격자 한 칸에 맞춘다(격자를 모르면 빗 배율의 절반).
@@ -160,20 +160,29 @@ namespace BeforeJam.HairyBall
             // 고양이 커지기: 느낌표는 고양이에 붙은 것이라 같은 배율로 함께 커진다(정수 칸으로 맞춘다).
             scale = Mathf.Max(1, Mathf.RoundToInt(scale * CatGrowLogic.Of(brush)));
             Vector2 size = new Vector2(ArtWidth, ArtHeight) * scale;
-            float ballPixels = Mathf.Max(0f, CombCursor.BallScreenDiameter(brush));
             Vector2 ballScreen = cam.WorldToScreenPoint(ball.position);
-            // 가리키는 자리 바로 곁, 공 밖 쪽에 놓는다.
-            Vector2 center = SpikeExclaimLogic.MarkCenter(screen, ballScreen, ballPixels, size.y);
+            bool front = SpikeExclaimLogic.IsFront(direction, ball.position, radius, eye);
+            // 공의 화면 테두리 반지름을 지금 카메라로 잰다(털 길이까지 든 보이는 반지름). 카메라가 다가가 공이 커지면 함께 커진다.
+            HairyBallSettings settings = brush.Settings;
+            float hair = settings != null ? settings.hairLength : 0f;
+            float gap = settings != null ? settings.exclaimRimGap : SpikeExclaimLogic.RimGapPerHeight;
+            float far = cam.orthographic ? float.PositiveInfinity : (view.position - ball.position).magnitude;
+            float rimWorld = SpikeExclaimLogic.SilhouetteRadius(radius * (1f + hair), far);
+            Vector2 rimScreen = cam.WorldToScreenPoint(ball.position + view.right * rimWorld);
+            float rimPixels = (rimScreen - ballScreen).magnitude;
+            // 보이는 면: 그림의 아래 끝이 가리키는 털의 화면 자리. 뒤쪽: 테두리에서 한 값만큼 밖.
+            Vector2 foot = SpikeExclaimLogic.MarkFoot(front, screen, ballScreen, rimPixels, size.y, gap);
             // 처음 나타날 때 한 번만 살짝 튀어 오른다(픽셀 칸 단위).
             float t = Mathf.Clamp01((now - guide.bornAt) / HopSeconds);
             float hop = Mathf.Round(Mathf.Sin(t * Mathf.PI) * HopPixels) * scale;
             // 왼쪽 아래 모서리를 칸의 배수 자리에 두어 화면의 픽셀 격자와 줄이 맞게 한다.
-            Vector2 corner = center - size * 0.5f;
+            Vector2 corner = new Vector2(foot.x - size.x * 0.5f, foot.y);
             markRect.sizeDelta = size;
-            markRect.anchoredPosition = new Vector2(Mathf.Round(corner.x / scale) * scale, Mathf.Round(corner.y / scale) * scale + hop);
+            // 기준점이 아래 가운데라 모서리에 그림 너비의 절반을 더한 곳이 자리다.
+            markRect.anchoredPosition = new Vector2(Mathf.Round(corner.x / scale) * scale + size.x * 0.5f, Mathf.Round(corner.y / scale) * scale + hop);
             markImage.enabled = true;
             VisibleMarks = 1;
-            AtRim = !SpikeExclaimLogic.IsFront(direction, ball.position, radius, eye);
+            AtRim = !front;
         }
 
         /// <summary>이 카메라에 걸린 픽셀화 격자의 가로 칸 수. 픽셀화가 꺼져 있거나 카메라만의 재질이 없어 알 수 없으면 0.</summary>
