@@ -19,7 +19,7 @@ static class Juice140PkgTmp
         sb.AppendLine("time " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         sb.AppendLine("active target " + EditorUserBuildSettings.activeBuildTarget);
         sb.AppendLine("defines Standalone: " + PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone));
-        foreach (var p in PackageInfo.GetAllRegisteredPackages())
+        foreach (var p in UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages())
             if (!p.name.StartsWith("com.unity.modules"))
                 sb.AppendLine("package " + p.name + " " + p.version + " " + p.source);
         foreach (var a in CompilationPipeline.GetAssemblies(AssembliesType.Editor))
