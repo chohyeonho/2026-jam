@@ -1,0 +1,13 @@
+{
+  "projectFileVersion": 3,
+  "sourceFiles": [
+    "Alice_Scene01_Clearing.yarn"
+  ],
+  "excludeFiles": [
+    "~/*"
+  ],
+  "localisation": {},
+  "baseLanguage": "ko",
+  "definitions": null,
+  "compilerOptions": {}
+}
