@@ -100,12 +100,7 @@ namespace BeforeJam.Core
                 return;
             }
 
-            // 전체 화면일 때의 Esc 는 창 모드로 푸는 일만 한다. 그 누름에는 메뉴를 여닫지 않는다.
-            if (!GameSettings.EscapeOpensPause(GameSettings.IsFullscreen, GameSettings.EscapeUsedThisFrame))
-            {
-                return;
-            }
-
+            // 전체 화면이든 창 모드든 Esc 는 메뉴만 여닫는다. 화면 모드는 바꾸지 않는다.
             SetPaused(!IsPaused);
         }
 
