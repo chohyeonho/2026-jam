@@ -115,7 +115,7 @@ namespace BeforeJam.HairyBall
                 HairyBallSettings settings = goal != null ? goal.Settings : null;
                 if (settings != null && settings.earInner)
                 {
-                    Drop(earInnerMesh);
+                    DropEarInner();
                     earInnerMesh = ToMesh(EarInnerMesh(look), "BallCatEarInner");
                     GameObject inner = MakePart(EarInnerName, earInnerMesh, material);
                     inner.transform.SetParent(ears.transform, false);
@@ -385,7 +385,7 @@ namespace BeforeJam.HairyBall
             return data;
         }
 
-        // (아래 닫는 괄호는 EarInnerMesh가 아니라 이 줄의 것이다) 쓰지 않는 조각의 메시를 버린다.
+        // 귀 안쪽 세모의 앞 메시를 버린다. 귀를 다시 만들 때 부른다.
         void DropEarInner()
         {
             Drop(earInnerMesh);
