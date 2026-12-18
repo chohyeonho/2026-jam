@@ -77,8 +77,12 @@ namespace BeforeJam.HairyBall
         [Header("꼬리 목표")]
         [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
         public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
-        [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
+        [Tooltip("꼬리 자리 둘레 이 각도(도) 안에서는 빗질과 끌기가 goalHoldFactor만큼 덜 먹는다. 정리 끝 판정에는 쓰지 않는다(판정은 아래 모인 몫이다).")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
+        [Tooltip("달성도 0%의 문턱. 털 방향이 꼬리 자리 쪽과 맞는 몫(공 전체 평균 0~1)이 이 값이면 0%다. 처음 장의 몫이 이보다 낮으면 그 값을 0%로 삼는다. 아무렇게나 흩어진 털은 0.32쯤이다. 너무 느슨 0.2(안 빗어도 퍼센트가 올라 있다), 너무 빡빡 0.6(한참 빗어도 0%), 중간 0.4.")]
+        [Range(0f, 1f)] public float gatherZeroShare = 0.4f;
+        [Tooltip("달성도 100%의 문턱. 맞는 몫이 이 값에 닿으면 꼬리가 다 자라고 정리가 끝난다. 너무 느슨 0.55(반쯤 빗어도 끝난다), 너무 빡빡 0.95(꼬리 자리 둘레와 맞은편까지 한 올도 어긋나면 안 돼 손으로 닿기 어렵다), 중간 0.75.")]
+        [Range(0f, 1f)] public float gatherFullShare = 0.75f;
         [Tooltip("꼬리 목표 반경 안에서 빗질과 끌기의 효과를 줄이는 몫 0~1. 들어온 털이 뾰족하게 솟는 지점이 쉽게 빠져나가지 않게 한다. 너무 느슨 0.2(살짝 빗어도 빠져나간다), 너무 빡빡 0.95(목표 안 털이 거의 안 움직여 둘째 지점을 넣을 때 막힌 듯하다), 중간 0.6.")]
         [Range(0f, 1f)] public float goalHoldFactor = 0.6f;
         [Tooltip("정리가 끝났을 때 꼬리 둘레 털 길이에 곱하는 배율. 진척에 따라 1에서 이 값으로 늘어난다.")]
