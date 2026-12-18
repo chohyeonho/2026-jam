@@ -113,6 +113,7 @@ namespace BeforeJam.VN
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
+                WrapPortraitInClip();
                 portraitHome = portraitRect.anchoredPosition;
                 portraitSeat = portraitHome;
             }
@@ -171,6 +172,82 @@ namespace BeforeJam.VN
 
         // 인물이 나오는 움직임(DOTween, Update)이 자리를 쓴 뒤에 가로만 덮어쓴다.
         void LateUpdate()
+        {
+            UpdatePortraitClip();
+            UpdateShake();
+        }
+
+        // 가운데 인물 그림을 자르는 칸. 인물 그림의 부모와 같은 크기이고, 대사 창이 떠 있는 동안 아래쪽을 대사 창의 위 끝까지 잘라
+        // 반투명한 대사 창 뒤로 그림이 비치지 않게 한다. 그림의 자리와 크기는 그대로다.
+        RectMask2D portraitClip;
+        RectTransform portraitClipRect;
+        RectTransform dialogueBox;
+        CanvasGroup dialogueGroup;
+        float nextDialogueBoxSearch;
+        readonly Vector3[] clipCorners = new Vector3[4];
+
+        void WrapPortraitInClip()
+        {
+            Transform parent = portraitRect.parent;
+            if (parent == null) return;
+            var go = new GameObject("Portrait Clip", typeof(RectTransform));
+            go.layer = portrait.gameObject.layer;
+            portraitClipRect = (RectTransform)go.transform;
+            portraitClipRect.SetParent(parent, false);
+            portraitClipRect.anchorMin = Vector2.zero;
+            portraitClipRect.anchorMax = Vector2.one;
+            portraitClipRect.offsetMin = Vector2.zero;
+            portraitClipRect.offsetMax = Vector2.zero;
+            // 그림이 있던 차례에 끼워, 대사 창과 이름표와의 앞뒤 순서를 그대로 둔다.
+            portraitClipRect.SetSiblingIndex(portraitRect.GetSiblingIndex());
+            portraitRect.SetParent(portraitClipRect, false);
+            portraitClip = go.AddComponent<RectMask2D>();
+        }
+
+        void FindDialogueBox()
+        {
+            LinePresenter presenter = runner != null ? runner.GetComponentInChildren<LinePresenter>(true) : null;
+            if (presenter == null) presenter = FindAnyObjectByType<LinePresenter>(FindObjectsInactive.Include);
+            if (presenter == null) return;
+            dialogueGroup = presenter.canvasGroup;
+            dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
+        }
+
+        // 대사 창의 높이는 대사가 한 줄인지 두 줄인지에 따라 바뀌므로, 자르는 선을 매 프레임 대사 창의 지금 위 끝에 맞춘다.
+        // 대사 창이 떠 있지 않으면(선택지, 끝 화면 등) 자르지 않는다.
+        void UpdatePortraitClip()
+        {
+            if (portraitClip == null) return;
+            if (dialogueBox == null && portrait != null && portrait.enabled && Time.unscaledTime >= nextDialogueBoxSearch)
+            {
+                nextDialogueBoxSearch = Time.unscaledTime + 1f;
+                FindDialogueBox();
+            }
+
+            float cut = 0f;
+            bool boxShown = dialogueBox != null && dialogueBox.gameObject.activeInHierarchy
+                && (dialogueGroup == null || dialogueGroup.alpha > 0.001f);
+            if (boxShown)
+            {
+                // RectMask2D의 여백은 맨 위 캔버스의 단위로 센다.
+                Canvas canvas = portrait.canvas;
+                Transform root = canvas != null ? canvas.rootCanvas.transform : portraitClipRect;
+                dialogueBox.GetWorldCorners(clipCorners);
+                float boxTop = root.InverseTransformPoint(clipCorners[1]).y;
+                portraitClipRect.GetWorldCorners(clipCorners);
+                float clipBottom = root.InverseTransformPoint(clipCorners[0]).y;
+                cut = Mathf.Max(0f, boxTop - clipBottom);
+            }
+
+            Vector4 padding = portraitClip.padding;
+            if (!Mathf.Approximately(padding.y, cut))
+            {
+                padding.y = cut; // 여백의 y가 아래쪽이다.
+                portraitClip.padding = padding;
+            }
+        }
+
+        void UpdateShake()
         {
             if (shakeRect == null) return;
             if (shakeWaitsForPortrait)
