@@ -6,8 +6,7 @@ namespace BeforeJam.Core
     /// <summary>전체 화면 단축키로 들어온 키. Toggle 은 F 키(GameSettingsRunner.FullscreenToggleKey)로, 어느 플랫폼에서나 GameSettingsRunner 가 듣는다. Alt+Enter 는 막혀 있다: Unity 자체 처리도 끄고(allowFullscreenSwitch 0) 게임 코드도 듣지 않는다.</summary>
     public enum ScreenKey
     {
-        Toggle,
-        Escape
+        Toggle
     }
 
     /// <summary>
@@ -79,7 +78,7 @@ namespace BeforeJam.Core
             return PercentToGain(masterPercentValue) * PercentToGain(groupPercentValue);
         }
 
-        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. 뒤집는 키(Toggle, F 키)는 뒤집고, Esc 는 전체 화면을 풀기만 한다.</summary>
+        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. 뒤집는 키(Toggle, F 키)는 뒤집는다. Esc 는 화면 모드를 바꾸지 않는다(일시 정지만 연다).</summary>
         public static bool NextFullscreen(bool fullscreenNow, ScreenKey key)
         {
             if (key == ScreenKey.Toggle)
@@ -87,7 +86,7 @@ namespace BeforeJam.Core
                 return !fullscreenNow;
             }
 
-            return false;
+            return fullscreenNow;
         }
 
         /// <summary>
@@ -257,35 +256,16 @@ namespace BeforeJam.Core
             Changed?.Invoke();
         }
 
-        static int escapeUsedFrame = -1;
-
-        /// <summary>이 프레임의 Esc 를 전체 화면을 푸는 데 썼으면 참.</summary>
-        public static bool EscapeUsedThisFrame => escapeUsedFrame == Time.frameCount;
-
-        /// <summary>
-        /// Esc 누름이 일시 정지 메뉴를 여닫아도 되는지. 전체 화면일 때의 Esc 는 창 모드로 푸는 일만 하므로,
-        /// 지금 전체 화면이거나 이 프레임의 Esc 가 이미 전체 화면을 푸는 데 쓰였으면 거짓이다(누가 먼저 도는지에 기대지 않는다).
-        /// </summary>
-        public static bool EscapeOpensPause(bool fullscreenNow, bool escapeUsedThisFrame)
-        {
-            return !fullscreenNow && !escapeUsedThisFrame;
-        }
-
         public static void ToggleFullscreen()
         {
             SetFullscreen(!IsFullscreen);
         }
 
-        /// <summary>단축키 하나를 받아 상태가 달라질 때만 바꾼다. 창 모드의 Esc 는 아무것도 하지 않는다.</summary>
+        /// <summary>단축키 하나를 받아 상태가 달라질 때만 바꾼다.</summary>
         public static void PressScreenKey(ScreenKey key)
         {
             bool now = IsFullscreen;
             bool next = NextFullscreen(now, key);
-            if (key == ScreenKey.Escape && now)
-            {
-                escapeUsedFrame = Time.frameCount;
-            }
-
             if (next != now)
             {
                 SetFullscreen(next);

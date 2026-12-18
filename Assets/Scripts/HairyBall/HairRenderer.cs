@@ -87,6 +87,41 @@ namespace BeforeJam.HairyBall
         Vector3 cameraForwardLocal = Vector3.forward;
         // 지금 솟는 털을 그린 지점 수.
         int spikeSlotsUsed;
+        // 별똥별로 뭉쳐 아직 빗어 풀지 않은 자리(xyz: 닿은 자리, 장의 로컬 단위 벡터. w: 아직 엉킨 몫 0~1). MeteorTangle이 준다.
+        // 그리는 법만 바꾼다(엉킨 결). 장의 벡터와 진행률 셈에는 들지 않는다.
+        readonly List<Vector4> tangles = new List<Vector4>();
+
+        /// <summary>별똥별로 뭉쳐 아직 안 풀린 자리들을 준다(xyz 닿은 자리, w 아직 엉킨 몫 0~1). 그 둘레 털은 엉킨 결로 그린다. 다음 LateUpdate에 털을 한 번 고친다.</summary>
+        public void SetTangles(IReadOnlyList<Vector4> marks)
+        {
+            tangles.Clear();
+            if (marks != null) for (int i = 0; i < marks.Count; i++) if (marks[i].w > 0.001f) tangles.Add(marks[i]);
+            dirty = true;
+        }
+
+        // 뿌리 n이 별똥별로 뭉친 자리 안이면 엉킨 몫(한가운데 1, meteorTangleRadius 끝에서 0, 그 자리의 아직 엉킨 몫을 곱한다)과 그 자리를 준다. 여러 자리가 겹치면 가장 센 것.
+        float TangleWeight(Vector3 n, out Vector3 center)
+        {
+            center = Vector3.zero;
+            if (tangles.Count == 0 || settings == null) return 0f;
+            float radius = settings.meteorTangleRadius > 0f ? Mathf.Min(settings.meteorTangleRadius, settings.meteorRadius) : settings.meteorRadius;
+            if (radius <= 1e-4f) return 0f;
+            float best = 0f;
+            for (int t = 0; t < tangles.Count; t++)
+            {
+                Vector3 c = new Vector3(tangles[t].x, tangles[t].y, tangles[t].z);
+                if (c.sqrMagnitude < 1e-12f) continue;
+                c.Normalize();
+                float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(n, c), -1f, 1f));
+                if (distance >= radius) continue;
+                float u = distance / radius;
+                float w = (1f - u * u * (3f - 2f * u)) * Mathf.Clamp01(tangles[t].w);
+                if (w <= best) continue;
+                best = w;
+                center = c;
+            }
+            return best;
+        }
 
         public Mesh Mesh => mesh;
         /// <summary>꼬리 목표의 진척 0~1. 꼬리 둘레 털이 굵어지고 나머지 털 길이가 고르게 되는 정도다.</summary>
@@ -362,13 +397,39 @@ namespace BeforeJam.HairyBall
                     if (toApex.sqrMagnitude > 1e-12f)
                         dir = Vector3.Lerp(dir.normalized, toApex.normalized, swirl * spikeConverge);
                 }
+                // 별똥별로 뭉쳐 아직 안 풀린 자리: 결이 닿은 자리를 도는 소용돌이 쪽으로 돌고, 다발마다 엇갈리며, 다발 둘에 하나는 삐죽 서고 조금 길다.
+                // 색 띠도 한 칸쯤 어두운 쪽으로 밀어, 둘레의 가지런한 털과 결, 모양, 밝기가 함께 다르다. 빗어 풀면 이 몫이 줄어 제 결로 돌아온다.
+                float tangle = TangleWeight(n, out Vector3 tangleCenter);
+                float tangleCap = MaxHeight;
+                if (tangle > 0f)
+                {
+                    Vector3 around = Vector3.Cross(tangleCenter, n);
+                    around = around.sqrMagnitude > 1e-10f ? around.normalized : tangent;
+                    float jitter = (Hash01(i * 41 + 17) - 0.5f) * 140f; // 다발마다 소용돌이에서 ±70도까지 엇갈린다
+                    Vector3 swirlDir = Quaternion.AngleAxis(jitter, n) * around;
+                    Vector3 flat = dir.sqrMagnitude > 1e-12f ? dir.normalized : tangent;
+                    dir = Vector3.Slerp(flat, swirlDir, tangle * settings.meteorTangleSwirl);
+                    if (Hash01(i * 53 + 29) < 0.5f)
+                    {
+                        dir = Vector3.Lerp(dir, n, tangle * settings.meteorTangleStand);
+                        tangleCap = Mathf.Lerp(MaxHeight, FluffMaxHeight, tangle * settings.meteorTangleStand);
+                    }
+                    length *= 1f + 0.3f * tangle;
+                }
                 width = Mathf.Min(width, halfWidth * MaxWidthScale);
                 dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : n;
-                Vector3 side = Vector3.Cross(n, tangent).normalized;
+                // 가닥 폭 쪽은 눕는 쪽에 수직이다. 엉킨 털은 결이 돌았으니 돈 결에 맞춘다(그래야 옆으로 돈 가닥도 폭이 남는다).
+                Vector3 sideBase = tangent;
+                if (tangle > 0f)
+                {
+                    Vector3 onSurface = Vector3.ProjectOnPlane(dir, n);
+                    if (onSurface.sqrMagnitude > 1e-8f) sideBase = onSurface.normalized;
+                }
+                Vector3 side = Vector3.Cross(n, sideBase).normalized;
                 // 털끝은 아주 조금만 든다. 꼬리 둘레 털은 진척만큼 조금 더 든다.
                 Vector3 lift = n * (TipLift + TailLift * progress * w);
                 // 털이 뾰족하게 솟는 지점 둘레 털은 그 지점에 가까울수록 어두운 띠 쪽으로 민다.
-                var shade = new Vector2(HairSpikeLogic.Darken(spikeDarken, swirl), 0f);
+                var shade = new Vector2(Mathf.Max(HairSpikeLogic.Darken(spikeDarken, swirl), tangle * settings.meteorTangleDarken), 0f);
                 for (int s = i * strandsPerBundle * VertsPerStrand, end = s + strandsPerBundle * VertsPerStrand; s < end; s++) shades[s] = shade;
                 for (int j = 0; j < strandsPerBundle; j++)
                 {
@@ -381,6 +442,8 @@ namespace BeforeJam.HairyBall
                     float strandLength = length * (0.6f + 0.8f * h);
                     // 다발의 가닥은 모두 같은 쪽으로 휜다. 그래서 다발마다 곡선 털결이 같은 쪽으로 흐른다.
                     Vector3 bend = side * (curl * strandLength * (0.7f + 0.6f * Hash01(i * 7 + 3)));
+                    // 엉킨 털은 가닥마다 이쪽저쪽으로 더 말려 꼬인 결이 된다.
+                    if (tangle > 0f) bend *= Mathf.Lerp(1f, Hash01(strand * 61 + 3) < 0.5f ? -2f : 2f, tangle);
                     float liftScale = 0.4f + 1.2f * Hash01(strand * 17 + 9);
                     // 보송 획: 획마다 고정된 값으로 고른 일부(FluffShare)는 표면에서 더 서고 높이 한도도 높다.
                     // 가운데에서는 선 획이 누운 획과 겹쳐 점 결이 그대로이고, 윤곽에서만 그 끝이 한두 칸 삐져나온다.
@@ -388,7 +451,7 @@ namespace BeforeJam.HairyBall
                     Vector3 strandReach = fluff
                         ? (strandDir + n * (FluffLift * liftScale)) * strandLength
                         : (strandDir + lift * liftScale) * strandLength;
-                    WriteStrand(strand, strandRoot, strandReach, bend, side, width, n, fluff ? FluffMaxHeight : MaxHeight);
+                    WriteStrand(strand, strandRoot, strandReach, bend, side, width, n, fluff ? FluffMaxHeight : tangleCap);
                 }
                 if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }
