@@ -197,6 +197,8 @@ title: Ending
 주인공: ...어?
 <<portrait 주인공 smile>>
 주인공: 아, 그러고 보니 나 퇴근했지?
+<<sfx ringback>>
+<<hold 5.8>>
 <<portrait 주인공 hide>>
 점장: 얘야!! 백화점에 대체 무슨 일이—
 <<portrait 주인공 smile>>
