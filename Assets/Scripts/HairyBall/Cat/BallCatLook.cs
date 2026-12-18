@@ -27,6 +27,14 @@ namespace BeforeJam.HairyBall
         public float tailCurl = 0.5f;
         /// <summary>무늬 색 자리. 흰색이면 몸 재질 그대로다. 아직 쓰지 않는다.</summary>
         public Color tint = Color.white;
+        /// <summary>귀를 만들지. 끄면 귀 메시를 만들지 않고 꼬리만 둔다(1층 털난 공).</summary>
+        public bool ears = true;
+
+        /// <summary>1층 털난 공: 귀가 없고 꼬리만 있다. 꼬리는 처음에 없다가 털을 모을 곳으로 모으면 나온다.</summary>
+        public static BallCatLook Ball => new BallCatLook { name = "Ball", ears = false };
+
+        /// <summary>털난 공이 든 씬의 본보기. 이름이 'BallCat'으로 시작하면 ForScene대로, 그 밖(HairyBallSandbox 등)은 Ball이다.</summary>
+        public static BallCatLook ForBallScene(string sceneName) => ForScene(sceneName) ?? Ball;
 
         /// <summary>기본 고양이.</summary>
         public static BallCatLook Default => new BallCatLook();
