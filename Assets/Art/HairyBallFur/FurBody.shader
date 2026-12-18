@@ -1,21 +1,18 @@
-// 털난 공 몸(바탕 털 층). 빛을 화면 왼쪽 위에서 오는 것으로 두고 몸을 다섯 띠(#FFBC72 #F28B53 #D85D45 #A13F50 #653149)로 칠한 뒤,
-// 구 위 3차원 칸마다 작은 점과 짧은 획을 한 띠 어둡게(둘째 겹은 한 띠 밝게) 찍어 몸 전체에 빽빽한 털 질감을 둔다.
-// 텍스처 없이 셰이더로만 그린다(URP 17, Shader Graph 없음). 굵은 외곽선은 두지 않는다. 경계는 위에 얹힌 털끝이 만든다.
+// 털난 공 몸(바탕 털 층). 빛을 화면 왼쪽 위에서 오는 것으로 두고 몸을 털과 같은 여섯 띠
+// (#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149)로 칠한다. 띠 경계는 매끈하게 긋지 않고, 공에 붙은 작은 칸마다
+// 고정된 해시 값으로 띠를 한 단계쯤 흩어 두 색의 점이 섞여 찍힌 점묘로 넘어가게 한다. 칸은 공의 로컬 자리 기준이라 공이 돌면 같이 돈다.
+// 텍스처 없이 셰이더로만 그린다(URP 17, Shader Graph 없음). 굵은 외곽선은 두지 않는다. 경계는 위에 얹힌 획의 끝이 만든다.
 Shader "BeforeJam/HairyBall/FurBody"
 {
     Properties
     {
-        // 몸 띠를 털보다 몇 몫 어둡게 미는 값. 털 다발 사이로 보이는 몸이 털보다 한 띠 어두워 깊이가 생긴다.
-        // 너무 느슨 0(몸과 털이 같은 색이라 다발이 묻힌다), 너무 빡빡 0.45(몸이 자주색 구멍처럼 보인다), 중간 0.18.
+        // 몸 띠를 털보다 몇 몫 어둡게 미는 값. 획 사이로 보이는 몸이 털보다 조금 어두워 깊이가 생긴다.
+        // 너무 느슨 0(몸과 털이 같은 색이라 획이 묻힌다), 너무 빡빡 0.45(몸이 자주색 구멍처럼 보인다), 중간 0.18.
         _BandShift ("Band shift", Range(-0.5, 0.5)) = 0.18
-        // 단위 구에서 한 축의 칸 수. 너무 느슨 8(점이 듬성듬성 얼룩), 너무 빡빡 40(144칸 격자에서 뭉개져 안 보인다), 중간 18.
-        _SpeckleScale ("Speckle cells per unit", Range(4, 60)) = 18
-        // 무늬를 찍는 칸의 몫. 너무 느슨 0.3(빈 몸이 드러난다), 너무 빡빡 1(줄무늬처럼 겹친다), 중간 0.75.
-        _SpeckleAmount ("Speckle share of cells", Range(0, 1)) = 0.75
-        // 획의 반 길이(칸 비율). 너무 느슨 0.05(점뿐), 너무 빡빡 0.45(칸 끝에서 잘린 막대), 중간 0.28.
-        _StrokeLength ("Stroke half length", Range(0, 0.5)) = 0.28
-        // 점과 획의 반 굵기(칸 비율). 너무 느슨 0.05(안 보인다), 너무 빡빡 0.3(얼룩), 중간 0.12.
-        _StrokeWidth ("Stroke half width", Range(0.02, 0.4)) = 0.12
+        // 단위 구에서 한 축의 점 칸 수. 너무 느슨 15(점이 굵은 얼룩), 너무 빡빡 90(격자 한 칸보다 작아 뭉개진다), 중간 44(가로 240칸 격자의 한 칸).
+        _DotScale ("Dot cells per unit", Range(8, 120)) = 44
+        // 점마다 띠를 흩는 몫. 너무 느슨 0(띠 경계가 매끈한 줄), 너무 빡빡 0.8(온몸이 얼룩덜룩), 중간 0.4(띠 한 단계쯤).
+        _Dither ("Band dither", Range(0, 1)) = 0.4
     }
     SubShader
     {
@@ -26,10 +23,8 @@ Shader "BeforeJam/HairyBall/FurBody"
 
         CBUFFER_START(UnityPerMaterial)
             float _BandShift;
-            float _SpeckleScale;
-            float _SpeckleAmount;
-            float _StrokeLength;
-            float _StrokeWidth;
+            float _DotScale;
+            float _Dither;
         CBUFFER_END
 
         struct Attributes
@@ -84,34 +79,13 @@ Shader "BeforeJam/HairyBall/FurBody"
             return frac((p.xxy + p.yxx) * p.zyx);
         }
 
-        // 한 겹의 무늬: 칸마다 접평면 위 점 하나나 짧은 획 하나. 찍히면 1.
-        float Speckle(float3 n, float offset)
-        {
-            float3 p = n * _SpeckleScale + offset;
-            float3 cell = floor(p);
-            float3 f = p - cell;
-            float3 h = Hash3(cell);
-            float3 h2 = Hash3(cell + 17.0);
-            if (h.x > _SpeckleAmount) return 0.0;
-            float3 c = 0.25 + 0.5 * Hash3(cell + 41.0);
-            float3 d = f - c;
-            d -= n * dot(d, n);
-            float3 dir = h2 - 0.5;
-            dir -= n * dot(dir, n);
-            dir = normalize(dir + 1e-4);
-            float halfLength = h.y < 0.4 ? 0.0 : _StrokeLength;
-            float along = clamp(dot(d, dir), -halfLength, halfLength);
-            return length(d - dir * along) < _StrokeWidth ? 1.0 : 0.0;
-        }
-
         half4 FragColor(Varyings i) : SV_Target
         {
+            // 공에 붙은 점 칸: 로컬 자리(단위 구 위)를 _DotScale 칸으로 나눈 칸마다 고정된 0~1 값 하나.
             float3 n = normalize(i.positionOS);
-            float t = saturate((FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35);
-            int band = 1 + min(4, (int)floor(t * 5.0));
-            band += (int)Speckle(n, 0.0);
-            band -= (int)Speckle(n, 0.5);
-            return half4(FurPalette(clamp(band, 0, 5)), 1.0);
+            float h = Hash3(floor(n * _DotScale) + 7.0).x;
+            float t = saturate((FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35 + (h - 0.5) * _Dither);
+            return half4(FurPalette(min(5, (int)floor(t * 6.0))), 1.0);
         }
 
         half FragDepth(Varyings i) : SV_Target
