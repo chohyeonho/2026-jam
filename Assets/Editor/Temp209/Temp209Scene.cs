@@ -18,7 +18,7 @@ using UnityEngine.Tilemaps;
 [InitializeOnLoad]
 static class Temp209Scene
 {
-    const string Tag = "a";
+    const string Tag = "b";
     const string Mine = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-184923-12";
     const string Report = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\209_scene.txt";
     const string ScenePath = "Assets/Scenes/Samples/ChickxelAnimationSample.unity";
@@ -76,11 +76,14 @@ static class Temp209Scene
         var ground = MakeGroundSprite(log);
         Flush(log, "ground sprite");
 
-        var tile = ScriptableObject.CreateInstance<Tile>();
+        var tile = AssetDatabase.LoadAssetAtPath<Tile>(TileAsset);
+        bool newTile = tile == null;
+        if (newTile) tile = ScriptableObject.CreateInstance<Tile>();
         tile.sprite = ground;
         tile.colliderType = Tile.ColliderType.Grid;
-        AssetDatabase.CreateAsset(tile, TileAsset);
+        if (newTile) AssetDatabase.CreateAsset(tile, TileAsset); else EditorUtility.SetDirty(tile);
         AssetDatabase.SaveAssets();
+        log.AppendLine("tile new " + newTile);
         Changed.Add(TileAsset);
         log.AppendLine("tile " + TileAsset + " guid " + AssetDatabase.AssetPathToGUID(TileAsset));
         Flush(log, "tile");
@@ -88,14 +91,17 @@ static class Temp209Scene
         int rendererIndex = SetUpRenderer2D(log);
         Flush(log, "renderer");
 
+        // a new scene unloads assets nothing in the old scene holds, so every asset is loaded again after it
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        ground = AssetDatabase.LoadAssetAtPath<Sprite>(GroundPng);
+        tile = AssetDatabase.LoadAssetAtPath<Tile>(TileAsset);
+        log.AppendLine("after new scene: ground " + (ground != null) + " tile " + (tile != null) + " tile sprite " + (tile != null && tile.sprite != null) + " collider " + (tile != null ? tile.colliderType.ToString() : "-"));
         var lit = AssetDatabase.LoadAssetAtPath<Material>(SpriteLit);
         log.AppendLine("Sprite-Lit-Default " + (lit != null ? "found" : "MISSING at " + SpriteLit));
         var heroSprites = AssetDatabase.LoadAllAssetsAtPath(HeroPng).OfType<Sprite>().ToArray();
         var idle0 = heroSprites.FirstOrDefault(s => s.name == "JamHero_idle_0");
         var anim = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(HeroController);
         log.AppendLine("hero sprites " + heroSprites.Length + ", idle_0 " + (idle0 != null) + ", controller " + (anim != null));
-
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         // camera: one 480x270 screen at 32 PPU, 2D renderer, no pixel perfect camera
         var camGo = new GameObject("Main Camera");
@@ -153,6 +159,8 @@ static class Temp209Scene
         tc.compositeOperation = Collider2D.CompositeOperation.Merge;
         for (int x = -30; x <= 29; x++) for (int y = -18; y <= -13; y++) tm.SetTile(new Vector3Int(x, y, 0), tile);
         for (int x = 0; x <= 15; x++) tm.SetTile(new Vector3Int(x, -8, 0), tile);
+        log.AppendLine("after SetTile: HasTile(0,-13) " + tm.HasTile(new Vector3Int(0, -13, 0)) + " HasTile(0,-8) " + tm.HasTile(new Vector3Int(0, -8, 0)) + " count " + tm.GetUsedTilesCount());
+        tm.RefreshAllTiles();
         tc.ProcessTilemapChanges();
         comp.GenerateGeometry();
         Physics2D.SyncTransforms();
@@ -282,6 +290,32 @@ static class Temp209Scene
     // URP asset's renderer list that lacks it, leaving the default index as it is. Returns its index in the current URP asset.
     static int SetUpRenderer2D(StringBuilder log)
     {
+        var wrong = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(Renderer2DPath);
+        log.AppendLine("left from run a at " + Renderer2DPath + ": " + (wrong != null ? wrong.GetType().Name : "none"));
+        if (wrong != null && !(wrong is Renderer2DData))
+        {
+            foreach (var path in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                var so = new SerializedObject(asset);
+                var list = so.FindProperty("m_RendererDataList");
+                var kept = new List<UnityEngine.Object>();
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    var o = list.GetArrayElementAtIndex(i).objectReferenceValue;
+                    if (o == wrong || (i > 0 && o == null)) continue;
+                    kept.Add(o);
+                }
+                int was = list.arraySize;
+                list.arraySize = kept.Count;
+                for (int i = 0; i < kept.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = kept[i];
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+                log.AppendLine("cleaned " + path + " renderers " + was + " -> " + kept.Count);
+            }
+            log.AppendLine("deleted wrong " + Renderer2DPath + " " + AssetDatabase.DeleteAsset(Renderer2DPath));
+        }
         var existing = AssetDatabase.FindAssets("t:Renderer2DData", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
         log.AppendLine("2D renderer data on develop: " + (existing.Length == 0 ? "none" : string.Join(", ", existing)));
         ScriptableRendererData data = null;
@@ -295,7 +329,7 @@ static class Temp209Scene
             try
             {
                 var m = typeof(UniversalRenderPipelineAsset).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-                    .FirstOrDefault(x => x.Name == "CreateRendererData" && x.GetParameters().Length == 1 && x.GetParameters()[0].ParameterType.IsEnum);
+                    .FirstOrDefault(x => x.Name == "CreateRendererData_gives_UniversalRendererData" && x.GetParameters().Length == 1 && x.GetParameters()[0].ParameterType.IsEnum);
                 if (m != null)
                 {
                     var et = m.GetParameters()[0].ParameterType;
@@ -352,7 +386,9 @@ static class Temp209Scene
     static void ListObj(Transform t, int depth, StringBuilder log)
     {
         var comps = t.GetComponents<Component>().Where(c => c != null && !(c is Transform)).Select(c => c.GetType().Name);
-        log.AppendLine("obj " + new string(' ', depth * 2) + t.name + " pos " + t.position + " [" + string.Join(", ", comps) + "]");
+        var sr = t.GetComponent<SpriteRenderer>();
+        var srText = sr != null ? " sprite " + (sr.sprite != null ? sr.sprite.name : "NONE") + " mat " + (sr.sharedMaterial != null ? sr.sharedMaterial.name : "NONE") + " size " + sr.size + " draw " + sr.drawMode : "";
+        log.AppendLine("obj " + new string(' ', depth * 2) + t.name + " pos " + t.position + " [" + string.Join(", ", comps) + "]" + srText);
         foreach (Transform c in t) ListObj(c, depth + 1, log);
     }
 
