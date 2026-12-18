@@ -79,12 +79,13 @@ namespace BeforeJam.VN
         {
             // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는 명령으로 만들어,
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
-            runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
-            runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
-            runner.AddCommandHandler("move", (Func<string, YarnTask>)(place => Move(place)));
-            runner.AddCommandHandler("ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
-            runner.AddCommandHandler("gameover", (Func<YarnTask>)(() => GameOver()));
-            runner.AddCommandHandler("sfx", (Action<string>)(name => PlaySound(name)));
+            // Yarn의 명령 표는 DialogueRunner마다가 아니라 전역 하나라서, YarnCommands로 걸어 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
+            YarnCommands.Bind(this, "background", (Action<string>)(name => ShowBackground(name)));
+            YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
+            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => Move(place)));
+            YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
+            YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
+            YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -96,13 +97,13 @@ namespace BeforeJam.VN
         void OnDestroy()
         {
             portraitTween?.Kill();
-            if (runner == null) return;
-            runner.RemoveCommandHandler("background");
-            runner.RemoveCommandHandler("portrait");
-            runner.RemoveCommandHandler("move");
-            runner.RemoveCommandHandler("ending");
-            runner.RemoveCommandHandler("gameover");
-            runner.RemoveCommandHandler("sfx");
+            // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.
+            YarnCommands.Unbind(this, "background");
+            YarnCommands.Unbind(this, "portrait");
+            YarnCommands.Unbind(this, "move");
+            YarnCommands.Unbind(this, "ending");
+            YarnCommands.Unbind(this, "gameover");
+            YarnCommands.Unbind(this, "sfx");
         }
 
         /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;wait 초&gt;&gt;를 쓴다.</summary>
@@ -288,6 +289,11 @@ namespace BeforeJam.VN
             if (sprite == null)
             {
                 Debug.LogWarning($"VisualNovelStage: 배경 '{name}'이 목록에 없다", this);
+                return;
+            }
+            if (background == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 배경 그림 칸이 없거나 파괴돼 '{name}'을 그리지 않는다");
                 return;
             }
             background.sprite = sprite;
