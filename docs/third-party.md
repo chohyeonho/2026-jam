@@ -81,10 +81,10 @@ SOFTWARE.
 | PickupSettings.HealAmount | 1 | `Prefabs/Gameplay/HealthPickup.prefab:144` |
 | PickupSettings.DestroyOnPickup | 켬 | `Prefabs/Gameplay/HealthPickup.prefab:145` (코드 기본값과 같다) |
 | PickupSettings.CoinScoreValue | 100 | `Scenes/02_Game.unity:496` (씬이 덮는다. 프리팹 `CoinPickup.prefab:144`와 코드 `Pickup.cs:7`은 1) |
-| PickupSettings.CoinDestroyOnPickup | 켬 | `Scripts/Gameplay/Pickup.cs:8` (프리팹 대조 전) |
-| CoreSettings.StartTime | 60 | `Scripts/Gameplay/GameTimer.cs:7` |
-| CoreSettings.StartTimerAutomatically | 켬 | `Scripts/Gameplay/GameTimer.cs:8` |
-| CoreSettings.GameOverWhenTimeRunsOut | 켬 | `Scripts/Gameplay/GameTimer.cs:9` |
+| PickupSettings.CoinDestroyOnPickup | 켬 | `Prefabs/Gameplay/CoinPickup.prefab:145` (02_Game의 동전은 덮지 않는다. 코드 `Pickup.cs:8`도 켬) |
+| CoreSettings.StartTime | 15 | `Scenes/02_Game.unity:5014` (씬이 덮는다. 코드 `GameTimer.cs:7`은 60) |
+| CoreSettings.StartTimerAutomatically | 켬 | `Scenes/02_Game.unity:5015` (코드 `GameTimer.cs:8`도 켬) |
+| CoreSettings.GameOverWhenTimeRunsOut | 켬 | `Scenes/02_Game.unity:5016` (코드 `GameTimer.cs:9`도 켬) |
 | CoreSettings.CameraDamping | 0.1 | `Scenes/02_Game.unity:1350` (smoothTime) |
 | CoreSettings.MasterVolume | 1 | `Scripts/Audio/AudioManager.cs:19` |
 | CoreSettings.MusicVolume | 0.7 | `Scripts/Audio/AudioManager.cs:22` |
@@ -94,10 +94,20 @@ SOFTWARE.
 | CoreSettings.ScoreMinimumDigits | 3 | `Scenes/02_Game.unity:704` (씬이 덮는다. 코드 `ScoreDisplay.cs:14`는 6) |
 | CoreSettings.ScorePointsPerSecond | 100 | `Scenes/02_Game.unity:705` (씬이 덮는다. 코드 `ScoreDisplay.cs:17`은 500) |
 | CoreSettings.ScoreSnapDownwardChanges | 켬 | `Scenes/02_Game.unity:706` (코드 `ScoreDisplay.cs:18`도 켬) |
-| CoreSettings.TimerWarningThresholdSeconds | 10 | `Scripts/UI/TimerDisplay.cs:13` (`03_Tutorial.unity:6364`도 10, 02_Game 대조 전) |
-| CoreSettings.TimerNormalColor | 흰색 | `Scripts/UI/TimerDisplay.cs:14` (씬 대조 전) |
-| CoreSettings.TimerWarningColor | 빨간색 | `Scripts/UI/TimerDisplay.cs:15` (씬 대조 전) |
+| CoreSettings.TimerWarningThresholdSeconds | 10 | `Scenes/02_Game.unity:4655` (코드 `TimerDisplay.cs:13`도 10) |
+| CoreSettings.TimerNormalColor | 흰색 | `Scenes/02_Game.unity:4656` (코드 `TimerDisplay.cs:14`도 흰색) |
+| CoreSettings.TimerWarningColor | 빨간색 | `Scenes/02_Game.unity:4657` (코드 `TimerDisplay.cs:15`도 빨간색) |
 
 ### 2단계에 들일 그림과 소리
 
-원본의 그림은 원본 자체의 CC0 자리 그림(LICENSE:2 "Original placeholder art: CC0"), 소리는 바깥 CC0 소리(LICENSE:3)다. 원본 `README.md:342-353`의 Credits 절에는 목록이 없고, 게임 안 Credits 패널에 넣을 갈래(Music, Sound effect, Font, Asset, Tool credits)만 적혀 있다. 그래서 소리 하나하나의 출처는 원본 씬의 Credits 패널 글(씬 YAML)에서 읽어 와야 하고, 그 목록과 원본 경로를 여기에 옮겨 적는 일이 남아 있다. 그림은 `Assets/_TopDownStarter/Art/Sprites/` 아래에 있다(예: `spikeball.psd`).
+아직 들이지 않았다. 2단계에서 들일 때 아래 묶음과 근거를 그대로 따른다. 경로는 모두 원본 `Assets/_TopDownStarter/` 아래다.
+
+| 묶음 | 원본 폴더 | 만든 이 | 라이선스 | 근거(원본 파일:줄) |
+| --- | --- | --- | --- | --- |
+| 픽셀 그림 | `Art/` (`Art/Sprites/` 아래, 예: `spikeball.psd`) | surt, https://opengameart.org/content/simple-broad-purpose-tileset | CC0 | `Art/Art_info.txt:1-6`, `Scenes/01_MainMenu.unity:6524-6525`(Credits 패널 글 "Pixel Art Sprites by surt Licensed under CC0"), `LICENSE:2` |
+| 음악 | `Audio/Chasersgaming/` | Chasersgaming, https://opengameart.org/users/chasersgaming | CC0 | `Audio/Chasersgaming/Chasersgaming_info.txt:1-3`, `Scenes/01_MainMenu.unity:6525`, `LICENSE:3` |
+| 효과음 | `Audio/OwlishMedia/8-Bit-Sound-Effect-Pack/` (예: `wobbleup2.wav`) | OwlishMedia, https://opengameart.org/content/8-bit-sound-effect-pack | CC0 | `Audio/OwlishMedia/OwlishMedia_info.txt:1-3`, `Scenes/01_MainMenu.unity:6525-6526`, `LICENSE:3` |
+
+원본 `README.md:342-353`의 Credits 절에는 파일 목록이 없고, 게임 안 Credits 패널에 넣을 갈래만 적혀 있다. 원본 Credits 패널 글은 `Scenes/01_MainMenu.unity:6524-6527`에 있고, 끝에 "Based on Game Jam Starter Kit by Ville Seppänen"이 붙는다. 우리 Credits에도 이 세 이름을 적는다.
+
+02_Game이 쓰는 소리 중 guid로 확인한 것: 적의 피해 소리 `damageSound` guid `67bb228e4a06b4c46b84b69e974b1d84`(`Prefabs/Gameplay/ChaserEnemy.prefab:203`), 동전 소리 `pickupSound` guid `16f86728e25e69848933de9d38c856e8`(`Prefabs/Gameplay/CoinPickup.prefab:147`). 이 guid가 어느 파일의 `.meta`인지, 그리고 02_Game과 그 프리팹이 쓰는 그림 파일 하나하나는 2단계에서 파일을 들일 때 `.meta`의 guid로 짝지어 이 표에 파일 이름으로 더한다.
