@@ -80,6 +80,135 @@ public class BallFaceLogicTests
         Assert.AreEqual(1, BallFaceLogic.Texel(mouth.xMin + mouth.width / 2, mouth.yMin));
     }
 
+    // 공을 여러 축으로 돌린 돌림들. 좌우, 위아래, 옆으로 기울이기, 그리고 섞은 것.
+    static readonly Quaternion[] Spins =
+    {
+        Quaternion.identity,
+        Quaternion.Euler(0f, 45f, 0f),
+        Quaternion.Euler(0f, -90f, 0f),
+        Quaternion.Euler(30f, 0f, 0f),
+        Quaternion.Euler(0f, 0f, 60f),
+        Quaternion.Euler(25f, -40f, 60f),
+        Quaternion.Euler(-70f, 130f, -20f),
+        Quaternion.AngleAxis(77f, new Vector3(1f, 2f, 3f).normalized),
+    };
+
+    static readonly Vector3 BallCenter = new Vector3(0.5f, -1f, 2f);
+    const float BallRadius = 1.3f;
+
+    static Vector3[] QuadOf(BallFacePart part, Quaternion spin)
+    {
+        var corners = new Vector3[4];
+        BallFaceLogic.Quad(part, BallCenter, spin, BallRadius, 0f, corners);
+        return corners;
+    }
+
+    static Vector3 Middle(Vector3[] corners) => (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25f;
+
+    [Test]
+    public void BallFace_UnspunQuadsLieInTheFrontPlane()
+    {
+        // 돌리지 않은 공에서는 사각형의 가로가 +x, 세로가 +y다(정면 카메라의 오른쪽과 위쪽과 같다).
+        for (int i = 0; i < BallFaceLogic.PartCount; i++)
+        {
+            var part = (BallFacePart)i;
+            Vector3[] q = QuadOf(part, Quaternion.identity);
+            RectInt cells = BallFaceLogic.Cells(part);
+            float texel = BallRadius * BallFaceLogic.TexelPerRadius;
+            Assert.Less(Vector3.Distance(q[3] - q[0], Vector3.right * (cells.width * texel)), 1e-4f, part.ToString());
+            Assert.Less(Vector3.Distance(q[1] - q[0], Vector3.up * (cells.height * texel)), 1e-4f, part.ToString());
+            Vector3 want = BallCenter + BallFaceLogic.BaseLocal(part) * (BallRadius * (1f + BallFaceLogic.Lift));
+            Assert.Less(Vector3.Distance(Middle(q), want), 1e-4f, part.ToString());
+        }
+    }
+
+    [Test]
+    public void BallFace_EyeLineStaysParallelToMouth()
+    {
+        // 공을 어떻게 돌려도 두 눈을 잇는 줄과 입의 가로 방향이 나란하다. 모든 조각의 가로와 세로도 서로 나란하다.
+        foreach (Quaternion spin in Spins)
+        {
+            string at = spin.eulerAngles.ToString();
+            Vector3 eyeLine = (Middle(QuadOf(BallFacePart.RightEye, spin)) - Middle(QuadOf(BallFacePart.LeftEye, spin))).normalized;
+            Vector3[] mouth = QuadOf(BallFacePart.Mouth, spin);
+            Vector3 mouthAcross = (mouth[3] - mouth[0]).normalized;
+            Assert.Less(Vector3.Angle(eyeLine, mouthAcross), 0.05f, at);
+            Vector3 mouthUp = (mouth[1] - mouth[0]).normalized;
+            for (int i = 0; i < BallFaceLogic.PartCount; i++)
+            {
+                Vector3[] q = QuadOf((BallFacePart)i, spin);
+                Assert.Less(Vector3.Angle((q[3] - q[0]).normalized, mouthAcross), 0.05f, at);
+                Assert.Less(Vector3.Angle((q[1] - q[0]).normalized, mouthUp), 0.05f, at);
+            }
+        }
+    }
+
+    [Test]
+    public void BallFace_CheeksStayBelowAndOutsideTheEyes()
+    {
+        // 얼굴의 틀(오른쪽, 위쪽)로 재면 볼은 늘 제 쪽 눈의 아래 바깥에 있고, 그 어긋남은 돌리지 않았을 때와 같다.
+        BallFaceLogic.Frame(Quaternion.identity, 0f, out Vector3 right0, out Vector3 up0, out _);
+        Vector3 left0 = Middle(QuadOf(BallFacePart.LeftCheek, Quaternion.identity)) - Middle(QuadOf(BallFacePart.LeftEye, Quaternion.identity));
+        Vector3 rightSide0 = Middle(QuadOf(BallFacePart.RightCheek, Quaternion.identity)) - Middle(QuadOf(BallFacePart.RightEye, Quaternion.identity));
+        foreach (Quaternion spin in Spins)
+        {
+            BallFaceLogic.Frame(spin, 0f, out Vector3 right, out Vector3 up, out Vector3 front);
+            Vector3 left = Middle(QuadOf(BallFacePart.LeftCheek, spin)) - Middle(QuadOf(BallFacePart.LeftEye, spin));
+            Vector3 rightSide = Middle(QuadOf(BallFacePart.RightCheek, spin)) - Middle(QuadOf(BallFacePart.RightEye, spin));
+            string at = spin.eulerAngles.ToString();
+            Assert.Less(Vector3.Dot(left, up), 0f, at);       // 아래
+            Assert.Less(Vector3.Dot(left, right), 0f, at);    // 왼볼은 왼눈의 왼쪽(바깥)
+            Assert.Less(Vector3.Dot(rightSide, up), 0f, at);
+            Assert.Greater(Vector3.Dot(rightSide, right), 0f, at); // 오른볼은 오른눈의 오른쪽(바깥)
+            Assert.AreEqual(Vector3.Dot(left0, right0), Vector3.Dot(left, right), 1e-4f, at);
+            Assert.AreEqual(Vector3.Dot(left0, up0), Vector3.Dot(left, up), 1e-4f, at);
+            Assert.AreEqual(Vector3.Dot(rightSide0, right0), Vector3.Dot(rightSide, right), 1e-4f, at);
+            Assert.AreEqual(Vector3.Dot(rightSide0, up0), Vector3.Dot(rightSide, up), 1e-4f, at);
+            // 틀은 공의 돌림 그대로다.
+            Assert.Less(Vector3.Distance(right, spin * Vector3.right), 1e-5f, at);
+            Assert.Less(Vector3.Distance(up, spin * Vector3.up), 1e-5f, at);
+            Assert.Less(Vector3.Distance(front, spin * Vector3.back), 1e-5f, at);
+        }
+    }
+
+    [Test]
+    public void BallFace_SparkleSitsInTheSameCornerOfBothEyes()
+    {
+        // 눈 속 흰 반짝이(그림 칸 1~2, 6~7)의 가운데가 눈 가운데에서 어긋난 방향이 두 눈에서 같고, 얼굴의 틀로는 늘 왼쪽 위다.
+        RectInt eye = BallFaceLogic.Cells(BallFacePart.LeftEye);
+        float su = (2f - eye.xMin) / eye.width, sv = (7f - eye.yMin) / eye.height; // 반짝이 2x2칸의 가운데
+        Assert.AreEqual(2, BallFaceLogic.Texel(1, 6));
+        Assert.AreEqual(2, BallFaceLogic.Texel(2, 7));
+        foreach (Quaternion spin in Spins)
+        {
+            BallFaceLogic.Frame(spin, 0f, out Vector3 right, out Vector3 up, out _);
+            Vector3[] l = QuadOf(BallFacePart.LeftEye, spin);
+            Vector3[] r = QuadOf(BallFacePart.RightEye, spin);
+            Vector3 lSparkle = l[0] + (l[3] - l[0]) * su + (l[1] - l[0]) * sv - Middle(l);
+            Vector3 rSparkle = r[0] + (r[3] - r[0]) * su + (r[1] - r[0]) * sv - Middle(r);
+            string at = spin.eulerAngles.ToString();
+            Assert.Less(Vector3.Distance(lSparkle, rSparkle), 1e-4f, at);
+            Assert.Less(Vector3.Dot(lSparkle, right), 0f, at);
+            Assert.Greater(Vector3.Dot(lSparkle, up), 0f, at);
+        }
+    }
+
+    [Test]
+    public void BallFace_HidesAsOnePiece()
+    {
+        // 얼굴이 옆으로 가도 다섯 조각이 함께 보이고, 뒤로 가면 함께 안 보인다. 조각 하나만 먼저 사라지지 않는다.
+        var spots = new BallFaceSpot[BallFaceLogic.PartCount];
+        Vector3 camera = BallCenter + Vector3.back * 4.55f * BallRadius;
+        for (int yaw = 0; yaw <= 180; yaw += 5)
+        {
+            string at = yaw.ToString();
+            BallFaceLogic.Place(BallCenter, Quaternion.Euler(0f, yaw, 0f), BallRadius, BallFaceLogic.TailDirection, camera, Vector3.forward, false, spots);
+            for (int i = 1; i < spots.Length; i++) Assert.AreEqual(spots[0].visible, spots[i].visible, at);
+            if (yaw <= 45) Assert.IsTrue(spots[0].visible, at);
+            if (yaw >= 100) Assert.IsFalse(spots[0].visible, at);
+        }
+    }
+
     static Rect FrontRect(BallFacePart part)
     {
         Vector3 c = BallFaceLogic.BaseLocal(part) * (1f + BallFaceLogic.Lift);
