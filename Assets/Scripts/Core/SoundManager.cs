@@ -358,6 +358,16 @@ namespace BeforeJam.Core
             }
         }
 
+        /// <summary>효과음을 SFX 갈래로 크기 volumeScale(0~1)을 곱해 한 번 낸다.</summary>
+        public static void PlaySfx(AudioClip clip, float volumeScale)
+        {
+            var m = Instance;
+            if (m != null && clip != null)
+            {
+                m.sfxSource.PlayOneShot(clip, Mathf.Clamp01(volumeScale));
+            }
+        }
+
         /// <summary>값 에셋의 보기 효과음(없으면 삑 소리)을 낸다.</summary>
         public static void PlayPreviewSfx()
         {
