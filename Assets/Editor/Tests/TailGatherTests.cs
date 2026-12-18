@@ -354,9 +354,14 @@ public class TailGatherTests
             Assert.IsFalse(goal.IsRegionCombed(goal.NextRegion));
             Assert.IsTrue(goal.TryGetNextRegion(out Vector3 nextDirection));
             Assert.AreEqual(1f, nextDirection.magnitude, 0.001f);
-            // 다음에 빗을 구역은 안 빗은 구역 가운데 꼬리에서 가장 멀다.
+            // 다음에 빗을 구역은 안 빗은 구역 가운데 가장 헝클어진 축(가장 낮은 비율에서 gatherTangleTie 안)에 들고, 그 축 가운데 꼬리에서 가장 멀다.
+            float lowest = 1f;
             for (int r = 0; r < goal.RegionCount; r++)
-                if (!goal.IsRegionCombed(r))
+                if (!goal.IsRegionCombed(r)) lowest = Mathf.Min(lowest, goal.RegionShare(r));
+            float tieLimit = lowest + settings.gatherTangleTie + 0.0001f;
+            Assert.LessOrEqual(goal.RegionShare(goal.NextRegion), tieLimit);
+            for (int r = 0; r < goal.RegionCount; r++)
+                if (!goal.IsRegionCombed(r) && goal.RegionShare(r) <= tieLimit - 0.0002f)
                     Assert.LessOrEqual(Vector3.Angle(goal.RegionCenter(r), tail), Vector3.Angle(nextDirection, tail) + 0.001f, "region " + r);
 
             // 꼬리 자리에 가까운 쪽부터 털을 꼬리 쪽으로 빗어 간다: 달성도가 내려가지 않고 오르지만 끝나지는 않는다.
