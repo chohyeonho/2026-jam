@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: HairyBallSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
   hairCount: 800
-  strandsPerBundle: 2
-  hairLength: 0.22
-  hairWidth: 0.08
+  strandsPerBundle: 1
+  hairLength: 0.28
+  hairWidth: 0.075
   bundleSpread: 0.03
   strandCurl: 0.2
   spikeStrandCount: 4
