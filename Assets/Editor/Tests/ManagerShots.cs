@@ -22,7 +22,7 @@ public class ManagerShots
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const string MessSprite = "Bg_Explain";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "점장설명_배경_look.txt";
+    static string Report => Folder + "설명배경_내림_look.txt";
 
     static void Append(string line)
     {
@@ -196,8 +196,10 @@ public class ManagerShots
                 yield return Wait(2.5);
                 Append("mess line: " + LineText());
                 Append("   background=" + BgName() + " " + PortraitInfo());
-                yield return Shot("점장설명_배경_대사.png");
+                yield return Shot("설명배경_내림.png");
                 messShot = true;
+                backShot = true;
+                break;
             }
             else if (messShot && bg != MessSprite)
             {
