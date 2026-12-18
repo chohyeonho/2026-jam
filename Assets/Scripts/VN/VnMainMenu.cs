@@ -69,6 +69,8 @@ namespace BeforeJam.VN
         /// <summary>'처음부터' 단추.</summary>
         public void StartNew()
         {
+            // 처음부터 하면 이어하기의 저장을 지운다.
+            VnContinue.Clear();
             Begin(runner != null ? runner.startNode : null);
         }
 
@@ -227,6 +229,41 @@ namespace BeforeJam.VN
             Selected = 0;
             Refresh();
             inputReadyAt = Time.realtimeSinceStartup + InputDelay;
+        }
+
+        // 게임 오버 화면의 '메인화면으로' 단추는 이것으로 만든다(VisualNovelStage). 화면 가운데에서 자리를 잰다.
+        internal static Button MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
+        {
+            var go = new GameObject(label, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(480f, 110f);
+
+            var background = go.AddComponent<Image>();
+            background.color = settings != null ? settings.ButtonColor : new Color(0.2f, 0.2f, 0.2f, 1f);
+
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = background;
+            button.onClick.AddListener(onClick);
+
+            var textGo = new GameObject("Label", typeof(RectTransform));
+            textGo.transform.SetParent(go.transform, false);
+            Stretch((RectTransform)textGo.transform);
+            var text = textGo.AddComponent<TextMeshProUGUI>();
+            if (settings != null && settings.TitleFont != null)
+            {
+                text.font = settings.TitleFont;
+            }
+            text.text = label;
+            text.fontSize = 60f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            return button;
         }
 
         Sprite FindPicture()
