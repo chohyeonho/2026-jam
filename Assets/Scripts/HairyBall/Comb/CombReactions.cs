@@ -73,9 +73,10 @@ namespace BeforeJam.HairyBall.Comb
 
             var go = new GameObject("Sweat", typeof(RectTransform), typeof(Image));
             sweatRect = (RectTransform)go.transform;
-            sweatRect.SetParent(comb.CombRect, false);
-            sweatRect.anchorMin = new Vector2(1f, 1f);
-            sweatRect.anchorMax = new Vector2(1f, 1f);
+            // 빗과 함께 돌지 않게 빗이 아니라 캔버스에 붙이고, 화면 기준으로 똑바로 세운다.
+            sweatRect.SetParent(canvasRect, false);
+            sweatRect.anchorMin = Vector2.zero;
+            sweatRect.anchorMax = Vector2.zero;
             sweatRect.pivot = new Vector2(0f, 1f);
             sweatImage = go.GetComponent<Image>();
             sweatImage.sprite = CombArt.Sweat;
@@ -181,8 +182,8 @@ namespace BeforeJam.HairyBall.Comb
                     made++;
                 }
             }
-            // 빗 둘레. 빗 픽셀 단위로 빗 기준점(빗살 위쪽)에서 떨어진 자리, 조금씩 늦게 켜진다.
-            Vector2[] around = { new Vector2(-25f, 12f), new Vector2(24f, 17f), new Vector2(27f, 0f), new Vector2(-6f, 21f) };
+            // 빗 둘레. 빗 픽셀 단위로 빗 기준점(빗살 한가운데)에서 화면 기준으로 떨어진 자리(빗과 함께 돌지 않는다), 조금씩 늦게 켜진다.
+            Vector2[] around = { new Vector2(-16f, 8f), new Vector2(15f, 11f), new Vector2(17f, 0f), new Vector2(-4f, 14f) };
             for (int i = 0; i < around.Length && made < 5; i++, made++)
                 AddMark(CombArt.Sparkle, false, Vector3.zero, around[i], now + 0.08f * (i + 1), now + SparkleSeconds, true);
             SparklesShown++;
@@ -288,9 +289,11 @@ namespace BeforeJam.HairyBall.Comb
             if (!show) return;
             int scale = comb != null ? comb.PixelScale : 2;
             sweatRect.sizeDelta = new Vector2(3f, 5f) * scale;
-            // 빗 오른쪽 위에 붙어, 0.25초마다 한 칸씩 흘러내린다.
+            // 빗 자리의 화면 오른쪽 위(빗이 어느 쪽으로 돌아도 닿지 않는 거리)에 떠서, 0.25초마다 한 칸씩 흘러내린다.
             int drip = Mathf.Min(2, Mathf.FloorToInt((now - sweatStart) / 0.25f));
-            sweatRect.anchoredPosition = new Vector2(1f, 2f - drip) * scale;
+            Vector2 combAt = comb != null && comb.CombRect != null ? comb.CombRect.anchoredPosition : Vector2.zero;
+            Vector2 at = combAt + new Vector2(14f, 10f - drip) * scale;
+            sweatRect.anchoredPosition = new Vector2(Mathf.Round(at.x), Mathf.Round(at.y));
         }
     }
 }
