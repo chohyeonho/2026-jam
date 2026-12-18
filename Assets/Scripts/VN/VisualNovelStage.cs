@@ -360,19 +360,26 @@ namespace BeforeJam.VN
             if (fitHeight)
             {
                 // 위아래를 부모에 붙여 높이를 화면 높이와 같게 하고, 너비는 비율대로 따라오게 한다.
+                // 맞춤 부품을 끈 동안 칸을 잡는다. 켜 둔 채로 쓰면 부품이 쥐고 있던 값으로 되돌아가 높이가 전 배경의 것으로 남는다.
+                fitter.enabled = false;
+                fitter.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                fitter.aspectRatio = aspect;
                 RectTransform rect = image.rectTransform;
                 rect.anchorMin = new Vector2(0.5f, 0f);
                 rect.anchorMax = new Vector2(0.5f, 1f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = Vector2.zero;
-                fitter.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                var parent = rect.parent as RectTransform;
+                float height = parent != null ? parent.rect.height : 1080f;
+                rect.sizeDelta = new Vector2(height * aspect, 0f);
+                fitter.enabled = true;
             }
             else
             {
                 fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fitter.aspectRatio = aspect;
+                fitter.enabled = true;
             }
-            fitter.aspectRatio = aspect;
         }
 
         public void ShowPortrait(string who, string state)
