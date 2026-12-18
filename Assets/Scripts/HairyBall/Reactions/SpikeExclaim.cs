@@ -1,5 +1,6 @@
 // '다음에 빗을 구역' 하나 위에 작은 픽셀 느낌표(가는 막대와 점) 하나를 계속 띄운다. 느낌표는 하나뿐이다.
-// 다음에 빗을 구역은 목표 판정(HairyBallGoal.TryGetNextRegion)이 준다: 아직 빗지 않은 구역 가운데 가장 헝클어진 구역(비슷하면 꼬리 자리에서 가장 먼 구역). 제일 뭉친 한 곳으로 이끈다. 얼굴과 겹치는 구역은 맨 나중이다.
+// 다음에 빗을 구역은 목표 판정(HairyBallGoal.TryGetNextRegion)이 준다: 아직 빗지 않은 구역 가운데 가장 헝클어진 구역(비슷하면 꼬리 자리에서 가장 먼 구역). 제일 뭉친 한 곳으로 이끈다.
+// 느낌표가 뜨는 자리는 그 구역의 가운데가 아니라, 그 구역에서 아직 꼬리 쪽을 안 향한 털들 가운데 꼬리에서 가장 먼 쪽 끝이다(HairyBallGoal.TryGetNextMark). 거기서 꼬리 쪽으로 그으면 뭉친 털 위를 지나간다.
 // 그 구역이 카메라에서 보이는 쪽이면 그 방향의 공 겉 곁에, 공 뒤쪽이면 그쪽 공 테두리 곁에 놓여 공을 돌리라고 알린다. 처음 나타날 때 한 번만 살짝 튀어 오른다.
 // 다음 구역이 바뀌면 새 구역이 0.3초 이어진 뒤에 0.15초 동안 미끄러져 옮긴다. 정리가 끝나면 없다. 털이 솟는 지점이나 빙 도는 지점에는 띄우지 않는다.
 // 어디에 띄울지는 SpikeExclaimLogic이 센다. 씬 파일은 고치지 않는다: SpikeExclaimBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공에 붙인다(고양이용 HairSurface가 있는 씬은 뺀다).
@@ -130,7 +131,9 @@ namespace BeforeJam.HairyBall
         void Watch(float now)
         {
             Vector3 next = Vector3.zero;
-            bool hasNext = goal != null && !goal.IsCleared && goal.TryGetNextRegion(out next);
+            // 자리는 구역 가운데가 아니라 그 구역에서 아직 꼬리 쪽을 안 향한 털들의, 꼬리에서 가장 먼 쪽 끝이다(HairyBallGoal.TryGetNextMark).
+            // 빗는 동안 자리가 조금씩 바뀌어도 Step이 새 자리가 HoldSeconds 이어진 뒤에만 미끄러져 옮기므로 떨리지 않는다.
+            bool hasNext = goal != null && !goal.IsCleared && goal.TryGetNextMark(out next);
             bool was = guide.active;
             SpikeExclaimLogic.Step(ref guide, hasNext, next, now);
             if (guide.active && !was) Shown++;
