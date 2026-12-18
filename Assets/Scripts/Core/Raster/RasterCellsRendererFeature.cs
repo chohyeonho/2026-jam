@@ -84,7 +84,11 @@ namespace Core
             CameraType cameraType = renderingData.cameraData.cameraType;
             if (cameraType == CameraType.Preview || cameraType == CameraType.Reflection)
                 return;
-            Material material = MaterialFor(mode);
+            // A camera whose RasterRendererSwitch names a pixel material of its own draws with it,
+            // its grid width and palette, and every other camera as the renderer asset sets it.
+            Material material = mode == RasterMode.Pixel ? PixelOverrideOf(renderingData.cameraData.camera) : null;
+            if (material == null)
+                material = MaterialFor(mode);
             if (material == null)
                 return;
             pass.Setup(mode, material);
@@ -100,6 +104,13 @@ namespace Core
             ditherMaterial = null;
             pixelMaterial = null;
             clayAsciiMaterial = null;
+        }
+
+        static Material PixelOverrideOf(Camera camera)
+        {
+            if (camera == null || !camera.TryGetComponent(out RasterRendererSwitch rasterSwitch))
+                return null;
+            return rasterSwitch.isActiveAndEnabled ? rasterSwitch.PixelOverride : null;
         }
 
         Material MaterialFor(RasterMode which)
