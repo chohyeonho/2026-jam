@@ -181,8 +181,8 @@ namespace BeforeJam.HairyBall
         [Range(-0.5f, 0.5f)] public float backdropOffsetY = -0.03f;
         [Tooltip("배경의 색이 일그러짐과 함께 털난 공의 팔레트 쪽으로 넘어갈지. 켜면 왜곡 값 0(진행률 0~5%, 95~100%)에서는 방 그림의 원래 색이고, 왜곡 값이 커질수록 칸마다 원래 색과 팔레트로 맞춘 색(점무늬 디더 포함)을 그 값만큼 섞는다. 끄면 늘 원래 색이다. backdropKeepsColor가 켜져 있을 때만 쓴다.")]
         public bool backdropTintByWarp = true;
-        [Tooltip("왜곡 값 1(진행률 50% 쯤)에서 팔레트 색이 섞이는 몫 0~1. 1이면 배경이 온전히 팔레트 색이 된다. 너무 느슨 0.3(색이 거의 안 바뀐다), 너무 빡빡 없음(1이 끝), 중간 1. 공의 밝은 가장자리가 노란 바닥에 묻히면 0.8쯤으로 낮춘다.")]
-        [Range(0f, 1f)] public float backdropTintMax = 1f;
+        [Tooltip("왜곡 값 1(진행률 50% 쯤)에서 팔레트 색이 섞이는 몫 0~1. 1이면 배경이 온전히 팔레트 색이 된다. 너무 느슨 0.3(색이 거의 안 바뀐다), 너무 빡빡 없음(1이 끝), 중간 0.8(공의 밝은 가장자리가 노란 바닥에 덜 묻히고 벽과 카펫의 분홍이 남는다).")]
+        [Range(0f, 1f)] public float backdropTintMax = 0.8f;
 
         [Header("바닥 줄")]
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
