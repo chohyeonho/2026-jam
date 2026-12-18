@@ -164,7 +164,16 @@ namespace BeforeJam.VN
         IEnumerator Capture(Action done)
         {
             yield return new WaitForEndOfFrame();
-            shot = ScreenCapture.CaptureScreenshotAsTexture();
+            // Linear 색 공간에서 CaptureScreenshotAsTexture 는 이미 sRGB 로 바뀐 화면 값을 선형 텍스처에 담아 준다.
+            // 그대로 그리면 샘플할 때 풀리지 않고 출력 때 sRGB 로 한 번 더 바뀌어 허옇게 바랜다.
+            // 같은 값을 sRGB 텍스처(linear: false)에 옮겨, 샘플할 때 선형으로 풀리게 한다.
+            Texture2D raw = ScreenCapture.CaptureScreenshotAsTexture();
+            shot = new Texture2D(raw.width, raw.height, TextureFormat.RGBA32, false, false);
+            shot.wrapMode = raw.wrapMode;
+            shot.filterMode = raw.filterMode;
+            shot.SetPixels32(raw.GetPixels32());
+            shot.Apply(false, false);
+            Destroy(raw);
             done();
         }
 
