@@ -66,7 +66,7 @@ namespace BeforeJam.HairyBall
                 if (goal == null) goal = gameObject.AddComponent<HairyBallGoal>();
                 goal.Init(field, zeroFinder, hair, settings);
             }
-            if (hud != null) hud.Init(zeroFinder, goal, settings.showMathHud);
+            if (hud != null) hud.Init(zeroFinder, goal);
             // 방 그림 배경이 털 방향대로 일그러지게 값을 넘기는 부품. 배경 판에 한 번만 붙인다.
             if (backdrop != null)
             {

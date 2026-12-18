@@ -1,4 +1,4 @@
-// 확인용 점(빨강, 파랑: 털이 뾰족하게 솟는 지점 표지, 초록: 꼬리 목표 표지)을 평소에는 숨기고 F1로 켜고 끈다.
+// 확인용 점(빨강, 파랑: 털이 뾰족하게 솟는 지점 표지, 초록: 꼬리 목표 표지)을 평소에는 숨기고 에디터에서만 F1로 켜고 끈다.
 // 표지는 ZeroFinder와 HairyBallGoal이 장 오브젝트 아래에 만들고, ZeroFinder는 다시 셀 때마다 SetActive를 바꾼다.
 // 그래서 이 컴포넌트는 SetActive가 아닌 Renderer.enabled만 맡고, 그들의 LateUpdate 뒤에 매 프레임 맞춘다.
 // F2는 소리 설정 창(SoundSettingsPanel)이 쓴다.
@@ -27,9 +27,10 @@ namespace BeforeJam.HairyBall
             if (root == null) root = transform;
         }
 
+        // F1은 에디터에서만 듣는다. 빌드한 게임에서는 확인용 점을 켤 길이 없다.
         void Update()
         {
-#if ENABLE_INPUT_SYSTEM
+#if UNITY_EDITOR && ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (keyboard.f1Key.wasPressedThisFrame) shown = !shown;

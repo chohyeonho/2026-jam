@@ -120,10 +120,6 @@ namespace BeforeJam.HairyBall
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
 
-        [Header("화면 글")]
-        [Tooltip("수학 값과 확인용 글자(화면 왼쪽 위의 '영점 N개, 지수 합 +S' 줄)를 보일지. 기본은 끔이다. 달성도 줄과 조작 안내 줄은 이 칸과 상관없이 늘 보인다.")]
-        public bool showMathHud = false;
-
         [Header("꼬리 흔들림 (길이가 고정된 스프링 댐퍼 마디 사슬)")]
         [Tooltip("꼬리 마디 수(첫 마디는 공 겉의 바깥 방향에 고정이고 나머지가 흔들린다). 너무 적음 3(꺾인 막대로 보인다), 너무 많음 12(끝이 늦고 로프처럼 흐물거린다), 중간 7.")]
         [Range(2, 16)] public int tailSwayNodes = 7;
