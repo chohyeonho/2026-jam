@@ -1,5 +1,5 @@
 // 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
-// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 꼬리가 뻗은 쪽으로 끌면 꼬리가 늘어나고(BallCatParts.TailStretch), 끝까지 뽑으면 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
+// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 끌면 꼬리 끝이 포인터를 따라오고(뿌리는 공에 붙은 채 BallCatParts.TailPullTipLocal까지 휘어 이어진다), 뿌리에서 문턱만큼 더 멀리 끌면 뽑혀 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
 // 뽑기 전에 놓으면 꼬리가 제 길이로 되돌아간다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
 // 정리가 끝난 뒤에는 빗질 입력을 막는다(HairyBallBrush.InputBlocked, TailPullLogic.BlocksComb). 꼬리가 아닌 곳을 왼쪽으로 끌면 아무 일도 없다.
 // 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
@@ -32,6 +32,13 @@ namespace BeforeJam.HairyBall
         bool hintOn;
         bool controlsSet;
         int lookFrame = -1000;
+        Vector3 tipLocal; // 당겨진 꼬리 끝이 갈 자리(공 로컬)
+        bool hasTip;
+        // 누른 순간 만든 평면: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행하다(월드). 놓을 때까지 그대로 쓴다.
+        Vector3 planePoint, planeNormal;
+        Vector3 grabPoint; // 누른 순간 마우스 광선이 그 평면과 만난 점
+        Vector3 lastPoint; // 마지막으로 만난 점(광선이 평면과 만나지 않으면 이 값을 쥔다)
+        bool hasPlane;
 
         /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
         public bool IsActive => state.Enabled;
@@ -109,7 +116,10 @@ namespace BeforeJam.HairyBall
         void Apply()
         {
             HairyBallSettings settings = goal.Settings;
-            parts.TailStretch = TailPullLogic.Stretch(state.Pulled, settings != null ? settings.tailPullStretch : 1.4f);
+            // 꼬리는 길이 배율로 늘이지 않고, 뿌리에서 포인터 쪽 끝점까지 이어지게 한다(길이는 당긴 거리만큼이다).
+            parts.TailStretch = 1f;
+            parts.TailPullTipLocal = tipLocal;
+            parts.TailPullFollow = hasTip ? state.Follow : 0f;
             if (brush != null) brush.InputBlocked = TailPullLogic.BlocksComb(state.Enabled, state.Grabbing);
         }
 
@@ -153,6 +163,12 @@ namespace BeforeJam.HairyBall
             Refresh();
             if (!TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
             bool grabbed = state.Begin(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
+            if (grabbed)
+            {
+                grabScreenDistance = (pointer - root).magnitude;
+                SetPlane(pointer);
+                SetTip(pointer);
+            }
             Apply();
             return grabbed;
         }
@@ -164,16 +180,102 @@ namespace BeforeJam.HairyBall
             Camera cam = ViewCamera;
             HairyBallSettings settings = goal.Settings;
             float height = cam != null ? cam.pixelHeight : Screen.height;
-            bool popped = state.Drag(pointer, (settings != null ? settings.tailPullDistance : 0.25f) * height);
+            float full = (settings != null ? settings.tailPullDistance : 0.25f) * height;
+            // 뽑힘은 누른 순간 만든 평면 위에서 '꼬리 끝(지금 교점)과 뿌리의 거리 - 잡은 순간 포인터의 평면 위 점과 뿌리의 거리'(0 아래는 0)로 본다. 뿌리 쪽으로 끌면 뽑히지 않고, 어느 쪽이든 뿌리에서 멀어지면 뽑힌다. 문턱은 예전과 같은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
+            // 화면 가장자리: 뿌리에서 멀어지는 쪽으로 끌다가 포인터가 가장자리 띠(화면 짧은 변 x tailPullEdgeShare)에 닿으면 당긴 양을 1로 친다(쉬는 꼬리의 끝이 화면 가장자리 가까이 있어 문턱만큼 더 끌 자리가 없을 때도 뽑힌다). 뿌리 쪽으로 끌어 닿은 것은 치지 않는다.
+            bool atEdge = false;
+            if (TryScreen(out Vector2 rootScreen, out Vector2 _, out float _, out bool _, out Vector2 _, out float _))
+            {
+                float width = cam != null ? cam.pixelWidth : Screen.width;
+                atEdge = TailPullLogic.AtEdgePullingAway(pointer, new Vector2(width, height), settings != null ? settings.tailPullEdgeShare : 0.03f, grabScreenDistance, (pointer - rootScreen).magnitude);
+            }
+            bool popped;
+            if (hasPlane && cam != null && TryPlaneHeight(cam, out float planeHeight))
+            {
+                Ray ray = cam.ScreenPointToRay(pointer);
+                if (TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out Vector3 now)) lastPoint = now;
+                float fullWorld = (settings != null ? settings.tailPullDistance : 0.25f) * planeHeight;
+                popped = state.DragPulled(TailPullLogic.PulledWithEdge(TailPullLogic.PulledFromRoot(RootOnPlane(), lastPoint, grabDistance, fullWorld), atEdge));
+            }
+            else if (atEdge)
+            {
+                popped = state.DragPulled(1f);
+            }
+            else
+            {
+                popped = TryScreen(out Vector2 root, out Vector2 _, out float _, out bool _, out Vector2 _, out float _)
+                    ? state.Drag(pointer, root, full)
+                    : state.Drag(pointer, full);
+            }
+            SetTip(pointer);
             Apply();
             if (popped) OnOut();
             return popped;
+        }
+
+        // 누른 순간: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행한 평면을 만들고, 마우스 광선이 그 평면과 만난 점을 적어 둔다. 광선은 빗(HairyBallBrush)과 같은 길(ScreenPointToRay)이다.
+        float grabDistance; // 누른 순간 포인터의 평면 위 점과 뿌리의 거리(월드). 뽑힘은 끝이 뿌리에서 이 거리보다 멀어진 만큼으로 센다.
+        float grabScreenDistance; // 누른 순간 포인터와 뿌리의 화면 거리(픽셀). 가장자리에 닿았을 때 뿌리에서 멀어졌는지를 이 거리와 견준다.
+
+        // 지금 꼬리 뿌리를 누른 순간 만든 평면 위로 내린 점. 꼬리가 없으면 누른 순간의 뿌리다.
+        Vector3 RootOnPlane()
+        {
+            if (parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return planePoint;
+            return rootWorld - planeNormal * Vector3.Dot(rootWorld - planePoint, planeNormal);
+        }
+
+        void SetPlane(Vector2 pointer)
+        {
+            SetPlaneAt(pointer);
+            grabDistance = hasPlane ? (grabPoint - planePoint).magnitude : 0f;
+        }
+
+        void SetPlaneAt(Vector2 pointer)
+        {
+            hasPlane = false;
+            Camera cam = ViewCamera;
+            if (cam == null || parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return;
+            planePoint = rootWorld;
+            planeNormal = cam.transform.forward;
+            Ray ray = cam.ScreenPointToRay(pointer);
+            if (!TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out grabPoint)) return;
+            lastPoint = grabPoint;
+            hasPlane = true;
+        }
+
+        // 화면 높이가 그 평면 위에서 차지하는 월드 길이. 화면 아래 가운데와 위 가운데의 광선이 평면과 만나는 두 점 사이다.
+        bool TryPlaneHeight(Camera cam, out float height)
+        {
+            height = 0f;
+            Ray low = cam.ViewportPointToRay(new Vector3(0.5f, 0f, 0f));
+            Ray high = cam.ViewportPointToRay(new Vector3(0.5f, 1f, 0f));
+            if (!TailPullLogic.RayOnPlane(low.origin, low.direction, planePoint, planeNormal, out Vector3 a)) return false;
+            if (!TailPullLogic.RayOnPlane(high.origin, high.direction, planePoint, planeNormal, out Vector3 b)) return false;
+            height = (b - a).magnitude;
+            return height > 1e-5f;
+        }
+
+        // 꼬리 끝이 갈 자리를 포인터에서 구한다: 마우스 광선이 누른 순간 만든 평면과 만나는 점이고, 공 안이나 뒤면 같은 광선 위에서 공 겉보다 조금 카메라 쪽이다(TailPullLogic.TipOnPlane).
+        // 공 로컬 좌표로 적어 두어, 놓은 뒤 되돌아가는 동안 공이 돌아도 꼬리가 공과 함께 돈다. 광선이 평면과 만나지 않으면 마지막 자리를 그대로 둔다.
+        void SetTip(Vector2 pointer)
+        {
+            Camera cam = ViewCamera;
+            if (cam == null || parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return;
+            Ray ray = cam.ScreenPointToRay(pointer);
+            Transform ball = parts.transform;
+            float radius = Mathf.Abs(ball.lossyScale.x);
+            Vector3 through = hasPlane ? planePoint : rootWorld;
+            Vector3 facing = hasPlane ? planeNormal : cam.transform.forward;
+            if (!TailPullLogic.TipOnPlane(ray.origin, ray.direction, through, facing, ball.position, radius, parts.TailThicknessWorld * 0.5f, out Vector3 tipWorld)) return;
+            tipLocal = ball.InverseTransformPoint(tipWorld);
+            hasTip = true;
         }
 
         /// <summary>왼쪽 단추를 놓은 것과 같다.</summary>
         public void End()
         {
             state.End();
+            hasPlane = false;
             if (goal != null && parts != null) Apply();
         }
 
@@ -271,7 +373,11 @@ namespace BeforeJam.HairyBall
         {
             if (brush != null) brush.InputBlocked = false;
             if (goal != null) goal.HoldFinish = false;
-            if (parts != null) parts.TailStretch = 1f;
+            if (parts != null)
+            {
+                parts.TailStretch = 1f;
+                parts.TailPullFollow = 0f;
+            }
         }
 
         void OnDestroy()

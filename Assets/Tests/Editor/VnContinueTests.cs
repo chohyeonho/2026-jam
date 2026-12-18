@@ -11,6 +11,20 @@ public class VnContinueTests
     }
 
     [Test]
+    public void MinigameReachedButNotCleared_ContinuesJustBeforeTheMinigame()
+    {
+        Assert.AreEqual(VnContinue.BeforeMinigameNode, VnContinue.NodeFor(VnContinue.MinigameReached));
+        Assert.IsTrue(VnContinue.CanContinue(VnContinue.MinigameReached));
+    }
+
+    [Test]
+    public void MinigameCleared_ContinuesJustBeforeTheBranch()
+    {
+        Assert.AreEqual(VnContinue.BeforeBranchNode, VnContinue.NodeFor(VnContinue.MinigameCleared));
+        Assert.IsTrue(VnContinue.CanContinue(VnContinue.MinigameCleared));
+    }
+
+    [Test]
     public void EndingSeen_ContinuesJustBeforeTheBranch()
     {
         Assert.AreEqual(VnContinue.BeforeBranchNode, VnContinue.NodeFor(VnContinue.EndingSeen));

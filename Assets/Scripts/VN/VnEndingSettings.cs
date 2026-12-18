@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BeforeJam.VN
@@ -20,6 +22,34 @@ namespace BeforeJam.VN
         [SerializeField] float inputDelay = 0.5f;
         [Tooltip("엔딩 화면 캔버스 순서. 일시 정지 메뉴(31000)보다 아래, 대화창보다 위")]
         [SerializeField] int sortingOrder = 30000;
+
+        [Serializable]
+        public struct Fill
+        {
+            [Tooltip("엔딩 목록의 이름(main 등)")]
+            public string name;
+            [Tooltip("넘쳐 잘릴 때 그림의 어느 높이를 남기는가. 1은 맨 위가 화면 맨 위에 붙고, 0.5는 가운데, 0은 맨 아래")]
+            [Range(0f, 1f)]
+            public float keepY;
+        }
+
+        [Tooltip("화면을 띠 없이 꽉 채워 띄울 엔딩 그림(비율 유지, 넘치는 쪽은 잘림). 여기 없는 그림은 예전대로 화면 안에 다 들어오게 띄운다")]
+        [SerializeField] List<Fill> fills = new List<Fill>();
+
+        /// <summary>그 이름의 엔딩 그림을 화면에 꽉 채워 띄우는가. 채우면 keepY에 잘릴 때 남길 높이(1은 맨 위).</summary>
+        public bool TryGetFill(string name, out float keepY)
+        {
+            for (int i = 0; i < fills.Count; i++)
+            {
+                if (fills[i].name == name)
+                {
+                    keepY = fills[i].keepY;
+                    return true;
+                }
+            }
+            keepY = 0.5f;
+            return false;
+        }
 
         public string PlaceholderText => placeholderText;
         public string GameOverText => gameOverText;

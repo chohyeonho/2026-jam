@@ -16,3 +16,8 @@ MonoBehaviour:
   backgroundColor: {r: 0, g: 0, b: 0, a: 1}
   inputDelay: 0.5
   sortingOrder: 30000
+  fills:
+  - name: main
+    keepY: 1
+  - name: second
+    keepY: 0.5

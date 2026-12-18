@@ -21,7 +21,7 @@ namespace BeforeJam.VN
     public sealed class VnMainMenu : MonoBehaviour
     {
         /// <summary>바탕 그림의 이름. VisualNovelStage의 배경 목록(대본의 background 명령이 쓰는 이름)에서 찾는다.</summary>
-        public const string BackgroundName = "opening";
+        public const string BackgroundName = "mainmenu";
 
         /// <summary>제목.</summary>
         public const string TitleText = "털난 고양이";
@@ -29,9 +29,15 @@ namespace BeforeJam.VN
         const int SortingOrder = 20000;
         const float InputDelay = 0.2f;
 
-        // 바탕 그림을 어둡게 까는 색(그림에 곱한다).
-        static readonly Color BackgroundTint = new Color(0.62f, 0.6f, 0.7f, 1f);
-        // 그림이 없을 때와 그림 뒤의 바탕색, 왼쪽 그러데이션의 색.
+        // 제목과 단추 밑, 바탕 그림 위에 까는 왼쪽 어둠(1920x1080 기준의 가로 길이).
+        // 왼쪽 끝에서 ShadeHoldWidth까지는 ShadeAlpha로 고르게 어둡고, 거기서 ShadeWidth까지 부드럽게 옅어져 0이 된다.
+        // ShadeWidth는 제목의 끝 글자 '이'의 오른쪽 끝(935쯤)을 조금 지난 곳이고, 그림의 보라 고양이 앞에서 끝난다.
+        const float ShadeAlpha = 0.6f;
+        const float ShadeHoldWidth = 640f;
+        const float ShadeWidth = 1040f;
+        const int ShadeTextureWidth = 256;
+
+        // 그림이 없을 때와 그림 뒤의 바탕색.
         static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
         static readonly Color ShadowColor = new Color(0.16f, 0.1f, 0.32f, 1f);
@@ -39,14 +45,14 @@ namespace BeforeJam.VN
 
         DialogueRunner runner;
         GameObject root;
-        Texture2D gradient;
+        Texture2D shadeTexture;
         Color buttonFill;
         float inputReadyAt;
 
-        readonly Button[] buttons = new Button[2];
-        readonly Image[] frames = new Image[2];
-        readonly Image[] fills = new Image[2];
-        readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[2];
+        readonly Button[] buttons = new Button[3];
+        readonly Image[] frames = new Image[3];
+        readonly Image[] fills = new Image[3];
+        readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
 
         /// <summary>메인화면이 떠 있으면 참.</summary>
         public bool IsShown => root != null;
@@ -57,7 +63,17 @@ namespace BeforeJam.VN
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
 
-        /// <summary>지금 고른 단추. 0은 처음부터, 1은 이어하기.</summary>
+        /// <summary>설정 창이 떠 있으면 참.</summary>
+        public bool IsSettingsShown => SettingsPanel.IsOpen;
+
+        /// <summary>'설정' 단추. 설정 창을 띄운다. 메인화면이 떠 있을 때만 듣는다.</summary>
+        public void OpenSettings()
+        {
+            if (root == null) return;
+            SettingsPanel.Open();
+        }
+
+        /// <summary>지금 고른 단추. 0은 처음부터, 1은 이어하기, 2는 설정.</summary>
         public int Selected { get; private set; }
 
         public void Init(DialogueRunner dialogueRunner)
@@ -69,6 +85,8 @@ namespace BeforeJam.VN
         /// <summary>'처음부터' 단추.</summary>
         public void StartNew()
         {
+            // 처음부터 하면 이어하기의 저장을 지운다.
+            VnContinue.Clear();
             Begin(runner != null ? runner.startNode : null);
         }
 
@@ -92,27 +110,44 @@ namespace BeforeJam.VN
             if (root == null || runner == null || string.IsNullOrEmpty(node)) return;
             Destroy(root);
             root = null;
-            DropGradient();
+            DropShade();
             StartedNode = node;
             runner.StartDialogue(node);
         }
 
         void OnDestroy()
         {
-            DropGradient();
+            DropShade();
         }
 
-        void DropGradient()
+        void DropShade()
         {
-            if (gradient == null) return;
-            Destroy(gradient);
-            gradient = null;
+            if (shadeTexture == null) return;
+            Destroy(shadeTexture);
+            shadeTexture = null;
+        }
+
+        // 왼쪽이 짙고 오른쪽으로 투명해지는 가로 한 줄 텍스처.
+        Texture2D MakeShade()
+        {
+            shadeTexture = new Texture2D(ShadeTextureWidth, 1, TextureFormat.RGBA32, false);
+            shadeTexture.wrapMode = TextureWrapMode.Clamp;
+            shadeTexture.filterMode = FilterMode.Bilinear;
+            shadeTexture.hideFlags = HideFlags.DontSave;
+            for (int x = 0; x < ShadeTextureWidth; x++)
+            {
+                float at = x / (float)(ShadeTextureWidth - 1) * ShadeWidth;
+                float fade = Mathf.Clamp01((at - ShadeHoldWidth) / (ShadeWidth - ShadeHoldWidth));
+                shadeTexture.SetPixel(x, 0, WithAlpha(DarkColor, ShadeAlpha * (1f - Mathf.SmoothStep(0f, 1f, fade))));
+            }
+            shadeTexture.Apply();
+            return shadeTexture;
         }
 
         void Update()
         {
             if (root == null) return;
-            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading) return;
+            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading || IsSettingsShown) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
 
@@ -127,7 +162,10 @@ namespace BeforeJam.VN
             else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
                      || keyboard.spaceKey.wasPressedThisFrame)
             {
+                // Alt+Enter 는 전체 화면 단축키라 단추를 누른 것으로 치지 않는다.
+                if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) return;
                 if (Selected == 0) StartNew();
+                else if (Selected == 2) OpenSettings();
                 else Continue();
             }
         }
@@ -191,6 +229,7 @@ namespace BeforeJam.VN
             back.color = DarkColor;
 
             // 바탕 그림. 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다.
+            // 그림이 이미 밤이라 그림 전체를 어둡게 덮지는 않는다.
             Sprite picture = FindPicture();
             if (picture != null)
             {
@@ -199,19 +238,25 @@ namespace BeforeJam.VN
                 Stretch((RectTransform)pictureGo.transform);
                 var image = pictureGo.AddComponent<Image>();
                 image.sprite = picture;
-                image.color = BackgroundTint;
+                image.color = Color.white;
                 image.raycastTarget = false;
                 var fitter = pictureGo.AddComponent<AspectRatioFitter>();
                 fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
                 fitter.aspectRatio = picture.rect.height > 0f ? picture.rect.width / picture.rect.height : 16f / 9f;
             }
 
-            // 글자가 읽히게 왼쪽을 어둡게 덮는 그러데이션. 왼쪽이 짙고 오른쪽으로 투명해진다.
+            // 왼쪽 어둠. 그림 위, 제목과 단추 밑. 제목의 끝 글자가 밝은 선반 위에서도 읽히게 제목 너비까지 덮는다.
             var shadeGo = new GameObject("Left Shade", typeof(RectTransform));
             shadeGo.transform.SetParent(root.transform, false);
-            Stretch((RectTransform)shadeGo.transform);
+            var shadeRect = (RectTransform)shadeGo.transform;
+            shadeRect.anchorMin = new Vector2(0f, 0f);
+            shadeRect.anchorMax = new Vector2(0f, 1f);
+            shadeRect.pivot = new Vector2(0f, 0.5f);
+            shadeRect.anchoredPosition = Vector2.zero;
+            shadeRect.sizeDelta = new Vector2(ShadeWidth, 0f);
             var shade = shadeGo.AddComponent<RawImage>();
-            shade.texture = MakeGradient();
+            shade.texture = MakeShade();
+            shade.color = Color.white;
             shade.raycastTarget = false;
 
             // 제목. 짙은 남보라 그림자 위에 크림색 글자.
@@ -223,10 +268,46 @@ namespace BeforeJam.VN
             MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
             MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
             buttons[1].interactable = CanContinue;
+            MakeButton(2, "설정", new Vector2(140f, -750f), font, OpenSettings);
 
             Selected = 0;
             Refresh();
             inputReadyAt = Time.realtimeSinceStartup + InputDelay;
+        }
+
+        // 게임 오버 화면의 '메인화면으로' 단추는 이것으로 만든다(VisualNovelStage). 화면 가운데에서 자리를 잰다.
+        internal static Button MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
+        {
+            var go = new GameObject(label, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(480f, 110f);
+
+            var background = go.AddComponent<Image>();
+            background.color = settings != null ? settings.ButtonColor : new Color(0.2f, 0.2f, 0.2f, 1f);
+
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = background;
+            button.onClick.AddListener(onClick);
+
+            var textGo = new GameObject("Label", typeof(RectTransform));
+            textGo.transform.SetParent(go.transform, false);
+            Stretch((RectTransform)textGo.transform);
+            var text = textGo.AddComponent<TextMeshProUGUI>();
+            if (settings != null && settings.TitleFont != null)
+            {
+                text.font = settings.TitleFont;
+            }
+            text.text = label;
+            text.fontSize = 60f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            return button;
         }
 
         Sprite FindPicture()
@@ -234,23 +315,6 @@ namespace BeforeJam.VN
             VisualNovelStage stage = GetComponent<VisualNovelStage>();
             if (stage == null) stage = FindFirstObjectByType<VisualNovelStage>();
             return stage != null ? stage.BackgroundSprite(BackgroundName) : null;
-        }
-
-        Texture2D MakeGradient()
-        {
-            const int width = 64;
-            gradient = new Texture2D(width, 1, TextureFormat.RGBA32, false);
-            gradient.wrapMode = TextureWrapMode.Clamp;
-            gradient.filterMode = FilterMode.Bilinear;
-            gradient.hideFlags = HideFlags.DontSave;
-            for (int x = 0; x < width; x++)
-            {
-                float t = x / (float)(width - 1);
-                float alpha = 0.92f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.7f)));
-                gradient.SetPixel(x, 0, WithAlpha(DarkColor, alpha));
-            }
-            gradient.Apply();
-            return gradient;
         }
 
         // 자리는 화면 왼쪽 위에서 잰다(오른쪽으로 +x, 아래로 -y).

@@ -90,15 +90,16 @@ public class BallTurnLogicTests
     [Test]
     public void DragUp_PastAFullTurn_NeverStops()
     {
-        // 위로 100픽셀(25도)씩 30번, 모두 750도. 끌 때마다 돌림이 25도씩 바뀌고, 450도(한 바퀴와 4분의 1)에서 처음 카메라 쪽에 있던 점이 화면 꼭대기에 있다.
+        // 위로 72픽셀(18도)씩 42번, 모두 756도. 끌 때마다 돌림이 18도씩 바뀌고, 450도(25번째, 한 바퀴와 4분의 1)에서 처음 카메라 쪽에 있던 점이 화면 꼭대기에,
+        // 540도(30번째, 한 바퀴 반)에서 뒤쪽에 있다.
         Quaternion rotation = Quaternion.identity;
-        for (int i = 1; i <= 30; i++)
+        for (int i = 1; i <= 42; i++)
         {
-            Quaternion next = BallTurnLogic.Drag(rotation, new Vector2(0f, 100f), Speed, View);
-            Assert.That(Quaternion.Angle(rotation, next), Is.EqualTo(25f).Within(0.05f), "위로 끌기 " + i + "번째(" + (i * 25) + "도)에서 돌림이 바뀌지 않았다");
+            Quaternion next = BallTurnLogic.Drag(rotation, new Vector2(0f, 72f), Speed, View);
+            Assert.That(Quaternion.Angle(rotation, next), Is.EqualTo(18f).Within(0.05f), "위로 끌기 " + i + "번째(" + (i * 18) + "도)에서 돌림이 바뀌지 않았다");
             rotation = next;
-            if (i == 18) Assert.That(Vector3.Dot(rotation * Front, ScreenUp), Is.GreaterThan(0.99f), "450도 돌린 뒤 처음 앞에 있던 점이 화면 꼭대기에 없다");
-            if (i == 22) Assert.That(Vector3.Dot(rotation * Front, -Front), Is.GreaterThan(0.99f), "550도 돌린 뒤 처음 앞에 있던 점이 뒤쪽에 없다");
+            if (i == 25) Assert.That(Vector3.Dot(rotation * Front, ScreenUp), Is.GreaterThan(0.99f), "450도 돌린 뒤 처음 앞에 있던 점이 화면 꼭대기에 없다");
+            if (i == 30) Assert.That(Vector3.Dot(rotation * Front, -Front), Is.GreaterThan(0.99f), "540도 돌린 뒤 처음 앞에 있던 점이 뒤쪽에 없다");
         }
     }
 

@@ -84,6 +84,8 @@ namespace BeforeJam.Flow
                 await ScreenFade.Instance.FadeOut();
                 SetVnShown(false);
                 PuzzleFlow.Begin(number);
+                // 미니게임에 닿았다. 못 깬 채 나가면 메인화면의 이어하기가 미니게임 진입 직전에서 불러온다.
+                BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameReached);
 
                 // 씬이 붙는 그 프레임(sceneLoaded, 그 씬의 Awake와 OnEnable 뒤, 첫 프레임 전)에 리스너를 하나로 줄인다.
                 loadingScene = scene;
@@ -103,6 +105,8 @@ namespace BeforeJam.Flow
                 await YarnTask.WaitUntil(() => finished);
 
                 SetCleared(PuzzleFlow.LastCleared);
+                // 미니게임을 깼다. 이제 이어하기는 갈래 직전에서 불러온다.
+                if (PuzzleFlow.LastCleared) BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameCleared);
                 await ScreenFade.Instance.FadeOut();
 
                 AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);

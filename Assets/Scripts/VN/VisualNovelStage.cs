@@ -21,7 +21,7 @@ namespace BeforeJam.VN
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
-    /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다.
+    /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면과 '메인화면으로' 단추를 띄우고, 단추가 눌리면 빌드 목록 0번 씬(메인화면)을 다시 연다.
     /// &lt;&lt;sfx 이름&gt;&gt;은 VnSoundSettings의 목록에서 그 이름의 효과음을 한 번 낸다. 기다리지 않는다.
     /// &lt;&lt;shake&gt;&gt;는 가운데 인물 그림(없으면 대사 창)을 짧게 좌우로 잘게 떤다(부들부들). 기다리지 않는다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
@@ -242,7 +242,8 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
-        /// 어둡게 → 게임 오버 화면(엔딩 목록의 gameover 그림, 없으면 임시 글) → 밝게. 넘김 입력이 오면 어둡게 하고
+        /// 어둡게 → 게임 오버 화면(엔딩 목록의 gameover 그림, 없으면 임시 글)과 '메인화면으로' 단추 → 밝게.
+        /// 단추가 눌리면 처음 씬(메인화면)을 다시 연다. 처음 씬이 없을 때만 예전대로 어둡게 하고
         /// 화면을 걷고 인물을 내린 뒤 밝게 하고, 대본의 다음 줄로 간다. 어디서 다시 할지는 대본이 정한다.
         /// 배경음은 시작할 때 줄여 멈추고, 화면을 걷을 때 같은 곡을 처음부터 다시 튼다.
         /// </summary>
@@ -251,7 +252,9 @@ namespace BeforeJam.VN
             AudioClip bgm = SoundManager.CurrentBgm;
             SoundManager.StopBgm();
             string placeholder = endingSettings != null ? endingSettings.GameOverText : "게임 오버";
-            await ShowEndScreen(GameOverName, placeholder);
+            await ShowGameOverScreen(placeholder);
+            // '메인화면으로'가 눌렸다. 처음 씬을 다시 열어 메인화면으로 간다. 대본은 이 명령 다음 줄의 <<stop>>으로 멈춘다.
+            if (LoadFirstScene()) return;
 
             await ScreenFade.Instance.FadeOut();
             if (endScreen != null) Destroy(endScreen);
@@ -264,6 +267,58 @@ namespace BeforeJam.VN
         }
 
         const string GameOverName = "gameover";
+        const string GameOverButtonLabel = "메인화면으로";
+        // '메인화면으로' 단추 가운데의 세로 자리. 화면 가운데에서 위로 잰다(1920x1080 기준의 픽셀).
+        // 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이의 빈 곳이다.
+        const float GameOverButtonY = 160f;
+
+        bool gameOverShown;
+        bool gameOverLeft;
+
+        /// <summary>게임 오버 화면이 떠서 '메인화면으로' 단추를 기다리고 있으면 참.</summary>
+        public bool IsGameOverShown => gameOverShown && endScreen != null;
+
+        /// <summary>게임 오버 화면의 '메인화면으로' 단추.</summary>
+        public void LeaveGameOver()
+        {
+            if (gameOverShown) gameOverLeft = true;
+        }
+
+        // 게임 오버 화면에 '메인화면으로' 단추를 얹어 띄우고, 그 단추가 눌릴 때까지 기다린다. 넘김 입력으로는 넘어가지 않는다.
+        async YarnTask ShowGameOverScreen(string placeholder)
+        {
+            VnEndingSettings settings = endingSettings;
+            Color backColor = settings != null ? settings.BackgroundColor : Color.black;
+            int order = settings != null ? settings.SortingOrder : 30000;
+            Sprite sprite = Find(endings, GameOverName);
+
+            gameOverLeft = false;
+            await ScreenFade.Instance.FadeOut();
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
+                FadePauseSettings.Current, LeaveGameOver);
+            UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
+            if (events != null) events.SetSelectedGameObject(button.gameObject);
+            await ScreenFade.Instance.FadeIn();
+
+            gameOverShown = true;
+            await YarnTask.WaitUntil(() => gameOverLeft && !PauseMenu.IsPaused && !ScreenFade.IsLoading);
+            gameOverShown = false;
+        }
+
+        // 빌드 목록 0번 씬(메인화면이 뜨는 처음 씬)을 다시 연다. 그 씬이 없으면 거짓.
+        bool LoadFirstScene()
+        {
+            string path = SceneUtility.GetScenePathByBuildIndex(0);
+            string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrEmpty(scene))
+            {
+                Debug.LogError("VisualNovelStage: 빌드 목록 0번 씬이 없어 메인화면으로 돌아가지 못한다", this);
+                return false;
+            }
+            ScreenFade.LoadScene(scene);
+            return true;
+        }
 
         async YarnTask ShowEndScreen(string name, string placeholder)
         {
@@ -279,7 +334,9 @@ namespace BeforeJam.VN
             }
 
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            float keepY = 0.5f;
+            bool fill = settings != null && settings.TryGetFill(name, out keepY);
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
             await ScreenFade.Instance.FadeIn();
 
             float readyAt = Time.realtimeSinceStartup + inputDelay;
@@ -287,7 +344,8 @@ namespace BeforeJam.VN
                 Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && AdvancePressed());
         }
 
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order)
+        // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -311,6 +369,14 @@ namespace BeforeJam.VN
                 picture.sprite = sprite;
                 picture.preserveAspect = true;
                 picture.raycastTarget = false;
+                if (fill && sprite.rect.height > 0f)
+                {
+                    // 화면을 덮을 만큼 키운다. 늘어난 만큼은 pivot을 기준으로 밖으로 나가므로, pivot.y가 1이면 맨 위가 붙고 아래가 잘린다.
+                    picture.rectTransform.pivot = new Vector2(0.5f, keepY);
+                    var fitter = picture.gameObject.AddComponent<AspectRatioFitter>();
+                    fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                    fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+                }
             }
 
             if (!string.IsNullOrEmpty(text))
