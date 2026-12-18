@@ -29,6 +29,10 @@ namespace BeforeJam.HairyBall
         public bool IsGrabbing => grabbing;
         /// <summary>잡은 지점의 자리(장의 로컬 단위 구 위). 잡지 않았으면 마지막 자리다.</summary>
         public Vector3 GrabbedZero => grabbed;
+        /// <summary>지금 왼쪽 끌기로 공을 빗는 중인지(포인터가 공 위에 있다).</summary>
+        public bool IsCombing => dragging;
+        /// <summary>빗이 지금 닿은 자리(장의 로컬 단위 구 위). 빗는 중이 아니면 마지막 자리다.</summary>
+        public Vector3 CombPoint => lastLocal;
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {

@@ -1,0 +1,122 @@
+// 방향 획의 셈(DirectionStrokeLogic)을 확인한다. 빗지 않은 획(m = 1)은 짧고 제각각이고, 빗은 획(m = 0)은 장을 따라 길게 흐른다.
+using BeforeJam.HairyBall;
+using NUnit.Framework;
+using UnityEngine;
+
+public class DirectionStrokeLogicTests
+{
+    // 가짜 장: y축 둘레를 도는 맴돌이.
+    static Vector3 Swirl(Vector3 p) => Vector3.Cross(Vector3.up, p);
+
+    static float TrunkLength(Vector3[] nodes)
+    {
+        float sum = 0f;
+        for (int k = 1; k < DirectionStrokeLogic.TrunkNodes; k++) sum += Vector3.Distance(nodes[k - 1], nodes[k]);
+        return sum;
+    }
+
+    [Test]
+    public void MessyStroke_IsShorterThanCombedStroke()
+    {
+        var messy = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        var combed = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        for (int stroke = 0; stroke < 20; stroke++)
+        {
+            DirectionStrokeLogic.Build(stroke, Vector3.right, 1f, Swirl, null, messy, 0);
+            DirectionStrokeLogic.Build(stroke, Vector3.right, 0f, Swirl, null, combed, 0);
+            Assert.Less(TrunkLength(messy), TrunkLength(combed), "stroke " + stroke);
+            Assert.Less(DirectionStrokeLogic.Length(1f, stroke), DirectionStrokeLogic.Length(0f, stroke));
+        }
+    }
+
+    [Test]
+    public void CombedStroke_FollowsField()
+    {
+        var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        int count = DirectionStrokeLogic.Build(3, Vector3.right, 0f, Swirl, null, nodes, 0);
+        Assert.AreEqual(DirectionStrokeLogic.TrunkNodes, count);
+        for (int k = 1; k < count; k++)
+        {
+            Vector3 step = (nodes[k] - nodes[k - 1]).normalized;
+            Vector3 flow = Swirl(nodes[k - 1].normalized).normalized;
+            Assert.Greater(Vector3.Dot(step, flow), 0.98f, "node " + k);
+            // 맴돌이를 따라가니 적도(y = 0)를 벗어나지 않는다.
+            Assert.AreEqual(0f, nodes[k].y, 1e-3f);
+        }
+        // 가지런한 획에는 가지가 없다.
+        Assert.AreEqual(0f, Vector3.Distance(nodes[DirectionStrokeLogic.TrunkNodes], nodes[DirectionStrokeLogic.TrunkNodes + 1]), 1e-6f);
+    }
+
+    [Test]
+    public void MessyNeighbours_PointDifferentWays()
+    {
+        var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        var directions = new Vector3[8];
+        for (int stroke = 0; stroke < directions.Length; stroke++)
+        {
+            DirectionStrokeLogic.Build(stroke, Vector3.right, 1f, Swirl, null, nodes, 0);
+            directions[stroke] = (nodes[1] - nodes[0]).normalized;
+        }
+        int different = 0;
+        for (int i = 1; i < directions.Length; i++)
+            if (Vector3.Angle(directions[i - 1], directions[i]) > 5f) different++;
+        Assert.GreaterOrEqual(different, 5);
+    }
+
+    [Test]
+    public void OnlyTouchedStrokes_GetCombed()
+    {
+        Vector3[] roots = DirectionStrokeLogic.FibonacciPoints(80);
+        var mess = new float[roots.Length];
+        var combed = new bool[roots.Length];
+        for (int i = 0; i < mess.Length; i++) mess[i] = 1f;
+        const float radius = 0.4f;
+        Vector3 point = roots[10];
+
+        int touched = DirectionStrokeLogic.Touch(roots, combed, point, radius);
+        Assert.Greater(touched, 0);
+        Assert.Less(touched, roots.Length);
+        Assert.IsTrue(DirectionStrokeLogic.Step(mess, combed, false, DirectionStrokeLogic.CombSeconds * 0.5f));
+        Assert.AreEqual(0.5f, mess[10], 1e-4f);
+        DirectionStrokeLogic.Step(mess, combed, false, DirectionStrokeLogic.CombSeconds);
+        for (int i = 0; i < roots.Length; i++)
+        {
+            bool inside = Vector3.Angle(roots[i], point) * Mathf.Deg2Rad <= radius - 1e-3f;
+            bool outside = Vector3.Angle(roots[i], point) * Mathf.Deg2Rad >= radius + 1e-3f;
+            if (inside) Assert.AreEqual(0f, mess[i], 1e-6f, "root " + i);
+            if (outside) Assert.AreEqual(1f, mess[i], 1e-6f, "root " + i);
+        }
+
+        // 끝 조건이 차면 남은 획도 ClearSeconds에 걸쳐 가지런해진다.
+        DirectionStrokeLogic.Step(mess, combed, true, DirectionStrokeLogic.ClearSeconds);
+        for (int i = 0; i < roots.Length; i++) Assert.AreEqual(0f, mess[i], 1e-6f, "root " + i);
+        Assert.IsFalse(DirectionStrokeLogic.Step(mess, combed, true, 0.1f));
+    }
+
+    [Test]
+    public void AllNodes_AreFinite()
+    {
+        Vector3[] roots = DirectionStrokeLogic.FibonacciPoints(DirectionStrokeLogic.DefaultCount);
+        var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        float[] values = { 0f, 0.5f, 1f };
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int i = 0; i < roots.Length; i++)
+            {
+                for (int m = 0; m < values.Length; m++)
+                {
+                    // 두 번째 바퀴는 장이 어디서나 0인 때다.
+                    if (pass == 0) DirectionStrokeLogic.Build(i, roots[i], values[m], Swirl, null, nodes, 0);
+                    else DirectionStrokeLogic.Build(i, roots[i], values[m], p => Vector3.zero, null, nodes, 0);
+                    for (int k = 0; k < nodes.Length; k++)
+                    {
+                        Assert.IsFalse(float.IsNaN(nodes[k].x) || float.IsNaN(nodes[k].y) || float.IsNaN(nodes[k].z), "stroke " + i);
+                        Assert.IsFalse(float.IsInfinity(nodes[k].x) || float.IsInfinity(nodes[k].y) || float.IsInfinity(nodes[k].z), "stroke " + i);
+                        Assert.Less(nodes[k].magnitude, 1.2f);
+                        Assert.Greater(nodes[k].magnitude, 1f);
+                    }
+                }
+            }
+        }
+    }
+}

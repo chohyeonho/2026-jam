@@ -35,7 +35,8 @@ namespace BeforeJam.HairyBall
         const float MaxHeight = 0.05f;
         // 보송 획의 몫(획 넷에 하나), 그 끝을 법선 쪽으로 드는 몫(획마다 0.4~1.6배), 그 높이 한도(격자 네 칸쯤).
         // 보송 획의 끝이 표면에서 0.03~0.09 솟아 윤곽에서 점이 한두 칸, 많게는 서너 칸 삐져나온다.
-        const float FluffShare = 0.25f;
+        // 지금은 0이다: 윤곽의 삐죽함은 방향 획 겹(DirectionStrokeLayer)이 맡고, 빗은 자리의 윤곽은 매끈해야 한다. 예전 값은 0.25였다.
+        const float FluffShare = 0f;
         const float FluffLift = 0.9f;
         const float FluffMaxHeight = 0.09f;
         // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
