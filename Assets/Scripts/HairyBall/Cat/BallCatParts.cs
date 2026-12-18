@@ -38,6 +38,7 @@ namespace BeforeJam.HairyBall
         // 꼬리 사슬: 쉬는 자세의 마디 자리(꼬리 로컬), 마디마다의 쉬는 방향(월드), 조립한 마디 자리(월드), 메시에 쓸 마디 자리(꼬리 로컬), 방향과 각속도 상태.
         Vector3[] restLocal, restDirections, chainWorld, chainLocal;
         TailChainState chainState;
+        Vector3[] pullWorld; // 당겨진 꼴의 마디 자리(월드)
         bool chainReady;
         BallCatMeshData tailData;
         // 꼬리 겉의 털 올: 오브젝트, 메시, 잡아 둔 올 수, 꼬리 곡선(가운데, 진행 방향, 둘레 기준 축), 정점과 법선.
@@ -60,6 +61,10 @@ namespace BeforeJam.HairyBall
         public float TailScale => tail != null ? shown : 0f;
         /// <summary>꼬리 길이에 곱하는 배율. 1이면 제 길이다. 꼬리 당기기(TailPullLayer)가 당긴 만큼 키운다.</summary>
         public float TailStretch { get; set; } = 1f;
+        /// <summary>당겨진 꼬리 끝이 갈 자리(공 로컬 좌표). TailPullFollow가 0보다 클 때만 쓴다. 꼬리 당기기(TailPullLayer)가 포인터 자리로 넣는다.</summary>
+        public Vector3 TailPullTipLocal { get; set; }
+        /// <summary>꼬리가 TailPullTipLocal 쪽으로 따라가는 몫 0~1. 0이면 제 꼴(흔들리는 사슬), 1이면 뿌리에서 그 끝점까지 휘어 이어진 꼴이다.</summary>
+        public float TailPullFollow { get; set; }
         /// <summary>꼬리가 붙은 자리의 바깥 방향(월드, 단위 벡터).</summary>
         public Vector3 TailDirectionWorld => transform.TransformDirection(tailDirection).normalized;
         /// <summary>꼬리의 굵기(월드, 지름쯤). 털 꼬리의 가운데 굵기 값을 따른다.</summary>
@@ -218,6 +223,14 @@ namespace BeforeJam.HairyBall
                 TailChainLogic.Step(chainState, normal, restDirections, rootWorld, segmentLength, transform.position, Mathf.Abs(transform.lossyScale.x), tuning, deltaSeconds);
             }
             TailChainLogic.Assemble(chainState, rootWorld, segmentLength, chainWorld);
+            // 당겨지는 동안: 뿌리는 그대로 공에 붙고, 마디들은 뿌리에서 법선 쪽으로 나와 당긴 끝점으로 휘는 곡선(TailPullLogic.Curve) 쪽으로 따라가는 몫만큼 옮긴다.
+            float follow = Mathf.Clamp01(TailPullFollow);
+            if (follow > 0f)
+            {
+                if (pullWorld == null || pullWorld.Length != points) pullWorld = new Vector3[points];
+                TailPullLogic.Curve(rootWorld, normal, transform.TransformPoint(TailPullTipLocal), pullWorld);
+                for (int i = 1; i < points; i++) chainWorld[i] = Vector3.Lerp(chainWorld[i], pullWorld[i], follow);
+            }
             for (int i = 0; i < points; i++) chainLocal[i] = root.InverseTransformPoint(chainWorld[i]);
 
             TailFurTuning fur = TailFurTuning.From(goal != null ? goal.Settings : null);

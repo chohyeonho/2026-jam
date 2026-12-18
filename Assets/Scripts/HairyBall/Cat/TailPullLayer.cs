@@ -1,5 +1,5 @@
 // 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
-// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 꼬리가 뻗은 쪽으로 끌면 꼬리가 늘어나고(BallCatParts.TailStretch), 끝까지 뽑으면 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
+// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 끌면 꼬리 끝이 포인터를 따라오고(뿌리는 공에 붙은 채 BallCatParts.TailPullTipLocal까지 휘어 이어진다), 뿌리에서 문턱만큼 더 멀리 끌면 뽑혀 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
 // 뽑기 전에 놓으면 꼬리가 제 길이로 되돌아간다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
 // 정리가 끝난 뒤에는 빗질 입력을 막는다(HairyBallBrush.InputBlocked, TailPullLogic.BlocksComb). 꼬리가 아닌 곳을 왼쪽으로 끌면 아무 일도 없다.
 // 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
@@ -32,6 +32,8 @@ namespace BeforeJam.HairyBall
         bool hintOn;
         bool controlsSet;
         int lookFrame = -1000;
+        Vector3 tipLocal; // 당겨진 꼬리 끝이 갈 자리(공 로컬)
+        bool hasTip;
 
         /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
         public bool IsActive => state.Enabled;
@@ -109,7 +111,10 @@ namespace BeforeJam.HairyBall
         void Apply()
         {
             HairyBallSettings settings = goal.Settings;
-            parts.TailStretch = TailPullLogic.Stretch(state.Pulled, settings != null ? settings.tailPullStretch : 1.4f);
+            // 꼬리는 길이 배율로 늘이지 않고, 뿌리에서 포인터 쪽 끝점까지 이어지게 한다(길이는 당긴 거리만큼이다).
+            parts.TailStretch = 1f;
+            parts.TailPullTipLocal = tipLocal;
+            parts.TailPullFollow = hasTip ? state.Follow : 0f;
             if (brush != null) brush.InputBlocked = TailPullLogic.BlocksComb(state.Enabled, state.Grabbing);
         }
 
@@ -153,6 +158,7 @@ namespace BeforeJam.HairyBall
             Refresh();
             if (!TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
             bool grabbed = state.Begin(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
+            if (grabbed) SetTip(pointer);
             Apply();
             return grabbed;
         }
@@ -164,10 +170,29 @@ namespace BeforeJam.HairyBall
             Camera cam = ViewCamera;
             HairyBallSettings settings = goal.Settings;
             float height = cam != null ? cam.pixelHeight : Screen.height;
-            bool popped = state.Drag(pointer, (settings != null ? settings.tailPullDistance : 0.25f) * height);
+            float full = (settings != null ? settings.tailPullDistance : 0.25f) * height;
+            // 뽑힘은 화면에서 뿌리와 포인터(= 꼬리 끝) 사이가 잡은 때보다 문턱만큼 멀어졌는지로 본다. 뿌리 자리는 공이 돌면 바뀌니 그때그때 읽는다.
+            bool popped = TryScreen(out Vector2 root, out Vector2 _, out float _, out bool _, out Vector2 _, out float _)
+                ? state.Drag(pointer, root, full)
+                : state.Drag(pointer, full);
+            SetTip(pointer);
             Apply();
             if (popped) OnOut();
             return popped;
+        }
+
+        // 꼬리 끝이 갈 자리를 포인터에서 구한다: 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점(TailPullLogic.TipOnPlane).
+        // 공 로컬 좌표로 적어 두어, 놓은 뒤 되돌아가는 동안 공이 돌아도 꼬리가 공과 함께 돈다. 광선이 평면과 만나지 않으면 마지막 자리를 그대로 둔다.
+        void SetTip(Vector2 pointer)
+        {
+            Camera cam = ViewCamera;
+            if (cam == null || parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return;
+            Ray ray = cam.ScreenPointToRay(pointer);
+            Transform ball = parts.transform;
+            float radius = Mathf.Abs(ball.lossyScale.x);
+            if (!TailPullLogic.TipOnPlane(ray.origin, ray.direction, rootWorld, cam.transform.forward, ball.position, radius, parts.TailThicknessWorld * 0.5f, out Vector3 tipWorld)) return;
+            tipLocal = ball.InverseTransformPoint(tipWorld);
+            hasTip = true;
         }
 
         /// <summary>왼쪽 단추를 놓은 것과 같다.</summary>
@@ -271,7 +296,11 @@ namespace BeforeJam.HairyBall
         {
             if (brush != null) brush.InputBlocked = false;
             if (goal != null) goal.HoldFinish = false;
-            if (parts != null) parts.TailStretch = 1f;
+            if (parts != null)
+            {
+                parts.TailStretch = 1f;
+                parts.TailPullFollow = 0f;
+            }
         }
 
         void OnDestroy()

@@ -24,38 +24,95 @@ public class TailPullLogicTests
         return state.Begin(pointer, Root, Tip, Reach, rootFacing, BallCenter, BallRadius);
     }
 
+    // 카메라는 (0, 0, -10)에서 +z를 본다. 꼬리 뿌리는 공(원점, 반지름 1)의 카메라 쪽 겉 (0, 0, -1)이다. 포인터가 화면에서 x, y만큼 치우친 광선을 쏜다.
+    static bool TipFor(float x, float y, out Vector3 tip)
+    {
+        var eye = new Vector3(0f, 0f, -10f);
+        var root = new Vector3(0f, 0f, -1f);
+        return TailPullLogic.TipOnPlane(eye, new Vector3(x, y, 9f) - Vector3.zero, root, Vector3.forward, Vector3.zero, 1f, 0.05f, out tip);
+    }
+
     [Test]
-    public void DragAlongTail_PullGrows()
+    public void PointerLeft_TipIsLeft()
+    {
+        var root = new Vector3(0f, 0f, -1f);
+        Assert.IsTrue(TipFor(-3f, 0f, out Vector3 left));
+        Assert.Less(left.x, root.x - 1f);
+        Assert.AreEqual(root.y, left.y, 1e-4f);
+        Assert.IsTrue(TipFor(3f, 0f, out Vector3 right));
+        Assert.Greater(right.x, root.x + 1f);
+        Assert.IsTrue(TipFor(0f, 3f, out Vector3 up));
+        Assert.Greater(up.y, root.y + 1f);
+        Assert.AreEqual(root.x, up.x, 1e-4f);
+        // 끝점은 뿌리를 지나고 카메라를 바라보는 평면 위에 있고, 광선 위에 있다(화면에서 포인터 자리다).
+        Assert.AreEqual(root.z, left.z, 1e-4f);
+        Assert.AreEqual(-3f, left.x, 1e-4f);
+    }
+
+    [Test]
+    public void PointerOnRoot_TipIsRoot_AndParallelRayFails()
+    {
+        Assert.IsTrue(TipFor(0f, 0f, out Vector3 tip));
+        // 공 겉에 닿는 광선이라 겉보다 조금 앞으로 당겨지지만 같은 광선 위다.
+        Assert.AreEqual(0f, tip.x, 1e-4f);
+        Assert.AreEqual(0f, tip.y, 1e-4f);
+        Assert.LessOrEqual(tip.z, -1f);
+        Assert.IsFalse(TailPullLogic.TipOnPlane(new Vector3(0f, 0f, -10f), Vector3.right, new Vector3(0f, 0f, -1f), Vector3.forward, Vector3.zero, 1f, 0.05f, out Vector3 _));
+    }
+
+    [Test]
+    public void TipBehindBall_ComesInFrontOfBall()
+    {
+        // 뿌리가 공의 옆(실루엣)에 있으면 평면이 공 가운데를 지난다. 포인터가 공 위면 끝점은 공 속이 아니라 공 겉 앞이다.
+        var eye = new Vector3(0f, 0f, -10f);
+        var root = new Vector3(1f, 0f, 0f);
+        Assert.IsTrue(TailPullLogic.TipOnPlane(eye, Vector3.forward, root, Vector3.forward, Vector3.zero, 1f, 0.05f, out Vector3 tip));
+        Assert.AreEqual(-1.05f, tip.z, 1e-4f);
+        Assert.AreEqual(0f, tip.x, 1e-4f);
+    }
+
+    [Test]
+    public void Curve_StartsAtRootAlongNormal_EndsAtTip()
+    {
+        var root = new Vector3(0f, 0f, -1f);
+        var tip = new Vector3(-3f, 0f, -1f);
+        var points = new Vector3[9];
+        TailPullLogic.Curve(root, Vector3.back, tip, points);
+        Assert.AreEqual(0f, (points[0] - root).magnitude, 1e-5f);
+        Assert.AreEqual(0f, (points[8] - tip).magnitude, 1e-5f);
+        // 뿌리 가까이는 법선(-z) 쪽으로 나온다.
+        Assert.Less(points[1].z, root.z);
+        // 끝으로 갈수록 왼쪽으로 간다.
+        for (int i = 1; i < points.Length; i++) Assert.Less(points[i].x, points[i - 1].x);
+    }
+
+    [Test]
+    public void DragAwayFromRoot_PullGrows_AnyDirection()
     {
         TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 105f)));
-        state.Drag(new Vector2(170f, 105f), Full);
+        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.AreEqual(0f, state.Pulled, 1e-4f);
+        state.Drag(new Vector2(170f, 100f), Full);
         float a = state.Pulled;
-        state.Drag(new Vector2(200f, 105f), Full);
+        state.Drag(new Vector2(200f, 100f), Full);
         float b = state.Pulled;
         Assert.AreEqual(0.2f, a, 1e-4f);
         Assert.AreEqual(0.5f, b, 1e-4f);
-        Assert.Greater(b, a);
-        Assert.Greater(TailPullLogic.Stretch(b, 1.4f), TailPullLogic.Stretch(a, 1.4f));
+        // 꼬리가 뻗은 쪽이 아니어도(위로, 왼쪽으로) 뿌리에서 멀어진 만큼 센다.
+        state.Drag(new Vector2(100f, 200f), Full);
+        Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
+        state.Drag(new Vector2(0f, 100f), Full);
+        Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
     }
 
     [Test]
-    public void DragAcrossTail_PullStaysZero()
+    public void DragTowardRoot_PullIsZero()
     {
         TailPullState state = Cleared();
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        state.Drag(new Vector2(150f, 180f), Full);
+        state.Drag(new Vector2(110f, 100f), Full);
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
-    }
-
-    [Test]
-    public void DragAgainstTail_PullIsZero()
-    {
-        TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        state.Drag(new Vector2(60f, 100f), Full);
-        Assert.AreEqual(0f, state.Pulled, 1e-4f);
-        Assert.AreEqual(0f, TailPullLogic.Pulled(new Vector2(150f, 100f), new Vector2(60f, 100f), Vector2.right, Full), 1e-4f);
+        Assert.AreEqual(0f, TailPullLogic.Pulled(Root, 50f, new Vector2(110f, 100f), Full), 1e-4f);
     }
 
     [Test]
@@ -74,6 +131,7 @@ public class TailPullLogicTests
         // 뽑힌 뒤에는 시간이 흘러도 되돌아가지 않는다.
         state.Tick(1f, 0.25f);
         Assert.AreEqual(1f, state.Pulled, 1e-4f);
+        Assert.AreEqual(1f, state.Follow, 1e-4f);
         Assert.IsTrue(state.IsOut);
     }
 
@@ -81,19 +139,23 @@ public class TailPullLogicTests
     public void Release_ReturnsToZero()
     {
         TailPullState state = Cleared();
+        Assert.AreEqual(0f, state.Follow, 1e-4f);
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.AreEqual(1f, state.Follow, 1e-4f);
         state.Drag(new Vector2(200f, 100f), Full);
         Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
         // 잡고 있는 동안에는 시간이 흘러도 그대로다.
         state.Tick(1f, 0.25f);
         Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
+        Assert.AreEqual(1f, state.Follow, 1e-4f);
         state.End();
         state.Tick(0.05f, 0.25f);
         Assert.AreEqual(0.3f, state.Pulled, 1e-4f);
+        Assert.AreEqual(0.8f, state.Follow, 1e-4f);
         state.Tick(0.25f, 0.25f);
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
+        Assert.AreEqual(0f, state.Follow, 1e-4f);
         Assert.IsFalse(state.IsOut);
-        Assert.AreEqual(1f, TailPullLogic.Stretch(state.Pulled, 1.4f), 1e-4f);
     }
 
     [Test]
@@ -104,6 +166,7 @@ public class TailPullLogicTests
         Assert.IsFalse(state.Grabbing);
         Assert.IsFalse(state.Drag(new Vector2(400f, 140f), Full));
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
+        Assert.AreEqual(0f, state.Follow, 1e-4f);
         // 꼬리 뿌리가 공 뒤쪽이면 공의 화면 원 안은 가려진 곳이라 잡히지 않는다. 원 밖으로 삐져나온 데는 잡힌다.
         Assert.IsFalse(Begin(state, new Vector2(98f, 100f), false));
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f), false));
@@ -115,8 +178,7 @@ public class TailPullLogicTests
         var state = new TailPullState();
         Assert.IsFalse(state.Enabled);
         Assert.IsFalse(Begin(state, new Vector2(150f, 100f)));
-        Assert.IsFalse(state.Drag(new Vector2(400f, 100f), Full));
-        Assert.AreEqual(0f, state.Pulled, 1e-4f);
-        Assert.IsFalse(state.IsOut);
+        Assert.IsFalse(state.Grabbing);
+        Assert.AreEqual(0f, state.Follow, 1e-4f);
     }
 }
