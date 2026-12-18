@@ -32,8 +32,8 @@ namespace BeforeJam.HairyBall
         const float PopSmallSize = 0.31f;
         // 흰 고리 띠를 두는 높이: 공 겉(1)에서 털결 가닥이 나갈 수 있는 높이(HairRenderer.MaxHeight 0.05)만큼 바깥, 곧 털 끝이다.
         const float RingHeight = 0.05f;
-        // 띠를 털 끝 자리에서 카메라 쪽으로 당기는 몫(공 반지름의 몫). 화면 자리는 그대로이고, 둘레 털끝보다 앞이라 털에 묻히지 않는다.
-        const float RingPull = 0.08f;
+        // 띠는 털 끝 자리와 같은 화면 자리에 두되, 깊이는 날아오는 반짝이와 같은 PopLift 깊이(공 전체와 솟은 털 뭉치보다 카메라 쪽)에 둔다.
+        // 털 끝에서 조금만 당기면, 닿은 자리가 정면에서 비껴 있을 때 카메라 선에서 먼 쪽 반 둘레가 닿은 자리에서 솟은 털 뭉치 뒤에 묻혀 안 보였다.
         // 띠 굵기(픽셀 처리의 칸). 칸 평균을 내는 픽셀 처리에서도 띠를 가로지르는 칸 하나는 꼭 흰 띠로만 찬다. 두 칸을 넘기지 않는다.
         const float RingCells = 2f;
         // 픽셀 처리(HairyBallPixel.mat의 _GridWidth)가 화면 가로를 나누는 칸 수. 띠 굵기를 칸으로 맞추는 데 쓴다.
@@ -523,9 +523,9 @@ namespace BeforeJam.HairyBall
 
         // 흰 고리를 그린다. 닿은 점(bumpCenter)에서 공 겉으로 잰 각거리 RingAngle의 둘레를 털 끝 높이(공 겉에서 RingHeight 바깥)에서 따라가며
         // 마디 meteorRingDots개를 이어 끊김 없는 흰 띠로 놓는다. 마디는 카메라를 보는 납작한 띠 조각이라 화면에서 굵기가 늘 RingCells칸이고,
-        // 둘레는 공 겉을 따르므로 비스듬한 자리에서는 납작한 고리로 보인다. 마디는 털 끝 자리에서 카메라 쪽으로 RingPull만큼 당겨 털에 묻히지 않고,
+        // 둘레는 공 겉을 따르므로 비스듬한 자리에서는 납작한 고리로 보인다. 마디는 털 끝 자리의 화면 자리 그대로 PopLift 깊이에 두어 솟은 털 뭉치에 묻히지 않고,
         // 털 끝 자리가 카메라에서 공 뒤쪽을 보면 그 마디는 그리지 않는다(공 뒤로 넘어간 부분은 가려진다).
-        // 끝 크기는 meteorRingRadius이되 뭉치는 반지름(meteorRadius)을 넘지 않는다. 커지는 동안 RingFade만큼 옅어지고, 끝 쪽 40%에서는 마디 둘에 하나를 빼어 픽셀로 성기게 스러진다.
+        // 끝 크기는 meteorRingRadius이되 뭉치는 반지름(meteorRadius)을 넘지 않는다. 커지는 동안 RingFade(1 - k^meteorRingFadePower)만큼 옅어지고, k가 meteorRingThinFrom을 넘으면 마디 둘에 하나를 빼어 픽셀로 성기게 스러진다.
         void PlaceRing(HairyBallSettings settings)
         {
             if (ring == null || ringDots == null || ringBand == null) return;
@@ -539,23 +539,26 @@ namespace BeforeJam.HairyBall
             Camera cam = CombCursor.ViewCamera(brush);
             Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
             Vector3 forward = facing * Vector3.forward;
-            float width = Mathf.Max(RingCellWorld(cam, center, ballRadius) * RingCells, 1e-4f);
-            var color = new Color(1f, 1f, 1f, MeteorTangleLogic.RingFade(k));
+            Vector3 eye = cam != null ? cam.transform.position : center;
+            float front = cam != null ? Mathf.Max(Vector3.Dot(center - eye, forward) - ballRadius * PopLift, 1e-3f) : 0f;
+            float width = Mathf.Max(RingCellWorld(cam, front, ballRadius) * RingCells, 1e-4f);
+            var color = new Color(1f, 1f, 1f, MeteorTangleLogic.RingFade(k, settings.meteorRingFadePower));
+            float thinFrom = settings.meteorRingThinFrom;
             float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
             int n = ringDots.Length;
-            Vector3 first = RingPoint(c, u, v, cos, sin, 0f, center, cam, forward, ballRadius, out bool firstSeen);
+            Vector3 first = RingPoint(c, u, v, cos, sin, 0f, center, cam, forward, front, out bool firstSeen);
             Vector3 a = first;
             bool aSeen = firstSeen;
             for (int i = 0; i < n; i++)
             {
                 bool bSeen = firstSeen;
                 Vector3 b = first;
-                if (i + 1 < n) b = RingPoint(c, u, v, cos, sin, (i + 1) / (float)n * Mathf.PI * 2f, center, cam, forward, ballRadius, out bSeen);
+                if (i + 1 < n) b = RingPoint(c, u, v, cos, sin, (i + 1) / (float)n * Mathf.PI * 2f, center, cam, forward, front, out bSeen);
                 SpriteRenderer piece = ringDots[i];
                 Vector3 chord = b - a;
                 Vector3 across = chord - forward * Vector3.Dot(chord, forward);
                 float length = across.magnitude;
-                piece.enabled = aSeen && bSeen && length > 1e-6f && (k < 0.6f || i % 2 == 0);
+                piece.enabled = aSeen && bSeen && length > 1e-6f && (k < thinFrom || i % 2 == 0);
                 piece.sprite = ringBand;
                 piece.color = color;
                 if (length > 1e-6f)
@@ -571,24 +574,29 @@ namespace BeforeJam.HairyBall
             }
         }
 
-        // 고리 둘레 phi 자리의 털 끝 점을 카메라 쪽으로 RingPull만큼 당긴 월드 좌표. seen은 그 털 끝 자리가 카메라를 보는 면에 있는가다.
-        Vector3 RingPoint(Vector3 c, Vector3 u, Vector3 v, float cos, float sin, float phi, Vector3 center, Camera cam, Vector3 forward, float ballRadius, out bool seen)
+        // 고리 둘레 phi 자리의 털 끝 점이 화면에 놓이는 자리를, 카메라에서 앞으로 front 깊이(PopLift 깊이)에 옮긴 월드 좌표.
+        // 화면 자리는 털 끝 그대로이고 깊이만 공과 털 뭉치보다 앞이다. seen은 그 털 끝 자리가 카메라를 보는 면에 있는가다.
+        Vector3 RingPoint(Vector3 c, Vector3 u, Vector3 v, float cos, float sin, float phi, Vector3 center, Camera cam, Vector3 forward, float front, out bool seen)
         {
             Vector3 dir = c * cos + (u * Mathf.Cos(phi) + v * Mathf.Sin(phi)) * sin;
             Vector3 surface = CombCursor.BallWorldPoint(brush, dir);
             Vector3 tip = center + (surface - center) * (1f + RingHeight);
-            Vector3 toEye = cam == null || cam.orthographic ? -forward : (cam.transform.position - tip).normalized;
-            seen = cam == null || Vector3.Dot(surface - center, toEye) > 0f;
-            return tip + toEye * (ballRadius * RingPull);
+            if (cam == null) { seen = true; return tip; }
+            Vector3 eye = cam.transform.position;
+            Vector3 toEye = cam.orthographic ? -forward : (eye - tip).normalized;
+            seen = Vector3.Dot(surface - center, toEye) > 0f;
+            float depth = Vector3.Dot(tip - eye, forward);
+            if (cam.orthographic) return tip + forward * (front - depth);
+            return eye + (tip - eye) * (front / Mathf.Max(depth, 1e-3f));
         }
 
-        // 공 중심 깊이에서 픽셀 처리의 한 칸이 월드로 얼마인가. 카메라가 없으면 공 반지름의 0.025(털결 높이 0.05가 두 칸쯤)로 본다.
-        static float RingCellWorld(Camera cam, Vector3 center, float ballRadius)
+        // 카메라에서 앞으로 depth 깊이에서 픽셀 처리의 한 칸이 월드로 얼마인가. 카메라가 없으면 공 반지름의 0.025(털결 높이 0.05가 두 칸쯤)로 본다.
+        static float RingCellWorld(Camera cam, float depth, float ballRadius)
         {
             if (cam == null) return ballRadius * 0.025f;
             float height = cam.orthographic
                 ? cam.orthographicSize * 2f
-                : 2f * Mathf.Max(Vector3.Dot(center - cam.transform.position, cam.transform.forward), 1e-3f) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                : 2f * Mathf.Max(depth, 1e-3f) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             return height * Mathf.Max(cam.aspect, 1e-3f) / RingGridWidth;
         }
 

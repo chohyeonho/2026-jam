@@ -360,6 +360,10 @@ namespace BeforeJam.HairyBall
         [Range(0.05f, 2f)] public float meteorRingSeconds = 0.4f;
         [Tooltip("흰 고리를 이루는 흰 점의 수. 점마다 한 칸 흰색에 짙은 보라 테두리다. 너무 느슨 10(고리가 아니라 점 몇 개로 보인다), 너무 빡빡 64(테두리끼리 겹쳐 굵은 띠가 된다), 중간 28.")]
         [Range(6, 64)] public int meteorRingDots = 28;
+        [Tooltip("흰 고리가 옅어지는 곡선의 가파름. 진하기 = 1 - (시간 몫)^이 값. 클수록 끝 크기 가까이까지 또렷하다가 마지막에 빨리 옅어진다. 너무 느슨 1(처음부터 고르게 옅어져 커지는 것이 안 읽힌다), 너무 빡빡 10(끝에서 뚝 꺼진다), 중간 4.")]
+        [Range(1f, 10f)] public float meteorRingFadePower = 4f;
+        [Tooltip("흰 고리가 마디 둘에 하나를 빼어 픽셀로 성기게 스러지기 시작하는 시간 몫(0~1). 1이면 빼지 않는다. 너무 느슨 0.4(커지는 동안 반이 끊겨 보인다), 너무 빡빡 1(빼지 않아 한 번에 꺼진다), 중간 0.8(마지막 20%).")]
+        [Range(0f, 1f)] public float meteorRingThinFrom = 0.8f;
         [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 아주 연한 노랑. 나머지는 흰색과 아래 분홍이다.")]
         public Color meteorPopYellow = new Color(1f, 0.96f, 0.72f, 1f);
         [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 연한 분홍.")]
