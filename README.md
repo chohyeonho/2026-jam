@@ -1,6 +1,5 @@
 # before-2026-jam
 
-- [샘플](docs/samples.md): 비주얼노벨 샘플과 그 작업 방식, 화면 그림체를 바꾸는 RasterRenderers 샘플 씬과 쓰는 법
 - [플레이 봇](docs/bot.md): 프레임이 흘러야 확인되는 동작을 실제 입력 길로 플레이해 확인하는 편집기 도구
 시험: [docs/tests.md](docs/tests.md)
 씬: [docs/scenes.md](docs/scenes.md)
