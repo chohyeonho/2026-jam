@@ -1,4 +1,4 @@
-// 주문 261의 temp 실행 확인. 가지 tarw1에만 둔다. develop에 합치지 않는다.
+// 주문 261의 temp 실행 확인. 가지 tarw2에만 둔다. develop에 합치지 않는다.
 // HairyBallSandbox를 Play로 열고 화살표 겹을 세 번 찍는다: 빗기 전, 화면 오른쪽 반을 꼬리 쪽으로 빗은 뒤, 장을 꼬리 쪽 방향으로 채운 뒤.
 using System;
 using System.IO;
@@ -9,15 +9,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class Orderarw1PlayCheck
+static class Orderarw2PlayCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Marker = Folder + "arw1.marker";
-    const string Report = Folder + "arw1_play.txt";
-    const string BeforePicture = Folder + "arw1_before.png";
-    const string HalfPicture = Folder + "arw1_half.png";
-    const string DonePicture = Folder + "arw1_done.png";
-    const string StateKey = "Orderarw1.State";
+    const string Marker = Folder + "arw2.marker";
+    const string Report = Folder + "arw2_play.txt";
+    const string BeforePicture = Folder + "arw2_before.png";
+    const string HalfPicture = Folder + "arw2_half.png";
+    const string DonePicture = Folder + "arw2_done.png";
+    const string StateKey = "Orderarw2.State";
     const int Passes = 12;
     const float StrokeRadians = 0.2f;
 
@@ -36,7 +36,7 @@ static class Orderarw1PlayCheck
     static ArrowGuideLayer layer;
     static Vector3 tail;
 
-    static Orderarw1PlayCheck()
+    static Orderarw2PlayCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
@@ -56,22 +56,26 @@ static class Orderarw1PlayCheck
             Append("reload in edit mode while state 1: isPlaying=" + EditorApplication.isPlaying);
             return;
         }
+        if (File.Exists(Marker)) return;
+        Append("loaded: state " + state + " playing " + EditorApplication.isPlayingOrWillChangePlaymode);
         EditorApplication.delayCall += Begin;
         EditorApplication.update += FirstTick;
     }
 
+    // 다른 확인 스크립트가 먼저 Play를 켰으면 편집 모드로 돌아올 때까지 틱마다 다시 본다.
     static void FirstTick()
     {
-        EditorApplication.update -= FirstTick;
+        if (begun) { EditorApplication.update -= FirstTick; return; }
         Begin();
     }
 
     static void Begin()
     {
         if (begun) return;
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
         begun = true;
+        EditorApplication.update -= FirstTick;
         if (File.Exists(Marker)) return;
-        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         File.WriteAllText(Marker, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         try
