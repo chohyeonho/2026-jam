@@ -48,7 +48,8 @@ namespace BeforeJam.HairyBall
         /// 띄운 앞면은 카메라에 가까워(2.72/3.86) 한 칸이 0.027쯤이다. 그림 한 칸이 화면 한 칸으로 읽힌다.</summary>
         public const float TexelPerRadius = 0.027f;
 
-        // 꼬리와 겹치는지: 지금 tailDirection은 (0, -0.196, -0.981)로 로컬 -z에서 아래로 11.3도다. 올리지 않은 입은 (0, -0.13, -0.99)로 아래 7.5도라
+        // 지금은 꼬리 자리가 얼굴의 정반대(TailDirection)라 아래 올림은 늘 0이다. 꼬리를 얼굴 가까이에 따로 주는 경우에만 쓰인다.
+        // 꼬리와 겹치는지(옛 값의 셈): tailDirection이 (0, -0.196, -0.981)로 로컬 -z에서 아래로 11.3도다. 올리지 않은 입은 (0, -0.13, -0.99)로 아래 7.5도라
         // 둘 사이가 3.8도뿐이다. 꼬리 표시(지름 0.12, 각반지름 3.3도쯤)와 입이 맞닿으니 겹친다. 그래서 얼굴을 통째로 위로 돌려 TailClearDegrees만큼 띄운다:
         // 12 - 3.8 = 8.2도를 올리면 입은 위 0.7도, 눈은 위 6.5도쯤에 온다.
         /// <summary>얼굴의 어느 부분도 꼬리에서 이 각도(도) 안에 두지 않는다.</summary>
@@ -111,7 +112,21 @@ namespace BeforeJam.HairyBall
             radiusDegrees = farthest + ZoneMarginDegrees;
         }
 
-        /// <summary>꼬리(공 로컬 방향)를 피해 올린 얼굴의 구역. Place가 놓는 부분들과 같은 올림을 쓴다.</summary>
+        /// <summary>얼굴의 가운데 방향(공 로컬 단위 벡터): 올리지 않은 얼굴 다섯 부분 방향의 평균이다. 처음에 카메라가 보는 앞면(로컬 -z) 가운데에서 조금 아래다.
+        /// 얼굴 자리는 여기서 먼저 정해지고, 털을 모을 곳(꼬리 자리)은 늘 이 방향의 정반대다(TailDirection).</summary>
+        public static Vector3 FaceDirection
+        {
+            get
+            {
+                Zone(0f, out Vector3 center, out _);
+                return center;
+            }
+        }
+
+        /// <summary>털을 모을 곳(꼬리 자리, 동그라미)의 방향(공 로컬 단위 벡터): 얼굴 가운데 방향의 정반대다. HairyBallGoal.TailOf가 이 값을 낸다.</summary>
+        public static Vector3 TailDirection => -FaceDirection;
+
+        /// <summary>꼬리(공 로컬 방향)를 피해 올린 얼굴의 구역. Place가 놓는 부분들과 같은 올림을 쓴다. 꼬리가 얼굴의 정반대(TailDirection)면 올림은 0이다.</summary>
         public static void Zone(Vector3 tailLocal, out Vector3 center, out float radiusDegrees)
         {
             Zone(RaiseDegrees(tailLocal), out center, out radiusDegrees);

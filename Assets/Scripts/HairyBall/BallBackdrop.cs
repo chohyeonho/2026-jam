@@ -17,6 +17,7 @@ namespace BeforeJam.HairyBall
         static readonly int MainTexId = Shader.PropertyToID(TextureProperty);
         static readonly int DarkColorId = Shader.PropertyToID("_DarkColor");
         static readonly int LightColorId = Shader.PropertyToID("_LightColor");
+        static readonly int LineColorId = Shader.PropertyToID("_LineColor");
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
         static readonly int LineSpreadId = Shader.PropertyToID("_LineSpread");
 
@@ -94,6 +95,7 @@ namespace BeforeJam.HairyBall
             material.SetTexture(MainTexId, settings.backdropTexture);
             material.SetColor(DarkColorId, settings.backdropDarkColor);
             material.SetColor(LightColorId, settings.backdropLightColor);
+            material.SetColor(LineColorId, settings.backdropLineColor);
             material.SetFloat(StrengthId, settings.backdropStrength);
             material.SetFloat(LineSpreadId, settings.backdropLineSpread);
         }

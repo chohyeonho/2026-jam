@@ -6,8 +6,11 @@
 //    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
 //    획 넷에 셋은 표면에 누워 MaxHeight보다 높이 나가지 않는다. 넷에 하나(보송 획)는 더 서서 FluffMaxHeight까지 나가,
 //    공은 둥근 덩어리로 남으면서 윤곽에서만 털 점이 한두 칸 삐져나와 보송하다.
-// 3. 솟는 털: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
-//    그 지점 둘레 털도 가까울수록 어두운 띠 쪽으로 밀린다(spikeDarken, 정점 UV0의 x).
+// 3. 솟는 털: 튀어나온 곳(ZeroFinder.Tufts)마다 둘레 털보다 긴 올 몇 개(긴 올 하나와 양옆의 짧은 올 둘에서 넷)가 한 뿌리에서 나와
+//    한쪽(화면에서 공 중심 반대쪽, 위로 조금 기운 쪽)으로 함께 기울어 솟는다. 사방으로 벌어지지 않는다(HairSpikeLogic의 Tuft 셈).
+//    기우는 쪽이 카메라에 달려 있어, 카메라가 공에 대해 움직인 프레임에는 솟는 털만 다시 놓는다. 색은 셰이더가 뿌리는 어둡게 끝은 중간 밝기로 준다.
+//    털이 밖으로 퍼지거나 안으로 모여 솟는 곳(ZeroFinder.Spikes) 둘레 털만 가까울수록 어두운 띠 쪽으로 조금 밀린다(spikeDarken, 정점 UV0의 x).
+//    털이 빙 돌기만 하는 지점에는 둘레 표시가 없다.
 // 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
 // 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 조금 굵어진다.
 using System.Collections.Generic;
@@ -74,6 +77,16 @@ namespace BeforeJam.HairyBall
         int spikeStrands;
         bool dirty;
         float progress;
+        // 솟는 털이 기울 쪽을 정하는 카메라(털의 로컬 좌표). 없으면 지점의 바깥쪽 축을 보는 쪽으로 친다.
+        Camera viewCamera;
+        int cameraLookFrame = -1;
+        bool hasCamera;
+        bool cameraOrthographic;
+        Vector3 cameraLocal;
+        Vector3 cameraUpLocal = Vector3.up;
+        Vector3 cameraForwardLocal = Vector3.forward;
+        // 지금 솟는 털을 그린 지점 수.
+        int spikeSlotsUsed;
 
         public Mesh Mesh => mesh;
         /// <summary>꼬리 목표의 진척 0~1. 꼬리 둘레 털이 굵어지고 나머지 털 길이가 고르게 되는 정도다.</summary>
@@ -115,9 +128,63 @@ namespace BeforeJam.HairyBall
 
         void LateUpdate()
         {
-            if (!dirty) return;
-            dirty = false;
-            UpdateHair();
+            bool cameraMoved = ReadCamera();
+            if (dirty)
+            {
+                dirty = false;
+                UpdateHair();
+                return;
+            }
+            // 솟는 털은 카메라 쪽에 맞춰 기운다. 카메라가 공에 대해 움직였고 솟는 털이 있으면 그 층만 다시 놓는다.
+            if (!cameraMoved || spikeSlotsUsed == 0 || mesh == null || field == null || !field.IsReady) return;
+            WriteSpikes(finder != null ? finder.Tufts : null);
+            mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
+        }
+
+        // 카메라의 자리와 위쪽을 털의 로컬 좌표로 읽어 둔다. 지난번과 달라졌으면 true.
+        bool ReadCamera()
+        {
+            Camera cam = ViewCamera();
+            if (cam == null || hairObject == null)
+            {
+                bool had = hasCamera;
+                hasCamera = false;
+                return had;
+            }
+            Transform hairTransform = hairObject.transform;
+            Transform view = cam.transform;
+            Vector3 position = hairTransform.InverseTransformPoint(view.position);
+            Vector3 up = hairTransform.InverseTransformDirection(view.up);
+            Vector3 forward = hairTransform.InverseTransformDirection(view.forward);
+            bool moved = !hasCamera || cameraOrthographic != cam.orthographic
+                || (position - cameraLocal).sqrMagnitude > 1e-6f || (up - cameraUpLocal).sqrMagnitude > 1e-6f || (forward - cameraForwardLocal).sqrMagnitude > 1e-6f;
+            hasCamera = true;
+            cameraOrthographic = cam.orthographic;
+            cameraLocal = position;
+            cameraUpLocal = up;
+            cameraForwardLocal = forward;
+            return moved;
+        }
+
+        // 공과 같은 씬의 켜진 카메라를 먼저 쓴다. 없으면 Camera.main. 한 번 찾으면 쥐고 있고, 없을 때는 30프레임마다 다시 찾는다.
+        Camera ViewCamera()
+        {
+            if (viewCamera != null && viewCamera.isActiveAndEnabled) return viewCamera;
+            if (cameraLookFrame >= 0 && Time.frameCount - cameraLookFrame < 30) return null;
+            cameraLookFrame = Time.frameCount;
+            viewCamera = null;
+            Camera[] all = Camera.allCameras;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].gameObject.scene == gameObject.scene)
+                {
+                    viewCamera = all[i];
+                    break;
+                }
+            }
+            if (viewCamera == null) viewCamera = Camera.main;
+            return viewCamera;
         }
 
         // 바탕 털 층: 장 아래 몸(Body)의 재질을 바탕 털 재질로 바꾼다. 장면 파일은 고치지 않는다.
@@ -226,7 +293,8 @@ namespace BeforeJam.HairyBall
             float swirlHeight = Mathf.Max(1f, settings.swirlHeightScale);
             float spikeConverge = Mathf.Clamp01(settings.spikeConverge);
             float spikeDarken = Mathf.Max(0f, settings.spikeDarken);
-            IReadOnlyList<Zero> zeros = finder != null ? finder.Zeros : null;
+            // 둘레 털을 세우고 어둡게 하는 것은 털이 퍼지거나 모여 솟는 곳에만 한다. 털이 빙 돌기만 하는 지점 둘레는 그대로 둔다.
+            IReadOnlyList<Zero> zeros = finder != null ? finder.Spikes : null;
             for (int i = 0; i < roots.Length; i++)
             {
                 Vector3 n = roots[i];
@@ -294,20 +362,22 @@ namespace BeforeJam.HairyBall
                 }
                 if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }
-            WriteSpikes(zeros);
+            ReadCamera();
+            WriteSpikes(finder != null ? finder.Tufts : null);
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, shades);
         }
 
-        // 솟는 털 층: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
+        // 솟는 털 층: 튀어나온 곳마다 둘레 털보다 긴 올 몇 개가 한 뿌리에서 나와 한쪽으로 함께 기울어 솟는다.
+        // 가운데 올이 가장 길고 양옆 올은 짧으며, 올마다 길이와 기울기가 조금씩 다르다. 사방으로 벌어지지 않아 별이나 점 도장으로 읽히지 않는다.
         void WriteSpikes(IReadOnlyList<Zero> zeros)
         {
             int first = roots.Length * strandsPerBundle;
             // 솟는 털은 둘레 털보다 길다(가닥 기본 길이 x spikeLengthScale, 한도와 아래 끝은 HairSpikeLogic).
             float length = HairSpikeLogic.SpikeLength(settings);
             float halfWidth = settings.spikeWidth * 0.5f;
-            float fan = Mathf.Max(0f, settings.spikeFan);
+            int used = Mathf.Min(spikeStrands, HairSpikeLogic.TuftMaxStrands);
             int slot = 0;
             if (zeros != null)
             {
@@ -318,24 +388,41 @@ namespace BeforeJam.HairyBall
                     // 꼬리 둘레 반경 안에 든 지점의 솟는 털은 진척만큼 짧아지고, 끝나면 보이지 않는다.
                     float fade = progress > 0f && Vector3.Angle(axis, HairyBallGoal.TailOf(settings)) < Mathf.Max(1f, settings.tailRadiusDegrees) ? 1f - progress : 1f;
                     if (fade <= 0.01f) continue;
-                    Vector3 e1 = Vector3.Cross(axis, Mathf.Abs(axis.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
-                    Vector3 e2 = Vector3.Cross(axis, e1);
                     Vector3 basePoint = axis * (1f + rootLift);
+                    // 보는 쪽: 지점에서 카메라로 가는 방향. 카메라가 없으면 바깥쪽 축을 쓴다(정면에서 보는 셈).
+                    Vector3 toCamera = !hasCamera ? axis : cameraOrthographic ? -cameraForwardLocal : cameraLocal - basePoint;
+                    if (toCamera.sqrMagnitude < 1e-12f) toCamera = axis;
+                    toCamera.Normalize();
+                    Vector3 lean = HairSpikeLogic.TuftLean(axis, toCamera, hasCamera ? cameraUpLocal : Vector3.up);
+                    Vector3 sideways = Vector3.Cross(toCamera, lean);
                     for (int k = 0; k < spikeStrands; k++)
                     {
                         int strand = first + slot * spikeStrands + k;
+                        if (k >= used)
+                        {
+                            // 쓰지 않는 올은 공 한가운데 한 점으로 접는다.
+                            for (int v = strand * VertsPerStrand, end = v + VertsPerStrand; v < end; v++)
+                            {
+                                positions[v] = Vector3.zero;
+                                normals[v] = Vector3.up;
+                            }
+                            continue;
+                        }
                         float h = Hash01(strand * 31 + 11);
-                        float theta = (k + 0.35f * h) * Mathf.PI * 2f / spikeStrands;
-                        Vector3 radial = e1 * Mathf.Cos(theta) + e2 * Mathf.Sin(theta);
-                        Vector3 side = e2 * Mathf.Cos(theta) - e1 * Mathf.Sin(theta);
-                        float strandLength = length * (0.85f + 0.3f * h) * fade;
-                        Vector3 reach = (axis + radial * (fan * (0.7f + 0.6f * h))).normalized * strandLength;
-                        WriteStrand(strand, basePoint + radial * 0.008f, reach, radial * (0.2f * strandLength), side, halfWidth, axis, SpikeMaxHeight);
+                        Vector3 strandDir = HairSpikeLogic.TuftDirection(k, axis, lean, toCamera, h);
+                        float strandLength = length * HairSpikeLogic.TuftLengthShare(k, Hash01(strand * 37 + 5)) * fade;
+                        // 올의 폭은 보는 쪽에 수직으로 펴서, 어느 쪽에서 보아도 가는 올로 보인다.
+                        Vector3 side = Vector3.Cross(strandDir, toCamera);
+                        side = side.sqrMagnitude > 1e-10f ? side.normalized : sideways;
+                        float offset = ((k & 1) == 1 ? 1f : -1f) * HairSpikeLogic.TuftRank(k) * 0.006f;
+                        // 끝으로 갈수록 기우는 쪽으로 조금 더 휜다.
+                        WriteStrand(strand, basePoint + sideways * offset, strandDir * strandLength, lean * (0.15f * strandLength), side, halfWidth, axis, SpikeMaxHeight);
                     }
                     if (surface != null) surface.Place(-1, axis, basePoint, positions, normals, (first + slot * spikeStrands) * VertsPerStrand, spikeStrands * VertsPerStrand);
                     slot++;
                 }
             }
+            spikeSlotsUsed = slot;
             // 쓰지 않는 자리는 공 한가운데 한 점으로 접어 보이지 않게 한다.
             for (int v = (first + slot * spikeStrands) * VertsPerStrand; v < positions.Length; v++)
             {
