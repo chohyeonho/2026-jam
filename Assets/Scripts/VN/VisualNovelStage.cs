@@ -88,6 +88,14 @@ namespace BeforeJam.VN
         const string RightSideWho = "점장";
         // 오른쪽 인물의 칸을 왼쪽 칸보다 올리는 높이(1920x1080 기준의 픽셀). 두 줄 대사로 커진 대사 창이 얼굴을 가리지 않게 한다.
         const float RightSideRaise = 60f;
+        // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
+        const string CatWho = "고양이";
+        // 고양이 칸의 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
+        const float CatWidth = 420f;
+        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
+        const float CatBottom = 260f;
+        // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
+        Vector2 portraitHomeSize;
 
         /// <summary>지금 배경의 이름. 없으면 빈 글.</summary>
         public string CurrentBackground { get; private set; } = "";
@@ -116,6 +124,7 @@ namespace BeforeJam.VN
                 WrapPortraitInClip();
                 Canvas.willRenderCanvases += OnWillRenderCanvases;
                 portraitHome = portraitRect.anchoredPosition;
+                portraitHomeSize = portraitRect.sizeDelta;
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
@@ -126,6 +135,9 @@ namespace BeforeJam.VN
                 if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
             }
+
+            // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
+            gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
@@ -792,8 +804,32 @@ namespace BeforeJam.VN
             }
         }
 
+        // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다
+        // (이정과 점장의 초상은 내려 둔다).
+        bool catSpeaking;
+
+        /// <summary>
+        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받는다. 고양이면 고양이 초상만 보이고(올라와 있지 않으면 초상을 모두 감춘다),
+        /// 다른 화자가 말하거나 다음 초상 명령이 오면 올라와 있던 맨 뒤 인물이 다시 보인다. 올라온 인물의 차례는 그대로 둔다.
+        /// </summary>
+        public void OnSpeaker(string speaker)
+        {
+            bool cat = speaker == CatWho;
+            if (cat == catSpeaking) return;
+            catSpeaking = cat;
+            ApplyPortrait();
+        }
+
+        // 지금 그릴 인물의 차례 번호. 없으면 -1.
+        int DrawnIndex()
+        {
+            if (catSpeaking) return shownWho.IndexOf(CatWho);
+            return shownWho.Count - 1;
+        }
+
         public void ShowPortrait(string who, string state)
         {
+            catSpeaking = false;
             int at = shownWho.IndexOf(who);
             if (state == "hide")
             {
@@ -823,8 +859,9 @@ namespace BeforeJam.VN
 
         void ApplyPortrait(bool animate = true)
         {
-            Sprite top = shownSprite.Count == 0 ? null : shownSprite[shownSprite.Count - 1];
-            string who = shownWho.Count == 0 ? null : shownWho[shownWho.Count - 1];
+            int index = DrawnIndex();
+            Sprite top = index < 0 ? null : shownSprite[index];
+            string who = index < 0 ? null : shownWho[index];
             Set(face, top);
             if (portrait == null) return;
 
@@ -841,6 +878,7 @@ namespace BeforeJam.VN
                 // 자리가 바뀌면 앞 자리에서 떨던 것을 멈춘다. 그대로 두면 떨림이 가로를 앞 자리로 되돌린다.
                 if (seat != portraitSeat && shakeRect == portraitRect) StopShake();
                 portraitSeat = seat;
+                portraitRect.sizeDelta = SizeOf(who, top);
             }
 
             if (moves && entering && portraitSettings.FadeIn > 0f)
@@ -874,16 +912,26 @@ namespace BeforeJam.VN
         }
 
         // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
+        // 고양이는 점장과 같은 가로 자리에, 그림 아래 끝을 CatBottom 높이에 둔다(칸의 기준점이 아래 끝이다).
         Vector2 SeatOf(string who)
         {
-            if (who != RightSideWho) return portraitHome;
+            if (who != RightSideWho && who != CatWho) return portraitHome;
             var parent = portraitRect.parent as RectTransform;
             if (parent == null) return portraitHome;
             // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
             float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
                 + portraitRect.rect.center.x;
             float mirror = 2f * (parent.rect.center.x - homeCenterX);
+            if (who == CatWho) return new Vector2(portraitHome.x + mirror, CatBottom);
             return portraitHome + new Vector2(mirror, RightSideRaise);
+        }
+
+        // 그 인물의 칸 크기. 고양이는 너비 CatWidth에 그림의 비율대로의 높이(칸이 그림과 꼭 맞아 그림 아래 끝이 칸 아래 끝이다), 그 밖은 장면의 크기 그대로다.
+        Vector2 SizeOf(string who, Sprite sprite)
+        {
+            if (who != CatWho || sprite == null) return portraitHomeSize;
+            Rect r = sprite.rect;
+            return r.width > 0f ? new Vector2(CatWidth, CatWidth * r.height / r.width) : portraitHomeSize;
         }
 
         void SetPortraitAlpha(float alpha)
