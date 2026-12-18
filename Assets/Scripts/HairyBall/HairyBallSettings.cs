@@ -85,5 +85,19 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+
+        [Header("털 방향대로 휘는 배경")]
+        [Tooltip("공 뒤 배경 무늬를 켠다. 끄면 무늬를 그리지 않는다.")]
+        public bool warpEnabled = true;
+        [Tooltip("휨의 세기. 달성도가 1일 때 공 윤곽 바로 곁의 무늬가 털 방향으로 밀리는 거리(공 반지름 배)다. 달성도 0에서는 이 값의 4분의 1이다. 너무 느슨 0.1(휜 것이 잘 안 보인다), 너무 빡빡 0.8(줄이 접혀 겹치고 눈이 어지럽다), 중간 0.35.")]
+        [Range(0f, 1f)] public float warpStrength = 0.35f;
+        [Tooltip("닿는 거리. 공 윤곽에서 이만큼(공 반지름 배) 떨어진 곳부터는 무늬가 휘지 않는다. 너무 느슨 0.5(윤곽 곁 좁은 띠만 휜다), 너무 빡빡 3.5(화면 전체가 움직여 어지럽다), 중간 1.6.")]
+        [Range(0f, 4f)] public float warpReach = 1.6f;
+        [Tooltip("무늬 종류. Digits는 숫자 0과 1의 줄, Grid는 격자 선이다.")]
+        public HairWarpPattern warpPattern = HairWarpPattern.Digits;
+        [Tooltip("무늬 한 칸의 가로 크기(픽셀 처리 240칸 기준 칸 수). 숫자는 세로가 이 값의 1.5배이고 획 굵기는 이 값의 5분의 1칸이다. 너무 느슨 20(숫자가 열두 개뿐이라 줄로 안 읽힌다), 너무 빡빡 5(획이 한 칸이라 휠 때 깜박이고 털 읽기를 해친다), 중간 10(획 두 칸, 한 줄에 스물네 글자).")]
+        [Range(4, 32)] public int warpCellSize = 10;
+        [Tooltip("무늬 색. 배경(101325, 1A2035)보다 조금 밝은 남색으로 은은하게 둔다. 바닥 선(2B334D)보다는 어둡다.")]
+        public Color warpColor = new Color(0.145f, 0.18f, 0.29f, 1f);
     }
 }

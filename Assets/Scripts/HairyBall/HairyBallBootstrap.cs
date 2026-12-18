@@ -57,6 +57,8 @@ namespace BeforeJam.HairyBall
                 goal.Init(field, zeroFinder, hair, settings);
             }
             if (hud != null) hud.Init(zeroFinder, goal);
+            // 털 방향대로 휘는 배경 층. 끄고 켜기(warpEnabled)는 층이 매 프레임 읽는다.
+            HairWarpBackground.Ensure(field, goal, settings, viewCamera);
             // 확인용 점은 평소에 숨기고 F1로 켜고 끈다. 표지는 장 오브젝트 아래에 생긴다.
             if (field.GetComponent<DebugMarkersToggle>() == null) field.gameObject.AddComponent<DebugMarkersToggle>();
         }
