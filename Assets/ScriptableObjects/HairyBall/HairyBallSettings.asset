@@ -19,6 +19,7 @@ MonoBehaviour:
   swirlRadiusDegrees: 7
   swirlWidthScale: 2.5
   swirlHeightScale: 1.8
+  spikeConverge: 0.6
   brushRadius: 0.35
   brushStrength: 0.6
   grabRadius: 12

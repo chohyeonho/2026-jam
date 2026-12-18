@@ -1,7 +1,7 @@
 // 왼쪽 단추를 누른 채 끌면 구의 털을 빗는다. 닿은 점 사이를 붓 반지름 절반 간격으로 이어
 // 붓 둘레 정점 벡터를 빗질 쪽으로 부드럽게 섞는다. 길이는 정규화하지 않아 반대로 빗으면 0에 가까워진다.
-// 빗질을 가마(영점)에서 grabRadius 안에서 시작하면 그 가마를 잡고, 가마 둘레 장을 빗질 쪽으로 옮겨 실어 영점이 따라오게 한다.
-// 꼬리 목표 반경 안의 털은 goalHoldFactor만큼 덜 움직여, 들어온 가마가 쉽게 빠져나가지 않는다.
+// 빗질을 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 grabRadius 안에서 시작하면 그 지점을 잡고, 그 둘레 장을 빗질 쪽으로
+// 옮겨 실어 영점이 따라오게 한다. 꼬리 목표 반경 안의 털은 goalHoldFactor만큼 덜 움직여, 들어온 지점이 쉽게 빠져나가지 않는다.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -25,9 +25,9 @@ namespace BeforeJam.HairyBall
         readonly List<int> movedIndex = new List<int>();
         readonly List<Vector3> movedVector = new List<Vector3>();
 
-        /// <summary>지금 가마를 잡고 끄는 중인지.</summary>
+        /// <summary>지금 털이 뾰족하게 솟는 지점을 잡고 끄는 중인지.</summary>
         public bool IsGrabbing => grabbing;
-        /// <summary>잡은 가마의 자리(장의 로컬 단위 구 위). 잡지 않았으면 마지막 자리다.</summary>
+        /// <summary>잡은 지점의 자리(장의 로컬 단위 구 위). 잡지 않았으면 마지막 자리다.</summary>
         public Vector3 GrabbedZero => grabbed;
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
@@ -96,7 +96,7 @@ namespace BeforeJam.HairyBall
             return true;
         }
 
-        /// <summary>빗질을 at(로컬 단위 구 위)에서 시작한다. at에서 grabRadius(도) 안에 가마가 있으면 가장 가까운 것을 잡는다. 잡았으면 true.</summary>
+        /// <summary>빗질을 at(로컬 단위 구 위)에서 시작한다. at에서 grabRadius(도) 안에 털이 뾰족하게 솟는 지점이 있으면 가장 가까운 것을 잡는다. 잡았으면 true.</summary>
         public bool BeginStroke(Vector3 at)
         {
             grabbing = false;
@@ -110,10 +110,10 @@ namespace BeforeJam.HairyBall
             return grabbing;
         }
 
-        /// <summary>빗질을 끝낸다. 잡은 가마를 놓는다.</summary>
+        /// <summary>빗질을 끝낸다. 잡은 지점을 놓는다.</summary>
         public void EndStroke() => grabbing = false;
 
-        /// <summary>로컬 단위 구 위 두 점 사이 한 번의 빗질. 붓 중심은 to다. 가마를 잡았으면 빗는 대신 그 가마를 끈다.</summary>
+        /// <summary>로컬 단위 구 위 두 점 사이 한 번의 빗질. 붓 중심은 to다. 털이 뾰족하게 솟는 지점을 잡았으면 빗는 대신 그 지점을 끈다.</summary>
         public void Stroke(Vector3 from, Vector3 to)
         {
             if (field == null || settings == null || !field.IsReady) return;
@@ -145,7 +145,7 @@ namespace BeforeJam.HairyBall
             field.NotifyChanged();
         }
 
-        // 잡은 가마를 빗질 d 쪽으로 끈다. 가마에서 d만큼 옮긴 자리 둘레(붓 반지름)의 정점마다, 거꾸로 돌린 자리의 벡터를
+        // 잡은 털이 뾰족하게 솟는 지점을 빗질 d 쪽으로 끈다. 그 지점에서 d만큼 옮긴 자리 둘레(붓 반지름)의 정점마다, 거꾸로 돌린 자리의 벡터를
         // 돌려 실어 섞는다. 둘레 장이 통째로 d 쪽으로 옮겨 가니 영점도 따라 옮겨 간다.
         void Drag(Vector3 d)
         {
