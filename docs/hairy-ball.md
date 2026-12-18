@@ -15,6 +15,7 @@
 - 왼쪽 끌기: 빗기
 - 오른쪽 끌기: 공 둘레로 돌기
 - 휠: 가까이, 멀리
+- F1: 확인용 점(빨강, 파랑 영점 표지와 초록 꼬리 표지)을 보이고 숨긴다. 평소에는 숨어 있다(`DebugMarkersToggle`, Bootstrap이 Ball에 붙인다). F2는 소리 설정 창이다.
 
 ## 털이 뾰족하게 솟는 지점과 그 지점 끌기
 
@@ -77,6 +78,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
+
 ## 2층 고양이
 
 `Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.
@@ -90,4 +92,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 - 정리 끝(`TailFluff.cs`): `HairyBallGoal.Cleared`가 오면 꼬리 둘레 털을 0.6초 동안 1.6배까지 부풀린다. 퍼즐을 끝내는 일은 1층과 같이 `HairyBallGoal`이 한다.
 - 빌드에서 쓰려면 고양이 모델의 Read/Write가 켜져 있어야 한다(실행 때 MeshCollider를 붙이고 꼬리 끝을 메시에서 읽는다).
 
-이 씬의 EventSystem: 이 씬에는 EventSystem이 없으니 VN 위에 열려도 둘이 되지 않고, 따로 끄는 스크립트도 두지 않는다. AudioListener는 VN 카메라가 꺼지니 하나다. 카메라는 Skybox로 화면 전체를 그린다.
+
+
+이 씬의 EventSystem: 이 씬에는 EventSystem이 없으니 VN 위에 열려도 둘이 되지 않고, 따로 끄는 스크립트도 두지 않는다. AudioListener는 카메라를 꺼도 켜진 채라서, VN 위에 열리면 `PuzzleCommand`가 이 씬 Main Camera의 것만 남기고 VN 쪽 것을 꺼 두었다가 닫힐 때 되돌린다. 혼자 열 때는 이 씬의 것이 그대로 들린다. 카메라는 Skybox로 화면 전체를 그린다.
+

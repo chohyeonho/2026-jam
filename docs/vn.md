@@ -22,6 +22,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - 대본에서 `<<puzzle 번호>>`를 쓴다. 번호는 1, 2, 3이다.
 - 퍼즐 씬이 VN 씬 위에 더해 열리고(Additive), 그동안 VN의 캔버스와 카메라는 꺼진다.
+- 퍼즐 씬에 켜진 AudioListener가 있으면 그것 하나만 남기고 VN 쪽(카메라와 DontDestroyOnLoad)의 켜진 리스너를 끈다. 퍼즐이 끝나면 끈 것만 다시 켠다. 퍼즐 씬에 리스너가 없으면 VN 쪽 것이 그대로 들린다.
 - 퍼즐이 끝나면 그 씬만 닫히고, 대화는 `<<puzzle>>` 다음 줄에서 잇는다.
 - 결과는 bool 변수 `$puzzle_cleared`에 들어간다. 노드 앞에서 `<<declare $puzzle_cleared = false>>`로 둔다.
 
