@@ -1,5 +1,6 @@
 # before-2026-jam
 
+씬: [docs/scenes.md](docs/scenes.md)
 샘플 씬과 쓰는 법: [docs/samples.md](docs/samples.md)
 Agent guide for this repository: [AGENTS.md](AGENTS.md)
 코드 편집기: [docs/editor.md](docs/editor.md)

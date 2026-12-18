@@ -1,4 +1,6 @@
-# 바깥에서 가져온 것
+# 제삼자 자산
+
+이 저장소에 들인 남의 자산과 그 출처, 판, 라이선스를 적는다.
 
 ## raster-game-skill
 
@@ -50,4 +52,4 @@ SOFTWARE.
 
 ## TextMeshPro 기본 자원
 
-- `Assets/TextMesh Pro/`는 uGUI 2.7.0(com.unity.ugui)에 든 `TMP Essential Resources.unitypackage`를 그대로 들여온 것이다. 기본 글꼴 LiberationSans의 라이선스는 그 안의 `Fonts/LiberationSans - OFL.txt`에 있다.
+- `Assets/TextMesh Pro/`는 uGUI 2.7.0(com.unity.ugui)에 든 `TMP Essential Resources.unitypackage`를 GUID 그대로 들여온 것이다(e9005ac). 기본 글꼴 LiberationSans는 지우지 않고 두며, 그 라이선스는 그 안의 `Fonts/LiberationSans - OFL.txt`에 있다. TMP 설정의 기본 글꼴은 Galmuri11 Raster다.
