@@ -103,5 +103,25 @@ namespace BeforeJam.HairyBall
         [Header("화면 글")]
         [Tooltip("수학 값과 확인용 글자(화면 왼쪽 위의 '영점 N개, 지수 합 +S' 줄)를 보일지. 기본은 끔이다. 달성도 줄과 조작 안내 줄은 이 칸과 상관없이 늘 보인다.")]
         public bool showMathHud = false;
+
+        [Header("꼬리 흔들림 (길이가 고정된 스프링 댐퍼 마디 사슬)")]
+        [Tooltip("꼬리 마디 수(첫 마디는 공 겉의 바깥 방향에 고정이고 나머지가 흔들린다). 너무 적음 3(꺾인 막대로 보인다), 너무 많음 12(끝이 늦고 로프처럼 흐물거린다), 중간 7.")]
+        [Range(2, 16)] public int tailSwayNodes = 7;
+        [Tooltip("뿌리 쪽 마디의 고유 진동수(Hz). 쉬는 꼴로 돌아오는 빠르기다. 너무 흐물 3(뿌리부터 늦게 따라온다), 너무 뻣뻣 12(막대처럼 붙어 돈다), 중간 6.5.")]
+        [Range(0.5f, 20f)] public float tailSwayRootHz = 6.5f;
+        [Tooltip("끝 마디의 고유 진동수(Hz). 마디를 따라 뿌리 쪽 값에서 이 값으로 고르게 바뀐다. 너무 흐물 1.5(끝이 한참 뒤에 온다), 너무 뻣뻣 7(끝이 뿌리와 한 덩어리로 돈다), 중간 3.5.")]
+        [Range(0.5f, 20f)] public float tailSwayTipHz = 3.5f;
+        [Tooltip("뿌리 쪽 마디의 감쇠비(1이면 반동 없이 멎고, 작을수록 여러 번 출렁인다). 너무 흐물 0.3(여러 번 출렁인다), 너무 뻣뻣 1.2(반동 없이 답답하게 따라온다), 중간 0.75.")]
+        [Range(0.05f, 2f)] public float tailSwayRootDamping = 0.75f;
+        [Tooltip("끝 마디의 감쇠비. 너무 흐물 0.2(멈춘 뒤 오래 출렁인다), 너무 뻣뻣 1(끝의 반동이 없다), 중간 0.55(한 번 넘어갔다가 가라앉는다).")]
+        [Range(0.05f, 2f)] public float tailSwayTipDamping = 0.55f;
+        [Tooltip("뿌리 쪽 이웃 마디 사이 각도 제한(도). 넘으면 방향을 제한 안으로 되돌린다. 너무 흐물 40(뿌리부터 접혀 공에 감긴다), 너무 뻣뻣 6(뿌리 쪽이 거의 안 휜다), 중간 18.")]
+        [Range(1f, 90f)] public float tailSwayRootLimitDegrees = 18f;
+        [Tooltip("끝 쪽 이웃 마디 사이 각도 제한(도). 너무 흐물 60(끝이 접힌다), 너무 뻣뻣 12(끝이 한 덩어리처럼 돈다), 중간 32.")]
+        [Range(1f, 90f)] public float tailSwayTipLimitDegrees = 32f;
+        [Tooltip("꼬리 셈의 초당 고정 걸음 수. 프레임 빠르기와 상관없이 이 걸음으로만 셈한다. 너무 적음 30(빠른 진동수에서 셈이 거칠다), 너무 많음 480(셈만 는다), 중간 120(한 걸음 1/120초).")]
+        [Range(30, 480)] public int tailSwayStepsPerSecond = 120;
+        [Tooltip("한 프레임에 밟는 걸음의 한도. 프레임이 끊겨 이보다 밀린 시간은 버린다. 너무 적음 2(30프레임에서 꼬리가 느리게 간다), 너무 많음 32(끊긴 뒤 한꺼번에 셈한다), 중간 8.")]
+        [Range(1, 32)] public int tailSwayMaxSteps = 8;
     }
 }
