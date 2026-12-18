@@ -114,6 +114,12 @@ namespace BeforeJam.Flow
                 {
                     await YarnTask.WaitUntil(() => unload.isDone);
                 }
+
+                // 퍼즐이 배경음을 멈췄으면(정리 끝, TailSoundSettings) VN의 기본 배경음을 다시 튼다.
+                if (SoundManager.CurrentBgm == null && SoundManager.Config != null)
+                {
+                    SoundManager.PlayBgm(SoundManager.Config.vnDefaultBgm);
+                }
             }
             finally
             {
