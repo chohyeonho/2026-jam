@@ -46,11 +46,11 @@ namespace BeforeJam.VN
         [Tooltip("가운데로 갈수록 빨라지는 정도. 1이면 고른 빠르기, 클수록 둘레에서 느리고 가운데에서 빠르다")]
         [Range(1f, 5f)] public float accelerate = 2.5f;
         [Tooltip("빛 하나 뒤에 끌리는 꼬리의 칸 수. 0이면 꼬리가 없다")]
-        [Range(0, 24)] public int tailSegments = 20;
+        [Range(0, 24)] public int tailSegments = 24;
         [Tooltip("꼬리 길이의 위쪽 끝(가는 길의 비율). 칸은 서로 닿게 놓이므로 실제 길이는 칸 수와 칸 크기로 정해지고, 이 값을 넘지 않는다")]
         [Range(0f, 0.5f)] public float tailLength = 0.1f;
         [Tooltip("꼬리 한 칸의 크기. 타원 높이에 대한 비율. 꼬리는 이 크기의 모눈에 맞춰 끊겨 놓인다")]
-        [Range(0.002f, 0.05f)] public float pixelCell = 0.0095f;
+        [Range(0.002f, 0.05f)] public float pixelCell = 0.012f;
         [Tooltip("빛이 나타나는 자리. 1이 타원 둘레, 0이 가운데")]
         [Range(0f, 1.5f)] public float startRadius = 0.95f;
         [Tooltip("빛이 사라지는 자리. 1이 타원 둘레, 0이 가운데")]
