@@ -19,7 +19,8 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [
-        "UNITY_INCLUDE_TESTS"
+        "UNITY_INCLUDE_TESTS",
+        "JUICE140_TEST_ON"
     ],
     "versionDefines": [],
     "noEngineReferences": false
