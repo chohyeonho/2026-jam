@@ -268,6 +268,9 @@ namespace BeforeJam.VN
 
         const string GameOverName = "gameover";
         const string GameOverButtonLabel = "메인화면으로";
+        // '메인화면으로' 단추 가운데의 세로 자리. 화면 가운데에서 위로 잰다(1920x1080 기준의 픽셀).
+        // 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이의 빈 곳이다.
+        const float GameOverButtonY = 160f;
 
         bool gameOverShown;
         bool gameOverLeft;
@@ -292,7 +295,7 @@ namespace BeforeJam.VN
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
             BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
-            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, -300f),
+            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
             if (events != null) events.SetSelectedGameObject(button.gameObject);
