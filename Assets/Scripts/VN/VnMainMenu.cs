@@ -10,7 +10,7 @@ using Yarn.Unity;
 namespace BeforeJam.VN
 {
     /// <summary>
-    /// 메인화면. VN 씬이 열리면 대화를 바로 시작하지 않고 바탕 그림 위에 제목과 '처음부터', '이어하기' 두 단추를 띄운다.
+    /// 메인화면. VN 씬이 열리면 대화를 바로 시작하지 않고 바탕 그림 위에 제목과 '처음부터', '이어하기', '설정' 세 단추를 띄운다.
     /// VisualNovelStage가 Awake에서 붙이고, 캔버스와 단추는 코드로 만든다(1920x1080 기준, 다른 해상도에서는 비율대로).
     /// 바탕 그림은 VisualNovelStage의 배경 목록에서 BackgroundName이라는 이름으로 가져온다. 새 그림이 오면 그 이름만 바꾸면 된다.
     /// 글꼴은 FadePauseSettings의 제목 글꼴(픽셀 한글 글꼴)을 쓴다.
@@ -26,15 +26,23 @@ namespace BeforeJam.VN
         /// <summary>제목.</summary>
         public const string TitleText = "고양이 털 복복";
 
-        // 제목의 글자 크기. 여덟 글자(빈칸 둘)가 왼쪽 어두운 자리 안에서 끝나고 그림의 인형 선반과 고양이를 가리지 않는 크기.
-        const float TitleSize = 120f;
+        /// <summary>메인화면에 쓰는 제목. 두 줄이고, 줄은 글 안의 줄바꿈 문자로 나눈다(자동 줄바꿈에 기대지 않는다).</summary>
+        public const string TitleLines = "고양이\n털 복복";
+
+        // 제목의 글자 크기. 두 줄이 왼쪽 어두운 자리 안에서 끝나 그림의 인형 선반과 고양이를 가리지 않고,
+        // 화면 위와 '처음부터' 단추(위 끝 470) 사이에 들어가는 크기.
+        const float TitleSize = 150f;
+
+        // 제목 칸(1920x1080 기준). 왼쪽 끝은 단추와 같은 140, 위 끝 50에서 아래 끝 450까지. 글은 칸 안에서 세로 가운데에 놓인다.
+        static readonly Vector2 TitlePosition = new Vector2(140f, -50f);
+        static readonly Vector2 TitleBox = new Vector2(760f, 400f);
 
         const int SortingOrder = 20000;
         const float InputDelay = 0.2f;
 
         // 제목과 단추 밑, 바탕 그림 위에 까는 왼쪽 어둠(1920x1080 기준의 가로 길이).
         // 왼쪽 끝에서 ShadeHoldWidth까지는 ShadeAlpha로 고르게 어둡고, 거기서 ShadeWidth까지 부드럽게 옅어져 0이 된다.
-        // ShadeWidth는 제목의 끝 글자 '복'의 오른쪽 끝(955쯤)을 조금 지난 곳이고, 그림의 보라 고양이 앞에서 끝난다.
+        // ShadeWidth는 그림의 보라 고양이 앞에서 끝난다. 두 줄 제목은 그 안쪽에서 끝난다.
         // 바탕 그림의 왼쪽이 이미 어두워서 어둠은 옅게만 덧댄다.
         const float ShadeAlpha = 0.35f;
         const float ShadeHoldWidth = 640f;
@@ -264,10 +272,10 @@ namespace BeforeJam.VN
             shade.raycastTarget = false;
 
             // 제목. 짙은 남보라 그림자 위에 크림색 글자.
-            MakeText(root.transform, "Title Shadow", TitleText, font, TitleSize, ShadowColor,
-                new Vector2(148f, -178f), new Vector2(1000f, 190f), TextAlignmentOptions.Left);
-            MakeText(root.transform, "Title", TitleText, font, TitleSize, CreamColor,
-                new Vector2(140f, -170f), new Vector2(1000f, 190f), TextAlignmentOptions.Left);
+            MakeText(root.transform, "Title Shadow", TitleLines, font, TitleSize, ShadowColor,
+                TitlePosition + new Vector2(8f, -8f), TitleBox, TextAlignmentOptions.Left);
+            MakeText(root.transform, "Title", TitleLines, font, TitleSize, CreamColor,
+                TitlePosition, TitleBox, TextAlignmentOptions.Left);
 
             MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
             MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
