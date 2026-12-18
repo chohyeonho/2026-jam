@@ -23,6 +23,7 @@ namespace BeforeJam.VN
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
     /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다.
     /// &lt;&lt;sfx 이름&gt;&gt;은 VnSoundSettings의 목록에서 그 이름의 효과음을 한 번 낸다. 기다리지 않는다.
+    /// &lt;&lt;shake&gt;&gt;는 가운데 인물 그림(없으면 대사 창)을 짧게 좌우로 잘게 떤다(부들부들). 기다리지 않는다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
@@ -55,6 +56,18 @@ namespace BeforeJam.VN
         [SerializeField] VnPortraitSettings portraitSettings;
         [Tooltip("<<sfx 이름>>이 내는 효과음의 이름 목록. 비워 두면 효과음을 내지 않는다")]
         [SerializeField] VnSoundSettings soundSettings;
+        [Tooltip("<<shake>>(부들부들 떨림)의 길이(초)")]
+        [SerializeField] float shakeDuration = VnShake.DefaultDuration;
+        [Tooltip("<<shake>>의 좌우 진폭. 캔버스 기준(1920x1080)의 픽셀")]
+        [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
+        [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
+        [SerializeField] RectTransform shakeFallback;
+
+        RectTransform shakeRect;
+        float shakeHomeX;
+        float shakeStartedAt;
+        // 인물이 스며 오르는 중에 불린 떨림. 그 움직임이 끝난 직후에 시작한다.
+        bool shakeWaitsForPortrait;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
@@ -65,6 +78,8 @@ namespace BeforeJam.VN
         // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
         string drawnWho;
         Sequence portraitTween;
+        // 가운데 인물이 스며 오르는 중인가. 그 움직임이 끝나거나 다른 것으로 바뀌면 false.
+        bool portraitRising;
         RectTransform portraitRect;
         Vector2 portraitHome;
 
@@ -88,12 +103,21 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
+            YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
                 portraitHome = portraitRect.anchoredPosition;
             }
             ApplyPortrait(false);
+
+            // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
+            // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
+            if (runner != null && runner.autoStart)
+            {
+                runner.autoStart = false;
+                gameObject.AddComponent<VnMainMenu>().Init(runner);
+            }
         }
 
         void OnDestroy()
@@ -108,6 +132,67 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "sfx");
             YarnCommands.Unbind(this, "hold");
             YarnCommands.Unbind(this, "stopbgm");
+            YarnCommands.Unbind(this, "shake");
+        }
+
+        /// <summary>
+        /// 부들부들 떨림. 가운데 인물 그림(내려가 없으면 대사 창)이 shakeDuration초 동안 좌우로 잘게 떨리고 제자리로 돌아온다.
+        /// 인물 그림이 스며 오르는 중이면 그것이 끝난 직후에 떨리기 시작한다. 명령은 기다리지 않는다.
+        /// </summary>
+        public void Shake()
+        {
+            StopShake();
+            bool portraitShown = portrait != null && portraitRect != null && portrait.enabled && portrait.sprite != null;
+            RectTransform target = portraitShown ? portraitRect : ShakeFallback();
+            if (target == null) return;
+            shakeRect = target;
+            // 인물이 나오는 움직임은 세로로만 움직이므로, 인물 그림의 가로 제자리는 늘 portraitHome.x다.
+            shakeHomeX = portraitShown ? portraitHome.x : target.anchoredPosition.x;
+            shakeStartedAt = Time.time;
+            shakeWaitsForPortrait = portraitShown && portraitRising;
+        }
+
+        /// <summary>지금 떨림이 낸 가로 어긋남(픽셀). 떨리지 않으면 0.</summary>
+        public float ShakeOffsetX => shakeRect == null ? 0f : shakeRect.anchoredPosition.x - shakeHomeX;
+
+        RectTransform ShakeFallback()
+        {
+            if (shakeFallback != null) return shakeFallback;
+            // 대사 창을 따로 잇지 않았으면 얼굴 칸이 든 칸(대사 창)을 쓴다.
+            return face != null ? face.transform.parent as RectTransform : null;
+        }
+
+        // 인물이 나오는 움직임(DOTween, Update)이 자리를 쓴 뒤에 가로만 덮어쓴다.
+        void LateUpdate()
+        {
+            if (shakeRect == null) return;
+            if (shakeWaitsForPortrait)
+            {
+                if (portraitRising) return;
+                shakeWaitsForPortrait = false;
+                shakeStartedAt = Time.time;
+            }
+            float elapsed = Time.time - shakeStartedAt;
+            if (elapsed >= shakeDuration)
+            {
+                StopShake();
+                return;
+            }
+            SetShakeX(shakeHomeX + VnShake.OffsetX(elapsed, shakeDuration, shakeAmplitude));
+        }
+
+        void StopShake()
+        {
+            if (shakeRect == null) return;
+            SetShakeX(shakeHomeX);
+            shakeRect = null;
+        }
+
+        void SetShakeX(float x)
+        {
+            Vector2 at = shakeRect.anchoredPosition;
+            at.x = x;
+            shakeRect.anchoredPosition = at;
         }
 
         /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;hold 초&gt;&gt;를 쓴다.</summary>
@@ -142,6 +227,9 @@ namespace BeforeJam.VN
         {
             string placeholder = endingSettings != null ? endingSettings.PlaceholderText : "끝";
             await ShowEndScreen(name, placeholder);
+
+            // 엔딩을 끝까지 봤다. 메인화면의 이어하기가 갈래 직전에서 불러오게 적어 둔다.
+            VnContinue.Save(VnContinue.EndingSeen);
 
             string path = SceneUtility.GetScenePathByBuildIndex(0);
             string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
@@ -300,6 +388,12 @@ namespace BeforeJam.VN
                 if (clip != null) SoundManager.PlaySfx(clip);
                 await YarnTask.Delay(interval);
             }
+        }
+
+        /// <summary>배경 목록에서 그 이름의 그림. 없으면 null. 메인화면이 바탕 그림을 이름으로 가져갈 때 쓴다.</summary>
+        public Sprite BackgroundSprite(string name)
+        {
+            return Find(backgrounds, name);
         }
 
         // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
@@ -466,6 +560,7 @@ namespace BeforeJam.VN
 
             portraitTween?.Kill();
             portraitTween = null;
+            portraitRising = false;
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
@@ -481,7 +576,9 @@ namespace BeforeJam.VN
                     .Join(DOTween.To(() => portrait.color.a, SetPortraitAlpha, 1f, portraitSettings.FadeIn))
                     .Join(DOTween.To(() => portraitRect.anchoredPosition, v => portraitRect.anchoredPosition = v,
                         portraitHome, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
+                    .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                portraitRising = true;
                 return;
             }
 

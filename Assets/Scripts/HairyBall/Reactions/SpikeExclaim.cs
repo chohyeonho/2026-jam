@@ -172,14 +172,13 @@ namespace BeforeJam.HairyBall
             float rimPixels = (rimScreen - ballScreen).magnitude;
             // 보이는 면: 그림의 아래 끝이 가리키는 털의 화면 자리. 뒤쪽: 테두리에서 한 값만큼 밖.
             Vector2 foot = SpikeExclaimLogic.MarkFoot(front, screen, ballScreen, rimPixels, size.y, gap);
-            // 뒤쪽인데 테두리 밖 자리가 화면 밖이면(고양이가 커진 막바지) 같은 방향을 지킨 채 그림 전체가 화면 안, 위 띠와 아래 띠 사이에 들어오게 끌어들인다.
+            // 뒤쪽인데 테두리 밖 자리가 화면 밖이면(고양이가 커진 막바지) 같은 방향을 지킨 채, 그림의 3분의 1쯤(exclaimCutShare)만 화면 끝 밖으로 잘리는 자리까지 끌어들인다.
             Vector2 screenSize = new Vector2(Screen.width, Screen.height);
-            float topBand = SpikeExclaimLogic.BandPixels(SpikeExclaimLogic.TopBandAt1080, screenSize.y);
-            float bottomBand = SpikeExclaimLogic.BandPixels(SpikeExclaimLogic.BottomBandAt1080, screenSize.y);
+            float cut = settings != null ? settings.exclaimCutShare : SpikeExclaimLogic.CutShare;
             bool pulled = false;
             if (!front)
             {
-                Vector2 inside = SpikeExclaimLogic.PullIntoScreen(foot, size, screenSize, topBand, bottomBand, ballScreen);
+                Vector2 inside = SpikeExclaimLogic.PullIntoScreen(foot, size, screenSize, cut, ballScreen);
                 pulled = inside != foot;
                 foot = inside;
             }
@@ -190,15 +189,8 @@ namespace BeforeJam.HairyBall
             Vector2 corner = new Vector2(foot.x - size.x * 0.5f, foot.y);
             float left = Mathf.Round(corner.x / scale) * scale;
             float bottom = Mathf.Round(corner.y / scale) * scale;
-            if (pulled)
-            {
-                // 칸에 맞추다 다시 밖으로 나가면 한 칸 안쪽으로 들이고, 튀어 오르는 것도 위 띠 아래까지만 한다.
-                if (left < 0f) left += scale;
-                if (left + size.x > screenSize.x) left -= scale;
-                if (bottom < bottomBand) bottom += scale;
-                if (bottom + size.y > screenSize.y - topBand) bottom -= scale;
-                hop = Mathf.Clamp(hop, 0f, Mathf.Max(0f, screenSize.y - topBand - (bottom + size.y)));
-            }
+            // 끌어들인 자리에서는 튀어 오르는 것이 그림을 화면 위 끝 밖으로 잘리는 몫보다 더 내보내지 않게 한다.
+            if (pulled) hop = Mathf.Clamp(hop, 0f, Mathf.Max(0f, screenSize.y + size.y * Mathf.Clamp01(cut) - (bottom + size.y)));
             markRect.sizeDelta = size;
             // 기준점이 아래 가운데라 모서리에 그림 너비의 절반을 더한 곳이 자리다.
             markRect.anchoredPosition = new Vector2(left + size.x * 0.5f, bottom + hop);

@@ -24,9 +24,9 @@ MonoBehaviour:
   travelSeconds: 2.4
   swirlTurns: 1.25
   accelerate: 2.5
-  tailSegments: 14
+  tailSegments: 24
   tailLength: 0.1
-  pixelCell: 0.008
+  pixelCell: 0.012
   startRadius: 0.95
   endRadius: 0.04
   moteSize: 0.22
@@ -39,4 +39,4 @@ MonoBehaviour:
   hueShift: 0
   glowColor: {r: 0.86, g: 0.76, b: 1, a: 1}
   whiten: 1
-  intensity: 1.1
+  intensity: 1.25

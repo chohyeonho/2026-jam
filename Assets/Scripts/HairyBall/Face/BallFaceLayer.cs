@@ -403,6 +403,9 @@ namespace BeforeJam.HairyBall
         static readonly int EarInnerId = Shader.PropertyToID("_HairyEarInner");
         static readonly int PixelId = Shader.PropertyToID("_HairyPixelPalette");
         static readonly int PixelCountId = Shader.PropertyToID("_HairyPixelCount");
+        static readonly Vector4[] backdrop = new Vector4[PixelSlots];
+        static readonly int BackdropId = Shader.PropertyToID("_HairyBackdropPalette");
+        static readonly int BackdropCountId = Shader.PropertyToID("_HairyBackdropCount");
 
         /// <summary>값 에셋이 털 색을 넘기는지(furRamp가 아홉 색 넘게 찼는지).</summary>
         public static bool HasRamp(HairyBallSettings settings)
@@ -413,6 +416,15 @@ namespace BeforeJam.HairyBall
         public static void Apply(HairyBallSettings settings)
         {
             bool on = HasRamp(settings);
+            // 배경의 색 변환이 쓰는 색 띠는 털 색과 따로 넘긴다: 털이 보라여도 방은 주황으로 물든다. 비어 있으면 셰이더의 주황 팔레트를 쓴다.
+            int backCount = settings != null && settings.backdropRamp != null ? Mathf.Min(settings.backdropRamp.Length, PixelSlots) : 0;
+            for (int i = 0; i < PixelSlots; i++)
+            {
+                Color b = i < backCount ? settings.backdropRamp[i] : Color.clear;
+                backdrop[i] = new Vector4(b.r, b.g, b.b, 0f);
+            }
+            Shader.SetGlobalVectorArray(BackdropId, backdrop);
+            Shader.SetGlobalFloat(BackdropCountId, backCount);
             Shader.SetGlobalFloat(RampOnId, on ? 1f : 0f);
             if (!on)
             {
