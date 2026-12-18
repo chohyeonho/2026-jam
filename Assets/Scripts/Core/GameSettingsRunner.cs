@@ -9,10 +9,10 @@ namespace BeforeJam.Core
 {
     /// <summary>
     /// 게임 어디서나 사는 설정 일꾼. 게임이 시작될 때 스스로 뜨고 씬이 바뀌어도 산다(씬에 놓지 않는다).
-    /// Alt+Enter 전체 화면은 Unity 가 스스로 처리한다(ProjectSettings 의 allowFullscreenSwitch 1). 게임 코드는 듣지 않는다.
-    /// 게임 코드가 듣는 키는 F 하나(FullscreenToggleKey): 어느 플랫폼에서나 누르면 전체 화면과 창 모드가 바뀐다.
+    /// Alt+Enter 는 아무 일도 하지 않는다: Unity 자체 처리는 꺼 두었고(ProjectSettings 의 allowFullscreenSwitch 0) 게임 코드도 듣지 않는다.
+    /// 전체 화면을 켜고 끄는 키는 F 하나(FullscreenToggleKey): 어느 플랫폼에서나 누르면 전체 화면과 창 모드가 바뀐다.
     /// 글자를 치는 입력 칸에 초점이 있을 때는 F 를 듣지 않는다. Esc 는 전체 화면일 때 창 모드로 푼다. F11 은 듣지 않는다.
-    /// 화면 모드가 바뀌면(Unity 가 바꿨을 때도) GameSettings.Changed 를 알린다.
+    /// 화면 모드가 바뀌면(게임 코드 밖에서 바뀌었을 때도) GameSettings.Changed 를 알린다.
     /// 씬이 열릴 때마다 아직 묶이지 않은 AudioSource 를 효과음 그룹으로 묶는다(배경음은 SoundManager 가 스스로 묶는다).
     /// </summary>
     public sealed class GameSettingsRunner : MonoBehaviour
@@ -80,7 +80,7 @@ namespace BeforeJam.Core
 
         void Update()
         {
-            // Unity 가 Alt+Enter 로 스스로 바꿨을 때도 설정 창이 따라 읽게, 화면 모드가 바뀐 프레임에 알린다.
+            // 화면 모드가 게임 코드 밖에서 바뀌었을 때도 설정 창이 따라 읽게, 바뀐 프레임에 알린다(Alt+Enter 는 막혀 있다).
             bool fullscreenNow = Screen.fullScreen;
             if (fullscreenNow != lastFullscreen)
             {

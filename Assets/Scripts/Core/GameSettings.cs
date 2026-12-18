@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BeforeJam.Core
 {
-    /// <summary>전체 화면 단축키로 들어온 키. Toggle 은 F 키(GameSettingsRunner.FullscreenToggleKey)로, 어느 플랫폼에서나 GameSettingsRunner 가 듣는다. Alt+Enter 는 Unity 가 스스로 처리한다.</summary>
+    /// <summary>전체 화면 단축키로 들어온 키. Toggle 은 F 키(GameSettingsRunner.FullscreenToggleKey)로, 어느 플랫폼에서나 GameSettingsRunner 가 듣는다. Alt+Enter 는 막혀 있다: Unity 자체 처리도 끄고(allowFullscreenSwitch 0) 게임 코드도 듣지 않는다.</summary>
     public enum ScreenKey
     {
         Toggle,
@@ -226,14 +226,14 @@ namespace BeforeJam.Core
 
         /// <summary>
         /// 지금 전체 화면인지. 따로 적어 둔 값이 아니라 Screen.fullScreen 을 그때그때 읽는다:
-        /// Unity 가 Alt+Enter 로 스스로 바꾼 상태도 그대로 답한다.
+        /// 이 설정을 거치지 않고 바뀐 상태도 그대로 답한다(Alt+Enter 는 막혀 있다).
         /// </summary>
         public static bool IsFullscreen
         {
             get { return Screen.fullScreen; }
         }
 
-        /// <summary>화면 모드가 이 설정을 거치지 않고 바뀌었을 때(Unity 의 Alt+Enter) GameSettingsRunner 가 불러 Changed 를 알린다.</summary>
+        /// <summary>화면 모드가 이 설정을 거치지 않고 바뀌었을 때 GameSettingsRunner 가 불러 Changed 를 알린다.</summary>
         public static void NotifyScreenChanged()
         {
             Changed?.Invoke();
