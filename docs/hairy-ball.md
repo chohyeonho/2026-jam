@@ -190,6 +190,20 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
+## 공간의 왜곡과 체력
+
+털난 공 화면에서 지는 길은 하나다. 공간의 왜곡이 플레이어 체력을 깎고, 체력이 다 떨어지면 게임오버다. 시간이 정해진 타임어택이 아니고, 줄어드는 빠르기가 털을 얼마나 정돈했느냐로 정해진다.
+
+- 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.05, 0.95~1)이 안전 구역이라 정확히 0, 0.05와 0.95에서 계단, 평평한 단(0.05~0.3, 0.7~0.95) 0.45, 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려오는 언덕이다. 좌우가 대칭이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 가면(0.95부터) 0이다. 곡선은 Unity에서 바꿀 수 있고, 키를 모두 지우면 처음 곡선으로 돌아간다.
+- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 체력이 줄지 않고 배경도 전혀 휘지 않는다.
+- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 그래서 배경이 휘는 세기와 체력이 줄어드는 빠르기가 늘 같은 값이다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
+- 털을 한 번도 건드리지 않았으면 왜곡은 0이다. 빗질이 장을 바꾼 뒤(`SphereField.Changed`)부터 곡선 값을 쓴다. 정리가 끝나면 0으로 풀린다.
+- 읽는 길: `HairyBallBootstrap.Warp.Level`(부드럽게 따라간 값, `warpFollowSeconds` 0.2초)과 `Warp.Raw`(그 전의 값). 씬에서 찾을 때는 `FindFirstObjectByType<WarpLevel>()`.
+- 체력(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`): 매 프레임 '왜곡 정도 x `warpDrainPerSecond` x 지난 시간'만큼 준다. 총량은 `playerHealthTotal`(100), 빠르기는 초당 2.5(꼭대기에 계속 머물면 40초)다. 둘 다 아직 재지 않고 둔 처음 값이다.
+- 체력이 0이 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 정리가 끝난 뒤에는 줄지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
+- 화면: 오른쪽 위에 '체력' 글자와 막대. 화면 글의 캔버스에 실행 때 만든다.
+- 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
+
 ## 1층과 2층 고양이
 
 1층과 2층 고양이는 둘 다 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor1Scene과 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다. 빗질, 목표 판정, 느낌표, 동그라미, 꼬리 자라기는 털난 공과 같은 코드로 돈다.

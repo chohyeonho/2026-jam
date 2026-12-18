@@ -120,6 +120,18 @@ namespace BeforeJam.HairyBall
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
 
+        [Header("공간의 왜곡과 체력 (왜곡이 플레이어 체력을 깎는다. 다 떨어지면 게임오버)")]
+        [Tooltip("공간의 왜곡과 플레이어 체력을 쓸지. 끄면 왜곡 값이 0이고 체력이 줄지 않고 막대도 뜨지 않는다.")]
+        public bool warpHealthEnabled = true;
+        [Tooltip("플레이어의 총 체력.")]
+        [Min(1f)] public float playerHealthTotal = 100f;
+        [Tooltip("왜곡 정도가 1(가장 심함)일 때 초당 줄어드는 체력. 처음 값 2.5는 꼭대기에 계속 머물면 40초에 다한다. 아직 재지 않고 둔 값이다.")]
+        [Min(0f)] public float warpDrainPerSecond = 2.5f;
+        [Tooltip("왜곡 정도의 곡선. 가로는 털이 꼬리를 향해 정돈된 정도(0~1), 세로는 왜곡 정도(0~1). 처음 꼴: 양 끝(0~0.05, 0.95~1)은 안전 구역이라 0, 0.05와 0.95에서 계단, 평평한 단 0.45(0.05~0.3, 0.7~0.95), 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려온다. 키를 모두 지우면 처음 꼴로 돌아간다. 털을 건드리기 전과 정리가 끝난 뒤에는 곡선과 상관없이 0이다.")]
+        public AnimationCurve warpByProgress = WarpLevelLogic.DefaultCurve();
+        [Tooltip("왜곡 값이 바뀔 때 부드럽게 따라가는 시간(초). 0이면 바로 바뀐다(계단에서 화면이 튄다).")]
+        [Min(0f)] public float warpFollowSeconds = 0.2f;
+
         [Header("꼬리 흔들림 (길이가 고정된 스프링 댐퍼 마디 사슬)")]
         [Tooltip("꼬리 마디 수(첫 마디는 공 겉의 바깥 방향에 고정이고 나머지가 흔들린다). 너무 적음 3(꺾인 막대로 보인다), 너무 많음 12(끝이 늦고 로프처럼 흐물거린다), 중간 7.")]
         [Range(2, 16)] public int tailSwayNodes = 7;
@@ -141,7 +153,7 @@ namespace BeforeJam.HairyBall
         [Range(1, 32)] public int tailSwayMaxSteps = 8;
 
         [Header("배경 일그러짐 (방 그림이 털 방향대로 밀린다)")]
-        [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 진행도에 따라 정해지고, 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
+        [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 공간의 왜곡 정도(warpByProgress 곡선에서 나온 값)와 같고, warpHealthEnabled를 끄면 진행도에서 같은 꼴로 따로 센다. 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
         public bool backdropWarpEnabled = true;
         [Tooltip("공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 너무 느슨 2(거의 안 보인다), 너무 빡빡 14(가구가 뭉개져 방으로 안 읽힌다), 중간 6.")]
         [Range(0f, 20f)] public float backdropWarpHairCells = 6f;

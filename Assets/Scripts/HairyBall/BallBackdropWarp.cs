@@ -31,6 +31,7 @@ namespace BeforeJam.HairyBall
         HairyBallGoal goal;
         HairyBallSettings settings;
         Camera viewCamera;
+        WarpLevel warpLevel;
 
         readonly Vector4[] rim = new Vector4[BackdropWarpLogic.RimCount];
         readonly Vector4[] pinch = new Vector4[BackdropWarpLogic.PinchCount];
@@ -55,11 +56,23 @@ namespace BeforeJam.HairyBall
             this.viewCamera = viewCamera;
         }
 
-        // 세기를 얻는 곳은 여기 하나다. 진행도의 곡선(BackdropWarpLogic.LevelFor)에서 나온다.
+        /// <summary>공간의 왜곡 정도 층을 잇는다. 이으면 배경의 세기가 그 층의 Level과 같아진다. null이면 옛 셈으로 돌아간다.</summary>
+        public void UseWarpLevel(WarpLevel warpLevel)
+        {
+            this.warpLevel = warpLevel;
+        }
+
+        /// <summary>세기를 공간의 왜곡 정도 층에서 읽는지. 층이 있고 warpHealthEnabled가 켜져 있을 때다.</summary>
+        public bool ReadsWarpLevel => settings != null && settings.warpHealthEnabled && warpLevel != null;
+
+        // 세기를 얻는 곳은 여기 하나다.
+        // 공간의 왜곡 정도 층이 있으면 그 Level(이미 부드럽게 따라간 값)을 그대로 쓴다: 배경이 휘는 세기와 체력이 줄어드는 빠르기가 같은 값이다.
+        // 층이 없거나 꺼져 있으면 옛 셈, 진행도의 곡선(BackdropWarpLogic.LevelFor)에서 나온다.
         float WantedLevel()
         {
-            if (settings == null) return 0f;
-            return BackdropWarpLogic.LevelFor(settings.backdropWarpEnabled, goal != null ? goal.Achievement : 0f);
+            if (settings == null || !settings.backdropWarpEnabled) return 0f;
+            if (ReadsWarpLevel) return Mathf.Clamp01(warpLevel.Level);
+            return BackdropWarpLogic.LevelFor(true, goal != null ? goal.Achievement : 0f);
         }
 
         void LateUpdate() => Push(Time.deltaTime);
@@ -70,7 +83,9 @@ namespace BeforeJam.HairyBall
             Material material = backdrop != null ? backdrop.Material : null;
             if (material == null) return;
             Camera cam = viewCamera != null ? viewCamera : Camera.main;
-            Level = BackdropWarpLogic.Follow(Level, WantedLevel(), deltaSeconds);
+            // 왜곡 층의 값은 이미 부드럽다. 여기서 한 번 더 따라가면 두 번 늦어지니 그대로 쓴다. 옛 셈일 때만 따라간다.
+            float wanted = WantedLevel();
+            Level = ReadsWarpLevel ? wanted : BackdropWarpLogic.Follow(Level, wanted, deltaSeconds);
             if (Level < 0.001f || field == null || !field.IsReady || cam == null)
             {
                 material.SetVector(BallId, Vector4.zero);
