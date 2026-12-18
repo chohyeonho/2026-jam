@@ -19,6 +19,9 @@ namespace BeforeJam.Flow
         /// <summary>마지막 퍼즐에 성공했는지.</summary>
         public static bool LastCleared;
 
+        /// <summary>이번 실행에서 퍼즐을 연 횟수(번호와 상관없이, 처음 도전이 1). 게임을 다시 켜야 0으로 돌아간다.</summary>
+        public static int Attempts;
+
         /// <summary>퍼즐이 시작될 때. 퍼즐 번호.</summary>
         public static event Action<int> Started;
 
@@ -30,6 +33,7 @@ namespace BeforeJam.Flow
         {
             Number = number;
             IsRunning = true;
+            Attempts++;
             Started?.Invoke(number);
         }
 
@@ -54,6 +58,7 @@ namespace BeforeJam.Flow
             Number = 0;
             IsRunning = false;
             LastCleared = false;
+            Attempts = 0;
             Started = null;
             Finished = null;
         }
