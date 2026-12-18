@@ -11,12 +11,11 @@ namespace BeforeJam.VN
         /// <summary>별똥별 숨은 완화의 진 횟수. MeteorEasing.LossesKey 와 같은 글이다.</summary>
         public const string MeteorLosses = "hairyball.meteorEasing.losses";
 
-        /// <summary>판 저장 키: 진행값, 선택지 저장점, 메인화면으로 나간 그 자리, 별똥별 진 횟수.</summary>
+        /// <summary>판 저장 키: 진행값, 이어하기 저장점(선택지와 메인화면으로 나간 줄이 함께 쓴다), 별똥별 진 횟수.</summary>
         public static readonly string[] Run =
         {
             VnContinue.Key,
             VnChoiceSave.Key,
-            VnContinue.SpotKey,
             MeteorLosses,
         };
 

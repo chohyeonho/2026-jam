@@ -31,7 +31,7 @@ public class SaveLatestOnly
     static string Report => Folder + "저장_최근판_기록.txt";
 
     static readonly string[] IntKeys = { VnContinue.Key, VnSaveKeys.MeteorLosses, GameSettings.MasterKey, GameSettings.BgmKey, GameSettings.SfxKey };
-    static readonly string[] StringKeys = { VnChoiceSave.Key, VnContinue.SpotKey };
+    static readonly string[] StringKeys = { VnChoiceSave.Key };
 
     static readonly List<string> failures = new List<string>();
     readonly Dictionary<string, object> kept = new Dictionary<string, object>();
@@ -63,7 +63,6 @@ public class SaveLatestOnly
     {
         PlayerPrefs.SetInt(VnContinue.Key, VnContinue.MinigameCleared);
         PlayerPrefs.SetString(VnChoiceSave.Key, JsonUtility.ToJson(new VnChoicePoint { node = OldChoiceNode }));
-        PlayerPrefs.SetString(VnContinue.SpotKey, JsonUtility.ToJson(new VnContinue.Spot { node = OldChoiceNode }));
         PlayerPrefs.SetInt(VnSaveKeys.MeteorLosses, 2);
         PlayerPrefs.Save();
     }
@@ -86,19 +85,15 @@ public class SaveLatestOnly
     }
 
     [Test]
-    public void SaveDropsOlderChoiceAndSpot()
+    public void SaveDropsOlderChoicePoint()
     {
         Keep();
         try
         {
             WriteOldRun();
             VnContinue.Save(VnContinue.MinigameReached);
-            Assert.IsFalse(VnChoiceSave.HasSave, "진행값이 적히면 그 앞의 선택지 저장점은 지워진다");
-            Assert.IsNull(VnContinue.LoadSpot(), "진행값이 적히면 그 앞의 그 자리는 지워진다");
-
-            WriteOldRun();
-            VnChoiceSave.Save(new VnChoicePoint { node = "Start" });
-            Assert.IsNull(VnContinue.LoadSpot(), "선택지 저장점이 적히면 그 앞의 그 자리는 지워진다");
+            Assert.IsFalse(VnChoiceSave.HasSave, "진행값이 적히면 그 앞의 이어하기 저장점은 지워진다");
+            Assert.AreEqual(VnContinue.MinigameReached, VnContinue.Load());
         }
         finally { Restore(); }
     }
@@ -236,7 +231,7 @@ public class SaveLatestOnly
         yield return WaitFor(() => ShownMenu() != null && Runner() != null, 20);
         yield return Wait(1);
         if (ShownMenu() == null) { failures.Add(name + ": 메인화면이 뜨지 않았다"); yield break; }
-        Append("   적힌 자리: " + PlayerPrefs.GetString(VnContinue.SpotKey, "(없음)"));
+        Append("   적힌 자리: " + PlayerPrefs.GetString(VnChoiceSave.Key, "(없음)"));
         Button cont = FindButton("이어하기");
         if (cont == null || !cont.interactable) { failures.Add(name + ": '이어하기' 단추가 없거나 꺼져 있다"); yield break; }
         cont.onClick.Invoke();
