@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "리본_흐름_기록.txt";
+    static string Report => Folder + "고양이_이름표_기록.txt";
 
     static void Append(string line)
     {
@@ -278,10 +278,14 @@ public class FlowCheckShots
         menu.StartNew();
         yield return Wait(4);
         Append("2 new game: node=" + CurrentNode() + " first line=" + LineText());
-        yield return AdvanceUntil(() => LineText().Contains("여긴 어디지"), 200, "2 lines to the trapped line");
+        yield return AdvanceUntil(() => OptionTexts().Contains("바로 갈게요"), 200, "2 lines to the first options");
+        yield return Wait(1.5);
+        Append("2 first options: node=" + CurrentNode() + " options=" + OptionTexts());
+        yield return Shot("첫_선택지.png");
+        yield return AdvanceUntil(() => LineText().Contains("삐죽"), 200, "2 lines to the cat line");
         yield return Wait(2);
-        Append("2 trapped line: node=" + CurrentNode() + " line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
-        yield return Shot("갇힘_대사.png");
+        Append("2 cat line: node=" + CurrentNode() + " line=" + LineText() + " portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
+        yield return Shot("고양이_이름표.png");
 
         // 3. minigame, skipped as a success
         yield return AdvanceUntil(() => PuzzleFlow.IsRunning, 200, "3 lines to the minigame");
@@ -296,7 +300,16 @@ public class FlowCheckShots
         yield return Wait(1.5);
         Append("4 ribbon options: node=" + CurrentNode() + " options=" + OptionTexts() + " last line=" + LineText()
             + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
-        yield return Shot("리본_선택지.png");
+        yield return Shot("고양이_선택지.png");
+        // tcatname: stops here, the two paths are not walked.
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        Application.logMessageReceived -= OnLog;
+        yield return new ExitPlayMode();
+        Append("done (tcatname) " + DateTime.Now.ToString("HH:mm:ss"));
+        yield break;
+#pragma warning disable CS0162
 
         // 5. path one: release
         Want = "풀어 준다";
