@@ -53,9 +53,9 @@ public sealed class PortalWarpShots
         yield return Frames(0.6f);
 
         Directory.CreateDirectory(OutDir);
-        string before = Path.Combine(OutDir, "차원문전환_앞.png");
-        string middle = Path.Combine(OutDir, "차원문전환_가운데.png");
-        string after = Path.Combine(OutDir, "차원문전환_뒤.png");
+        string before = Path.Combine(OutDir, "차원문전환2_앞.png");
+        string middle = Path.Combine(OutDir, "차원문전환2_가운데.png");
+        string after = Path.Combine(OutDir, "차원문전환2_뒤.png");
         foreach (string p in new[] { before, middle, after })
             if (File.Exists(p)) File.Delete(p);
 
@@ -89,7 +89,7 @@ public sealed class PortalWarpShots
         log.AppendLine($"걸린 시간(전환이 잰 것): {warp.LastSeconds:0.000}초");
         foreach (string p in new[] { before, middle, after })
             log.AppendLine(Path.GetFileName(p) + ": " + (File.Exists(p) ? "찍힘" : "안 찍힘"));
-        File.WriteAllText(Path.Combine(OutDir, "차원문전환_기록.txt"), log.ToString(), new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(OutDir, "차원문전환2_기록.txt"), log.ToString(), new UTF8Encoding(false));
 
         yield return new ExitPlayMode();
 
