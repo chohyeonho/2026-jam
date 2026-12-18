@@ -29,9 +29,18 @@ namespace BeforeJam.VN
         /// <summary>메인화면에 쓰는 제목. 두 줄이고, 줄은 글 안의 줄바꿈 문자로 나눈다(자동 줄바꿈에 기대지 않는다).</summary>
         public const string TitleLines = "회오리\n털 복복";
 
-        // 제목의 글자 크기. 두 줄이 왼쪽의 어둡게 빈 자리 안에서 끝나 그림 오른쪽의 털공 고양이와 빗을 가리지 않고,
-        // 화면 위와 '처음부터' 단추(위 끝 470) 사이에 들어가는 크기.
+        // 제목의 글자 크기. 두 줄이 왼쪽의 어둡게 빈 자리 안에서 끝나 그림 오른쪽의 털공 고양이와 빗을 가리지 않는 크기.
         const float TitleSize = 150f;
+
+        // 제목과 단추의 세로 자리(설정 칸). 더 내리거나 더 띄우라 하면 이 값만 바꾼다. 1920x1080 기준.
+        // TitleTopShare: 제목 칸의 위 끝이 화면 위 끝에서 떨어진 거리, 화면 높이에 대한 몫.
+        // TitleToButtonsGap: 제목 칸의 아래 끝에서 '처음부터' 단추 위 끝까지, 단추 높이의 몇 배인가.
+        // ButtonGapMax: 단추 사이 간격. 마지막 단추(설정)가 화면 아래 끝에서 BottomMinShare보다 가까워지면 그만큼만 줄인다.
+        const float TitleTopShare = 0.10f;
+        const float TitleToButtonsGap = 1.0f;
+        const float ButtonGapMax = 30f;
+        const float BottomMinShare = 0.08f;
+        const float ReferenceHeight = 1080f;
 
         // 제목 글꼴. 스팀 페이지의 제목과 같은 Galmuri11 Bold. Resources의 글꼴 파일에서 실행 때 동적 TMP 글꼴을 만든다.
         // 픽셀 글꼴이라 번짐 없는 래스터로 굽는다(글꼴의 한 칸 12의 8배인 96으로 뽑는다).
@@ -42,9 +51,14 @@ namespace BeforeJam.VN
         const float TitleSpacing = 3f;
         const float TitleShadowOffset = 14f;
 
-        // 제목 칸(1920x1080 기준). 왼쪽 끝은 단추와 같은 140, 위 끝 50에서 아래 끝 450까지. 글은 칸 안에서 세로 가운데에 놓인다.
-        static readonly Vector2 TitlePosition = new Vector2(140f, -50f);
+        // 제목 칸(1920x1080 기준). 왼쪽 끝은 단추와 같은 140, 위 끝은 TitleTopShare로 정하고 높이는 400. 글은 칸 안에서 세로 가운데에 놓인다.
+        const float LeftEdge = 140f;
+        static readonly Vector2 TitlePosition = new Vector2(LeftEdge, -ReferenceHeight * TitleTopShare);
         static readonly Vector2 TitleBox = new Vector2(760f, 400f);
+
+        // 메인화면 단추의 크기(1920x1080 기준).
+        const float ButtonWidth = 460f;
+        const float ButtonHeight = 110f;
 
         const int SortingOrder = 20000;
         const float InputDelay = 0.2f;
@@ -296,10 +310,16 @@ namespace BeforeJam.VN
                 TitlePosition, TitleBox, TextAlignmentOptions.Left)
                 .characterSpacing = TitleSpacing;
 
-            MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
-            MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
+            // 단추 묶음은 제목 칸 아래 끝에서 단추 높이의 TitleToButtonsGap배를 띄우고 시작한다.
+            // 단추 사이는 ButtonGapMax이되, 마지막 단추가 화면 아래 끝에서 BottomMinShare만큼 떨어지지 못하면 그만큼만 줄인다.
+            float firstTop = -TitlePosition.y + TitleBox.y + ButtonHeight * TitleToButtonsGap;
+            float lastBottomLimit = ReferenceHeight * (1f - BottomMinShare);
+            float buttonGap = Mathf.Clamp(Mathf.Floor((lastBottomLimit - firstTop - 3f * ButtonHeight) / 2f), 0f, ButtonGapMax);
+            float pitch = ButtonHeight + buttonGap;
+            MakeButton(0, "처음부터", new Vector2(LeftEdge, -firstTop), font, StartNew);
+            MakeButton(1, "이어하기", new Vector2(LeftEdge, -(firstTop + pitch)), font, Continue);
             buttons[1].interactable = CanContinue;
-            MakeButton(2, "설정", new Vector2(140f, -750f), font, OpenSettings);
+            MakeButton(2, "설정", new Vector2(LeftEdge, -(firstTop + 2f * pitch)), font, OpenSettings);
 
             Selected = 0;
             Refresh();
@@ -393,7 +413,7 @@ namespace BeforeJam.VN
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(460f, 110f);
+            rect.sizeDelta = new Vector2(ButtonWidth, ButtonHeight);
 
             var frame = go.AddComponent<Image>();
 
