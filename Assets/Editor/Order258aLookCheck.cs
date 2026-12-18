@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderCmbCombCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "edg1";
+    const string Tag = "edg2";
     const string StateKey = "Order" + Tag + "Comb.State";
     const int MoveFrames = 40;
     const int HoldFrames = 300;
