@@ -87,6 +87,16 @@ public class BackdropWarpLogicTests
     }
 
     [Test]
+    public void StrengthIsGentlerThanLevelAtTheTop()
+    {
+        Assert.AreEqual(0f, BackdropWarpLogic.Strength(0f));
+        Assert.AreEqual(1f, BackdropWarpLogic.Strength(1f), 0.0001f);
+        // 꼭대기(1)가 평평한 단(0.45)의 2배를 넘지 않는다.
+        Assert.Less(BackdropWarpLogic.Strength(1f) / BackdropWarpLogic.Strength(BackdropWarpLogic.FlatLevel), 2f);
+        Assert.Greater(BackdropWarpLogic.Strength(1f), BackdropWarpLogic.Strength(BackdropWarpLogic.FlatLevel));
+    }
+
+    [Test]
     public void NoNetPullTowardTheBall()
     {
         // 화면 격자점들의 미는 벡터를 공 중심 쪽 성분으로 평균하면 0에 가깝다: 방이 공 쪽으로 오그라들지 않는다.
@@ -113,7 +123,7 @@ public class BackdropWarpLogicTests
                     var cell = new Vector2(x, y);
                     Vector2 toBall = Center - cell;
                     if (toBall.sqrMagnitude < 1f) continue;
-                    Vector2 offset = BackdropWarpLogic.Offset(cell, Center, Radius, 1f, 24f, 1.15f, 2.6f, 16f, rim, pinches, shape);
+                    Vector2 offset = BackdropWarpLogic.Offset(cell, Center, Radius, 1f, 16f, 1.15f, 2.6f, 16f, rim, pinches, shape);
                     towardBall += Vector2.Dot(offset, toBall.normalized);
                     sumX += offset.x;
                     sumY += offset.y;
@@ -122,7 +132,7 @@ public class BackdropWarpLogicTests
                 }
         }
         double meanSize = size / count;
-        Assert.Greater(meanSize, 3.0, "밀리기는 해야 한다");
+        Assert.Greater(meanSize, 2.0, "밀리기는 해야 한다");
         Assert.Less(System.Math.Abs(towardBall / count), 0.12 * meanSize, "공 쪽으로 모이는 알짜 끌림");
         Assert.Less(System.Math.Abs(sumX / count), 0.12 * meanSize, "가로로 치우친 알짜 밀림");
         Assert.Less(System.Math.Abs(sumY / count), 0.12 * meanSize, "세로로 치우친 알짜 밀림");

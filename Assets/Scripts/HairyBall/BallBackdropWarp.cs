@@ -161,7 +161,8 @@ namespace BeforeJam.HairyBall
                 0f));
             material.SetVector(ShiftId, new Vector4(drift, drift * 0.7f, 0f, 0f));
 
-            material.SetVector(BallId, new Vector4(ballCenter.x, ballCenter.y, ballRadius, Level));
+            // 미는 세기는 왜곡 값의 제곱근이다(BackdropWarpLogic.Strength): 꼭대기에서도 가구가 읽힌다.
+            material.SetVector(BallId, new Vector4(ballCenter.x, ballCenter.y, ballRadius, BackdropWarpLogic.Strength(Level)));
             material.SetVector(ParamsId, new Vector4(
                 settings.backdropWarpHairCells,
                 settings.backdropWarpReachInner,
