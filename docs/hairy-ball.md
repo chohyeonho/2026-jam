@@ -245,7 +245,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 
 ## 별똥별 소리
 
-`MeteorTangle`(별똥별, 처음 빗은 뒤 8초마다 하나)이 날아오기 시작할 때 `meteorFly.ogg`를, 공에 닿는 순간 `meteorLand.ogg`를 한 번씩 낸다. 소리와 크기는 `Assets/Resources/HairyBall/MeteorSoundSettings.asset`이고, 8초마다 나므로 날아오는 소리(0.35)를 닿는 소리(1)보다 작게 두었다. 닿는 소리는 처음 0.8로 넣었다가 배경음에 묻힌다는 사용자 말(2026-12-19)에 약 7 dB 키우고, 살짝 더 키우라는 말에 리미터로 평균을 약 2.5 dB 더 올렸다. 날아오는 소리는 1.15초로 잘라 0.75초부터 잦아들게 해, 1초 비행 동안 이어지다 닿을 때쯤 사그라든다. 2026-12-19 사용자가 Freesound CC0 후보 15개의 미리듣기에서 날아오는 소리로 「Shooting Star 4」, 닿는 소리로 「Cartoon Boink」를 골랐다. 출처는 `docs/third-party.md`.
+`MeteorTangle`(별똥별, 처음 빗은 뒤 8초마다 하나)이 날아오기 시작할 때 `meteorFly.ogg`를, 공에 닿는 순간 `meteorLand.ogg`를 한 번씩 낸다. 소리와 크기는 `Assets/Resources/HairyBall/MeteorSoundSettings.asset`이고, 8초마다 나므로 날아오는 소리(0.35)를 닿는 소리(0.85)보다 작게 두었다. 닿는 소리는 처음 0.8로 넣었다가 배경음에 묻힌다는 사용자 말(2026-12-19)에 약 7 dB 키우고, 살짝 더 키우라는 말에 리미터로 평균을 약 2.5 dB 더 올렸고, 게임에서 들어 본 뒤 살짝 줄이라는 말에 크기를 1에서 0.85(약 -1.4 dB)로 내렸다. 날아오는 소리는 1.15초로 잘라 0.75초부터 잦아들게 해, 1초 비행 동안 이어지다 닿을 때쯤 사그라든다. 2026-12-19 사용자가 Freesound CC0 후보 15개의 미리듣기에서 날아오는 소리로 「Shooting Star 4」, 닿는 소리로 「Cartoon Boink」를 골랐다. 출처는 `docs/third-party.md`.
 
 ## 공간의 왜곡과 시간 제한
 
