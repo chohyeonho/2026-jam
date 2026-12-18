@@ -56,6 +56,56 @@ namespace BeforeJam.HairyBall
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<Color32> colors = new List<Color32>();
         readonly List<int> triangles = new List<int>();
+        // 빗는 동안의 나른한 표정: 빗기를 멈춘 뒤 지난 시간을 프레임마다 센다(CombFaceLogic).
+        HairyBallBrush brush;
+        int brushLookFrame = -1000;
+        bool combing;
+        float sinceComb = CombFaceLogic.NotYet;
+
+        /// <summary>빗기를 멈춘 뒤 지난 시간(초). 빗는 중이면 0이다.</summary>
+        public float SinceComb => sinceComb;
+        /// <summary>지금 나른한 표정인지(빗는 중이거나 멈춘 뒤 combFaceHoldSeconds 안).</summary>
+        public bool IsDrowsy => CombFaceLogic.IsDrowsy(combing, sinceComb, CombHold());
+
+        float CombHold()
+        {
+            HairyBallSettings settings = Settings();
+            return settings != null ? settings.combFaceHoldSeconds : 0.3f;
+        }
+
+        // 왼쪽 단추로 끌어 실제로 빗는 중인지는 붓(HairyBallBrush.IsCombing)이 안다. 오른쪽 끌기로 돌릴 때와 꼬리를 당길 때는 거짓이다.
+        void StepComb(float deltaTime)
+        {
+            if (brush == null && Time.frameCount - brushLookFrame >= 30)
+            {
+                brushLookFrame = Time.frameCount;
+                brush = ball != null ? ball.GetComponentInChildren<HairyBallBrush>() : null;
+                if (brush == null) brush = FindFirstObjectByType<HairyBallBrush>();
+            }
+            combing = brush != null && brush.isActiveAndEnabled && brush.IsCombing;
+            sinceComb = CombFaceLogic.Step(sinceComb, deltaTime, combing);
+        }
+
+        // 나른한 표정이면 이미 놓인 두 눈(메시의 첫 두 사각형)을 나른한 눈으로 바꿔 놓는다. 코, 볼, 리본은 그대로다.
+        // 놀란 표정(별똥별)이 들어오면 Look 의 마지막 인자에 그 표정 중인지를 넘겨, 겹칠 때 놀란 표정이 이기게 한다.
+        void DrowsyEyes(float radius)
+        {
+            if (!cat || !spots[0].visible || vertices.Count < 8) return;
+            if (CombFaceLogic.Look(combing, sinceComb, CombHold(), false) != CombFaceLogic.Drowsy) return;
+            RectInt cells = CombFaceLogic.DrowsyEyeCells;
+            float u0 = (float)cells.xMin / BallCatFaceLogic.AtlasWidth, u1 = (float)cells.xMax / BallCatFaceLogic.AtlasWidth;
+            float v0 = (float)cells.yMin / BallCatFaceLogic.AtlasHeight, v1 = (float)cells.yMax / BallCatFaceLogic.AtlasHeight;
+            for (int i = 0; i <= 1; i++)
+            {
+                CombFaceLogic.EyeQuad(BallCatFaceLogic.Local(i), cells, ball.position, ball.rotation, radius, corners);
+                int start = i * 4;
+                for (int k = 0; k < 4; k++) vertices[start + k] = corners[k];
+                uvs[start] = new Vector2(u0, v0);
+                uvs[start + 1] = new Vector2(u0, v1);
+                uvs[start + 2] = new Vector2(u1, v1);
+                uvs[start + 3] = new Vector2(u1, v0);
+            }
+        }
 
         /// <summary>얼굴이 붙은 공.</summary>
         public Transform Ball => ball;
@@ -177,6 +227,7 @@ namespace BeforeJam.HairyBall
                 mesh.Clear();
                 return;
             }
+            StepComb(Time.deltaTime);
             Refresh(cam);
         }
 
@@ -256,6 +307,7 @@ namespace BeforeJam.HairyBall
                 }
             }
             mesh.Clear();
+            DrowsyEyes(radius);
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uvs);
             mesh.SetColors(colors);
@@ -409,6 +461,9 @@ namespace BeforeJam.HairyBall
         public static int Texel(int x, int y)
         {
             if (x < 0 || y < 0 || x >= AtlasWidth || y >= AtlasHeight) return 0;
+            // 나른한 눈(빗는 동안): 왼쪽 위 빈 자리의 아래로 굽은 선. 꼴은 CombFaceLogic.DrowsyTexel 이 정한다.
+            if (CombFaceLogic.DrowsyEyeCells.Contains(new Vector2Int(x, y)))
+                return CombFaceLogic.DrowsyTexel(x - CombFaceLogic.DrowsyEyeCells.x, y - CombFaceLogic.DrowsyEyeCells.y);
             if (x <= 4 && y >= 9 && y <= 12)
             {
                 // 볼: 네 모서리를 깎은 가로로 긴 분홍 점. 예전 얼굴의 볼(BallFaceLogic.Texel)과 같은 꼴이다.

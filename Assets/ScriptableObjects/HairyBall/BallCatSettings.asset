@@ -42,6 +42,7 @@ MonoBehaviour:
   spikeConverge: 0.6
   brushRadius: 0.35
   brushStrength: 0.6
+  combFaceHoldSeconds: 0.3
   icosphereSubdivisions: 3
   fieldAxis: {x: 0.28221625, y: 0.94072086, z: 0.18814416}
   boundarySamplesPerEdge: 4
@@ -52,6 +53,7 @@ MonoBehaviour:
   goalHoldFactor: 0.6
   tailBulge: 1.25
   tailRadiusDegrees: 35
+  progressWeightPower: 1.75
   tailSwayNodes: 7
   tailSwayRootHz: 6.5
   tailSwayTipHz: 3.5
@@ -72,7 +74,7 @@ MonoBehaviour:
   - {r: 0.2118, g: 0.1412, b: 0.3843, a: 1}
   - {r: 0.1647, g: 0.1098, b: 0.3137, a: 1}
   - {r: 0.1176, g: 0.0863, b: 0.251, a: 1}
-  furSplit: 1
+  furSplit: 0
   furSplitHeight: -0.12
   furSplitBump: 0.12
   furSplitBumpCells: 5
