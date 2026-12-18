@@ -25,6 +25,8 @@ namespace BeforeJam.HairyBall
         /// <summary>Stroke가 털(장)을 실제로 바꾼 횟수. 빗질 효과(CombSpark)가 이 값이 는 프레임에만 털이 밀렸다고 본다.</summary>
         public int FieldChanges { get; private set; }
         public HairyBallSettings Settings => settings;
+        /// <summary>켜면 왼쪽 끌기가 털을 빗지 않는다. 꼬리를 잡아 당기는 동안(TailPullLayer) 켠다. Stroke를 직접 부르는 것은 막지 않는다.</summary>
+        public bool InputBlocked { get; set; }
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {
@@ -39,7 +41,7 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
-            if (!mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
+            if (InputBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
                 dragging = false;
                 return;
