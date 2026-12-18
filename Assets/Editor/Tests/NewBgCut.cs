@@ -11,9 +11,8 @@ public class NewBgCut
     [Test]
     public void Cut()
     {
-        CutOne("갇힌_매장_배경.png", "갇힌_매장_1920x1080.png");
-        CutOne("아침_가게앞_배경.png", "아침_가게앞_1920x1080.png");
-        CutOne("리본_풀린_고양이.png", "리본_풀린_1920x1080.png");
+        CutOne("갇힌_매장_배경_v2.png", "갇힌_매장_v2_1920x1080.png");
+        CutOne("아침_가게앞_배경_v2.png", "아침_가게앞_v2_1920x1080.png");
     }
 
     static void CutOne(string source, string output)
