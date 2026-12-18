@@ -44,13 +44,27 @@ namespace Bootstrap
             runner.AddCommandHandler("hide_window", (Action<string>)windows.Hide);
             runner.AddCommandHandler("aim_shake", (Action<float>)aim.SetSwayMultiplier);
             aim.TimeLimitEnded += OnTimeLimitEnded;
-            runner.onDialogueComplete.AddListener(OnDialogueComplete);
         }
 
         void Start()
         {
             aim.ResetRun();
-            runner.StartDialogue(startNode);
+            RunFromStart();
+        }
+
+        int runs;
+
+        // Yarn Spinner 3.3의 DialogueRunner는 C#에서 onDialogueComplete를 내놓지 않는다.
+        // RunDialogue가 돌려주는 YarnTask는 대화가 끝날 때 끝나므로(DialogueRunner.cs RunDialogue 끝의 TrySetResult) 그것을 기다린다.
+        // 시간 초과로 멈춘 옛 판의 끝은 판 번호로 거른다.
+        async void RunFromStart()
+        {
+            int run = ++runs;
+            await runner.RunDialogue(startNode);
+            if (run == runs)
+            {
+                OnDialogueComplete();
+            }
         }
 
         void OnDestroy()
@@ -62,7 +76,6 @@ namespace Bootstrap
 
             if (runner != null)
             {
-                runner.onDialogueComplete.RemoveListener(OnDialogueComplete);
                 runner.RemoveCommandHandler("show_window");
                 runner.RemoveCommandHandler("hide_window");
                 runner.RemoveCommandHandler("aim_shake");
@@ -89,7 +102,7 @@ namespace Bootstrap
                 aim.SetSwayMultiplier(1f);
                 aim.ResetRun();
                 TimeoutRestarts++;
-                runner.StartDialogue(startNode);
+                RunFromStart();
                 RestartedFromTimeout?.Invoke();
             }
             finally
