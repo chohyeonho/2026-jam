@@ -65,6 +65,7 @@ title: Floor1
 이정: 여긴 어디지? 난 분명히 백화점 문을 열고 들어왔는데.
 이정: 내가 아는 백화점이 아니야. 나, 여기 갇힌 것 같아.
 이정: 털 뭉치가 굴러다니네.
+<<portrait 고양이 normal>>
 고양이: 아무리 빗어도 한 군데는 꼭 털이 삐죽 선다냥. 그게 특이점이다냥.
 이정: 없앨 수 없으면... 꼬리 밑으로 몰아서 숨기면 되겠네.
 <<jump Floor1_Battle>>
@@ -87,6 +88,7 @@ title: Floor1_After
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
 <<sfx portal>>
+<<portrait 고양이 happy>>
 고양이: 차원문이 열렸다냥!
 <<background floor1>>
 <<portrait 주인공 smile>>
@@ -99,10 +101,14 @@ title: RibbonChoice
 // 엔딩 갈림. 차원문이 열린 뒤, 이정이 나가기 전에 고양이가 리본을 풀어 달라고 한다.
 // 풀어 준다: 엔딩 2(ending2 배경, <<ending second>>). 풀어 주지 않는다: Ending 노드(점장과의 대화, 엔딩 1).
 // 엔딩을 본 뒤의 이어하기(ContinueBeforeBranch)도 이 노드의 첫 줄로 온다.
+<<portrait 고양이 normal>>
 고양이: 가기 전에 하나만 부탁한다냥. 날 묶고 있는 이 하얀 리본, 풀어 줄래냥?
 -> 풀어 준다
     <<sfx choice>>
+    <<background ribbonfree>>
+    <<portrait 고양이 noribbon>>
     고양이: 고맙다냥! 이제 자유다냥!
+    <<stopbgm>>
     <<background ending2>>
     <<portrait 주인공 smile>>
     이정: 내일부터 출근 안 해도 되겠는데?
@@ -116,6 +122,7 @@ title: RibbonChoice
 title: Ending
 ---
 <<background opening>>
+<<background morning>>
 <<stopbgm>>
 <<portrait 주인공 smile>>
 이정: 으으~ 드디어 끝났다!
@@ -141,6 +148,7 @@ title: Ending
 <<shake>>
 이정: 저 인간을 진짜...!
 <<sfx explosion>>
+<<background mess>>
 <<hold 1.5>>
 <<portrait 주인공 normal>>
 이정: ...어?
@@ -153,6 +161,7 @@ title: Ending
 <<portrait 주인공 smile>>
 이정: 고모부는 백화점 운영이라는 막중한 책임이 있잖아요?
 이정: 그럼 수고하세요~!
+<<background morning>>
 이정: 이야~ 상쾌한 아침이다!
 <<ending main>>
 ===
