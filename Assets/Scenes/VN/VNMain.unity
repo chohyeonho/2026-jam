@@ -170,6 +170,7 @@ MonoBehaviour:
   moveSettings: {fileID: 11400000, guid: 8af84786786fb7c419ddd5abc7323c4b, type: 2}
   portraitSettings: {fileID: 11400000, guid: 3808a99801bffce4db465799e0446bbe, type: 2}
   endingSettings: {fileID: 11400000, guid: 708a8feb716131b4a87206fcbd53ebc0, type: 2}
+  soundSettings: {fileID: 11400000, guid: 81ac51ad8a0d48148b2f0f6c699e64ff, type: 2}
 --- !u!4 &255136748
 Transform:
   m_ObjectHideFlags: 0
