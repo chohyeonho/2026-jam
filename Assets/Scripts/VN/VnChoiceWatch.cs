@@ -50,12 +50,17 @@ namespace BeforeJam.VN
                 if (p != null && p != this) presenters.Add(p);
             }
             runner.DialoguePresenters = presenters;
-            runner.onNodeStart.AddListener(OnNodeStart);
+        }
+
+        // 노드에 들어갈 때(그 노드의 어떤 내용보다 먼저) DialogueRunner가 부른다.
+        public override YarnTask OnNodeEnter(string nodeName, System.Threading.CancellationToken token = default)
+        {
+            OnNodeStart(nodeName);
+            return YarnTask.CompletedTask;
         }
 
         void OnDestroy()
         {
-            if (runner != null) runner.onNodeStart.RemoveListener(OnNodeStart);
             if (target != null) VnChoiceSave.Replaying = false;
         }
 
