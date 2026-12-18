@@ -623,8 +623,8 @@ public class TailGatherTests
     static int Drag(HairyBallBrush brush, HairyBallGoal goal, HairyBallSettings settings, float thetaFrom, float thetaTo, float phi)
     {
         Vector3 tail = goal.TailDirection;
-        Vector3 a = OnBall(tail, Mathf.Clamp(thetaFrom, 2f, 178f), phi);
-        Vector3 b = OnBall(tail, Mathf.Clamp(thetaTo, 2f, 178f), phi);
+        Vector3 a = ExclaimGuideLogic.OnBall(tail, Mathf.Clamp(thetaFrom, ExclaimGuideLogic.EdgeDegrees, 180f - ExclaimGuideLogic.EdgeDegrees), phi); // 게임의 길 안내와 같은 셈
+        Vector3 b = ExclaimGuideLogic.OnBall(tail, Mathf.Clamp(thetaTo, ExclaimGuideLogic.EdgeDegrees, 180f - ExclaimGuideLogic.EdgeDegrees), phi);
         float angle = Vector3.Angle(a, b) * Mathf.Deg2Rad;
         int steps = Mathf.Max(1, Mathf.CeilToInt(angle / Mathf.Max(settings.brushRadius * 0.5f, 1e-3f)));
         Vector3 previous = a;

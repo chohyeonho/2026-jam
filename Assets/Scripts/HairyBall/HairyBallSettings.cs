@@ -255,5 +255,15 @@ namespace BeforeJam.HairyBall
         [Range(0f, 5f)] public float tailPullHintPause = 0.5f;
         [Tooltip("다 뽑는 순간 터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 1(되풀이 효과와 구별이 안 된다), 너무 빡빡 5(화면을 덮는다), 중간 2.6.")]
         [Range(0.2f, 8f)] public float tailPullBurstSize = 2.6f;
+
+        [Header("느낌표 길 안내")]
+        [Tooltip("켜면 느낌표가 정해진 길(꼬리에서 먼 띠부터 한 바퀴씩)의 지금 획 시작 자리에 뜨고, 어느 쪽으로 얼마나 그을지 움직이는 선을 함께 보인다. 그대로 그어야 다음 획으로 넘어간다. 끄면 예전처럼 가장 헝클어진 구역 위에 뜬다.")]
+        public bool exclaimGuide = true;
+        [Tooltip("빗질의 시작이 안내 시작 자리에서 벗어나도 되는 거리(공 겉의 각도, 도). 끌기가 이 안을 지나가기만 해도 시작으로 친다. 너무 느슨 30(옆 획 자리에서 그어도 넘어간다), 너무 빡빡 5(손으로 맞추기 어렵다), 중간 14.")]
+        [Range(2f, 45f)] public float exclaimGuideStartDegrees = 14f;
+        [Tooltip("빗는 방향이 안내 방향에서 벗어나도 되는 각도(도). 너무 느슨 80(옆으로 그어도 넘어간다), 너무 빡빡 10(손으로 맞추기 어렵다), 중간 35.")]
+        [Range(5f, 90f)] public float exclaimGuideAngleDegrees = 35f;
+        [Tooltip("안내한 길이의 이 몫 이상을 그어야 넘어간다(더 길게 긋는 것은 된다). 너무 느슨 0.2(스치기만 해도 넘어간다), 너무 빡빡 1(끝까지 정확히 그어야 한다), 중간 0.6.")]
+        [Range(0.1f, 1f)] public float exclaimGuideLengthShare = 0.6f;
     }
 }

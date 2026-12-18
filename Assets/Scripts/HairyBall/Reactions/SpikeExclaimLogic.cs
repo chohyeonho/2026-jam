@@ -32,7 +32,7 @@ namespace BeforeJam.HairyBall
         /// <summary>느낌표의 상태를 이번 프레임의 다음 구역에 맞춘다. hasNext가 false면(다음 구역이 없거나 정리가 끝났으면) 바로 꺼진다.
         /// 꺼져 있다가 다음 구역이 생기면 바로 그 위에 나타난다(bornAt = now). 떠 있는 동안 다음 구역이 바뀌면, 새 구역이 HoldSeconds 이어진 뒤에 SlideSeconds 동안 미끄러져 옮긴다.
         /// 그 전에 다음 구역이 원래 구역으로 돌아오거나 또 다른 구역으로 바뀌면 기다림은 처음부터다.</summary>
-        public static void Step(ref ExclaimGuide guide, bool hasNext, Vector3 next, float now)
+        public static void Step(ref ExclaimGuide guide, bool hasNext, Vector3 next, float now, float hold = HoldSeconds)
         {
             if (!hasNext || next.sqrMagnitude < 1e-12f)
             {
@@ -62,7 +62,7 @@ namespace BeforeJam.HairyBall
                 guide.next = next;
                 guide.nextSince = now;
             }
-            if (now - guide.nextSince < HoldSeconds) return;
+            if (now - guide.nextSince < hold) return; // 길 안내에서는 hold가 0이라 획이 넘어가면 바로 옮긴다
             guide.from = Current(guide, now);
             guide.target = next;
             guide.movedAt = now;
