@@ -144,6 +144,22 @@
 - 붙이기(`DirectionStrokeBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공의 장 아래에 'DirectionStrokes'를 한 번만 붙인다(HairyBallSandbox와 BallCatSandbox). 고양이용 `HairSurface`가 있는 씬에는 붙이지 않는다.
 - 확인용: `DirectionStrokeLayer.CombAllForCheck()`(모두 m = 0), `MessAllForCheck()`(모두 m = 1), `AverageMess`. 셈의 확인은 `Assets/Editor/Tests/DirectionStrokeLogicTests.cs`(EditMode)다.
 
+## 털 방향대로 휘는 배경
+
+공 뒤에 화면을 채우는 판을 두고 숫자 0과 1의 줄(또는 격자 선)을 은은한 남색으로 그린다. 공 둘레의 털 방향대로 그쪽 무늬가 밀려, 줄이 휘고 글자 폭과 줄 간격이 함께 달라진다(`Assets/Scripts/HairyBall/Warp/`). 가운데로 당기지 않는다.
+
+- 셈(`HairWarpLogic`, 순수 함수): 좌표는 공의 가운데가 (0, 0), 공의 윤곽이 반지름 1인 원이다.
+  - 세기(`Strength`): 끄면 0이다. 달성도(`HairyBallGoal.Achievement`) 0에서 `warpStrength`의 4분의 1(`RestFraction`), 1에서 `warpStrength`다.
+  - 거리 몫(`Falloff`): 윤곽에서 1, 닿는 거리(`warpReach`)와 그 밖에서 0이고 그 사이는 매끄럽게 준다.
+  - 방향(`Direction`): 둘레 표본 24곳(`DefaultSamples`)의 화면 털 방향을, 그 점의 각도에 가까운 순으로 섞는다(각도 차의 코사인 8제곱). 표본 하나만 고르지 않아 각도가 바뀌어도 튀지 않는다.
+  - 밀림(`Offset`) = 방향 x 세기 x 거리 몫. 판 테두리에서는 `EdgeHold`가 0으로 붙든다(테두리에서 판 크기의 0.12만큼 들어오면 1).
+  - 무늬(`Pattern`): 480x270 점(픽셀 처리 240x135칸의 두 배)의 그림이다. 숫자는 가로 `warpCellSize`칸, 세로 그 1.5배 칸에 3x5 꼴을 획 굵기 `warpCellSize / 5`칸으로 그리고, 칸마다 0과 1은 고정된 값(`Bit`)으로 고른다. 격자는 `warpCellSize`칸마다 선이다.
+- 그리기(`HairWarpBackground`): 판은 64x36칸의 격자 메시이고 매 프레임 카메라 앞, 공 중심보다 공 반지름 4배 뒤에 화면 크기로 놓인다(공의 자식이 아니라 공을 돌려도 돌지 않는다). 둘레 표본은 윤곽에서 카메라 쪽으로 25도(`RimInsetDegrees`) 들인 자리이고 화면의 각도에 고정이다. 표본마다 `SphereField.Evaluate`로 털 방향을 읽어 카메라의 오른쪽과 위로 투영하고, 정점마다 무늬를 읽는 자리(UV)를 밀림만큼 옮긴다. 빗(Update)과 영점 찾기(LateUpdate) 뒤에 돌아(실행 차례 950) 빗은 프레임에 바로 따라 휜다. 세기는 달성도를 0.25초 시간 상수로 따라간다.
+- 겹: 재질은 `BallStageFloor`와 같은 Sprites/Default이고 새 셰이더는 없다. 그리는 차례(sortingOrder)가 -20이라 바닥 선과 그림자보다 먼저 그려지고, 판이 공보다 멀어 공과 털, 얼굴, 동그라미, 꼬리보다 뒤다.
+- 값(`HairyBallSettings`): `warpEnabled`(켜기, 기본 켬), `warpStrength`(0.35), `warpReach`(1.6), `warpPattern`(Digits 또는 Grid, 기본 Digits), `warpCellSize`(10), `warpColor`(0.145, 0.18, 0.29).
+- 붙이기: `HairyBallBootstrap.Build`가 `HairWarpBackground.Ensure`로 한 번만 만든다(HairyBallSandbox와 BallCatSandbox).
+- 셈의 확인은 `Assets/Tests/Editor/HairWarpLogicTests.cs`(EditMode)다.
+
 ## 화살표 겹
 
 화살표 겹은 기본으로 꺼져 있다(`ArrowGuideLayer.Enabled`, 기본 false). 털의 방향은 위의 방향 획이 보여 준다. 꺼져 있으면 화살표를 만들지도 그리지도 않는다. 코드는 그대로 있어, 씬이 열리기 전에 `ArrowGuideLayer.Enabled = true`로 두면 아래대로 다시 뜬다.
