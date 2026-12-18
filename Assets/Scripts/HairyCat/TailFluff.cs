@@ -9,7 +9,7 @@ namespace BeforeJam.HairyCat
     public class TailFluff : MonoBehaviour
     {
         [SerializeField] float duration = 0.6f;
-        [SerializeField] float scale = 1.6f;
+        [SerializeField] float scale = 1.3f;
 
         HairyBallGoal goal;
         HairRenderer hair;

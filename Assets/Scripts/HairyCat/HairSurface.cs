@@ -45,6 +45,15 @@ namespace BeforeJam.HairyCat
         Vector3[] normals = new Vector3[0];
         float[] tailWeights = new float[0];
         float[] sizes = new float[0];
+        float[] faceScales = new float[0];
+        readonly List<Bounds> faceBounds = new List<Bounds>();
+        Vector3[] tailPoints = new Vector3[0];   // 꼬리 메시 정점(장의 로컬 좌표)
+        Vector3[] tailNormals = new Vector3[0];  // 그 정점의 법선(월드 방향)
+        Vector3[] tailDirs = new Vector3[0];     // 몸 가운데에서 그 정점 쪽 단위 방향
+        Vector3 tailAxis = Vector3.back;
+        float tailFootprint = 1f;
+        int tailIndex = -1;
+        int tailSnapped;
         byte[] states = new byte[0]; // 0 아직 안 구함, 1 털 있음, 2 털 없음
         Vector3 tail = Vector3.back;
         float tailRadius = 35f;
@@ -110,6 +119,13 @@ namespace BeforeJam.HairyCat
                 // 붓의 광선(Physics.Raycast)이 보이지 않는 구만 맞도록 고양이 파트는 Ignore Raycast 층에 둔다.
                 f.gameObject.layer = 2;
                 bool hairless = IsHairless(f.name, r.bounds, all, f == body || f == tailFilter);
+                if (f == tailFilter) tailIndex = colliders.Count;
+                if (hairless)
+                {
+                    Bounds face = r.bounds;
+                    face.Expand(2f * faceMargin);
+                    faceBounds.Add(face);
+                }
                 colliders.Add(col);
                 colliderHairless.Add(hairless);
                 report.AppendLine(f.name + " center " + r.bounds.center.ToString("F3") + " size " + r.bounds.size.ToString("F3")
@@ -124,6 +140,86 @@ namespace BeforeJam.HairyCat
                 if (toTip.sqrMagnitude > 1e-10f) tail = toTip.normalized;
             }
             report.AppendLine("tail " + tail.ToString("F3"));
+            ReadTail(tailFilter, c);
+        }
+
+        // 꼬리 메시의 정점을 읽어 둔다. 몸 가운데에서 쏜 선은 꼬리에 거의 닿지 않으므로, 꼬리 쪽 뿌리를 이 정점들에 붙여 꼬리에 털을 입힌다.
+        void ReadTail(MeshFilter tailFilter, Vector3 c)
+        {
+            if (tailFilter == null || tailSnapDegrees <= 0f) return;
+            Mesh mesh = tailFilter.sharedMesh;
+            if (mesh == null || !mesh.isReadable)
+            {
+                report.AppendLine("tailSnap off: tail mesh not readable");
+                return;
+            }
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] meshNormals = mesh.normals;
+            Transform t = tailFilter.transform;
+            int count = vertices.Length;
+            if (count == 0) return;
+            tailPoints = new Vector3[count];
+            tailNormals = new Vector3[count];
+            tailDirs = new Vector3[count];
+            Vector3 sum = Vector3.zero;
+            for (int v = 0; v < count; v++)
+            {
+                Vector3 world = t.TransformPoint(vertices[v]);
+                Vector3 dir = (world - c).normalized;
+                tailPoints[v] = transform.InverseTransformPoint(world);
+                tailDirs[v] = dir;
+                Vector3 nrm = meshNormals != null && meshNormals.Length == count ? t.TransformDirection(meshNormals[v]) : dir;
+                tailNormals[v] = nrm.sqrMagnitude > 1e-10f ? nrm.normalized : dir;
+                sum += dir;
+            }
+            tailAxis = sum.sqrMagnitude > 1e-10f ? sum.normalized : tail;
+            tailFootprint = 1f;
+            for (int v = 0; v < count; v++) tailFootprint = Mathf.Max(tailFootprint, Vector3.Angle(tailAxis, tailDirs[v]));
+            report.AppendLine("tailSnap vertices " + count + " axis " + tailAxis.ToString("F3") + " footprint " + tailFootprint.ToString("F1"));
+        }
+
+        // 뿌리 i를 꼬리 메시의 정점에 붙인다. 꼬리 둘레 넓은 각의 방향을 꼬리가 차지하는 좁은 각으로 줄여, 그 방향에 가장 가까운 정점들 가운데 하나를 뿌리 번호로 고른다.
+        void SnapToTail(int i, Vector3 n)
+        {
+            Vector3 aim = Vector3.Slerp(tailAxis, n, Mathf.Clamp01(tailFootprint / Mathf.Max(1f, tailSnapDegrees))).normalized;
+            float best = -2f;
+            for (int v = 0; v < tailDirs.Length; v++)
+            {
+                float d = Vector3.Dot(tailDirs[v], aim);
+                if (d > best) best = d;
+            }
+            float floor = best - 0.0015f;
+            int near = 0;
+            for (int v = 0; v < tailDirs.Length; v++)
+                if (Vector3.Dot(tailDirs[v], aim) >= floor) near++;
+            int pick = (int)(Hash(i) % (uint)Mathf.Max(1, near));
+            int chosen = 0;
+            for (int v = 0; v < tailDirs.Length; v++)
+            {
+                if (Vector3.Dot(tailDirs[v], aim) < floor) continue;
+                chosen = v;
+                if (pick-- == 0) break;
+            }
+            points[i] = tailPoints[chosen];
+            normals[i] = tailNormals[chosen];
+            sizes[i] = tailHairSize;
+            tailSnapped++;
+        }
+
+        static uint Hash(int i)
+        {
+            uint h = (uint)i * 2654435761u;
+            h ^= h >> 15;
+            return h * 2246822519u >> 8;
+        }
+
+        // 월드 자리 p에서 얼굴 파트(여유를 더한 경계 상자)까지의 거리. 안이면 0이고, 얼굴 파트가 없으면 아주 큰 값이다.
+        float FaceDistance(Vector3 p)
+        {
+            float best = float.MaxValue;
+            for (int j = 0; j < faceBounds.Count; j++)
+                best = Mathf.Min(best, faceBounds[j].SqrDistance(p));
+            return best == float.MaxValue ? best : Mathf.Sqrt(best);
         }
 
         void Start()
@@ -212,7 +308,7 @@ namespace BeforeJam.HairyCat
         /// <summary>꼬리 둘레 털 크기 배율. 1이면 그대로다. 바꾼 뒤 HairRenderer.UpdateHair를 불러야 보인다.</summary>
         public void SetTailFluff(float scale)
         {
-            tailFluff = Mathf.Max(0f, scale);
+            tailFluff = Mathf.Clamp(scale, 0f, Mathf.Max(1f, tailFluffMax));
         }
 
         /// <summary>HairRenderer의 갈고리. 구 방향 n의 뿌리 root(구 위 자리)에서 난 가닥들의 정점이 positions[start..start+count)에 구 위 자리로 들어 있으면,
@@ -232,7 +328,7 @@ namespace BeforeJam.HairyCat
                 p = points[i];
                 normal = normals[i];
                 bare = states[i] == 2;
-                scale = hairScale * sizes[i] * (1f + (tailFluff - 1f) * tailWeights[i]);
+                scale = hairScale * sizes[i] * faceScales[i] * (1f + (tailFluff - 1f) * tailWeights[i]);
             }
             else
             {
@@ -250,6 +346,14 @@ namespace BeforeJam.HairyCat
             // n을 표면 법선으로 돌리는 가장 작은 회전. 구의 접평면에 누운 털이 표면의 접평면에 눕는다.
             Quaternion turn = Quaternion.FromToRotation(n, normal);
             Vector3 basePoint = p + normal * surfaceLift;
+            // 다발 길이(뿌리에서 가장 먼 정점까지, 몸 반지름 1 기준)를 재어 고양이 몸에 맞춘다.
+            float length = 0f;
+            for (int v = start; v < end; v++) length = Mathf.Max(length, (positions[v] - root).sqrMagnitude);
+            length = Mathf.Sqrt(length);
+            // 몸 반지름의 3분의 1을 넘는 긴 털은 줄인다.
+            if (length * hairScale > longHairThreshold) scale *= longHairScale;
+            // 성긴 곳 키우기와 끝난 뒤 부풀림이 겹쳐 곱해져도 몸 반지름의 maxHairLength 몫을 넘지 않게 한다.
+            if (length * scale > maxHairLength) scale = maxHairLength / length;
             for (int v = start; v < end; v++)
             {
                 positions[v] = basePoint + turn * ((positions[v] - root) * scale);
@@ -306,17 +410,36 @@ namespace BeforeJam.HairyCat
             System.Array.Resize(ref normals, size);
             System.Array.Resize(ref tailWeights, size);
             System.Array.Resize(ref sizes, size);
+            System.Array.Resize(ref faceScales, size);
         }
 
         void Compute(int i, Vector3 n)
         {
             tailWeights[i] = 1f - Mathf.SmoothStep(0f, 1f, Vector3.Angle(n, tail) / tailRadius);
-            if (!Cast(n, out points[i], out normals[i], out int part, out sizes[i]))
+            faceScales[i] = 1f;
+            bool hit = Cast(n, out points[i], out normals[i], out int part, out sizes[i]);
+            // 꼬리 쪽 뿌리: 선이 꼬리에 닿지 않았으면 꼬리 메시의 정점에 붙여 꼬리가 맨살로 드러나지 않게 한다.
+            if (tailDirs.Length > 0 && part != tailIndex && Vector3.Angle(n, tailAxis) < tailSnapDegrees
+                && (Hash(i) >> 4) % 1000u < (uint)(tailSnapShare * 1000f))
+            {
+                SnapToTail(i, n);
+                states[i] = 1;
+                return;
+            }
+            if (!hit || colliderHairless[part])
             {
                 states[i] = 2;
                 return;
             }
-            states[i] = colliderHairless[part] ? (byte)2 : (byte)1;
+            // 얼굴 구역: 눈, 코, 수염 파트의 경계 안에 놓인 뿌리는 그리지 않고, 가까운 뿌리는 가까울수록 짧게 한다.
+            float d = FaceDistance(transform.TransformPoint(points[i]));
+            if (d <= 0f)
+            {
+                states[i] = 2;
+                return;
+            }
+            if (d < faceNear) faceScales[i] = Mathf.Lerp(faceMinScale, 1f, d / faceNear);
+            states[i] = 1;
         }
 
         // 몸 가운데에서 n 쪽 먼 점에서 가운데로 광선을 쏘아 처음 닿는 겉의 점(장의 로컬 좌표)과 법선, 닿은 파트 번호를 구한다.
