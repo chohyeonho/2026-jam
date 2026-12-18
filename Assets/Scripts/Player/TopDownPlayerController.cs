@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Move 입력(TopDownControls.inputactions의 Player/Move)을 읽어 Rigidbody2D 속도로 옮긴다. 판이 Playing일 때만 움직인다.
-// 원본과 다른 점: 빠르기를 PlayerMoveSettings 값 에셋에서 읽는다.
+// 원본과 다른 점: 빠르기를 TopDownMoveSettings 값 에셋에서 읽는다.
 [RequireComponent(typeof(Rigidbody2D))]
 public class TopDownPlayerController : MonoBehaviour
 {
     [Header("값 에셋")]
     [Tooltip("빠르기를 담은 값 에셋. TopDownBootstrap이 Init으로 넘겨 주면 그것을 쓴다.")]
-    [SerializeField] private PlayerMoveSettings settings;
+    [SerializeField] private TopDownMoveSettings settings;
 
     [Header("Input")]
     [SerializeField] private InputActionReference moveAction;
@@ -17,7 +17,7 @@ public class TopDownPlayerController : MonoBehaviour
     private Rigidbody2D rb;
     private Vector2 moveInput;
 
-    public void Init(PlayerMoveSettings playerSettings)
+    public void Init(TopDownMoveSettings playerSettings)
     {
         settings = playerSettings;
     }

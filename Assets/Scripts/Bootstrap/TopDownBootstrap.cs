@@ -16,7 +16,7 @@ public class TopDownBootstrap : MonoBehaviour
     [SerializeField] private GameState sceneStartState = GameState.Playing;
 
     [Header("값 에셋")]
-    [SerializeField] private PlayerMoveSettings playerSettings;
+    [SerializeField] private TopDownMoveSettings playerSettings;
     [SerializeField] private ChaserSettings chaserSettings;
     [SerializeField] private PickupSettings pickupSettings;
     [SerializeField] private CoreSettings coreSettings;
