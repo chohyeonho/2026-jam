@@ -175,7 +175,15 @@ public class MeteorFinalShots
             meteor.Launch(spot);
             float launched = Time.time;
             int lf = Time.frameCount;
-            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds * 0.8f && Time.frameCount - lf < 4000) yield return null;
+            // shoot at a big frame of the twinkle: the head's frame is (int)(flight time * 12) % 6, and frames 0,1 and 3,4 are the widest (arm 5); wait past 60% of the way, then for the start of such a pair
+            while (meteor.IsFlying && Time.frameCount - lf < 4000)
+            {
+                float since = Time.time - launched;
+                int tick = (int)(since * 12f) % 6;
+                if (since >= settings.meteorFlightSeconds * 0.6f && (tick == 0 || tick == 3)) break;
+                if (since >= settings.meteorFlightSeconds * 0.9f) break;
+                yield return null;
+            }
             yield return Take("떨어짐", "since launch " + (Time.time - launched).ToString("0.000") + "s | " + State(goal, meteor, face, -1f));
 
             lf = Time.frameCount;
