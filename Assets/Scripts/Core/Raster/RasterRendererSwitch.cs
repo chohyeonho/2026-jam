@@ -48,6 +48,9 @@ namespace Core
         [Tooltip("Switch with the 1, 2, 3 and 0 keys while playing.")]
         [SerializeField] bool numberKeys = true;
 
+        [Tooltip("Left empty, the pixel renderer draws as the renderer asset sets it. Given, a material of a cell shader (passes CellAverage, CellMap, Expand) the cells feature draws instead on this camera alone, with its own grid width and palette.")]
+        [SerializeField] Material pixelOverride;
+
         RasterMode current = RasterMode.None;
 
         // How many loaded cells features the last Apply saw, to apply again when URP makes one later.
@@ -55,6 +58,9 @@ namespace Core
 
         /// <summary>The renderer on now.</summary>
         public RasterMode Current => current;
+
+        /// <summary>This camera's own pixel material for the cells feature, or null for the renderer asset's.</summary>
+        public Material PixelOverride => pixelOverride;
 
         /// <summary>
         /// Whether the cell-by-cell feature draws (true) or the old Full Screen Pass features do
