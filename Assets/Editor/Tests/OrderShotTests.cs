@@ -1,4 +1,5 @@
-// 주문 289의 temp 확인. 임시 가지(tshot3)에만 둔다. develop에 합치지 않는다.
+// 주문 289의 temp 확인. 임시 가지(tshot4)에만 둔다. develop에 합치지 않는다. 출처: origin/tshot2 의 e27bd03 → tshot3(f83576c) → tshot4.
+// shot4: BallCatSandbox 를 먼저 찍는다(cat_before, cat_half, cat_done). 빗질은 goal.TryGetNextRegion 이 주는 구역을 꼬리 쪽으로 30도씩 끈다.
 // EditMode [UnityTest] 안에서 HairyBallSandbox 를 열어 Play 에 들어가, 빗기 전(before), 달성도 0.45~0.55(half), 정리 끝(done) 세 장을
 // 화면 최종 그림(HUD 와 빗까지)으로 찍고 나온다. BallCatSandbox 는 처음 화면(cat)과 달성도 절반쯤(cat_half)을 찍는다.
 // 빗질은 꼬리 자리에서 먼 곳부터 꼬리 쪽으로 brush.Stroke 를 되풀이하고, 횟수가 아니라 HairyBallGoal.Achievement 로 멈춘다.
@@ -19,7 +20,9 @@ using UnityEngine.TestTools;
 public class OrderShot3Tests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "shot3";
+    const string Tag = "shot4";
+    const int DragCap = 400;
+    static Comber current;
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const string ScenePath = "Assets/Scenes/HairyBallSandbox.unity";
     const int StrokeCap = 4000;
@@ -82,6 +85,59 @@ public class OrderShot3Tests
             if (draggingField != null) draggingField.SetValue(brush, true);
         }
 
+        public int drags;
+        int lastRegion = -1, repeats;
+        float radiusUsed = 0.3f;
+
+        Vector3 OnBall(float thetaDeg, float phiDeg)
+        {
+            float t = thetaDeg * Mathf.Deg2Rad, p = phiDeg * Mathf.Deg2Rad;
+            return (tail * Mathf.Cos(t) + (a * Mathf.Cos(p) + b * Mathf.Sin(p)) * Mathf.Sin(t)).normalized;
+        }
+
+        // 느낌표가 가리킬 구역(goal.NextRegion)의 가운데에서 꼬리 쪽으로 30도를 끈다. TailGatherTests 의 봇(RunBot followNext)과 같은 식이다.
+        public void DragOnce()
+        {
+            if (drags == 0)
+            {
+                try
+                {
+                    object s = goal.Settings;
+                    FieldInfo f = s != null ? s.GetType().GetField("brushRadius", Any) : null;
+                    if (f != null) radiusUsed = (float)f.GetValue(s);
+                }
+                catch (Exception) { }
+            }
+            if (!goal.TryGetNextRegion(out Vector3 center))
+            {
+                StrokeOnce();
+                goal.Recount();
+                drags++;
+                return;
+            }
+            repeats = goal.NextRegion == lastRegion ? repeats + 1 : 0;
+            lastRegion = goal.NextRegion;
+            center = center.normalized;
+            float th = Vector3.Angle(center, tail);
+            float ph = Mathf.Atan2(Vector3.Dot(center, b), Vector3.Dot(center, a)) * Mathf.Rad2Deg;
+            float shift = repeats % 3 == 1 ? 10f : repeats % 3 == 2 ? -10f : 0f;
+            ph += shift / Mathf.Max(Mathf.Sin(th * Mathf.Deg2Rad), 0.2f);
+            Vector3 p0 = OnBall(Mathf.Clamp(th + 15f, 2f, 178f), ph);
+            Vector3 p1 = OnBall(Mathf.Clamp(th - 15f, 2f, 178f), ph);
+            float angle = Vector3.Angle(p0, p1) * Mathf.Deg2Rad;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(angle / Mathf.Max(radiusUsed * 0.5f, 1e-3f)));
+            Vector3 previous = p0;
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector3 cur = Vector3.Slerp(p0, p1, i / (float)steps).normalized;
+                brush.Stroke(previous, cur);
+                previous = cur;
+            }
+            strokes += steps;
+            goal.Recount();
+            drags++;
+        }
+
         public void End()
         {
             if (draggingField != null) draggingField.SetValue(brush, false);
@@ -91,23 +147,24 @@ public class OrderShot3Tests
     // reached 가 참이 되거나 빗질 수가 한도에 닿을 때까지, 프레임마다 perFrame 번 빗고 한 프레임을 넘긴다.
     static IEnumerator BrushUntil(Comber c, Func<bool> reached, int perFrame, string name)
     {
-        int logged = c.strokes;
+        int logged = c.drags;
+        current = c;
         c.brush.enabled = false;
-        while (!reached() && c.strokes < StrokeCap)
+        while (!reached() && c.strokes < StrokeCap && c.drags < DragCap)
         {
-            for (int k = 0; k < perFrame && c.strokes < StrokeCap; k++) c.StrokeOnce();
+            for (int k = 0; k < perFrame && c.strokes < StrokeCap && !reached(); k++) c.DragOnce();
             int frame = Time.frameCount;
             double from = EditorApplication.timeSinceStartup;
             do { yield return null; } while (Time.frameCount == frame && EditorApplication.timeSinceStartup - from < 2);
-            if (c.strokes - logged >= 100)
+            if (c.drags - logged >= 5)
             {
-                logged = c.strokes;
-                Append(name + " brushing: strokes " + c.strokes + " Achievement " + c.goal.Achievement.ToString("0.000") + " Gathered " + c.goal.Gathered.ToString("0.000") + " IsCleared " + c.goal.IsCleared);
+                logged = c.drags;
+                Append(name + " brushing: drags " + c.drags + " strokes " + c.strokes + " Achievement " + c.goal.Achievement.ToString("0.000") + " NextRegion " + c.goal.NextRegion + " IsCleared " + c.goal.IsCleared);
             }
         }
         c.End();
         c.brush.enabled = true;
-        Append(name + " brush end: strokes " + c.strokes + " Achievement " + c.goal.Achievement.ToString("0.000") + " IsCleared " + c.goal.IsCleared + " reached " + reached() + (c.strokes >= StrokeCap ? " (stroke cap hit)" : ""));
+        Append(name + " brush end: drags " + c.drags + " strokes " + c.strokes + " Achievement " + c.goal.Achievement.ToString("0.000") + " IsCleared " + c.goal.IsCleared + " reached " + reached() + (c.strokes >= StrokeCap ? " (stroke cap hit)" : ""));
     }
 
     // 배경 일그러짐 세기(0.2초에 걸쳐 따라간다)와 꼬리, 털이 달성도를 따라오게 1초와 30프레임을 기다린다.
@@ -122,9 +179,76 @@ public class OrderShot3Tests
         }
     }
 
+    // 체력이 찍는 동안 0 이 되지 않게 Update 를 끈다. 막대는 그대로 보인다.
+    static void HoldHealth(string when)
+    {
+        foreach (PlayerHealth h in UnityEngine.Object.FindObjectsByType<PlayerHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            h.enabled = false;
+            Append(when + " PlayerHealth Update held off: Health " + h.Health.ToString("0.00") + " Fraction " + h.Fraction.ToString("0.000"));
+        }
+    }
+
+    // 막대가 조금 준 모습이 되게, 지금의 왜곡 정도로 체력의 4분의 1쯤이 줄 만큼만 시간을 보낸다.
+    static void DrainSome(string when)
+    {
+        try
+        {
+            WarpLevel warp = UnityEngine.Object.FindFirstObjectByType<WarpLevel>();
+            HairyBallGoal goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
+            HairyBallSettings s = goal != null ? goal.Settings : null;
+            foreach (PlayerHealth h in UnityEngine.Object.FindObjectsByType<PlayerHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (warp == null || s == null) { Append(when + " drain some: no warp or settings"); continue; }
+                float level = Mathf.Max(warp.Level, 0.01f);
+                float seconds = Mathf.Min(20f, 0.25f * s.playerHealthTotal / Mathf.Max(s.warpDrainPerSecond * level, 1e-4f));
+                h.Step(seconds, warp.Level, false);
+                Append(when + " drain some: stepped " + seconds.ToString("0.00") + "s at Level " + warp.Level.ToString("0.000") + " (warpDrainPerSecond " + s.warpDrainPerSecond + " playerHealthTotal " + s.playerHealthTotal + ") Health now " + h.Health.ToString("0.00") + " Fraction " + h.Fraction.ToString("0.000"));
+            }
+        }
+        catch (Exception ex) { Append(when + " drain some exception: " + ex.Message); }
+    }
+
+    // 왜곡 정도가 곡선 값(Raw)을 따라오지 못했으면 1초어치를 더 보내고 배경 재질에 한 번 밀어 넣는다. 털을 건드린 것으로 안 쳐졌으면 그 사실을 적고 친다.
+    static void WarpCatchUp(string when, bool brushed)
+    {
+        try
+        {
+            foreach (WarpLevel l in UnityEngine.Object.FindObjectsByType<WarpLevel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Append(when + " warp before catch up: Level " + l.Level.ToString("0.000") + " Raw " + l.Raw.ToString("0.000") + " Touched " + l.Touched);
+                if (brushed && !l.Touched)
+                {
+                    l.MarkTouched();
+                    Append(when + " warp: Touched was false after brushing (the field's Changed did not mark it), so the test called MarkTouched");
+                }
+                l.Tick(0f);
+                if (Mathf.Abs(l.Level - l.Raw) > 0.02f)
+                {
+                    for (int i = 0; i < 10; i++) l.Tick(0.1f);
+                    Append(when + " warp: Level was behind Raw, the test stepped 1s more: Level " + l.Level.ToString("0.000") + " Raw " + l.Raw.ToString("0.000"));
+                }
+            }
+            foreach (BallBackdropWarp w in UnityEngine.Object.FindObjectsByType<BallBackdropWarp>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                w.Push(0f);
+                Append(when + " backdrop warp pushed: Level " + w.Level.ToString("0.000") + " ReadsWarpLevel " + w.ReadsWarpLevel);
+            }
+        }
+        catch (Exception ex) { Append(when + " warp catch up exception: " + ex.Message); }
+    }
+
+    // 꼬리가 달성도만큼 따라 자랄 때까지(길어야 4초) 기다린다.
+    static IEnumerator SettleTail(HairyBallGoal goal)
+    {
+        double t = EditorApplication.timeSinceStartup;
+        while (goal != null && goal.TailShown < goal.Achievement - 0.02f && EditorApplication.timeSinceStartup - t < 4) yield return null;
+    }
+
     static IEnumerator Take(string name)
     {
         LookStage(name);
+        try { if (File.Exists(Shot(name))) File.Delete(Shot(name)); } catch (Exception) { }
         ScreenCapture.CaptureScreenshot(Shot(name));
         for (int i = 0; i < 300 && !File.Exists(Shot(name)); i++) yield return null;
         Append("shot " + name + ": exists " + File.Exists(Shot(name)) + " frame " + Time.frameCount);
@@ -167,21 +291,29 @@ public class OrderShot3Tests
 
         if (brush != null && goal != null)
         {
+            current = null;
+            HoldHealth("ball");
             PlaceComb(cursor, brush);
             for (int i = 0; i < 4; i++) yield return null;
             e = Take("before");
             while (e.MoveNext()) yield return null;
 
             var comber = new Comber(brush, goal);
-            e = BrushUntil(comber, () => goal.Achievement >= 0.45f || goal.IsCleared, 2, "half");
+            e = BrushUntil(comber, () => goal.Achievement >= 0.45f || goal.IsCleared, 1, "half");
             while (e.MoveNext()) yield return null;
             PlaceComb(cursor, brush);
             e = Settle();
             while (e.MoveNext()) yield return null;
+            e = SettleTail(goal);
+            while (e.MoveNext()) yield return null;
+            WarpCatchUp("half", true);
+            DrainSome("half");
+            yield return null;
+            yield return null;
             e = Take("half");
             while (e.MoveNext()) yield return null;
 
-            e = BrushUntil(comber, () => goal.IsCleared, 6, "done");
+            e = BrushUntil(comber, () => goal.IsCleared, 1, "done");
             while (e.MoveNext()) yield return null;
             PlaceComb(cursor, brush);
             e = Settle();
@@ -225,30 +357,61 @@ public class OrderShot3Tests
         HairyBallBrush brush = cursor != null ? cursor.Brush : UnityEngine.Object.FindFirstObjectByType<HairyBallBrush>();
         HairyBallGoal goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
         Append("cat cursor=" + (cursor != null) + " brush=" + (brush != null) + " goal=" + (goal != null));
-        if (cursor != null) cursor.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+        current = null;
+        HoldHealth("cat");
+        // 빗은 오른쪽 아래에 세워 둔다. 오른쪽 위의 체력 막대와 공을 가리지 않는다.
+        Vector2 rest = new Vector2(Screen.width * 0.9f, Screen.height * 0.16f);
+        if (cursor != null) cursor.PlaceForCheck(rest, Vector2.zero);
         for (int i = 0; i < 4; i++) yield return null;
         LookAround();
-        e = Take("cat");
+        WarpCatchUp("cat_before", false);
+        yield return null;
+        e = Take("cat_before");
         while (e.MoveNext()) yield return null;
 
         if (brush != null && goal != null)
         {
             var comber = new Comber(brush, goal);
-            e = BrushUntil(comber, () => goal.Achievement >= 0.45f || goal.IsCleared, 2, "cat_half");
+            e = BrushUntil(comber, () => goal.Achievement >= 0.45f || goal.IsCleared, 1, "cat_half");
             while (e.MoveNext()) yield return null;
-            if (cursor != null) cursor.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+            if (cursor != null) cursor.PlaceForCheck(rest, Vector2.zero);
             e = Settle();
             while (e.MoveNext()) yield return null;
+            e = SettleTail(goal);
+            while (e.MoveNext()) yield return null;
+            WarpCatchUp("cat_half", true);
+            DrainSome("cat_half");
+            yield return null;
+            yield return null;
             e = Take("cat_half");
+            while (e.MoveNext()) yield return null;
+
+            e = BrushUntil(comber, () => goal.IsCleared, 1, "cat_done");
+            while (e.MoveNext()) yield return null;
+            if (cursor != null) cursor.PlaceForCheck(rest, Vector2.zero);
+            e = Settle();
+            while (e.MoveNext()) yield return null;
+            e = SettleTail(goal);
+            while (e.MoveNext()) yield return null;
+            WarpCatchUp("cat_done", true);
+            yield return null;
+            yield return null;
+            LookAround();
+            e = Take("cat_done");
             while (e.MoveNext()) yield return null;
         }
         else Append("cat: missing brush or goal, no cat_half");
 
         yield return new ExitPlayMode();
         Append("cat back in edit mode: isPlaying=" + EditorApplication.isPlaying);
-        if (!File.Exists(Shot("cat"))) Assert.Fail("no picture: " + Shot("cat") + " (log " + Report + ")");
-        Append("cat file " + new FileInfo(Shot("cat")).Length + " bytes");
-        Assert.Pass("cat picture at " + Shot("cat"));
+        string none = "";
+        foreach (string name in new[] { "cat_before", "cat_half", "cat_done" })
+        {
+            if (!File.Exists(Shot(name))) none += " " + Shot(name);
+            else Append(name + " file " + new FileInfo(Shot(name)).Length + " bytes");
+        }
+        if (none.Length > 0) Assert.Fail("no picture:" + none + " (log " + Report + ")");
+        Assert.Pass("cat pictures at " + Folder + Tag + "_cat_*.png");
     }
 
     // 빗은 공 밖 오른쪽 위에 세워 둔다. 공을 가리지 않는다.
@@ -279,8 +442,21 @@ public class OrderShot3Tests
             foreach (HairyBallGoal g in goals)
             {
                 achievement = g.Achievement;
-                Append(when + " goal on " + g.gameObject.name + ": Achievement " + g.Achievement.ToString("0.000") + " Gathered " + g.Gathered.ToString("0.000") + " Progress " + g.Progress.ToString("0.000") + " IsCleared " + g.IsCleared + " FarthestDegrees " + g.FarthestDegrees.ToString("0.0") + " TailShown " + g.TailShown.ToString("0.000"));
+                Append(when + " goal on " + g.gameObject.name + ": Achievement " + g.Achievement.ToString("0.000") + " NextRegion " + g.NextRegion + " RegionCount " + g.RegionCount + " Progress " + g.Progress.ToString("0.000") + " IsCleared " + g.IsCleared + " FarthestDegrees " + g.FarthestDegrees.ToString("0.0") + " TailShown " + g.TailShown.ToString("0.000"));
             }
+            Append(when + " brushing so far: drags " + (current != null ? current.drags : 0) + " strokes " + (current != null ? current.strokes : 0));
+            WarpLevel[] levels = UnityEngine.Object.FindObjectsByType<WarpLevel>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (levels.Length == 0) Append(when + " WarpLevel: none");
+            foreach (WarpLevel l in levels)
+                Append(when + " WarpLevel on " + l.gameObject.name + " enabled " + l.enabled + ": Level " + l.Level.ToString("0.000") + " Raw " + l.Raw.ToString("0.000") + " Touched " + l.Touched);
+            PlayerHealth[] healths = UnityEngine.Object.FindObjectsByType<PlayerHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (healths.Length == 0) Append(when + " PlayerHealth: none");
+            foreach (PlayerHealth h in healths)
+                Append(when + " PlayerHealth on " + h.gameObject.name + " enabled " + h.enabled + " (the test holds its Update off): Health " + h.Health.ToString("0.00") + " Fraction " + h.Fraction.ToString("0.000") + " IsDead " + h.IsDead + " HasFailed " + h.HasFailed);
+            SpikeExclaim[] marks = UnityEngine.Object.FindObjectsByType<SpikeExclaim>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (marks.Length == 0) Append(when + " SpikeExclaim: none");
+            foreach (SpikeExclaim x in marks)
+                Append(when + " SpikeExclaim on " + x.gameObject.name + ": VisibleMarks " + x.VisibleMarks + " ActiveMarks " + x.ActiveMarks + " AtRim " + x.AtRim + " Shown " + x.Shown);
             BallBackdropWarp[] warps = UnityEngine.Object.FindObjectsByType<BallBackdropWarp>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             if (warps.Length == 0) Append(when + " BallBackdropWarp: none");
             foreach (BallBackdropWarp w in warps)
