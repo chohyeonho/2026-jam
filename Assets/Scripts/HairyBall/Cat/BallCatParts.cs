@@ -58,6 +58,31 @@ namespace BeforeJam.HairyBall
         public bool IsTailShown => shown > 0f;
         /// <summary>지금 보이는 꼬리 길이 몫. 없으면 0, 다 자랐으면 1.</summary>
         public float TailScale => tail != null ? shown : 0f;
+        /// <summary>꼬리 길이에 곱하는 배율. 1이면 제 길이다. 꼬리 당기기(TailPullLayer)가 당긴 만큼 키운다.</summary>
+        public float TailStretch { get; set; } = 1f;
+        /// <summary>꼬리가 붙은 자리의 바깥 방향(월드, 단위 벡터).</summary>
+        public Vector3 TailDirectionWorld => transform.TransformDirection(tailDirection).normalized;
+        /// <summary>꼬리의 굵기(월드, 지름쯤). 털 꼬리의 가운데 굵기 값을 따른다.</summary>
+        public float TailThicknessWorld
+        {
+            get
+            {
+                HairyBallSettings settings = goal != null ? goal.Settings : null;
+                float mid = settings != null ? settings.tailFurMidWidth : 1.2f;
+                return look.tailRadius * Mathf.Max(mid, 0.2f) * 2f * Mathf.Abs(transform.lossyScale.x);
+            }
+        }
+
+        /// <summary>지금 그려진 꼬리의 뿌리, 가운데 마디, 끝의 월드 자리. 꼬리가 나오지 않았으면 false.</summary>
+        public bool TryGetTailLine(out Vector3 root, out Vector3 middle, out Vector3 tip)
+        {
+            root = middle = tip = transform.position;
+            if (tail == null || !chainReady || chainWorld == null || chainWorld.Length < 2 || drawn <= 0f) return false;
+            root = chainWorld[0];
+            middle = chainWorld[chainWorld.Length / 2];
+            tip = chainWorld[chainWorld.Length - 1];
+            return true;
+        }
 
         void Start()
         {
@@ -163,6 +188,10 @@ namespace BeforeJam.HairyBall
 
             Transform root = tail.transform;
             BallCatLogic.TailRestPoints(look, tailDirection, grow, restLocal);
+            // 당겨진 만큼 길이를 늘인다(TailStretch). 쉬는 꼴을 뿌리에서 고르게 늘여 꼴은 그대로다.
+            float stretch = Mathf.Max(TailStretch, 0.01f);
+            if (!Mathf.Approximately(stretch, 1f))
+                for (int i = 0; i < points; i++) restLocal[i] *= stretch;
             for (int i = 0; i < points; i++) chainWorld[i] = root.TransformPoint(restLocal[i]);
             TailChainLogic.RestDirections(chainWorld, restDirections);
             Vector3 rootWorld = chainWorld[0];
@@ -387,6 +416,8 @@ namespace BeforeJam.HairyBall
             parts = brush.gameObject.AddComponent<BallCatParts>();
             parts.look = look;
             parts.Rebuild();
+            // 꼬리가 붙는 공에는 꼬리 당기기 층도 붙인다(정리가 끝난 뒤 왼쪽 끌기로 꼬리를 뽑는다).
+            if (brush.GetComponent<TailPullLayer>() == null) brush.gameObject.AddComponent<TailPullLayer>();
             return parts;
         }
     }

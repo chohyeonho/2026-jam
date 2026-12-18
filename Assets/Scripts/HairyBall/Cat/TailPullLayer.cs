@@ -1,0 +1,266 @@
+// 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
+// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 꼬리가 뻗은 쪽으로 끌면 꼬리가 늘어나고(BallCatParts.TailStretch), 끝까지 뽑으면 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
+// 뽑기 전에 놓으면 꼬리가 제 길이로 되돌아간다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
+// 꼬리를 잡고 있는 동안만 빗질 입력을 막는다(HairyBallBrush.InputBlocked). 꼬리가 아닌 곳을 끌면 예전처럼 털이 빗긴다(정리 끝은 되돌아가지 않는다).
+// 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
+// BallCatBootstrap이 꼬리(BallCatParts)를 붙이는 공에 함께 붙인다. 씬 파일은 고치지 않는다.
+using System;
+using Jam.Core.Effects;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BeforeJam.HairyBall
+{
+    public class TailPullLayer : MonoBehaviour
+    {
+        public const string HintName = "Tail Pull Hint";
+        public const string BurstName = "Tail Pull Burst";
+        /// <summary>다 뽑은 뒤 퍼즐을 닫기까지 두는 시간(초). 터지는 효과가 보일 틈이다.</summary>
+        public const float FinishDelaySeconds = 1f;
+
+        readonly TailPullState state = new TailPullState();
+        HairyBallGoal goal;
+        BallCatParts parts;
+        HairyBallBrush brush;
+        Camera viewCamera;
+        PixelFxPlayer hint;
+        PixelFxPlayer burst;
+        bool hintOn;
+        int lookFrame = -1000;
+
+        /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
+        public bool IsActive => state.Enabled;
+        /// <summary>지금 꼬리를 잡고 있는지.</summary>
+        public bool IsGrabbing => state.Grabbing;
+        /// <summary>당긴 양 0~1.</summary>
+        public float Pulled => state.Pulled;
+        /// <summary>꼬리가 다 뽑혔는지.</summary>
+        public bool IsOut => state.IsOut;
+        /// <summary>꼬리가 다 뽑힌 순간 한 번.</summary>
+        public event Action PulledOut;
+        /// <summary>꼬리에서 되풀이해 나오는 효과. 아직 만들지 않았으면 null.</summary>
+        public PixelFxPlayer Hint => hint;
+        /// <summary>다 뽑는 순간 터지는 효과. 아직 만들지 않았으면 null.</summary>
+        public PixelFxPlayer Burst => burst;
+        /// <summary>되풀이 효과가 지금 나오는 중인지.</summary>
+        public bool IsHintShown => hintOn;
+
+        /// <summary>화면 좌표를 셈할 카메라. 비우면 Camera.main이다.</summary>
+        public Camera ViewCamera
+        {
+            get => viewCamera != null ? viewCamera : Camera.main;
+            set => viewCamera = value;
+        }
+
+        bool Find()
+        {
+            if (goal != null && parts != null) return true;
+            if (Time.frameCount - lookFrame < 15) return false;
+            lookFrame = Time.frameCount;
+            if (parts == null) parts = GetComponent<BallCatParts>();
+            if (brush == null) brush = GetComponent<HairyBallBrush>();
+            if (goal == null) goal = GetComponent<HairyBallGoal>();
+            if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
+            return goal != null && parts != null;
+        }
+
+        void Update()
+        {
+            if (!Find()) return;
+            Refresh();
+            Mouse mouse = Mouse.current;
+            if (mouse != null && state.Enabled)
+            {
+                Vector2 pointer = mouse.position.ReadValue();
+                if (mouse.leftButton.wasPressedThisFrame) Begin(pointer);
+                else if (mouse.leftButton.isPressed) Drag(pointer);
+                else if (mouse.leftButton.wasReleasedThisFrame) End();
+            }
+            HairyBallSettings settings = goal.Settings;
+            state.Tick(Time.deltaTime, settings != null ? settings.tailPullReturnSeconds : 0.25f);
+            Apply();
+        }
+
+        // 설정과 정리 끝을 읽어 당기기를 켜고 끈다. 켜져 있는 씬에서는 꼬리가 뽑히기 전까지 목표가 퍼즐을 닫지 않게 한다.
+        void Refresh()
+        {
+            HairyBallSettings settings = goal.Settings;
+            bool on = settings != null && settings.tailPullEnabled;
+            goal.HoldFinish = on && !state.IsOut;
+            state.Enabled = on && goal.IsCleared;
+            if (!state.Enabled && state.Grabbing) state.End();
+        }
+
+        // 당긴 양을 꼬리 길이와 빗질 막기에 옮긴다.
+        void Apply()
+        {
+            HairyBallSettings settings = goal.Settings;
+            parts.TailStretch = TailPullLogic.Stretch(state.Pulled, settings != null ? settings.tailPullStretch : 1.4f);
+            if (brush != null) brush.InputBlocked = state.Grabbing;
+        }
+
+        // 꼬리와 공의 화면 자리. 꼬리가 나오지 않았거나 카메라가 없으면 false.
+        bool TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)
+        {
+            root = tip = ballCenter = Vector2.zero;
+            reach = ballRadius = 0f;
+            rootFacing = false;
+            Camera cam = ViewCamera;
+            if (cam == null || parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 tipWorld)) return false;
+            Vector3 rootScreen = cam.WorldToScreenPoint(rootWorld);
+            Vector3 tipScreen = cam.WorldToScreenPoint(tipWorld);
+            if (rootScreen.z <= 0f || tipScreen.z <= 0f) return false;
+            root = rootScreen;
+            tip = tipScreen;
+            Transform ball = parts.transform;
+            Vector3 center = ball.position;
+            float worldRadius = Mathf.Abs(ball.lossyScale.x);
+            ballCenter = cam.WorldToScreenPoint(center);
+            ballRadius = ((Vector2)cam.WorldToScreenPoint(center + cam.transform.up * worldRadius) - ballCenter).magnitude;
+            // 굵기는 꼬리 가운데 자리에서 화면 픽셀로 바꾼다.
+            Vector3 mid = (rootWorld + tipWorld) * 0.5f;
+            float thickness = ((Vector2)cam.WorldToScreenPoint(mid + cam.transform.up * parts.TailThicknessWorld) - (Vector2)cam.WorldToScreenPoint(mid)).magnitude;
+            HairyBallSettings settings = goal != null ? goal.Settings : null;
+            reach = thickness * (settings != null ? settings.tailPullGrabScale : 1.5f);
+            rootFacing = Vector3.Dot(parts.TailDirectionWorld, (cam.transform.position - center).normalized) > 0f;
+            return true;
+        }
+
+        /// <summary>지금 화면에서 꼬리의 뿌리와 끝 자리(픽셀). 꼬리가 나오지 않았으면 false. 확인과 연출용.</summary>
+        public bool TryGetTailOnScreen(out Vector2 root, out Vector2 tip)
+        {
+            return TryScreen(out root, out tip, out float _, out bool _, out Vector2 _, out float _);
+        }
+
+        /// <summary>화면 자리 pointer에서 왼쪽 단추를 누른 것과 같다. 꼬리를 잡았으면 true. 입력 대신 부를 수 있다.</summary>
+        public bool Begin(Vector2 pointer)
+        {
+            if (!Find()) return false;
+            Refresh();
+            if (!TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
+            bool grabbed = state.Begin(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
+            Apply();
+            return grabbed;
+        }
+
+        /// <summary>잡은 채 화면 자리 pointer로 끈 것과 같다. 이번에 꼬리가 다 뽑혔으면 true.</summary>
+        public bool Drag(Vector2 pointer)
+        {
+            if (!Find() || !state.Grabbing) return false;
+            Camera cam = ViewCamera;
+            HairyBallSettings settings = goal.Settings;
+            float height = cam != null ? cam.pixelHeight : Screen.height;
+            bool popped = state.Drag(pointer, (settings != null ? settings.tailPullDistance : 0.25f) * height);
+            Apply();
+            if (popped) OnOut();
+            return popped;
+        }
+
+        /// <summary>왼쪽 단추를 놓은 것과 같다.</summary>
+        public void End()
+        {
+            state.End();
+            if (goal != null && parts != null) Apply();
+        }
+
+        // 다 뽑힌 순간: 되풀이 효과를 거두고 한 번 터뜨리고, 목표에 끝내기를 청한다.
+        void OnOut()
+        {
+            StopHint();
+            HairyBallSettings settings = goal.Settings;
+            if (settings != null && settings.tailPullEffect && settings.tailPullBurstEffect != null && parts.TryGetTailLine(out Vector3 root, out Vector3 _, out Vector3 _))
+            {
+                if (burst == null) burst = MakeFx(BurstName);
+                burst.Loop = PixelFxPlayer.LoopMode.Once;
+                burst.WhenFinished = PixelFxPlayer.EndAction.Hide;
+                burst.UnscaledTime = true;
+                burst.Speed = 1f;
+                burst.Effect = settings.tailPullBurstEffect;
+                Place(burst, root, settings.tailPullBurstSize);
+                burst.Play();
+            }
+            goal.HoldFinish = false;
+            goal.FinishAfterPull(FinishDelaySeconds);
+            try
+            {
+                PulledOut?.Invoke();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
+            }
+        }
+
+        // 꼬리가 이번 프레임에 놓인 뒤 효과를 꼬리에 붙인다. 꼬리와 함께 움직인다.
+        void LateUpdate()
+        {
+            if (goal == null || parts == null) return;
+            HairyBallSettings settings = goal.Settings;
+            bool show = state.Enabled && !state.IsOut && settings != null && settings.tailPullEffect && settings.tailPullHintEffect != null
+                && ViewCamera != null && parts.TryGetTailLine(out Vector3 _, out Vector3 _, out Vector3 _);
+            if (!show)
+            {
+                StopHint();
+                return;
+            }
+            parts.TryGetTailLine(out Vector3 root, out Vector3 middle, out Vector3 tip);
+            if (hint == null) hint = MakeFx(HintName);
+            hint.Loop = PixelFxPlayer.LoopMode.Loop;
+            hint.WhenFinished = PixelFxPlayer.EndAction.Hide;
+            hint.UnscaledTime = true;
+            hint.Speed = settings.tailPullHintSpeed;
+            hint.RepeatDelay = settings.tailPullHintPause;
+            if (hint.Effect != settings.tailPullHintEffect) hint.Effect = settings.tailPullHintEffect;
+            // 꼬리 가운데와 끝 사이에 둔다.
+            Place(hint, Vector3.Lerp(middle, tip, 0.5f), settings.tailPullHintSize);
+            if (!hintOn || !hint.IsPlaying)
+            {
+                hint.Play();
+                hintOn = true;
+            }
+        }
+
+        void StopHint()
+        {
+            if (!hintOn) return;
+            hintOn = false;
+            if (hint != null) hint.Stop();
+        }
+
+        PixelFxPlayer MakeFx(string fxName)
+        {
+            var go = new GameObject(fxName);
+            var spriteRenderer = go.AddComponent<SpriteRenderer>();
+            spriteRenderer.sortingOrder = 10;
+            var player = go.AddComponent<PixelFxPlayer>();
+            player.PlayOnEnable = false;
+            return player;
+        }
+
+        // 효과 그림의 한가운데가 at에 오고 높이가 size(월드)가 되게, 카메라를 보게 놓는다. 프레임의 피벗은 효과의 원점이라 그림 한가운데와의 차이만큼 민다.
+        void Place(PixelFxPlayer fx, Vector3 at, float size)
+        {
+            Camera cam = ViewCamera;
+            if (fx == null || fx.Effect == null || cam == null) return;
+            Bounds bounds = fx.Effect.LocalBounds;
+            float scale = Mathf.Max(size, 0.01f) / Mathf.Max(bounds.size.y, 1e-4f);
+            Transform t = fx.transform;
+            t.rotation = cam.transform.rotation;
+            t.localScale = Vector3.one * scale;
+            t.position = at - t.rotation * (bounds.center * scale);
+        }
+
+        void OnDisable()
+        {
+            if (brush != null) brush.InputBlocked = false;
+            if (goal != null) goal.HoldFinish = false;
+            if (parts != null) parts.TailStretch = 1f;
+        }
+
+        void OnDestroy()
+        {
+            if (hint != null) Destroy(hint.gameObject);
+            if (burst != null) Destroy(burst.gameObject);
+        }
+    }
+}
