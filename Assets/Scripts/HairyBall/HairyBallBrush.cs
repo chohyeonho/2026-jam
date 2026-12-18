@@ -140,11 +140,27 @@ namespace BeforeJam.HairyBall
             {
                 Vector3 n = vertices[i];
                 float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(n, center), -1f, 1f));
-                if (distance >= radius) continue;
-                Vector3 projected = Vector3.ProjectOnPlane(d, n);
-                if (projected.sqrMagnitude < 1e-12f) continue;
-                float weight = settings.brushStrength * (1f - SmoothStep01(distance / radius)) * Hold(n);
-                field.SetVector(i, Vector3.Lerp(vectors[i], projected.normalized * mean, weight));
+                Vector3 v = vectors[i];
+                bool changed = false;
+                if (distance < radius)
+                {
+                    Vector3 projected = Vector3.ProjectOnPlane(d, n);
+                    if (projected.sqrMagnitude >= 1e-12f)
+                    {
+                        float weight = settings.brushStrength * (1f - SmoothStep01(distance / radius)) * Hold(n);
+                        v = Vector3.Lerp(v, projected.normalized * mean, weight);
+                        changed = true;
+                    }
+                }
+                // 빗이 민 털이 앞쪽과 양옆 둘레로 밀려 그곳 털을 흐트러뜨린다(CombSpillLogic). 뒤쪽은 그대로다.
+                float spill = CombSpillLogic.Weight(center, d, n, radius, settings.combSpillReach, settings.combSpillStrength,
+                    settings.combSpillSideRatio, settings.combSpill, out Vector3 push);
+                if (spill > 0f)
+                {
+                    v = CombSpillLogic.Disturb(v, push, spill * Hold(n), mean);
+                    changed = true;
+                }
+                if (changed) field.SetVector(i, v);
             }
             field.NotifyChanged();
         }
