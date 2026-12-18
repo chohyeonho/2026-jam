@@ -346,7 +346,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.OrbitCamera
   target: {fileID: 801641238}
-  distance: 3.9
+  distance: 4.55
   minDistance: 2
   maxDistance: 8
   rotateSpeed: 0.25
