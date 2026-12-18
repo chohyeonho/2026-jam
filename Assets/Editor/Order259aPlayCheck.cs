@@ -1,4 +1,4 @@
-// 주문 259의 temp 실행 확인. 가지 tcat4b에만 둔다. develop에 합치지 않는다.
+// 주문 259의 temp 실행 확인. 가지 tcat5a에만 둔다. develop에 합치지 않는다.
 // HairyCatSandbox를 Play로 열고 2초 뒤 그림을 찍은 다음, 꼬리에서 가장 먼 털이 뾰족하게 솟는 지점을 잡아 꼬리 쪽으로 2도씩 끈다.
 using System;
 using System.Collections.Generic;
@@ -11,12 +11,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class Ordercat4bPlayCheck
+static class Ordercat5aPlayCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Marker = Folder + "cat4b.marker";
-    const string Report = Folder + "cat4b_play.txt";
-    const string StateKey = "Ordercat4b.State";
+    const string Marker = Folder + "cat5a.marker";
+    const string Report = Folder + "cat5a_play.txt";
+    const string StateKey = "Ordercat5a.State";
     const float StepDegrees = 2f;
     const double DragSeconds = 60;
 
@@ -36,7 +36,7 @@ static class Ordercat4bPlayCheck
     static ZeroFinder finder;
     static HairyBallGoal goal;
 
-    static Ordercat4bPlayCheck()
+    static Ordercat5aPlayCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
@@ -163,9 +163,9 @@ static class Ordercat4bPlayCheck
             Camera cam = Camera.main;
             if (cam == null) { Append("no main camera"); Stop(); return; }
             Vector3 c = surface.Center;
-            Shoot(cam, c, new Vector3(0f, 0.25f, 2f), "cat4b_cat_front.png");
-            Shoot(cam, c, new Vector3(2f, 0.3f, 0.6f), "cat4b_cat_side.png");
-            Shoot(cam, c, cam.transform.position - c, "cat4b_cat_play.png");
+            Shoot(cam, c, new Vector3(0f, 0.25f, 2f), "cat5a_cat_front.png");
+            Shoot(cam, c, new Vector3(2f, 0.3f, 0.6f), "cat5a_cat_side.png");
+            Shoot(cam, c, cam.transform.position - c, "cat5a_cat_play.png");
             dragAt = now;
             return;
         }
@@ -174,7 +174,7 @@ static class Ordercat4bPlayCheck
         {
             if (now - clearedAt < 1) return;
             Camera cam = Camera.main;
-            if (cam != null) Shoot(cam, surface.Center, new Vector3(2f, 0.3f, 0.6f), "cat4b_cat_cleared.png");
+            if (cam != null) Shoot(cam, surface.Center, new Vector3(2f, 0.3f, 0.6f), "cat5a_cat_cleared.png");
             Stop();
             return;
         }
