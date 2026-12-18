@@ -127,5 +127,19 @@ namespace BeforeJam.HairyBall
         [Range(30, 480)] public int tailSwayStepsPerSecond = 120;
         [Tooltip("한 프레임에 밟는 걸음의 한도. 프레임이 끊겨 이보다 밀린 시간은 버린다. 너무 적음 2(30프레임에서 꼬리가 느리게 간다), 너무 많음 32(끊긴 뒤 한꺼번에 셈한다), 중간 8.")]
         [Range(1, 32)] public int tailSwayMaxSteps = 8;
+
+        [Header("배경 일그러짐 (방 그림이 털 방향대로 밀린다)")]
+        [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 진행도에 따라 정해지고, 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
+        public bool backdropWarpEnabled = true;
+        [Tooltip("공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 너무 느슨 2(거의 안 보인다), 너무 빡빡 14(가구가 뭉개져 방으로 안 읽힌다), 중간 6.")]
+        [Range(0f, 20f)] public float backdropWarpHairCells = 6f;
+        [Tooltip("집는 점 둘(털이 솟는 지점 쪽 윤곽 바깥)이 그림을 더 미는 세기의 배수. 1이면 14칸과 9칸. 너무 느슨 0.3(집힌 자리가 안 보인다), 너무 빡빡 2.5(그림이 찢긴 듯 겹친다), 중간 1.")]
+        [Range(0f, 3f)] public float backdropWarpPinchScale = 1f;
+        [Tooltip("공 중심에서 이 거리(공 반지름 배)까지는 온전히 밀린다. 바깥 거리까지 부드럽게 줄어든다.")]
+        [Range(1f, 3f)] public float backdropWarpReachInner = 1.25f;
+        [Tooltip("공 중심에서 이 거리(공 반지름 배) 밖은 그림이 그대로다. 너무 느슨 1.6(공 바로 옆만 밀려 티가 안 난다), 너무 빡빡 4(화면 전체가 밀려 가장자리가 잘린다), 중간 2.4.")]
+        [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.4f;
+        [Tooltip("밀림을 고르지 않게 하는 잡음의 간격(칸). 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
+        [Range(2f, 64f)] public float backdropWarpNoiseCells = 16f;
     }
 }
