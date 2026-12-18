@@ -281,7 +281,7 @@ namespace BeforeJam.HairyBall
         [Tooltip("잡을 수 있는 범위. 꼬리 가운데 선에서 꼬리 굵기의 이 배수 안을 누르면 잡힌다. 너무 느슨 3(꼬리에서 먼 빈 곳을 눌러도 잡힌다), 너무 빡빡 0.5(꼬리 한가운데를 정확히 눌러야 한다), 중간 1.5.")]
         [Range(0.25f, 4f)] public float tailPullGrabScale = 1.5f;
         [Tooltip("끝까지 뽑는 데 드는 끌기 거리(화면 높이에 대한 비율). 꼬리가 뻗은 쪽으로 끈 거리만 센다. 너무 느슨 0.08(살짝 건드려도 뽑힌다), 너무 빡빡 0.6(화면 밖까지 끌어야 한다), 중간 0.25.")]
-        [Range(0.02f, 1f)] public float tailPullDistance = 0.25f;
+        [Range(0.02f, 1f)] public float tailPullDistance = 0.45f;
         [Tooltip("화면 가장자리 띠의 폭(화면 짧은 변에 대한 비율). 뿌리에서 멀어지는 쪽으로 끌다가 포인터가 이 띠에 닿으면 끌기 거리와 상관없이 뽑힌다. 뿌리 쪽으로 끌어 닿은 것은 치지 않는다. 0이면 쓰지 않는다. 너무 느슨 0.15(화면 가운데 가까이에서도 뽑힌다), 너무 빡빡 0.005(화면 끝 몇 픽셀에 정확히 대야 한다), 중간 0.03.")]
         [Range(0f, 0.2f)] public float tailPullEdgeShare = 0.03f;
         [Tooltip("끝까지 당겼을 때 꼬리 길이의 배율. 당긴 만큼 1에서 이 값으로 늘어난다. 너무 느슨 1.1(당겨도 늘어나는 것이 안 보인다), 너무 빡빡 2.5(고무줄처럼 늘어나 꼬리로 안 보인다), 중간 1.4.")]
@@ -356,6 +356,12 @@ namespace BeforeJam.HairyBall
         [Range(0.05f, 3f)] public float meteorPopSeconds = 0.45f;
         [Tooltip("가운데 흰 동그란 퐁이 떠 있는 시간(초). 작은 동그라미로 떴다가 큰 동그라미가 되고 꺼진다. 0이면 뜨지 않는다. 너무 느슨 0.02(한 프레임도 안 돼 못 본다), 너무 빡빡 0.25(흰 덩어리가 남아 번쩍임처럼 세다), 중간 0.07.")]
         [Range(0f, 0.3f)] public float meteorPopFlashSeconds = 0.07f;
+        [Tooltip("흰 고리: 닿는 순간 닿은 자리에서 공 겉에 붙어 커지며 옅어져 사라지는 얇은 흰 픽셀 고리의 끝 크기(닿은 자리에서 잰 각거리, 라디안). 뭉치는 반지름(meteorRadius)보다 크면 뭉치는 반지름까지만 커진다. 너무 느슨 0.2(가운데 퐁에 겹쳐 고리로 안 읽힌다), 너무 빡빡 1.2(공 한 면을 넘어 쾅처럼 세다), 중간 0.6.")]
+        [Range(0.05f, 2f)] public float meteorRingRadius = 0.6f;
+        [Tooltip("흰 고리가 커지며 옅어져 사라지는 데 걸리는 시간(초). 너무 느슨 1(고리가 오래 남아 시끄럽다), 너무 빡빡 0.15(깜박임이라 못 본다), 중간 0.4.")]
+        [Range(0.05f, 2f)] public float meteorRingSeconds = 0.4f;
+        [Tooltip("흰 고리를 이루는 흰 점의 수. 점마다 한 칸 흰색에 짙은 보라 테두리다. 너무 느슨 10(고리가 아니라 점 몇 개로 보인다), 너무 빡빡 64(테두리끼리 겹쳐 굵은 띠가 된다), 중간 28.")]
+        [Range(6, 64)] public int meteorRingDots = 28;
         [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 아주 연한 노랑. 나머지는 흰색과 아래 분홍이다.")]
         public Color meteorPopYellow = new Color(1f, 0.96f, 0.72f, 1f);
         [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 연한 분홍.")]
