@@ -87,7 +87,9 @@ namespace BeforeJam.HairyBall
         [Min(0f)] public float smallVectorThreshold = 0.05f;
 
         [Header("꼬리 목표")]
-        [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
+        [Tooltip("켜면 털을 모을 곳(꼬리 자리, 동그라미)이 늘 얼굴의 정반대편(BallFaceLogic.TailDirection)이고 아래 tailDirection 칸은 쓰이지 않는다. 얼굴이 붙는 공 씬(HairyBallSandbox, BallCatSandbox)은 켜 둔다. 얼굴 겹이 없는 고양이 씬은 HairSurface가 복사본에서 끈다.")]
+        public bool tailOppositeFace = true;
+        [Tooltip("tailOppositeFace가 켜져 있으면 쓰이지 않는다(꼬리 자리는 얼굴의 정반대다). 꺼져 있을 때의 꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
         public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
         [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;

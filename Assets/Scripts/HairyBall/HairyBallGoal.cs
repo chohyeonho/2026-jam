@@ -108,9 +108,13 @@ namespace BeforeJam.HairyBall
             if (finder != null) finder.Found -= OnFound;
         }
 
+        /// <summary>털을 모을 곳(꼬리 자리)의 방향(장의 로컬 단위 벡터). 동그라미, 꼬리, 끝 판정, 화살표, 붓이 모두 이 한 함수를 거친다.
+        /// 얼굴이 붙는 공(settings가 없거나 tailOppositeFace가 켜진 값)은 얼굴 가운데의 정반대(BallFaceLogic.TailDirection)이고,
+        /// 얼굴 겹이 없는 고양이 씬(HairSurface가 tailOppositeFace를 끈 복사본)만 tailDirection 칸을 읽는다.</summary>
         public static Vector3 TailOf(HairyBallSettings settings)
         {
-            if (settings == null || settings.tailDirection.sqrMagnitude < 1e-8f) return Vector3.back;
+            if (settings == null || settings.tailOppositeFace) return BallFaceLogic.TailDirection;
+            if (settings.tailDirection.sqrMagnitude < 1e-8f) return Vector3.back;
             return settings.tailDirection.normalized;
         }
 
