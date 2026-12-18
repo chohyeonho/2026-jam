@@ -13,12 +13,14 @@ static class Order255sLookCheck
 {
     const string Tag = "255s";
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Marker = Folder + Tag + ".marker";
+    // 둘째 돌림: 첫 돌림(255s.marker)은 Play에 든 뒤 2초 전에 Play가 밖에서 끝나 렌더가 없었다.
+    const string Run = "255t";
+    const string Marker = Folder + Run + ".marker";
     const string Report = Folder + Tag + "_look.txt";
     const string Front = Folder + Tag + "_spike_front.png";
     const string Side = Folder + Tag + "_spike_side.png";
     const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
-    const string StateKey = "Order" + Tag + ".State";
+    const string StateKey = "Order" + Run + ".State";
 
     static bool begun;
     static bool ticking;
