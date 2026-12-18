@@ -352,6 +352,201 @@ public class FlowCheckShots
         Append("done, saved value cleared " + DateTime.Now.ToString("HH:mm:ss"));
     }
 
+    // order 289 temp check, branch tstall2 only, never merged.
+    // call: unity-test <worktree> EditMode RingbackLine TestName
+    static string RingReport => Folder + "연결음_흐름_기록.txt";
+
+    static void RAppend(string line)
+    {
+        try { File.AppendAllText(RingReport, line + "\n"); } catch (Exception) { }
+    }
+
+    static void OnRingLog(string condition, string stack, LogType type)
+    {
+        string c = condition ?? "";
+        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert
+            || c.Contains("Error") || c.Contains("Exception") || c.Contains("undefined node") || c.Contains("YS"))
+            RAppend("LOG " + type + ": " + condition);
+    }
+
+    static BeforeJam.VN.VisualNovelStage RingStage() { return UnityEngine.Object.FindFirstObjectByType<BeforeJam.VN.VisualNovelStage>(); }
+    static bool EndShown() { return GameObject.Find("Ending Screen") != null; }
+    static bool IsRingback(string line) { return line != null && line.Contains("뚜르르"); }
+
+    static string SfxState()
+    {
+        BeforeJam.VN.VisualNovelStage stage = RingStage();
+        return "SfxPlaying=" + SoundManager.SfxPlaying + " AutoAdvanceWaiting=" + (stage != null && stage.AutoAdvanceWaiting);
+    }
+
+    static void PickWant()
+    {
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        {
+            if (m == null || m.GetType().Name != "OptionItem" || !m.gameObject.activeInHierarchy) continue;
+            if (Want != null && !OptionText(m).Contains(Want)) continue;
+            MethodInfo pick = m.GetType().GetMethod("InvokeOptionSelected", Any, null, Type.EmptyTypes, null);
+            if (pick != null) { try { pick.Invoke(m, null); } catch (Exception) { } }
+            RAppend("   option picked: " + OptionText(m));
+            return;
+        }
+    }
+
+    static void PressLine()
+    {
+        DialogueRunner runner = Runner();
+        if (runner != null) runner.RequestNextLine();
+    }
+
+    static int RingSeen;
+    static int RingLeft;
+    static int RingStalls;
+
+    // From the ribbon choice to the end screen, every line logged with the time it shows.
+    // press: the ringback line is pressed 0.3 s after it shows, and again every 0.3 s until the line changes; else it is waited on.
+    static IEnumerator RunEnding(bool press, string label, bool shoot)
+    {
+        RingSeen = 0; RingLeft = 0; RingStalls = 0;
+        double t0 = Time.realtimeSinceStartup;
+        string last = LineText();
+        double ringAt = -1;
+        int presses = 0;
+        bool shot = false;
+        double nextPress = t0 + 0.4;
+        double checkAt = -1;
+        RAppend(label + " 0.00s node=" + CurrentNode() + " line=" + last);
+        while (!EndShown() && Time.realtimeSinceStartup - t0 < 300)
+        {
+            yield return null;
+            double t = Time.realtimeSinceStartup;
+            string ts = (t - t0).ToString("0.00") + "s";
+            string now = LineText();
+            if (checkAt > 0 && t >= checkAt)
+            {
+                checkAt = -1;
+                RAppend(label + "   0.3s after leaving the ringback line: " + SfxState() + " line=" + now);
+            }
+            if (now != last)
+            {
+                bool wasRing = IsRingback(last);
+                string extra = wasRing ? "   <- left the ringback line after " + (t - ringAt).ToString("0.00") + "s, presses=" + presses + ", " + SfxState() : "";
+                RAppend(label + " " + ts + " node=" + CurrentNode() + " line=" + now + extra);
+                if (wasRing) { RingLeft++; checkAt = t + 0.3; }
+                last = now;
+                nextPress = t + 0.4;
+                if (IsRingback(now))
+                {
+                    RingSeen++;
+                    ringAt = t;
+                    presses = 0;
+                    BeforeJam.VN.VisualNovelStage stage = RingStage();
+                    AudioClip clip = stage != null ? stage.SoundClip("ringback") : null;
+                    RAppend(label + "   ringback line " + RingSeen + " shows: " + SfxState()
+                        + " clip=" + (clip != null ? clip.name + " " + clip.length.ToString("0.00") + "s" : "(none)"));
+                    nextPress = press ? t + 0.3 : double.MaxValue;
+                }
+                continue;
+            }
+            if (IsRingback(now))
+            {
+                if (!press && shoot && !shot && t - ringAt >= 1.0)
+                {
+                    shot = true;
+                    yield return Shot("연결음_줄.png");
+                    RAppend(label + "   shot 연결음_줄.png at " + (Time.realtimeSinceStartup - ringAt).ToString("0.00") + "s on the line, exists=" + File.Exists(Folder + "연결음_줄.png") + " line still=" + LineText());
+                    continue;
+                }
+                if (!press && t - ringAt > 12)
+                {
+                    RingStalls++;
+                    RAppend(label + "   STALL: the ringback line did not move by itself in 12s, " + SfxState() + "; pressing to go on");
+                    PressLine();
+                    ringAt = t;
+                    continue;
+                }
+                if (t >= nextPress)
+                {
+                    presses++;
+                    string before = SfxState();
+                    PressLine();
+                    RAppend(label + "   press " + presses + " at " + (t - ringAt).ToString("0.00") + "s on the ringback line, before: " + before);
+                    nextPress = t + 0.3;
+                }
+                continue;
+            }
+            if (t >= nextPress)
+            {
+                nextPress = t + 0.4;
+                if (OptionTexts().Length > 0) PickWant(); else PressLine();
+            }
+        }
+        RAppend(label + " end: end screen=" + EndShown() + " ringback lines=" + RingSeen + " left=" + RingLeft + " stalls=" + RingStalls
+            + " seconds=" + (Time.realtimeSinceStartup - t0).ToString("0.0"));
+    }
+
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator RingbackLine()
+    {
+        try { if (File.Exists(RingReport)) File.Delete(RingReport); } catch (Exception) { }
+        RAppend(Head() + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        Want = null;
+        VnContinue.Save(VnContinue.EndingSeen);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene(ScenePath);
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        Application.logMessageReceived -= OnRingLog;
+        Application.logMessageReceived += OnRingLog;
+        string fail = "";
+        for (int pass = 0; pass < 2; pass++)
+        {
+            bool press = pass == 0;
+            string label = press ? "(가) press" : "(나) wait";
+            if (pass == 1)
+            {
+                VnContinue.Save(VnContinue.EndingSeen);
+                ScreenFade.LoadScene("VNMain");
+                yield return Wait(1);
+                yield return WaitFor(() => ShownMenu() != null && !EndShown(), 20);
+            }
+            else yield return WaitFor(() => ShownMenu() != null, 15);
+            yield return Wait(2);
+            VnMainMenu menu = ShownMenu();
+            Button cont = FindButton("이어하기");
+            RAppend(label + " main menu: shown=" + (menu != null) + " can continue=" + (menu != null && menu.CanContinue)
+                + " stage=" + (RingStage() != null) + " runner=" + (Runner() != null));
+            if (menu == null || cont == null || !cont.interactable) { fail += label + " continue cannot be pressed; "; RAppend(label + " STOP: continue cannot be pressed"); break; }
+            cont.onClick.Invoke();
+            yield return Wait(3.5);
+            RAppend(label + " continued: node=" + CurrentNode() + " line=" + LineText());
+            Want = "풀어 주지";
+            double b = EditorApplication.timeSinceStartup;
+            while (!RibbonOptionsShown() && EditorApplication.timeSinceStartup - b < 60)
+            {
+                yield return Wait(0.4);
+                if (!RibbonOptionsShown()) PressLine();
+            }
+            yield return Wait(1);
+            RAppend(label + " ribbon options: " + OptionTexts());
+            if (!RibbonOptionsShown()) { fail += label + " no ribbon options; "; break; }
+            PickWant();
+            yield return RunEnding(press, label, !press);
+            yield return Wait(3.5);
+            RAppend(label + " end screen shown=" + EndShown());
+            if (!EndShown()) fail += label + " no end screen; ";
+            if (RingSeen != 2) fail += label + " ringback lines " + RingSeen + "; ";
+            if (RingStalls > 0) fail += label + " stalls " + RingStalls + "; ";
+        }
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        Application.logMessageReceived -= OnRingLog;
+        yield return new ExitPlayMode();
+        RAppend("done " + DateTime.Now.ToString("HH:mm:ss") + " fail=" + fail);
+        Assert.IsEmpty(fail);
+    }
+
     [UnityTest]
     [Timeout(900000)]
     public IEnumerator FailThenContinue_ThenClearThenContinue()
