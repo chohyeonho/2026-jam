@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class MeteorShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별";
+    const string Tag = "별똥별2";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -161,10 +161,34 @@ public class MeteorShots
             else spot = fieldTransform.InverseTransformDirection((cam.transform.position - CombCursor.BallCenter(brush)).normalized).normalized;
             Append("spot (ball local) " + spot.ToString("0.000") + " at screen px " + at.ToString("0") + " ball center px " + new Vector2(centerScreen.x, centerScreen.y).ToString("0") + " radius px " + radiusPx.ToString("0"));
 
+            // comb the fur around the spot toward the tail first, so the meteor falls on combed fur
+            Vector3 tailDir = goal.TailDirection.normalized;
+            Vector3 combAxis = Vector3.Cross(spot, tailDir);
+            int extra = 0;
+            if (combAxis.sqrMagnitude > 1e-8f)
+            {
+                combAxis.Normalize();
+                Vector3 backSpot = (Quaternion.AngleAxis(-18f, combAxis) * spot).normalized;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    for (int s = -2; s <= 2; s++)
+                    {
+                        DragToTail(brush, goal, settings, (Quaternion.AngleAxis(s * 9f, tailDir) * backSpot).normalized);
+                        extra++;
+                        yield return NextFrame();
+                    }
+                }
+            }
+            for (int w = 0; w < 40; w++) yield return NextFrame();
+            before = goal.Progress;
+            Vector3 impactScreen = cam.WorldToScreenPoint(CombCursor.BallWorldPoint(brush, spot));
+            Append("before the meteor: " + extra + " more drags around the spot, progress " + (before * 100f).ToString("0.0") + "% raw " + goal.RawAchievement.ToString("0.000"));
+            Append("impact spot on screen: x " + impactScreen.x.ToString("0") + " from left, y " + (Screen.height - impactScreen.y).ToString("0") + " from top (picture coordinates), of " + Screen.width + "x" + Screen.height);
+
             meteor.Launch(spot);
             float launched = Time.time;
             int lf = Time.frameCount;
-            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds * 0.6f && Time.frameCount - lf < 2000) yield return null;
+            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds * 0.5f && Time.frameCount - lf < 2000) yield return null;
             yield return Take("1날아옴", "flying " + meteor.IsFlying + " since launch " + (Time.time - launched).ToString("0.000") + "s");
 
             lf = Time.frameCount;
