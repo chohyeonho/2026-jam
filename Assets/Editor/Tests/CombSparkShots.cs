@@ -1,13 +1,12 @@
-// order 280 temp check, branch tspark only, never merged.
-// The way of shooting follows origin/tbg-d (eb0523b) Assets/Editor/Tests/BgDBackdropShots.cs and BgDStrokeShots.cs of this repository.
-// call: unity-test <worktree> EditMode CombSparkShots TestName
+// order 278 temp check, branch tcat-lav only, never merged.
+// The way of shooting follows origin/tbg-d BgDBackdropShots.cs and origin/tspark3 CombSparkShots.cs of this repository.
+// call: unity-test <worktree> EditMode CatLavShots TestName
 using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
 using BeforeJam.HairyBall;
 using BeforeJam.HairyBall.Comb;
-using Jam.Core.Effects;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -15,51 +14,172 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class CombSparkShots
+public class CatLavShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "빗질효과_올린뒤";
-    const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
-    const float CloseDistance = 2.9f;
+    const string Tag = "고양이보라";
+    const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
+    const string BallScenePath = "Assets/Scenes/HairyBallSandbox.unity";
+    const int DragCap = 600;
+    const float DragHalfDegrees = 15f;
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
     static string Report => Folder + Tag + "_look.txt";
-    static string Shot(string name) => name == "빗는중" ? Folder + Tag + ".png" : Folder + Tag + "_" + name + ".png";
+    static string Shot(string name) => Folder + Tag + "_" + name + ".png";
 
     static void Append(string line)
     {
         try { File.AppendAllText(Report, line + "\n"); } catch (Exception) { }
     }
 
-    static IEnumerator NextFrame()
+    static void Call(object target, string method, params object[] args)
     {
-        int frame = Time.frameCount;
-        double from = EditorApplication.timeSinceStartup;
-        do { yield return null; } while (Time.frameCount == frame && EditorApplication.timeSinceStartup - from < 2);
+        if (target == null) return;
+        try
+        {
+            foreach (MethodInfo m in target.GetType().GetMethods(Any))
+            {
+                if (m.Name != method || m.GetParameters().Length != args.Length) continue;
+                m.Invoke(target, args);
+                return;
+            }
+            Append("no method " + method + " with " + args.Length + " args on " + target.GetType().Name);
+        }
+        catch (Exception ex) { Append("call " + method + " exception: " + ex.Message + (ex.InnerException != null ? " / " + ex.InnerException.Message : "")); }
     }
 
-    static void LookSparks(string when, CombSpark spark, Camera cam)
+    static MonoBehaviour Orbit()
     {
-        Append(when + ": Emitted " + (spark != null ? spark.Emitted : -1) + " Active " + (spark != null ? spark.Active : -1));
-        foreach (PixelFxPlayer p in UnityEngine.Object.FindObjectsByType<PixelFxPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (m != null && m.GetType().Name == "OrbitCamera") return m;
+        return null;
+    }
+
+    static IEnumerator Frames(int count)
+    {
+        for (int i = 0; i < count; i++)
         {
-            SpriteRenderer r = p.GetComponent<SpriteRenderer>();
-            Vector3 s = cam != null ? cam.WorldToScreenPoint(p.transform.position) : Vector3.zero;
-            Append(when + " player " + p.name + ": playing " + p.IsPlaying + " frame " + p.Frame + " renderer " + (r != null && r.enabled)
-                + " sprite " + (r != null && r.sprite != null ? r.sprite.name : "none") + " material " + (r != null && r.sharedMaterial != null ? r.sharedMaterial.shader.name : "none")
-                + " screen " + s.ToString("0.0") + " scale " + p.transform.lossyScale.x.ToString("0.0000") + " layer " + p.gameObject.layer + " hue " + p.HueShift);
+            int frame = Time.frameCount;
+            double from = EditorApplication.timeSinceStartup;
+            do { yield return null; } while (Time.frameCount == frame && EditorApplication.timeSinceStartup - from < 2);
         }
     }
 
-    // Drags the comb along a screen line, 2 cells a frame, and shoots once the spark count reaches shootAt, the players paused meanwhile.
-    static IEnumerator DragAndShoot(string name, HairyBallBrush brush, CombCursor cursor, CombSpark spark, Camera cam, Transform fieldTransform,
-        Vector2 from, Vector2 to, int shootAt)
+    static IEnumerator Seconds(double seconds)
     {
+        double from = EditorApplication.timeSinceStartup;
+        while (EditorApplication.timeSinceStartup - from < seconds) yield return null;
+    }
+
+    static IEnumerator Capture(string name)
+    {
+        try { if (File.Exists(Shot(name))) File.Delete(Shot(name)); } catch (Exception) { }
+        int super = Mathf.Max(1, Mathf.RoundToInt(1920f / Mathf.Max(1, Screen.width)));
+        ScreenCapture.CaptureScreenshot(Shot(name), super);
+        for (int i = 0; i < 300 && !File.Exists(Shot(name)); i++) yield return null;
+        HairyBallGoal goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
+        Append("shot " + name + ": exists " + File.Exists(Shot(name)) + " Screen " + Screen.width + "x" + Screen.height + " super " + super
+            + " Achievement " + (goal != null ? goal.Achievement.ToString("0.000") + " IsCleared " + goal.IsCleared : "-"));
+        for (int i = 0; i < 4; i++) yield return null;
+    }
+
+    static Vector3 OnBall(Vector3 tail, float theta, float phi)
+    {
+        Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+        Vector3 other = Vector3.Cross(tail, side).normalized;
+        float t = theta * Mathf.Deg2Rad, p = phi * Mathf.Deg2Rad;
+        return (tail * Mathf.Cos(t) + (side * Mathf.Cos(p) + other * Mathf.Sin(p)) * Mathf.Sin(t)).normalized;
+    }
+
+    static void Drag(HairyBallBrush brush, HairyBallGoal goal, float radius, float thetaFrom, float thetaTo, float phi)
+    {
+        Vector3 tail = goal.TailDirection;
+        Vector3 a = OnBall(tail, Mathf.Clamp(thetaFrom, 2f, 178f), phi);
+        Vector3 b = OnBall(tail, Mathf.Clamp(thetaTo, 2f, 178f), phi);
+        float angle = Vector3.Angle(a, b) * Mathf.Deg2Rad;
+        int steps = Mathf.Max(1, Mathf.CeilToInt(angle / Mathf.Max(radius * 0.5f, 1e-3f)));
+        Vector3 previous = a;
+        for (int i = 1; i <= steps; i++)
+        {
+            Vector3 current = Vector3.Slerp(a, b, i / (float)steps).normalized;
+            brush.Stroke(previous, current);
+            previous = current;
+        }
+        Call(goal, "Recount");
+    }
+
+    static IEnumerator BrushTo(HairyBallBrush brush, HairyBallGoal goal, float target)
+    {
+        if (brush == null || goal == null) yield break;
+        float radius = 0.3f;
+        object s = goal.Settings;
+        try
+        {
+            FieldInfo f = s != null ? s.GetType().GetField("brushRadius", Any) : null;
+            if (f != null) radius = (float)f.GetValue(s);
+        }
+        catch (Exception) { }
+        Vector3 tail = goal.TailDirection;
+        brush.enabled = false;
+        int drags = 0, lastRegion = -1, repeats = 0;
+        FieldInfo spillField = s != null ? s.GetType().GetField("combSpill", Any) : null;
+        bool spillWas = spillField != null && (bool)spillField.GetValue(s);
+        for (int round = 0; round < 2; round++)
+        {
+            if (round == 1)
+            {
+                if (target <= 1f || goal.IsCleared || spillField == null) break;
+                Append("spill on: not cleared after " + drags + " drags; combSpill = false in the test only");
+                spillField.SetValue(s, false);
+                drags = 0;
+            }
+            while (goal.Achievement < target && !goal.IsCleared && drags < DragCap && goal.TryGetNextRegion(out Vector3 center))
+            {
+                repeats = goal.NextRegion == lastRegion ? repeats + 1 : 0;
+                lastRegion = goal.NextRegion;
+                float theta = Vector3.Angle(center, tail);
+                Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+                Vector3 other = Vector3.Cross(tail, side).normalized;
+                float phi = Mathf.Atan2(Vector3.Dot(center, other), Vector3.Dot(center, side)) * Mathf.Rad2Deg;
+                float shift = repeats % 3 == 1 ? 10f : repeats % 3 == 2 ? -10f : 0f;
+                phi += shift / Mathf.Max(Mathf.Sin(theta * Mathf.Deg2Rad), 0.2f);
+                Drag(brush, goal, radius, theta + DragHalfDegrees, theta - DragHalfDegrees, phi);
+                drags++;
+                if (drags % 4 == 0) yield return null;
+            }
+        }
+        if (spillField != null) spillField.SetValue(s, spillWas);
+        brush.enabled = true;
+        Append("brushed to " + target.ToString("0.00") + ": drags " + drags + " Achievement " + goal.Achievement.ToString("0.000") + " IsCleared " + goal.IsCleared);
+        WarpLevel level = UnityEngine.Object.FindFirstObjectByType<WarpLevel>();
+        BallBackdropWarp warp = UnityEngine.Object.FindFirstObjectByType<BallBackdropWarp>();
+        if (level != null)
+        {
+            Call(level, "MarkTouched");
+            for (int i = 0; i < 30; i++) Call(level, "Step", 1f / 30f, goal.Achievement, goal.IsCleared);
+        }
+        Call(warp, "Push", 1f);
+        for (int i = 0; i < 6; i++) yield return null;
+        Call(warp, "Push", 1f);
+        yield return null;
+    }
+
+    // Drags the comb along a screen line and shoots once sparks came, as CombSparkShots does; shoots at the middle of the drag when none came.
+    static IEnumerator DragAndShoot(string name, HairyBallBrush brush, CombCursor cursor, Camera cam)
+    {
+        CombSpark spark = UnityEngine.Object.FindFirstObjectByType<CombSpark>();
         FieldInfo draggingField = typeof(HairyBallBrush).GetField("dragging", Any);
         FieldInfo lastLocalField = typeof(HairyBallBrush).GetField("lastLocal", Any);
+        FieldInfo f = typeof(HairyBallBrush).GetField("field", Any);
+        var sphere = f != null ? f.GetValue(brush) as Component : null;
+        Transform fieldTransform = sphere != null ? sphere.transform : brush.transform;
+        Vector3 c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
+        Vector2 center = new Vector2(c.x, c.y);
+        float d = CombCursor.BallScreenDiameter(brush);
+        Vector2 from = center + new Vector2(0.36f * d, 0.3f * d), to = center + new Vector2(0.2f * d, -0.3f * d);
         float cell = cam.pixelWidth / 240f;
         int frames = Mathf.Max(2, Mathf.CeilToInt((to - from).magnitude / (cell * 2f)));
-        int start = spark.Emitted;
+        int start = spark != null ? spark.Emitted : 0;
         bool shot = false, hasPrevious = false;
         Vector3 previous = Vector3.zero;
         brush.enabled = false;
@@ -78,92 +198,83 @@ public class CombSparkShots
                 if (lastLocalField != null) lastLocalField.SetValue(brush, local);
                 if (draggingField != null) draggingField.SetValue(brush, true);
             }
-            yield return NextFrame();
-            if (!shot && spark.Emitted - start >= shootAt)
+            IEnumerator w = Frames(1);
+            while (w.MoveNext()) yield return w.Current;
+            bool sparks = spark != null && spark.Emitted - start >= 3;
+            if (!shot && (sparks || i >= frames * 2 / 3))
             {
                 shot = true;
-                PixelFxPlayer[] players = UnityEngine.Object.FindObjectsByType<PixelFxPlayer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-                foreach (PixelFxPlayer p in players) if (p.IsPlaying) p.Pause();
-                LookSparks(name + " at move " + i + " of " + frames + " comb " + at.ToString("0"), spark, cam);
-                if (File.Exists(Shot(name))) File.Delete(Shot(name));
-                ScreenCapture.CaptureScreenshot(Shot(name));
-                for (int w = 0; w < 300 && !File.Exists(Shot(name)); w++) yield return null;
-                Append("shot " + name + ": exists " + File.Exists(Shot(name)) + " frame " + Time.frameCount + " Screen " + Screen.width + "x" + Screen.height);
-                for (int w = 0; w < 4; w++) yield return null;
-                foreach (PixelFxPlayer p in players) if (p != null) p.Resume();
+                Append(name + " at move " + i + " of " + frames + " comb " + at.ToString("0") + " sparks emitted " + (spark != null ? spark.Emitted - start : -1) + " active " + (spark != null ? spark.Active : -1));
+                IEnumerator e = Capture(name);
+                while (e.MoveNext()) yield return e.Current;
             }
         }
         if (draggingField != null) draggingField.SetValue(brush, false);
         brush.enabled = true;
-        Append(name + " drag end: emitted in this drag " + (spark.Emitted - start) + " shot " + shot + " FieldChanges " + brush.FieldChanges);
     }
 
     [UnityTest]
-    public IEnumerator SparkShots()
+    public IEnumerator Shots()
     {
         LogAssert.ignoreFailingMessages = true;
         if (!EditorApplication.isPlayingOrWillChangePlaymode)
         {
             Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            Append("opened " + SceneManager.GetActiveScene().path);
+            EditorSceneManager.OpenScene(CatScenePath, OpenSceneMode.Single);
         }
         yield return new EnterPlayMode();
         LogAssert.ignoreFailingMessages = true;
-        Append("in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name);
+        Append("in play: " + EditorApplication.isPlaying + " scene " + SceneManager.GetActiveScene().name);
         double t0 = EditorApplication.timeSinceStartup;
         int f0 = Time.frameCount;
         while (EditorApplication.timeSinceStartup - t0 < 1 || Time.frameCount - f0 < 15)
         {
-            if (EditorApplication.timeSinceStartup - t0 > 60) { Append("frames do not advance: " + (Time.frameCount - f0)); break; }
+            if (EditorApplication.timeSinceStartup - t0 > 60) { Append("frames do not advance"); break; }
             yield return null;
         }
-
+        IEnumerator e;
         CombCursor cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
-        HairyBallBrush brush = cursor != null ? cursor.Brush : null;
-        Camera cam = brush != null ? CombCursor.ViewCamera(brush) : null;
-        CombSpark spark = UnityEngine.Object.FindFirstObjectByType<CombSpark>();
+        HairyBallBrush brush = cursor != null ? cursor.Brush : UnityEngine.Object.FindFirstObjectByType<HairyBallBrush>();
         HairyBallGoal goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
-        Append("cursor=" + (cursor != null) + " brush=" + (brush != null) + " camera=" + (cam != null) + " spark=" + (spark != null) + " Screen " + Screen.width + "x" + Screen.height);
-        if (cursor != null && brush != null && cam != null && spark != null)
+        Camera cam = brush != null ? CombCursor.ViewCamera(brush) : Camera.main;
+        MonoBehaviour orbit = Orbit();
+        HairyBallSettings settings = goal != null ? goal.Settings : null;
+        Append("cursor=" + (cursor != null) + " brush=" + (brush != null) + " goal=" + (goal != null) + " orbit=" + (orbit != null) + " settings " + (settings != null ? settings.name + " catFace " + settings.catFace + " ribbon " + settings.ribbon + " ramp " + (settings.furRamp != null ? settings.furRamp.Length : 0) : "none"));
+        if (cursor != null) cursor.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+        e = Frames(6); while (e.MoveNext()) yield return e.Current;
+        e = Capture("0"); while (e.MoveNext()) yield return e.Current;
+
+        Call(orbit, "SetTurn", 90f, 0f);
+        e = Frames(8); while (e.MoveNext()) yield return e.Current;
+        e = Capture("옆"); while (e.MoveNext()) yield return e.Current;
+        Call(orbit, "SetTurn", 0f, 0f);
+        e = Frames(4); while (e.MoveNext()) yield return e.Current;
+
+        e = BrushTo(brush, goal, 0.5f); while (e.MoveNext()) yield return e.Current;
+        if (brush != null && cursor != null && cam != null)
         {
-            HairyBallSettings settings = brush.Settings;
-            Append("settings " + (settings != null ? settings.name + " enabled " + settings.combSparkEnabled + " every " + settings.combSparkEveryCells + " max " + settings.combSparkMax
-                + " cells " + settings.combSparkCells + " effect " + (settings.combSparkEffect != null ? settings.combSparkEffect.name : "none") + " hue " + settings.combSparkHueShift + " speed " + settings.combSparkSpeed : "none"));
-            FieldInfo f = typeof(HairyBallBrush).GetField("field", Any);
-            var sphere = f != null ? f.GetValue(brush) as Component : null;
-            Transform fieldTransform = sphere != null ? sphere.transform : brush.transform;
-            Vector3 c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
-            Vector2 center = new Vector2(c.x, c.y);
-            float d = CombCursor.BallScreenDiameter(brush);
-            Append("camera pixels " + cam.pixelWidth + "x" + cam.pixelHeight + " hdr " + cam.allowHDR + " ball center " + center.ToString("0") + " diameter " + d.ToString("0.0") + " Achievement " + (goal != null ? goal.Achievement.ToString("0.000") : "-"));
-
-            yield return DragAndShoot("빗는중", brush, cursor, spark, cam, fieldTransform, center + new Vector2(-0.36f * d, 0.12f * d), center + new Vector2(0.36f * d, 0.12f * d), 3);
-            Append("after first drag: Achievement " + (goal != null ? goal.Achievement.ToString("0.000") + " IsCleared " + goal.IsCleared : "-"));
-            double t1 = EditorApplication.timeSinceStartup;
-            while (EditorApplication.timeSinceStartup - t1 < 1) yield return null;
-            LookSparks("one second after the drag", spark, cam);
-
-            MonoBehaviour orbit = null;
-            foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if (m != null && m.GetType().Name == "OrbitCamera") orbit = m;
-            FieldInfo distanceField = orbit != null ? orbit.GetType().GetField("distance", Any) : null;
-            if (distanceField != null) distanceField.SetValue(orbit, CloseDistance);
-            else
-            {
-                Vector3 ballWorld = CombCursor.BallCenter(brush);
-                cam.transform.position = ballWorld + (cam.transform.position - ballWorld).normalized * CloseDistance;
-            }
-            Append("close: OrbitCamera distance field " + (distanceField != null));
-            double t2 = EditorApplication.timeSinceStartup;
-            while (EditorApplication.timeSinceStartup - t2 < 0.5) yield return null;
-            c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
-            center = new Vector2(c.x, c.y);
-            d = CombCursor.BallScreenDiameter(brush);
-            Append("close: ball center " + center.ToString("0") + " diameter " + d.ToString("0.0"));
-            yield return DragAndShoot("가까이", brush, cursor, spark, cam, fieldTransform, center + new Vector2(0.3f * d, -0.1f * d), center + new Vector2(-0.3f * d, 0.15f * d), 2);
+            e = DragAndShoot("빗는중50", brush, cursor, cam); while (e.MoveNext()) yield return e.Current;
         }
+        if (!File.Exists(Shot("빗는중50"))) { e = Capture("빗는중50"); while (e.MoveNext()) yield return e.Current; }
+
+        if (cursor != null) cursor.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+        e = BrushTo(brush, goal, 2f); while (e.MoveNext()) yield return e.Current;
+        Call(orbit, "SetTurn", 120f, 0f);
+        e = Seconds(1.5); while (e.MoveNext()) yield return e.Current;
+        e = Capture("100꼬리"); while (e.MoveNext()) yield return e.Current;
+
+        try { EditorSceneManager.LoadSceneInPlayMode(BallScenePath, new LoadSceneParameters(LoadSceneMode.Single)); }
+        catch (Exception ex) { Append("load 2F exception: " + ex.Message); }
+        e = Seconds(1.5); while (e.MoveNext()) yield return e.Current;
+        e = Frames(10); while (e.MoveNext()) yield return e.Current;
+        Append("2F scene " + SceneManager.GetActiveScene().name);
+        CombCursor cursor2 = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
+        if (cursor2 != null) cursor2.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+        e = Frames(6); while (e.MoveNext()) yield return e.Current;
+        e = Capture("2층그대로"); while (e.MoveNext()) yield return e.Current;
+
         yield return new ExitPlayMode();
-        Append("back in edit mode: isPlaying=" + EditorApplication.isPlaying);
+        Append("back in edit mode");
+        if (!File.Exists(Shot("0"))) Assert.Fail("no picture (log " + Report + ")");
     }
 }
