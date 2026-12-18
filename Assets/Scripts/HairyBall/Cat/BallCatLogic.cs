@@ -47,6 +47,8 @@ namespace BeforeJam.HairyBall
         /// <summary>두 귀를 한 메시로 만든다(공 로컬). 왼쪽 귀 정점이 먼저 온다.</summary>
         public static BallCatMeshData EarsMesh(BallCatLook look)
         {
+            // 귀를 끈 본보기(BallCatLook.Ball)는 빈 메시다.
+            if (!look.ears) return new BallCatMeshData { vertices = new Vector3[0], normals = new Vector3[0], triangles = new int[0] };
             var data = new BallCatMeshData
             {
                 vertices = new Vector3[EarVertexCount * 2],
@@ -182,6 +184,9 @@ namespace BeforeJam.HairyBall
 
         /// <summary>꼬리가 나오는 배율. 지난 시간 0에서 0, TailPopSeconds(0.35초)부터 1이고, 그 사이에 1을 살짝 넘겼다 돌아온다('뿅').</summary>
         public static float TailPop(float elapsedSeconds) => TailPop(elapsedSeconds, TailPopSeconds);
+
+        /// <summary>꼬리의 배율. 끝 조건이 차기 전(cleared가 false)에는 0이라 꼬리가 없고, 찬 뒤에는 지난 시간에 따라 TailPop대로 커져 0.35초부터 1이다.</summary>
+        public static float TailScale(bool cleared, float secondsSinceCleared) => cleared ? TailPop(secondsSinceCleared) : 0f;
 
         public static float TailPop(float elapsedSeconds, float duration)
         {
