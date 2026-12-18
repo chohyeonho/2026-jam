@@ -264,7 +264,7 @@ namespace BeforeJam.VN
             }
         }
 
-        // 등장과 퇴장 연출이 들어오면 이 두 처리에 건다.
+        // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
         public void ShowBackground(string name)
         {
             Sprite sprite = Find(backgrounds, name);
@@ -275,7 +275,17 @@ namespace BeforeJam.VN
             }
             background.sprite = sprite;
             background.enabled = true;
+            CoverScreen(background, sprite);
             CurrentBackground = name;
+        }
+
+        static void CoverScreen(Image image, Sprite sprite)
+        {
+            var fitter = image.GetComponent<AspectRatioFitter>();
+            if (fitter == null) fitter = image.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            Rect r = sprite.rect;
+            fitter.aspectRatio = r.height > 0f ? r.width / r.height : 16f / 9f;
         }
 
         public void ShowPortrait(string who, string state)

@@ -4,6 +4,7 @@ title: Start
 <<declare $lives = 3>>
 <<declare $checkpoint = "Floor1">>
 <<declare $game_over = false>>
+<<background opening>>
 <<portrait 주인공 normal>>
 주인공: 또 일이야.
 주인공: 문 닫은 장난감 백화점은 밤마다 이렇게 조용하다니까.
