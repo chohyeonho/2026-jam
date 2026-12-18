@@ -62,6 +62,12 @@ namespace BeforeJam.VN
         [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
         [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
         [SerializeField] RectTransform shakeFallback;
+        [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로다. 창의 좌우 너비는 dialogueWidthScale을 따른다")]
+        [SerializeField] float dialogueScale = 1.2f;
+        [Tooltip("대사 창 바탕의 화면 좌우 너비를 키우기 전 너비의 몇 배로 둘지. 1이면 키우기 전 너비 그대로다. 높이와 글씨, 이름표, 넘김 표시는 dialogueScale을 따른다. 화면 너비를 넘지 않는다")]
+        [SerializeField] float dialogueWidthScale = 1f;
+        [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
+        [SerializeField] float portraitScale = 1.25f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -90,8 +96,17 @@ namespace BeforeJam.VN
         const float RightSideRaise = 60f;
         // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
         const string CatWho = "고양이";
-        // 고양이 칸의 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
-        const float CatWidth = 420f;
+        // 고양이가 화면에 보이는 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
+        // 앉은 고양이 그림(319x331)을 꼭 두 배(638x662)로 보인다. 정수배가 아니면 더 흐려지므로,
+        // 인물 배율(portraitScale)이 걸려도 고양이는 이 너비 그대로 보이게 칸을 그 배율만큼 줄인다(SizeOf).
+        // 세 배(957x993)는 화면 위로 넘친다. 자는 고양이 그림(1278x1231)도 같은 너비로 줄여 비슷한 크기(638x614)로 보인다.
+        const float CatWidth = 638f;
+        // 고양이가 기쁠 때의 초상 상태. 그림은 평상시와 같고, 이 상태로 서면 그림이 통통 튄다.
+        const string CatHappyState = "happy";
+        // 통통 튀는 높이(1920x1080 기준의 픽셀), 튀는 횟수, 다 튀는 데 걸리는 초. 튈수록 낮아지다 제자리에서 멈춘다.
+        const float CatHopHeight = 28f;
+        const int CatHops = 3;
+        const float CatHopTime = 0.6f;
         // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
         const float CatBottom = 260f;
         // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
@@ -126,11 +141,13 @@ namespace BeforeJam.VN
                 portraitRect = portrait.rectTransform;
                 WrapPortraitInClip();
                 Canvas.willRenderCanvases += OnWillRenderCanvases;
-                portraitHome = portraitRect.anchoredPosition;
                 portraitHomeSize = portraitRect.sizeDelta;
+                portraitHome = ScaleFromBottom(portraitRect, portraitScale);
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
+            // 초상 뒤 그림자와 대사 중 배경 낮추기(값은 VnBackdropSettings). 인물 그림을 자르는 칸을 만든 뒤에 붙여 그림자도 같이 잘린다.
+            gameObject.AddComponent<VnPortraitBackdrop>().Init(portrait, background);
 
             // 대사 창(Yarn의 LinePresenter)의 글에 문장 단위 줄바꿈을 붙인다. 대본의 글은 그대로다.
             foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -138,6 +155,7 @@ namespace BeforeJam.VN
                 if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
                 if (presenter.lineText != null) lineTexts.Add(presenter.lineText);
+                ScaleDialogueBox(presenter);
             }
 
             // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
@@ -262,6 +280,88 @@ namespace BeforeJam.VN
             portraitClipRect.SetSiblingIndex(portraitRect.GetSiblingIndex());
             portraitRect.SetParent(portraitClipRect, false);
             portraitClip = go.AddComponent<RectMask2D>();
+        }
+
+        // 칸을 scale배로 키우되 칸의 아래 끝 가운데 자리는 그대로 두어 위와 좌우로 자라게 한다. 키운 뒤의 제자리(anchoredPosition)를 돌려준다.
+        static Vector2 ScaleFromBottom(RectTransform rect, float scale)
+        {
+            Vector2 at = rect.anchoredPosition;
+            if (scale <= 0f || Mathf.Approximately(scale, 1f)) return at;
+            Vector3 was = rect.localScale;
+            Vector2 size = rect.rect.size;
+            Vector2 pivot = rect.pivot;
+            rect.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            // 피벗을 두고 커지므로, 아래 끝 가운데가 피벗에서 떨어진 만큼(커진 몫) 되돌려 놓는다.
+            at += (scale - 1f) * new Vector2(was.x * (pivot.x - 0.5f) * size.x, was.y * pivot.y * size.y);
+            rect.anchoredPosition = at;
+            return at;
+        }
+
+        // 대사 창을 dialogueScale배로 키운다. 창 안의 이름표, 테두리, 넘김 표시, 글씨가 함께 같은 비율로 커지고,
+        // 줄바꿈은 창 안의 너비로 셈하므로 그대로다. 화면에 보이는 바탕 그림의 아래 끝 가운데는 제자리에 두어 위와 좌우로 자란다.
+        // 좌우 너비는 아래에서 따로 되돌리므로, 키운 바탕이 화면 너비를 넘는지로 배율을 줄이지 않는다.
+        // 키운 뒤 창의 좌우 너비만 키우기 전 너비의 dialogueWidthScale배로 되돌린다(FitDialogueWidth). 글씨 칸의 너비도 그만큼 줄어 줄바꿈은 줄어든 너비로 셈한다.
+        void ScaleDialogueBox(LinePresenter presenter)
+        {
+            if (dialogueScale <= 0f || Mathf.Approximately(dialogueScale, 1f)) return;
+            CanvasGroup group = presenter.canvasGroup;
+            var box = (group != null ? group.transform : presenter.transform) as RectTransform;
+            if (box == null || box.parent == null) return;
+            Transform parent = box.parent;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            RectTransform panel = FindDialogueBackground(box);
+            RectTransform measure = panel != null ? panel : box;
+
+            float scale = dialogueScale;
+            Canvas canvas = box.GetComponentInParent<Canvas>(true);
+            var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            float width = root != null ? RootWidth(measure, root) : 0f;
+            if (scale <= 1f) return;
+
+            Vector3 before = BottomCenter(measure, parent);
+            Vector3 was = box.localScale;
+            box.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            if (width > 0f && dialogueWidthScale > 0f) FitDialogueWidth(box, measure, root, Mathf.Min(width * dialogueWidthScale, root.rect.width));
+            Vector3 after = BottomCenter(measure, parent);
+            box.anchoredPosition += (Vector2)(before - after);
+            DialogueScaleApplied = scale;
+        }
+
+        // 칸의 화면(맨 위 캔버스) 위 좌우 너비.
+        float RootWidth(RectTransform rect, RectTransform root)
+        {
+            rect.GetWorldCorners(clipCorners);
+            return root.InverseTransformPoint(clipCorners[3]).x - root.InverseTransformPoint(clipCorners[0]).x;
+        }
+
+        // 키운 대사 창의 바탕이 화면에서 target 너비(맨 위 캔버스 기준)가 되도록 창 칸의 가로 길이만 줄인다(target이 크면 늘린다).
+        // 배율은 그대로라 글씨, 이름표, 넘김 표시의 크기와 창의 높이는 키운 그대로이고, 창에 맞춰 붙은 바탕과 글씨 칸의 너비만 바뀐다.
+        // 바탕이 창 칸에 맞춰 늘지 않는 칸이면 바탕 칸의 가로 길이를 같은 법으로 맞춘다.
+        void FitDialogueWidth(RectTransform box, RectTransform measure, RectTransform root, float target)
+        {
+            ResizeWidth(box, measure, root, target);
+            if (measure != box && Mathf.Abs(RootWidth(measure, root) - target) > 0.5f) ResizeWidth(measure, measure, root, target);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+        }
+
+        void ResizeWidth(RectTransform rect, RectTransform measure, RectTransform root, float target)
+        {
+            float local = rect.rect.width;
+            if (local <= 0f) return;
+            float unit = RootWidth(rect, root) / local;
+            if (unit <= 0f) return;
+            float less = (RootWidth(measure, root) - target) / unit;
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(1f, local - less));
+        }
+
+        /// <summary>대사 창에 실제로 건 배율(dialogueScale). 키우지 않았으면 1.</summary>
+        public float DialogueScaleApplied { get; private set; } = 1f;
+
+        // 칸의 아래 끝 가운데를 parent 안의 자리로 돌려준다.
+        Vector3 BottomCenter(RectTransform rect, Transform parent)
+        {
+            rect.GetWorldCorners(clipCorners);
+            return parent.InverseTransformPoint((clipCorners[0] + clipCorners[3]) * 0.5f);
         }
 
         void FindDialogueBox()
@@ -988,7 +1088,21 @@ namespace BeforeJam.VN
             shownWho.Add(who);
             shownState.Add(state);
             shownSprite.Add(sprite);
+            hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
+        }
+
+        // 다음 ApplyPortrait에서 고양이를 통통 튀게 하는가. 기쁜 고양이 초상 명령이 올 때마다 한 번 튄다.
+        bool hopNext;
+
+        // 그림을 제자리에서 CatHops번 위로 튀게 하는 움직임. 튈수록 낮아지고, 끝나면 제자리다.
+        Tween Hop()
+        {
+            return DOTween.To(() => 0f, t =>
+                    portraitRect.anchoredPosition = portraitSeat + Vector2.up *
+                        (CatHopHeight * Mathf.Abs(Mathf.Sin(Mathf.PI * CatHops * t)) * (1f - t)),
+                    1f, CatHopTime)
+                .SetEase(Ease.Linear);
         }
 
         void RemoveAt(int at)
@@ -1012,6 +1126,9 @@ namespace BeforeJam.VN
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
+            bool hop = top != null && portraitRect != null && who == CatWho
+                && shownState[index] == CatHappyState && (hopNext || entering);
+            hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)
             {
@@ -1034,6 +1151,8 @@ namespace BeforeJam.VN
                         portraitSeat, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
                     .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                // 기쁜 고양이는 다 올라온 뒤 통통 튄다.
+                if (hop) portraitTween.Append(Hop());
                 portraitRising = true;
                 return;
             }
@@ -1050,6 +1169,8 @@ namespace BeforeJam.VN
             Set(portrait, top);
             SetPortraitAlpha(1f);
             if (portraitRect != null) portraitRect.anchoredPosition = portraitSeat;
+            // 이미 서 있던 고양이가 기뻐지면 그 자리에서 통통 튄다.
+            if (hop && moves) portraitTween = DOTween.Sequence().Append(Hop()).SetTarget(this);
         }
 
         // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
@@ -1061,7 +1182,7 @@ namespace BeforeJam.VN
             if (parent == null) return portraitHome;
             // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
             float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
-                + portraitRect.rect.center.x;
+                + portraitRect.rect.center.x * portraitRect.localScale.x;
             float mirror = 2f * (parent.rect.center.x - homeCenterX);
             if (who == CatWho) return new Vector2(portraitHome.x + mirror, CatBottom);
             return portraitHome + new Vector2(mirror, RightSideRaise);
@@ -1072,7 +1193,10 @@ namespace BeforeJam.VN
         {
             if (who != CatWho || sprite == null) return portraitHomeSize;
             Rect r = sprite.rect;
-            return r.width > 0f ? new Vector2(CatWidth, CatWidth * r.height / r.width) : portraitHomeSize;
+            // 칸에 걸린 배율을 덜어 내어 화면에서 CatWidth 너비가 되게 한다.
+            float scale = portraitRect != null && portraitRect.localScale.x > 0f ? portraitRect.localScale.x : 1f;
+            float width = CatWidth / scale;
+            return r.width > 0f ? new Vector2(width, width * r.height / r.width) : portraitHomeSize;
         }
 
         void SetPortraitAlpha(float alpha)
