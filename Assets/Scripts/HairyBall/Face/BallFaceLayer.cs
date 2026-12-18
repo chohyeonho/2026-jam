@@ -118,7 +118,7 @@ namespace BeforeJam.HairyBall
                 for (int x = 0; x < w; x++)
                 {
                     int kind = BallCatFaceLogic.Texel(x, y);
-                    pixels[y * w + x] = kind == 1 ? Dark : kind == 2 ? White : kind == 4 ? HairyBallLook.RibbonShade : Clear;
+                    pixels[y * w + x] = kind == 1 ? Dark : kind == 2 ? White : kind == 3 ? Pink : kind == 4 ? HairyBallLook.RibbonShade : Clear;
                 }
             }
             tex.SetPixels32(pixels);
@@ -268,9 +268,15 @@ namespace BeforeJam.HairyBall
     /// 조각은 모두 BallFaceLogic.Frame의 한 틀에 놓여, 얼굴과 리본의 서로 자리는 공을 어떻게 돌려도 같다. 부분 번호: 0 왼눈, 1 오른눈, 2 코, 3 리본.</summary>
     public static class BallCatFaceLogic
     {
-        public const int PartCount = 4;
+        public const int PartCount = 6;
         public const int Nose = 2;
         public const int Ribbon = 3;
+        public const int LeftCheek = 4;
+        public const int RightCheek = 5;
+        /// <summary>볼의 로컬 가로 벌림. 예전 얼굴의 볼과 같고(BallFaceLogic.CheekX) 눈보다 바깥이다.</summary>
+        public const float CheekX = BallFaceLogic.CheekX;
+        /// <summary>볼의 로컬 높이. 예전 얼굴에서 눈과 볼의 높이 차(0.145)를 새 눈 높이에서 그대로 내린 자리라, 눈 바로 아래 바깥쪽이고 리본 고리보다 위다.</summary>
+        public const float CheekY = EyeY - 0.145f;
 
         /// <summary>눈 중심의 로컬 가로 벌림(공 반지름 1 기준). 두 눈이 넓게 떨어져 있다.</summary>
         public const float EyeX = 0.24f;
@@ -291,8 +297,8 @@ namespace BeforeJam.HairyBall
         /// <summary>부분의 방향(공 로컬 단위 구 위). 왼쪽은 화면 왼쪽(로컬 -x)이다.</summary>
         public static Vector3 Local(int part)
         {
-            float x = part == 0 ? -EyeX : part == 1 ? EyeX : 0f;
-            float y = part <= 1 ? EyeY : part == Nose ? NoseY : RibbonY;
+            float x = part == 0 ? -EyeX : part == 1 ? EyeX : part == LeftCheek ? -CheekX : part == RightCheek ? CheekX : 0f;
+            float y = part <= 1 ? EyeY : part == Nose ? NoseY : part >= LeftCheek ? CheekY : RibbonY;
             return new Vector3(x, y, -Mathf.Sqrt(Mathf.Max(0f, 1f - x * x - y * y)));
         }
 
@@ -301,6 +307,7 @@ namespace BeforeJam.HairyBall
         {
             if (part <= 1) return new RectInt(0, 0, 4, 7);
             if (part == Nose) return new RectInt(5, 0, 2, 1);
+            if (part >= LeftCheek) return new RectInt(0, 9, 5, 4); // 볼: 예전 볼과 같은 5x4
             return new RectInt(8, 0, 31, 20);
         }
 
@@ -330,6 +337,11 @@ namespace BeforeJam.HairyBall
         public static int Texel(int x, int y)
         {
             if (x < 0 || y < 0 || x >= AtlasWidth || y >= AtlasHeight) return 0;
+            if (x <= 4 && y >= 9 && y <= 12)
+            {
+                // 볼: 네 모서리를 깎은 가로로 긴 분홍 점. 예전 얼굴의 볼(BallFaceLogic.Texel)과 같은 꼴이다.
+                return (x == 0 || x == 4) && (y == 9 || y == 12) ? 0 : 3;
+            }
             if (x <= 3)
             {
                 // 눈: 네 모서리를 한 칸씩 깎은 세로 타원 4x7. 반짝임이 없다.
