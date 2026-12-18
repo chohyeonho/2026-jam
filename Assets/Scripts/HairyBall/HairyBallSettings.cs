@@ -75,6 +75,16 @@ namespace BeforeJam.HairyBall
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
 
+        [Header("빗질이 둘레 털을 미는 것")]
+        [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다.")]
+        public bool combSpill = true;
+        [Tooltip("흐트러짐이 닿는 거리. 빗 자리 한가운데에서 잰 각거리이고 붓 반지름에 대한 배수다. 1이면 붓 안쪽 가장자리만 흐트러진다. 너무 느슨 1.1(띠가 얇아 잘 안 보인다), 너무 빡빡 2.5(빗 한 번에 공 넓은 곳이 흐트러져 끝내기 어렵다), 중간 1.5.")]
+        [Range(1f, 3f)] public float combSpillReach = 1.5f;
+        [Tooltip("흐트러뜨리는 세기 0~1. 빗 가장자리 바로 앞의 털이 빗질 한 걸음에 이만큼 옆으로 섞인다. 붓 세기(brushStrength)의 절반쯤에서 시작한다. 너무 느슨 0.1(빗는 차례가 뜻이 없다), 너무 빡빡 0.6(앞쪽 털이 한 번에 뒤집혀 어디서 빗어도 끝내기 어렵다), 중간 0.3.")]
+        [Range(0f, 1f)] public float combSpillStrength = 0.3f;
+        [Tooltip("양옆이 받는 세기를 앞쪽에 대한 비율로 둔다 0~1. 0이면 바로 앞만, 1이면 양옆도 앞쪽만큼 흐트러진다. 뒤쪽은 늘 0이다. 너무 느슨 0.1(빗 지나간 길 옆에 띠가 안 남는다), 너무 빡빡 1(나란히 빗은 옆 줄이 다 흐트러진다), 중간 0.5.")]
+        [Range(0f, 1f)] public float combSpillSideRatio = 0.5f;
+
         [Header("벡터장")]
         [Range(0, 6)] public int icosphereSubdivisions = 3;
         [Tooltip("처음 장 Cross(축, 법선)의 축. 아이코스피어 꼭짓점이나 모서리 위에 영점이 오지 않게 기울인다.")]
