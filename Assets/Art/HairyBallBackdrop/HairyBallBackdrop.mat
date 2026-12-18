@@ -24,16 +24,13 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 5c1d8e27a94b4f30b6e2d7193fa4c801, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8d3f1b6a27c94e05b1a4f6c2e97d530a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _LineSpread: 1.5
     - _Strength: 1
     m_Colors:
-    - _DarkColor: {r: 0.063, g: 0.075, b: 0.145, a: 1}
-    - _LightColor: {r: 0.102, g: 0.1255, b: 0.2078, a: 1}
-    - _LineColor: {r: 0.1412, g: 0.2627, b: 0.4706, a: 1}
+    - _DarkColor: {r: 0.169, g: 0.165, b: 0.188, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

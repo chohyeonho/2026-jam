@@ -42,19 +42,15 @@ namespace BeforeJam.HairyBall
         [Header("배경 (방 그림)")]
         [Tooltip("방 그림 배경을 켠다. 끄면 카메라 단색 배경만 보인다.")]
         public bool backdropEnabled = true;
-        [Tooltip("배경으로 까는 방 그림. 밝기만 쓰고 색은 방 밖 색, 바닥 색, 선 색(backdropLineColor) 셋으로 옮긴다. 비우면 배경 판을 만들지 않는다.")]
+        [Tooltip("배경으로 까는 방 그림(색 그림). 그림의 색을 그대로 낸다. 비우면 배경 판을 만들지 않는다.")]
         public Texture2D backdropTexture;
         [Tooltip("배경 판의 재질(그림 한 장을 _MainTex 칸으로 읽는다). 실행 때 복사해 쓴다. 비우면 BeforeJam/HairyBall/Backdrop 셰이더를 찾아 쓴다.")]
         public Material backdropMaterial;
-        [Tooltip("방 밖(그림의 검은 바탕)이 옮겨 갈 색. 카메라 배경색 101325와 같게 두면 방 밖이 배경에 녹는다.")]
-        public Color backdropDarkColor = new Color(0.063f, 0.075f, 0.145f, 1f);
-        [Tooltip("방 바닥(그림의 흰 면)이 옮겨 갈 색. 팔레트의 어두운 남색 1A2035 그대로 두면 픽셀 처리 뒤에 점무늬 없이 한 색으로 칠해진다. 팔레트에 없는 색(예: 2A3350)을 넣으면 남색과 자주색 점무늬가 되어 선이 묻힌다.")]
-        public Color backdropLightColor = new Color(0.102f, 0.1255f, 0.2078f, 1f);
-        [Tooltip("방 그림이 보이는 몫 0~1. 0이면 그림이 안 보이고 1이면 바닥과 선이 제 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
+        [Tooltip("그림 밖으로 남는 곳(화면이 그림보다 넓을 때의 좌우)을 채우는 색. 그림 둘레의 어두운 회색(2B2A30쯤)에 맞춰 두면 그림과 이어져 보인다. 방 그림이 보이는 몫을 줄이면 그림도 이 색으로 덮인다.")]
+        public Color backdropDarkColor = new Color(0.169f, 0.165f, 0.188f, 1f);
+        [Tooltip("방 그림이 보이는 몫 0~1. 0이면 그림이 안 보이고 1이면 그림 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
         [Range(0f, 1f)] public float backdropStrength = 1f;
-        [Tooltip("그림의 선을 양쪽으로 굵히는 거리(텍스처 칸). 그림은 가로 2048칸이 화면 가로 1920에 깔리고 픽셀 처리 한 칸은 화면 4.5픽셀이라, 한 칸은 텍스처 4.8칸쯤이다. 선은 4~5칸쯤이라 그대로면 한 칸에 못 미쳐 끊긴다. 너무 느슨 0(선이 끊긴다), 너무 빡빡 4(선이 띠가 되고 가구가 뭉개진다), 중간 1.5(선이 7~8칸, 픽셀 처리 1.2~1.8칸).")]
-        [Range(0f, 6f)] public float backdropLineSpread = 1.5f;
-        [Tooltip("화면보다 넘쳐 잘리는 그림에서 어디를 보일지(0~1). 가로 0 왼쪽 ~ 1 오른쪽, 세로 0 아래 ~ 1 위. (0.5, 0.5)는 한가운데다. 1920x1080에서는 그림의 위아래가 15%쯤씩 잘린다.")]
+        [Tooltip("화면에 남는 곳이 있을 때 그림을 어디에 둘지(0~1). 가로 0 왼쪽 ~ 1 오른쪽, 세로 0 아래 ~ 1 위. (0.5, 0.5)는 한가운데다. 그림은 늘이지 않고 화면 안에 다 들어오게 놓여, 1920x1080에서는 그림의 세로가 화면 세로를 채우고 좌우가 15%쯤씩 남는다.")]
         public Vector2 backdropAnchor = new Vector2(0.5f, 0.5f);
         [Tooltip("배경 판이 카메라에서 떨어진 거리. 공과 바닥 줄보다 멀어야 한다. 카메라의 먼 절단면의 0.9배를 넘지 않게 잘린다.")]
         [Min(0.1f)] public float backdropDistance = 20f;
@@ -155,20 +151,30 @@ namespace BeforeJam.HairyBall
         [Header("배경 일그러짐 (방 그림이 털 방향대로 밀린다)")]
         [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 공간의 왜곡 정도(warpByProgress 곡선에서 나온 값)와 같고, warpHealthEnabled를 끄면 진행도에서 같은 꼴로 따로 센다. 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
         public bool backdropWarpEnabled = true;
-        [Tooltip("공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 너무 느슨 2(거의 안 보인다), 너무 빡빡 14(가구가 뭉개져 방으로 안 읽힌다), 중간 6.")]
-        [Range(0f, 20f)] public float backdropWarpHairCells = 6f;
-        [Tooltip("집는 점 둘(털이 솟는 지점 쪽 윤곽 바깥)이 그림을 더 미는 세기의 배수. 1이면 14칸과 9칸. 너무 느슨 0.3(집힌 자리가 안 보인다), 너무 빡빡 2.5(그림이 찢긴 듯 겹친다), 중간 1.")]
+        [Tooltip("왜곡 값 1에서 공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 왜곡 값 0.45에서는 이 값의 0.45배다. 너무 느슨 8(나란히 놓고 봐야 안다), 너무 빡빡 50(방이 뭉개져 방으로 안 읽힌다), 중간 24.")]
+        [Range(0f, 60f)] public float backdropWarpHairCells = 24f;
+        [Tooltip("집는 점 둘(털이 솟는 지점 쪽 윤곽 바깥)이 그림을 더 밀고 그 점으로 조이는 세기의 배수. 1이면 30칸과 22칸을 밀고 둘레 그림이 그 점으로 조여든다. 너무 느슨 0.3(집힌 자리가 안 보인다), 너무 빡빡 2.5(그림이 찢긴 듯 겹친다), 중간 1.")]
         [Range(0f, 3f)] public float backdropWarpPinchScale = 1f;
         [Tooltip("공 중심에서 이 거리(공 반지름 배)까지는 온전히 밀린다. 바깥 거리까지 부드럽게 줄어든다.")]
-        [Range(1f, 3f)] public float backdropWarpReachInner = 1.25f;
-        [Tooltip("공 중심에서 이 거리(공 반지름 배) 밖은 그림이 그대로다. 너무 느슨 1.6(공 바로 옆만 밀려 티가 안 난다), 너무 빡빡 4(화면 전체가 밀려 가장자리가 잘린다), 중간 2.4.")]
-        [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.4f;
-        [Tooltip("밀림을 고르지 않게 하는 잡음의 간격(칸). 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
+        [Range(1f, 3f)] public float backdropWarpReachInner = 1.15f;
+        [Tooltip("공 중심에서 이 거리(공 반지름 배) 밖은 backdropWarpFarShare 몫만 밀린다. 너무 느슨 1.6(공 바로 옆만 세다), 너무 빡빡 4(화면 전체가 똑같이 밀린다), 중간 2.6.")]
+        [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.6f;
+        [Tooltip("닿는 거리 밖(방 가장자리)에 남는 밀림의 몫 0~1. 0이면 가장자리는 그대로고, 1이면 방 전체가 공 둘레만큼 밀린다. 너무 느슨 0.1(벽과 선반이 거의 그대로다), 너무 빡빡 0.9(가장자리까지 뭉개진다), 중간 0.45.")]
+        [Range(0f, 1f)] public float backdropWarpFarShare = 0.45f;
+        [Tooltip("털 방향과 상관없이 잡음 덩어리만으로 미는 몫(backdropWarpHairCells의 배). 털이 화면에서 짧게 보이는 쪽도 울퉁불퉁하게 일그러진다. 너무 느슨 0.1(털 방향으로만 고르게 휜다), 너무 빡빡 1.2(털 방향이 안 읽힌다), 중간 0.5.")]
+        [Range(0f, 2f)] public float backdropWarpNoiseShare = 0.5f;
+        [Tooltip("잡음 덩어리가 미는 방향을 트는 가장 큰 각도(도). 클수록 줄이 꺾이고 접힌다. 너무 느슨 10(깔끔하게 휜다), 너무 빡빡 120(방향이 제멋대로다), 중간 50.")]
+        [Range(0f, 180f)] public float backdropWarpTurnDegrees = 50f;
+        [Tooltip("일그러짐이 시간에 따라 아주 느리게 꿈틀거릴지. 끄면 화면에 고정된다.")]
+        public bool backdropWarpWobble = true;
+        [Tooltip("꿈틀거리는 빠르기(초당 잡음 간격의 배). 너무 느슨 0.01(멈춘 것 같다), 너무 빡빡 0.5(물결처럼 흐른다), 중간 0.05.")]
+        [Range(0f, 1f)] public float backdropWarpWobbleSpeed = 0.05f;
+        [Tooltip("밀림을 고르지 않게 하는 잡음 덩어리의 간격(칸). 이 간격의 잔 덩어리에 2.7배 간격의 큰 덩어리가 겹친다. 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
         [Range(2f, 64f)] public float backdropWarpNoiseCells = 16f;
+        [Tooltip("배경 그림만 팔레트 맞춤을 건너뛰고 칸 평균(픽셀화)만 받게 할지. 켜면 그림의 색이 그대로 보인다. 끄면 배경도 털과 같은 14색으로 떨어진다. 칸 안에 공이나 빗이 조금이라도 있으면 그 칸은 늘 팔레트로 간다.")]
+        public bool backdropKeepsColor = true;
 
-        [Header("배경 선과 바닥 줄")]
-        [Tooltip("방 그림의 선(그림의 회색 선)이 옮겨 갈 색. 팔레트의 어두운 파랑 244378. 너무 느슨 1A2035(바닥과 같아 선이 안 보인다), 너무 빡빡 74D9F5(빗의 밝은 하늘색이라 공보다 배경이 먼저 눈에 든다), 중간 244378.")]
-        public Color backdropLineColor = new Color(0.1412f, 0.2627f, 0.4706f, 1f);
+        [Header("바닥 줄")]
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
         public bool stageFloorLine = false;
 
