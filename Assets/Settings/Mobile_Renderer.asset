@@ -20,6 +20,26 @@ MonoBehaviour:
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1
+--- !u!114 &1679842661009195381
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a1750c3e2b94d0f8a6c175000000001, type: 3}
+  m_Name: Raster Cells
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  mode: 1
+  ditherShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000003, type: 3}
+  pixelShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000004, type: 3}
+  clayAsciiShader: {fileID: 4800000, guid: 7a1750c3e2b94d0f8a6c175000000005, type: 3}
+  ditherSettings: {fileID: 2100000, guid: a769249ff341c154d9e14ce5a7d4fc25, type: 2}
+  pixelSettings: {fileID: 2100000, guid: 4b230a00d60c35348ad0b592b3dc2116, type: 2}
+  clayAsciiSettings: {fileID: 2100000, guid: 13169a3bfb3bb3645bc170ec9cbcbc18, type: 2}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -48,7 +68,8 @@ MonoBehaviour:
   - {fileID: 1766168371297734351}
   - {fileID: -6370209338992772873}
   - {fileID: 8307107075184775874}
-  m_RendererFeatureMap: cf4ebbb0c6b08218f7b875645b7898a7c2d28537dfc54873l
+  - {fileID: 1679842661009195381}
+  m_RendererFeatureMap: cf4ebbb0c6b08218f7b875645b7898a7c2d28537dfc548737501000000005017l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
