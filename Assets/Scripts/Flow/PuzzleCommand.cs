@@ -32,17 +32,31 @@ namespace BeforeJam.Flow
         {
             // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는
             // 인스턴스 명령으로 만들어 먼저 가로채고, <<puzzle 1>>에서 인자 수가 맞지 않는다며 실패한다(VisualNovelStage와 같다).
-            runner.AddCommandHandler(CommandName, (Func<int, YarnTask>)(number => RunPuzzle(number)));
+            // Yarn의 명령 표는 전역 하나라서 YarnCommands로 걸어, 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
+            YarnCommands.Bind(this, CommandName, (Func<int, YarnTask>)(number => RunPuzzle(number)));
         }
 
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnPuzzleSceneLoaded;
             RestoreListeners();
-            if (runner != null)
+            // DialogueRunner가 먼저 파괴됐어도 푼다.
+            YarnCommands.Unbind(this, CommandName);
+        }
+
+        /// <summary>
+        /// 결과를 $puzzle_cleared에 넣는다. 쥐고 있던 DialogueRunner가 파괴됐으면(퍼즐 중에 VN 씬이 다시 열린 때 등)
+        /// 살아 있는 것을 다시 찾고, 그것도 없으면 넣지 않는다.
+        /// </summary>
+        void SetCleared(bool cleared)
+        {
+            if (runner == null) runner = FindAnyObjectByType<DialogueRunner>();
+            if (runner == null)
             {
-                runner.RemoveCommandHandler(CommandName);
+                Debug.LogWarning($"PuzzleCommand: 살아 있는 DialogueRunner가 없어 {ClearedVariable}에 {cleared}를 넣지 못했다.");
+                return;
             }
+            runner.VariableStorage.SetValue(ClearedVariable, cleared);
         }
 
         /// <summary>Yarn은 돌려준 YarnTask가 끝날 때까지 다음 줄로 가지 않는다.</summary>
@@ -52,7 +66,7 @@ namespace BeforeJam.Flow
             if (string.IsNullOrEmpty(scene))
             {
                 Debug.LogError($"PuzzleCommand: {number}번 퍼즐 씬 이름이 없다(PuzzleFlowSettings).", this);
-                runner.VariableStorage.SetValue(ClearedVariable, false);
+                SetCleared(false);
                 return;
             }
 
@@ -80,7 +94,7 @@ namespace BeforeJam.Flow
                     // 씬이 EditorBuildSettings에 없으면 null이 온다. 실패한 것으로 보고 대화를 잇는다.
                     Debug.LogError($"PuzzleCommand: 씬 '{scene}'을 열지 못했다. EditorBuildSettings에 넣었는지 본다.", this);
                     PuzzleFlow.Finish(false);
-                    runner.VariableStorage.SetValue(ClearedVariable, false);
+                    SetCleared(false);
                     return;
                 }
 
@@ -88,7 +102,7 @@ namespace BeforeJam.Flow
                 await ScreenFade.Instance.FadeIn();
                 await YarnTask.WaitUntil(() => finished);
 
-                runner.VariableStorage.SetValue(ClearedVariable, PuzzleFlow.LastCleared);
+                SetCleared(PuzzleFlow.LastCleared);
                 await ScreenFade.Instance.FadeOut();
 
                 AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
