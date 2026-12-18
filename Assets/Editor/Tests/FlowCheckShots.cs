@@ -291,9 +291,15 @@ public class FlowCheckShots
         Append("2 cat normal: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
         yield return Shot("고양이_대사.png");
         if (Stage() != null) Stage().ShowPortrait("고양이", "happy");
-        yield return Wait(2);
+        // order 290: shot in the middle of the hop (0.6 s, three hops), not after it.
+        yield return Wait(0.1);
         Append("2 cat happy: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
         yield return Shot("고양이_기쁨_대사.png");
+        // order 290: the script has no sleep line, so the test calls it.
+        if (Stage() != null) Stage().ShowPortrait("고양이", "sleep");
+        yield return Wait(2);
+        Append("2 cat sleep: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
+        yield return Shot("고양이_잠.png");
         if (Stage() != null) Stage().ShowPortrait("고양이", "hide");
         yield return Wait(1);
         Append("2 cat hide: portrait=" + (Stage() != null ? Stage().CurrentPortrait : ""));
