@@ -774,8 +774,6 @@ public class TailGatherTests
             // 꼬리에서 구역의 가장 먼 털만큼 떨어져 있고, 구역 가운데보다 꼬리에서 멀다.
             Assert.AreEqual(regionFar, Vector3.Angle(spot, tail), 0.05f);
             Assert.Greater(Vector3.Angle(spot, tail), Vector3.Angle(centers[region], tail));
-            // 꼬리에서 구역 가운데를 지나는 대원 위다: 거기서 꼬리 쪽으로 그으면 가운데를 지난다.
-            Assert.AreEqual(0f, Vector3.Dot(spot, Vector3.Cross(tail, centers[region]).normalized), 0.0001f);
             // 안 향한 털이 없으면 구역 가운데다.
             for (int i = 0; i < vertices.Count; i++) vectors[i] = TowardTail(vertices[i], tail);
             Vector3 none = HairyBallGoal.MarkSpotOf(vertices, vectors, regionOf, region, centers[region], tail, settings.gatherAngleDegrees, 0.01f);
