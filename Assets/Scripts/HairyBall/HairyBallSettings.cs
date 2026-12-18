@@ -326,14 +326,20 @@ namespace BeforeJam.HairyBall
         [Range(0.05f, 1.5f)] public float meteorSparkleSize = 0.45f;
         [Tooltip("머리 뒤로 따라오는 가루의 수. 너무 느슨 0(머리만 떨어져 어디서 왔는지 모른다), 너무 빡빡 16(줄기처럼 이어져 불꼬리로 보인다), 중간 6.")]
         [Range(0, 16)] public int meteorDustCount = 6;
-        [Tooltip("닿는 순간 뜨는 흰 네 갈래 별의 한 변(공 반지름 1 기준). 너무 느슨 0.25(밝은 털 위에서 안 읽힌다), 너무 빡빡 1(쾅 하고 터지는 것처럼 세다), 중간 0.42.")]
+        [Tooltip("닿는 순간 가운데에서 잠깐 커졌다 꺼지는 흰 동그란 퐁의 그림 한 변(공 반지름 1 기준. 동그라미의 지름은 이 값의 0.8배쯤이다). 너무 느슨 0.25(밝은 털 위에서 안 읽힌다), 너무 빡빡 1(쾅 하고 터지는 것처럼 세다), 중간 0.42.")]
         [Range(0.05f, 2f)] public float meteorPopSize = 0.42f;
-        [Tooltip("닿는 별 둘레로 튀는 작은 별의 수. 너무 느슨 0(별 하나만 떠 퐁 하는 맛이 없다), 너무 빡빡 10(불꽃놀이처럼 세다), 중간 5.")]
-        [Range(0, 10)] public int meteorPopStars = 5;
-        [Tooltip("작은 별이 닿은 자리에서 튀어 나가는 거리(공 반지름 1 기준). 너무 느슨 0.2(가운데 별에 겹쳐 안 보인다), 너무 빡빡 1.2(공 밖까지 흩어진다), 중간 0.5.")]
-        [Range(0.1f, 2f)] public float meteorPopSpread = 0.5f;
+        [Tooltip("닿은 자리에서 바깥으로 튀는 작은 별과 반짝이 조각의 수(번갈아 별, 조각). 너무 느슨 4(몇 개만 튀어 팡 하는 맛이 없다), 너무 빡빡 12(더 많으면 불꽃놀이처럼 세다. 12가 끝), 중간 10.")]
+        [Range(0, 12)] public int meteorPopStars = 10;
+        [Tooltip("작은 별이 닿은 자리에서 튀어 나가는 거리(공 반지름 1 기준). 너무 느슨 0.2(가운데 별에 겹쳐 안 보인다), 너무 빡빡 1.2(공 밖까지 흩어진다), 중간 0.6.")]
+        [Range(0.1f, 2f)] public float meteorPopSpread = 0.6f;
         [Tooltip("닿는 별과 작은 별이 떠 있는 시간(초). 이 안에 칸이 줄어 스러진다. 너무 느슨 1.5(별이 얼굴 앞에 오래 남는다), 너무 빡빡 0.1(깜박임이라 못 본다), 중간 0.45.")]
         [Range(0.05f, 3f)] public float meteorPopSeconds = 0.45f;
+        [Tooltip("가운데 흰 동그란 퐁이 떠 있는 시간(초). 작은 동그라미로 떴다가 큰 동그라미가 되고 꺼진다. 0이면 뜨지 않는다. 너무 느슨 0.02(한 프레임도 안 돼 못 본다), 너무 빡빡 0.25(흰 덩어리가 남아 번쩍임처럼 세다), 중간 0.07.")]
+        [Range(0f, 0.3f)] public float meteorPopFlashSeconds = 0.07f;
+        [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 아주 연한 노랑. 나머지는 흰색과 아래 분홍이다.")]
+        public Color meteorPopYellow = new Color(1f, 0.96f, 0.72f, 1f);
+        [Tooltip("튀는 별과 조각 셋에 하나꼴로 입히는 연한 분홍.")]
+        public Color meteorPopPink = new Color(1f, 0.84f, 0.92f, 1f);
         [Tooltip("반짝이와 가루, 닿는 별의 색. 흰색이다.")]
         public Color meteorSparkleColor = new Color(1f, 1f, 1f, 1f);
         [Tooltip("반짝이마다 두르는 한 픽셀 테두리의 색. 짙은 보라다. 밝은 털 위에서 흰 별이 읽히게 한다.")]

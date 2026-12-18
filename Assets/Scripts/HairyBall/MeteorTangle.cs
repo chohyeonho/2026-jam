@@ -1,11 +1,11 @@
 // 별똥별. 처음 빗은 뒤부터 meteorIntervalSeconds마다 공 겉의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)으로 흰 반짝이 하나가 화면 밖에서 meteorFlightSeconds 동안 날아와 닿는다.
 // 보이는 것은 모두 코드로 그린 픽셀 그림이다(받은 그림을 쓰지 않는다): 흰 십자 반짝이(11x11칸, 여섯 프레임으로 깜박인다)가 머리이고 뒤로 작은 가루가 따라온다. 칸마다 짙은 보라 한 픽셀 테두리가 있어 밝은 털 위에서도 읽힌다.
-// 닿는 순간 그 자리에 흰 네 갈래 별 하나가 뜨고 둘레로 작은 별 몇 개가 퐁 하고 튀어 meteorPopSeconds 안에 스러진다. 섬광, 고리, 화면 흔들림은 없다.
+// 닿는 순간 닿은 자리에서 '팡' 하고 터진다: 가운데에 흰 동그란 퐁 하나가 meteorPopFlashSeconds 동안 커졌다 꺼지고, 작은 별과 반짝이 조각 meteorPopStars개(흰색, 아주 연한 노랑, 연한 분홍)가 바깥으로 톡 튀어(처음에 빠르고 곧 느려진다) meteorPopSeconds 안에 작아지며 스러진다. 화면 흔들림, 화면 번쩍임, 고리는 없다.
 // 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 그 자리 털이 잠깐 부풀었다 가라앉는다(HairRenderer.Bump).
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
 // 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
 // 그림은 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
-// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 닿는 별은 공 전체보다 카메라 쪽에 두어 털에 묻히지 않는다.
+// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 것은 공 전체보다 카메라 쪽에 두어 털에 묻히지 않고, 프레임마다 그 점을 다시 찾아 놓으므로 공이 돌면 같이 돈다.
 // 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
 using BeforeJam.HairyBall.Comb;
 using UnityEngine;
@@ -26,8 +26,10 @@ namespace BeforeJam.HairyBall
         const float TwinkleRate = 12f;
         // 가장 작은 프레임도 팔 4칸이라 어느 순간에 보아도 네 갈래가 또렷이 읽힌다.
         static readonly int[] HeadArms = { 5, 5, 4, 5, 5, 4 };
-        // 닿을 때 둘레로 튀는 작은 별의 크기(공 반지름의 몫). 날아오는 반짝이의 크기(meteorSparkleSize)를 키워도 닿는 별은 그대로 둔다.
+        // 닿을 때 둘레로 튀는 작은 별과 조각의 크기(공 반지름의 몫). 날아오는 반짝이의 크기(meteorSparkleSize)를 키워도 튀는 것은 그대로 둔다.
         const float PopSmallSize = 0.31f;
+        // 가운데 동그란 퐁의 두 프레임 반지름(칸). 작은 것이 먼저, 큰 것이 다음이다.
+        static readonly int[] PuffRadii = { 2, 4 };
 
         HairyBallBrush brush;
         HairyBallGoal goal;
@@ -47,9 +49,10 @@ namespace BeforeJam.HairyBall
         SpriteRenderer head;
         SpriteRenderer[] dust;
         Transform pop;
-        SpriteRenderer popStar;
+        SpriteRenderer popPuff;
         SpriteRenderer[] popSmall;
         Sprite[] stars; // 팔 길이 0(점 하나)부터 MaxArm까지
+        Sprite[] puffs; // 가운데 동그란 퐁의 두 프레임
         Color bakedFill;
         Color bakedOutline;
         int lookFrame = -1000;
@@ -189,7 +192,7 @@ namespace BeforeJam.HairyBall
             }
         }
 
-        // 닿았다: 별 퐁, 둘레 털 흐트러뜨리기, 뽈록 시작.
+        // 닿았다: 팡, 둘레 털 흐트러뜨리기, 뽈록 시작.
         void Land(HairyBallSettings settings)
         {
             flying = false;
@@ -251,37 +254,57 @@ namespace BeforeJam.HairyBall
 
         void DropStars()
         {
-            if (stars == null) return;
-            for (int i = 0; i < stars.Length; i++)
+            DropSprites(stars);
+            DropSprites(puffs);
+            stars = null;
+            puffs = null;
+        }
+
+        static void DropSprites(Sprite[] sprites)
+        {
+            if (sprites == null) return;
+            for (int i = 0; i < sprites.Length; i++)
             {
-                if (stars[i] == null) continue;
-                Texture2D tex = stars[i].texture;
-                Destroy(stars[i]);
+                if (sprites[i] == null) continue;
+                Texture2D tex = sprites[i].texture;
+                Destroy(sprites[i]);
                 if (tex != null) Destroy(tex);
             }
-            stars = null;
         }
 
         // 반짝이 그림들을 설정의 색으로 만든다. 색이 바뀌면 다시 만든다.
         void EnsureStars(HairyBallSettings settings)
         {
-            if (stars != null && stars[0] != null && bakedFill == settings.meteorSparkleColor && bakedOutline == settings.meteorOutlineColor) return;
+            if (stars != null && stars[0] != null && puffs != null && bakedFill == settings.meteorSparkleColor && bakedOutline == settings.meteorOutlineColor) return;
             DropStars();
             bakedFill = settings.meteorSparkleColor;
             bakedOutline = settings.meteorOutlineColor;
             stars = new Sprite[MaxArm + 1];
             for (int arm = 0; arm <= MaxArm; arm++) stars[arm] = BuildStar(arm, bakedFill, bakedOutline);
+            puffs = new Sprite[PuffRadii.Length];
+            for (int i = 0; i < puffs.Length; i++) puffs[i] = BuildPuff(PuffRadii[i], bakedFill, bakedOutline);
         }
 
         /// <summary>네 갈래 반짝이 한 칸을 그린다: 가운데에서 위아래와 양옆으로 arm칸씩 뻗은 십자에 가운데가 도톰한 마름모(반지름 arm/2칸), 그 둘레 한 칸의 테두리. 나머지는 투명하고 필터는 Point다. arm이 0이면 점 하나다.</summary>
         public static Sprite BuildStar(int arm, Color fill, Color outline)
+        {
+            return Build(arm, fill, outline, false);
+        }
+
+        /// <summary>동그란 퐁 한 칸을 그린다: 반지름 radius칸의 꽉 찬 동그라미와 그 둘레 한 칸의 테두리. 반짝이와 같은 13x13 그림이다.</summary>
+        public static Sprite BuildPuff(int radius, Color fill, Color outline)
+        {
+            return Build(radius, fill, outline, true);
+        }
+
+        static Sprite Build(int arm, Color fill, Color outline, bool round)
         {
             int side = Texels + 2;
             int c = side / 2;
             arm = Mathf.Clamp(arm, 0, MaxArm);
             var tex = new Texture2D(side, side, TextureFormat.RGBA32, false)
             {
-                name = "MeteorStar" + arm,
+                name = (round ? "MeteorPuff" : "MeteorStar") + arm,
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
             };
@@ -291,7 +314,9 @@ namespace BeforeJam.HairyBall
                 for (int x = 0; x < side; x++)
                 {
                     int dx = Mathf.Abs(x - c), dy = Mathf.Abs(y - c);
-                    on[y * side + x] = (dx == 0 && dy <= arm) || (dy == 0 && dx <= arm) || dx + dy <= arm / 2;
+                    on[y * side + x] = round
+                        ? dx * dx + dy * dy <= arm * arm + arm
+                        : (dx == 0 && dy <= arm) || (dy == 0 && dx <= arm) || dx + dy <= arm / 2;
                 }
             }
             var pixels = new Color32[side * side];
@@ -341,7 +366,7 @@ namespace BeforeJam.HairyBall
             for (int i = 0; i < count; i++) dust[i] = NewPiece(meteor, "Dust", SortingOrder);
         }
 
-        // 닿는 것: 네 갈래 별 하나와 둘레로 튀는 작은 별들.
+        // 닿는 것: 가운데 동그란 퐁 하나와 바깥으로 튀는 작은 별, 조각들.
         void EnsurePop(HairyBallSettings settings)
         {
             EnsureStars(settings);
@@ -352,7 +377,7 @@ namespace BeforeJam.HairyBall
             var go = new GameObject("Meteor Pop");
             go.transform.SetParent(root, false);
             pop = go.transform;
-            popStar = NewPiece(pop, "Star", SortingOrder + 3);
+            popPuff = NewPiece(pop, "Puff", SortingOrder + 3);
             popSmall = new SpriteRenderer[count];
             for (int i = 0; i < count; i++) popSmall[i] = NewPiece(pop, "Small Star", SortingOrder + 2);
         }
@@ -398,32 +423,40 @@ namespace BeforeJam.HairyBall
             }
         }
 
-        // 닿는 별을 그린다: 가운데 별은 금세 다 펴졌다가 끝에서 오므라들고, 작은 별들은 둘레로 튀어 나가며 작아진다. 옅어지지 않고 칸이 줄어 스러진다.
+        // 팡을 그린다. 닿은 점(bumpCenter)을 프레임마다 다시 찾아 놓으므로 공이 돌면 같이 돈다.
+        // 가운데 동그란 퐁은 meteorPopFlashSeconds 동안만 있다: 작은 동그라미로 떴다가 큰 동그라미가 되고 꺼진다.
+        // 작은 별(짝수 번째)과 조각(홀수 번째)은 닿은 점에서 바깥으로 튄다: 처음에 빠르고 곧 느려지며, 옅어지지 않고 칸이 줄어 스러진다. 조각은 별보다 덜 나가고 먼저 꺼진다.
         void PlacePop(HairyBallSettings settings)
         {
-            if (pop == null || popStar == null || stars == null) return;
+            if (pop == null || popPuff == null || stars == null || puffs == null) return;
             float k = Mathf.Clamp01(popTime / Mathf.Max(settings.meteorPopSeconds, 0.05f));
             Vector3 at = PopWorld(bumpCenter, out float shrink);
             float radius = CombCursor.BallWorldRadius(brush) * shrink;
             Camera cam = CombCursor.ViewCamera(brush);
             Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
 
-            int arm = k < 0.08f ? 3 : k < 0.16f ? 4 : k < 0.7f ? 5 : k < 0.8f ? 4 : k < 0.9f ? 3 : 2;
-            popStar.sprite = stars[arm];
-            Transform st = popStar.transform;
+            float flash = Mathf.Max(settings.meteorPopFlashSeconds, 0f);
+            popPuff.enabled = popTime < flash;
+            popPuff.sprite = puffs[popTime < flash * 0.4f ? 0 : 1];
+            Transform st = popPuff.transform;
             st.position = at;
             st.rotation = facing;
             st.localScale = Vector3.one * Mathf.Max(radius * settings.meteorPopSize, 1e-4f);
 
-            float outward = 1f - (1f - k) * (1f - k);
-            int smallArm = k < 0.6f ? 2 : k < 0.82f ? 1 : 0;
+            float rest = 1f - k;
+            float outward = 1f - rest * rest * rest;
             for (int i = 0; i < popSmall.Length; i++)
             {
-                float angle = (i + 0.5f) / popSmall.Length * Mathf.PI * 2f;
+                bool star = i % 2 == 0;
+                float angle = (i + 0.5f + ((i * 37) % 5 - 2) * 0.09f) / popSmall.Length * Mathf.PI * 2f;
                 Vector3 dir = facing * new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                popSmall[i].sprite = stars[smallArm];
+                float reach = star ? 1f : 0.72f + ((i * 53) % 4) * 0.06f;
+                int arm = star ? (k < 0.45f ? 2 : k < 0.75f ? 1 : 0) : (k < 0.6f ? 1 : 0);
+                popSmall[i].sprite = stars[arm];
+                popSmall[i].color = i % 3 == 1 ? settings.meteorPopYellow : i % 3 == 2 ? settings.meteorPopPink : Color.white;
+                popSmall[i].enabled = star || k < 0.85f;
                 Transform t = popSmall[i].transform;
-                t.position = at + dir * (radius * settings.meteorPopSpread * Mathf.Lerp(0.4f, 1f, outward));
+                t.position = at + dir * (radius * settings.meteorPopSpread * reach * Mathf.Lerp(0.15f, 1f, outward));
                 t.rotation = facing;
                 t.localScale = Vector3.one * Mathf.Max(radius * PopSmallSize, 1e-4f);
             }
