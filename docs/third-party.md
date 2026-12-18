@@ -178,7 +178,8 @@ SOFTWARE.
 
 ## VN 임시 배경과 엔딩
 
-- `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
+- `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다. 아래 채색판의 밑그림이고, 배경 목록에서는 쓰지 않는다.
+- `Assets/Art/Stage/VN/Bg_Floor1.png`: 1층 배경(`floor1`). 위 1층 스케치를 AI 서비스로 채색한 판이다. 어느 서비스인지는 아직 확인하지 못했다. 2026-12-19 카카오톡으로 받은 그대로이고 1402x1122이며, PNG에 글 태그는 없다.
 - `Assets/Art/Stage/VN/Bg_OpeningSketch.jpg`: 팀 에셋 담당이 그린 오프닝(첫 장면) 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 오프닝 화면.jpg」 그대로이고 7768x6195다. 간판에 실제 백화점 이름(La Samaritaine)이 적혀 있다.
 - `Assets/Art/Stage/VN/End_MainSketch.jpg`: 팀 에셋 담당이 그린 엔딩 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 엔딩 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `main`으로 둔다.
 - `Assets/Art/Stage/VN/End_GameOverSketch.jpg`: 팀 에셋 담당이 그린 게임 오버 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 게임오버 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `gameover`로 둔다.
