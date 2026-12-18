@@ -1,0 +1,8 @@
+{
+    "name": "Temp189Off.Bootstrap",
+    "references": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "TEMP189_OFF_NEVER_DEFINED"
+    ]
+}

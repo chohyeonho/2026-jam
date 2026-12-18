@@ -47,5 +47,33 @@ static class Temp189Setup
         {
             L("Resolve는 이 세션에서 이미 불렀다");
         }
+
+        list = Client.List(false, false);
+        EditorApplication.update += Poll;
+    }
+
+    static UnityEditor.PackageManager.Requests.ListRequest list;
+
+    static void Poll()
+    {
+        if (list == null || !list.IsCompleted) return;
+        EditorApplication.update -= Poll;
+        if (list.Status == StatusCode.Failure)
+        {
+            L("List 실패: " + list.Error.message);
+            return;
+        }
+        foreach (var p in list.Result)
+        {
+            if (p.name.Contains("yarn") || p.name.Contains("textmeshpro") || p.name.Contains("ugui"))
+            {
+                L("패키지: " + p.name + " " + p.version + " " + p.source + " " + p.resolvedPath);
+            }
+            if (p.errors != null)
+            {
+                foreach (var e in p.errors) L("패키지 오류 " + p.name + ": " + e.message);
+            }
+        }
+        L("List 끝");
     }
 }
