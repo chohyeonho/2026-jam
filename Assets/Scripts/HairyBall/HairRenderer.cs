@@ -1,7 +1,7 @@
 // 털난 공의 털을 세 층으로 그린다.
 // 1. 바탕 털: 공 몸(Body)에 HairyBallSettings.bodyMaterial(FurBody 셰이더)을 입힌다. 빛 띠 다섯 색에 작은 점과 짧은 획이 빽빽하다.
 // 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 표면에 눕는다.
-//    가닥은 격자 두세 칸짜리 작은 사각형 획(정점 4개)이다. 화면에서는 획 하나가 점 한두 칸으로 찍혀 점 결이 된다.
+//    가닥은 격자 두세 칸짜리 작은 획(마디 세 줄, 정점 6개)이고, 뿌리에서 서서 나와 끝이 털결 쪽으로 눕는 호로 휜다(HairStrandShape).
 //    벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않는다.
 //    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
 //    획 넷에 셋은 표면에 누워 MaxHeight보다 높이 나가지 않는다. 넷에 하나(보송 획)는 더 서서 FluffMaxHeight까지 나가,
@@ -17,8 +17,9 @@ namespace BeforeJam.HairyBall
 {
     public class HairRenderer : MonoBehaviour
     {
-        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 2줄이면 획 하나가 사각형 하나(정점 4개)다. 획은 격자 두세 칸짜리라 휘는 마디가 필요 없다.
-        const int Rows = 2;
+        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 3줄이면 획 하나가 사각형 둘(정점 6개)이고, 가운데 마디가 호만큼 들려
+        // 뿌리는 법선 쪽으로 서고 끝은 털결 쪽으로 눕는 휜 올이 된다(HairStrandShape).
+        const int Rows = HairStrandShape.Rows;
         const int VertsPerStrand = Rows * 2;
         const int IndicesPerStrand = (Rows - 1) * 6;
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
@@ -332,7 +333,7 @@ namespace BeforeJam.HairyBall
             }
         }
 
-        // 가닥 하나: 뿌리 root에서 reach로 뻗고, 끝으로 갈수록 bend만큼 (u 제곱으로) 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
+        // 가닥 하나: 뿌리 root에서 reach로 뻗고, 가운데 마디가 법선 쪽으로 호만큼 들리고, 끝으로 갈수록 bend만큼 (u 제곱으로) 옆으로 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
         // 마디마다 표면(단위 구)에서의 높이를 maxHeight 안으로 누른다. 그래서 어느 가닥도 공 윤곽 밖으로 길게 나가지 않는다.
         void WriteStrand(int strand, Vector3 root, Vector3 reach, Vector3 bend, Vector3 side, float halfWidth, Vector3 normal, float maxHeight)
         {
@@ -340,8 +341,8 @@ namespace BeforeJam.HairyBall
             float limit = 1f + rootLift + maxHeight;
             for (int r = 0; r < Rows; r++)
             {
-                float u = r / (float)(Rows - 1);
-                Vector3 p = root + reach * u + bend * (u * u);
+                float u = HairStrandShape.U(r);
+                Vector3 p = HairStrandShape.Node(root, reach, bend, normal, u);
                 float radius = p.magnitude;
                 if (radius > limit) p *= limit / radius;
                 Vector3 half = side * (halfWidth * Mathf.Lerp(1f, TipWidthRatio, u));
