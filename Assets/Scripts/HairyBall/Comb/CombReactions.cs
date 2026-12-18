@@ -1,5 +1,5 @@
 // 빗의 작은 감정 반응. 파티클과 화면 흔들림은 쓰지 않는다.
-// 느낌표: 스스로 뜨지 않는다(솟는 지점의 느낌표는 Reactions/SpikeExclaim 하나만 띄운다). ShowExclamation을 부르면 그 곁에 1초 뜬다.
+// 느낌표: 스스로 뜨지 않는다. 느낌표는 다음에 빗을 구역 위의 하나(SpikeExclaim)뿐이다. ShowExclamation을 부르면 그 곁에 1초 뜬다(확인용).
 // 땀방울과 당황 얼굴: 지점을 손으로 잡는 조작을 없애 스스로 뜨지 않는다. ShowSweat를 부르면 0.8초 뜬다.
 // 십자 반짝이와 웃는 얼굴: 정리가 끝났을 때(HairyBallGoal.Cleared) 지점 자리와 빗 둘레에 반짝이 4~5개를 1.2초, 그 뒤로 빗은 계속 웃는다.
 using System.Collections.Generic;
@@ -13,8 +13,6 @@ namespace BeforeJam.HairyBall.Comb
         const float ExclamationSeconds = 1f;
         const float SweatSeconds = 0.8f;
         const float SparkleSeconds = 1.2f;
-        const float MovedDegrees = 20f;
-        const int MaxExclamations = 3;
 
         class Mark
         {
@@ -38,7 +36,6 @@ namespace BeforeJam.HairyBall.Comb
         Image sweatImage;
         float sweatStart;
         float sweatUntil = -1f;
-        readonly List<Vector3> lastZeros = new List<Vector3>();
         readonly List<Mark> marks = new List<Mark>();
 
         public int ExclamationsShown { get; private set; }
@@ -58,11 +55,6 @@ namespace BeforeJam.HairyBall.Comb
             if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
             HairyBallSettings[] all = Resources.FindObjectsOfTypeAll<HairyBallSettings>();
             settings = all.Length > 0 ? all[0] : null;
-            if (finder != null)
-            {
-                finder.Found += OnFound;
-                Remember(finder.Spikes);
-            }
             if (goal != null) goal.Cleared += OnCleared;
 
             var go = new GameObject("Sweat", typeof(RectTransform), typeof(Image));
@@ -80,21 +72,10 @@ namespace BeforeJam.HairyBall.Comb
 
         void OnDestroy()
         {
-            if (finder != null) finder.Found -= OnFound;
             if (goal != null) goal.Cleared -= OnCleared;
         }
 
         Vector3 Tail => goal != null ? goal.TailDirection : HairyBallGoal.TailOf(settings);
-        bool IsCleared => goal != null && goal.IsCleared;
-
-        void OnFound()
-        {
-            if (finder == null) return;
-            // 느낌표는 솟는 곳에만 띄운다. 털이 빙 돌기만 하는 지점은 빠진다.
-            // 느낌표는 여기서 띄우지 않는다: 솟는 지점의 느낌표는 SpikeExclaim 하나만 띄운다(화면에 느낌표가 여럿 뜨지 않게).
-            // ShowExclamation은 확인용으로 남아 있지만 스스로 뜨지 않는다.
-            Remember(finder.Spikes);
-        }
 
         void OnCleared()
         {
@@ -102,21 +83,7 @@ namespace BeforeJam.HairyBall.Comb
             ShowSparkle();
         }
 
-        void Remember(IReadOnlyList<Zero> zeros)
-        {
-            lastZeros.Clear();
-            for (int i = 0; i < zeros.Count; i++)
-                if (zeros[i].index != 0) lastZeros.Add(zeros[i].position.normalized);
-        }
-
-        static float NearestAngle(List<Vector3> list, Vector3 at)
-        {
-            float best = 180f;
-            for (int i = 0; i < list.Count; i++) best = Mathf.Min(best, Vector3.Angle(list[i], at));
-            return best;
-        }
-
-        /// <summary>장의 로컬 단위 구 위 자리 local 곁에 느낌표를 1초 띄운다. 공 뒤쪽이거나 곁에 이미 떠 있으면 띄우지 않는다. 띄웠으면 true.</summary>
+        /// <summary>확인용. 장의 로컬 단위 구 위 자리 local 곁에 느낌표를 1초 띄운다. 스스로는 부르지 않는다(느낌표는 SpikeExclaim의 하나뿐이다). 공 뒤쪽이거나 곁에 이미 떠 있으면 띄우지 않는다. 띄웠으면 true.</summary>
         public bool ShowExclamation(Vector3 local)
         {
             Camera cam = CombCursor.ViewCamera(brush);
