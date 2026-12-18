@@ -21,6 +21,8 @@ namespace BeforeJam.HairyBall.Comb
     {
         /// <summary>효과 그림(hit-spark)에서 십자 빛의 굵고 밝은 속이 차지하는 폭(원본 픽셀). combSparkCells는 이 폭이 화면에서 몇 칸이 되는지다. 가는 빛줄기는 칸 평균에 묻혀 거의 안 보이므로 속의 폭으로 맞춘다(십자 전체 40픽셀로 맞추면 화면에 두세 칸만 남았다).</summary>
         public const float FlarePixels = 20f;
+        /// <summary>효과 그림에서 십자 빛의 한가운데가 그림의 원점(피벗)에서 떨어진 거리(원본 픽셀, x 오른쪽 y 위). 원점은 부스러기가 떨어지는 바닥 쪽이라 빛은 그 위에 있다. 2026-12-19 그림에서 쟀다.</summary>
+        public static readonly Vector2 FlareOffsetPixels = new Vector2(3f, 20f);
         /// <summary>빗 그림의 앞 모서리(빗살 끝)에서 끄는 쪽 앞으로 스파크 가운데를 더 내미는 거리(칸).</summary>
         public const float EdgeGapCells = 3f;
 
