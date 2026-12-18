@@ -80,6 +80,41 @@ namespace BeforeJam.HairyBall
             return InRange(NextRegion);
         }
 
+        Vector3 nextMark;
+
+        /// <summary>느낌표가 뜰 자리(공의 로컬 좌표, 단위 벡터)를 준다: 다음에 빗을 구역에서 아직 꼬리 쪽을 안 향한 털들 가운데 꼬리에서 가장 먼 쪽 끝(MarkSpotOf). 그런 구역이 없으면 false.
+        /// 게임의 느낌표(SpikeExclaim)와 봇 시험이 같은 이 자리를 쓴다: 여기서 꼬리 쪽으로 그은 한 획이 그 구역의 뭉친 털 위를 지나간다.</summary>
+        public bool TryGetNextMark(out Vector3 direction)
+        {
+            bool has = InRange(NextRegion) && nextMark.sqrMagnitude > 1e-12f;
+            direction = has ? nextMark : Vector3.zero;
+            return has;
+        }
+
+        /// <summary>느낌표 자리(단위 벡터): 구역 region의 표본 가운데 아직 꼬리 쪽을 안 향한 털(IsTowardTail이 아닌 칸)들 중 꼬리 자리 tail에서 각거리가 가장 먼 털의 각거리만큼,
+        /// 꼬리에서 구역 가운데 center를 지나는 대원 위로 간 점이다. 안 향한 털이 구역 전체면 구역의 꼬리에서 먼 쪽 끝이고, 빗겨서 먼 쪽이 맞게 되면 남은 털 쪽(꼬리 쪽)으로 옮겨 온다.
+        /// 안 향한 털이 하나도 없거나 대원을 못 정하면(가운데가 꼬리나 그 정반대와 겹치면) 구역 가운데다.</summary>
+        public static Vector3 MarkSpotOf(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> vectors, int[] regionOf, int region, Vector3 center, Vector3 tail,
+            float angleDegrees, float minLength)
+        {
+            if (center.sqrMagnitude < 1e-12f) return Vector3.zero;
+            Vector3 c = center.normalized;
+            if (points == null || vectors == null || regionOf == null || tail.sqrMagnitude < 1e-12f) return c;
+            Vector3 t = tail.normalized;
+            float farthest = -1f;
+            int n = Mathf.Min(points.Count, Mathf.Min(vectors.Count, regionOf.Length));
+            for (int i = 0; i < n; i++)
+            {
+                if (regionOf[i] != region) continue;
+                if (IsTowardTail(points[i], vectors[i], t, angleDegrees, minLength)) continue;
+                farthest = Mathf.Max(farthest, Vector3.Angle(points[i], t));
+            }
+            if (farthest < 0f) return c;
+            Vector3 axis = Vector3.Cross(t, c);
+            if (axis.sqrMagnitude < 1e-8f) return c;
+            return (Quaternion.AngleAxis(farthest, axis.normalized) * t).normalized;
+        }
+
         bool InRange(int region) => regionCenters != null && region >= 0 && region < regionCenters.Length;
 
         /// <summary>진척이 바뀔 때. 0~1.</summary>
@@ -407,6 +442,9 @@ namespace BeforeJam.HairyBall
             CountRegionShares(points, field.Vectors, regionOf, tail, angle, minLength, regionShares, regionCounts);
             float tie = settings != null ? settings.gatherTangleTie : DefaultTangleTie;
             NextRegion = NextRegionOf(regionShares, regionCenters, tail, need, tie);
+            nextMark = InRange(NextRegion)
+                ? MarkSpotOf(points, field.Vectors, regionOf, NextRegion, regionCenters[NextRegion], tail, angle, minLength)
+                : Vector3.zero;
             return RegionAchievement(regionShares, need);
         }
 
