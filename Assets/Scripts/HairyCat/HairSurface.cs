@@ -33,6 +33,25 @@ namespace BeforeJam.HairyCat
         [Range(0f, 1f)] [SerializeField] float normalRound = 0.35f;
         [Tooltip("구 방향 광선이 비스듬히 닿거나 몸 가운데에서 먼 겉(귀, 꼬리)은 뿌리가 성기다. 그런 뿌리의 털 다발을 이 배율까지 키워 빈 곳을 덮는다. 1이면 키우지 않는다.")]
         [Min(1f)] [SerializeField] float sparseScaleMax = 1.8f;
+        [Tooltip("털 없는 얼굴 파트(눈, 코, 수염)의 경계 상자에 더하는 여유(월드). 뿌리가 그 안에 놓이는 다발은 그리지 않는다.")]
+        [Min(0f)] [SerializeField] float faceMargin = 0.02f;
+        [Tooltip("얼굴 파트에서 이 거리(월드) 안의 다발은 가까울수록 짧게 한다. 털끝이 눈을 덮지 않게 한다.")]
+        [Min(0f)] [SerializeField] float faceNear = 0.12f;
+        [Tooltip("얼굴 파트에 바로 붙은 다발의 길이 배율. faceNear 거리에서 1이 된다.")]
+        [Range(0f, 1f)] [SerializeField] float faceMinScale = 0.15f;
+        [Tooltip("다발 길이가 몸 반지름의 이 몫을 넘으면 longHairScale을 곱한다. 고양이 몸은 공보다 작아서다.")]
+        [Min(0f)] [SerializeField] float longHairThreshold = 0.3333f;
+        [Range(0.1f, 1f)] [SerializeField] float longHairScale = 0.6f;
+        [Tooltip("어느 다발도(성긴 곳 키우기와 끝난 뒤 부풀림이 겹쳐도) 몸 반지름의 이 몫보다 길어지지 않는다.")]
+        [Min(0.05f)] [SerializeField] float maxHairLength = 0.5f;
+        [Tooltip("끝난 뒤 꼬리 둘레 털 부풀림 배율의 한도.")]
+        [Min(1f)] [SerializeField] float tailFluffMax = 1.3f;
+        [Tooltip("몸 가운데에서 본 방향이 꼬리 메시 쪽에서 이 각(도) 안인 뿌리를 꼬리 메시의 정점에 붙인다. 0이면 붙이지 않는다.")]
+        [Range(0f, 60f)] [SerializeField] float tailSnapDegrees = 25f;
+        [Tooltip("그 각 안의 뿌리 가운데 꼬리로 옮기는 몫. 나머지는 몸에 남아 꼬리 뿌리 둘레가 벗겨지지 않는다.")]
+        [Range(0f, 1f)] [SerializeField] float tailSnapShare = 0.6f;
+        [Tooltip("꼬리 정점에 붙인 다발의 크기 배율.")]
+        [Min(0.1f)] [SerializeField] float tailHairSize = 1f;
         [Tooltip("이 고양이 씬의 꼬리 목표 반경(도). 0이면 값 에셋의 goalRadiusDegrees를 그대로 쓴다.")]
         [Range(0f, 90f)] [SerializeField] float goalRadiusDegrees = 22f;
         [Tooltip("공용 RasterPixel(픽셀 렌더러)을 켠다.")]
