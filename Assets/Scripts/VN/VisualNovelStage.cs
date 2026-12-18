@@ -82,6 +82,12 @@ namespace BeforeJam.VN
         bool portraitRising;
         RectTransform portraitRect;
         Vector2 portraitHome;
+        // 지금 보이는 인물의 제자리. 주인공은 portraitHome(왼쪽), 점장은 그 칸을 화면 가운데로 좌우를 뒤집고 조금 올린 자리(오른쪽).
+        Vector2 portraitSeat;
+        // 화면 오른쪽에 뜨는 인물의 이름.
+        const string RightSideWho = "점장";
+        // 오른쪽 인물의 칸을 왼쪽 칸보다 올리는 높이(1920x1080 기준의 픽셀). 두 줄 대사로 커진 대사 창이 얼굴을 가리지 않게 한다.
+        const float RightSideRaise = 60f;
 
         /// <summary>지금 배경의 이름. 없으면 빈 글.</summary>
         public string CurrentBackground { get; private set; } = "";
@@ -108,6 +114,7 @@ namespace BeforeJam.VN
             {
                 portraitRect = portrait.rectTransform;
                 portraitHome = portraitRect.anchoredPosition;
+                portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
 
@@ -146,8 +153,8 @@ namespace BeforeJam.VN
             RectTransform target = portraitShown ? portraitRect : ShakeFallback();
             if (target == null) return;
             shakeRect = target;
-            // 인물이 나오는 움직임은 세로로만 움직이므로, 인물 그림의 가로 제자리는 늘 portraitHome.x다.
-            shakeHomeX = portraitShown ? portraitHome.x : target.anchoredPosition.x;
+            // 인물이 나오는 움직임은 세로로만 움직이므로, 인물 그림의 가로 제자리는 늘 지금 인물의 제자리(portraitSeat.x)다.
+            shakeHomeX = portraitShown ? portraitSeat.x : target.anchoredPosition.x;
             shakeStartedAt = Time.time;
             shakeWaitsForPortrait = portraitShown && portraitRising;
         }
@@ -631,17 +638,24 @@ namespace BeforeJam.VN
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
             drawnWho = who;
+            if (top != null && portraitRect != null)
+            {
+                Vector2 seat = SeatOf(who);
+                // 자리가 바뀌면 앞 자리에서 떨던 것을 멈춘다. 그대로 두면 떨림이 가로를 앞 자리로 되돌린다.
+                if (seat != portraitSeat && shakeRect == portraitRect) StopShake();
+                portraitSeat = seat;
+            }
 
             if (moves && entering && portraitSettings.FadeIn > 0f)
             {
                 portrait.sprite = top;
                 portrait.enabled = true;
                 SetPortraitAlpha(0f);
-                portraitRect.anchoredPosition = portraitHome + Vector2.down * portraitSettings.RiseFrom;
+                portraitRect.anchoredPosition = portraitSeat + Vector2.down * portraitSettings.RiseFrom;
                 portraitTween = DOTween.Sequence()
                     .Join(DOTween.To(() => portrait.color.a, SetPortraitAlpha, 1f, portraitSettings.FadeIn))
                     .Join(DOTween.To(() => portraitRect.anchoredPosition, v => portraitRect.anchoredPosition = v,
-                        portraitHome, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
+                        portraitSeat, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
                     .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
                 portraitRising = true;
@@ -659,7 +673,20 @@ namespace BeforeJam.VN
 
             Set(portrait, top);
             SetPortraitAlpha(1f);
-            if (portraitRect != null) portraitRect.anchoredPosition = portraitHome;
+            if (portraitRect != null) portraitRect.anchoredPosition = portraitSeat;
+        }
+
+        // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
+        Vector2 SeatOf(string who)
+        {
+            if (who != RightSideWho) return portraitHome;
+            var parent = portraitRect.parent as RectTransform;
+            if (parent == null) return portraitHome;
+            // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
+            float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
+                + portraitRect.rect.center.x;
+            float mirror = 2f * (parent.rect.center.x - homeCenterX);
+            return portraitHome + new Vector2(mirror, RightSideRaise);
         }
 
         void SetPortraitAlpha(float alpha)
