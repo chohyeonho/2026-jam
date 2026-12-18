@@ -67,6 +67,8 @@ title: Floor1
 이정: 여긴 어디지? 난 분명히 백화점 문을 열고 들어왔는데.
 이정: 내가 아는 백화점이 아니야. 나, 여기 갇힌 것 같아.
 이정: 털 뭉치가 굴러다니네.
+// 고양이가 처음 말하는 줄이라 울음을 낸다.
+<<sfx cat>>
 <<portrait 고양이 normal>>
 고양이: 아무리 빗어도 한 군데는 꼭 털이 삐죽 선다냥. 그게 특이점이다냥.
 이정: 없앨 수 없으면... 꼬리 밑으로 몰아서 숨기면 되겠네.
@@ -104,6 +106,7 @@ title: RibbonChoice
 // 풀어 준다: 끝 그림은 거대해진 고양이(그림이 오기 전에는 차원문 배경을 이어 두고 엔딩 하나 끝 화면 <<ending main>>을 임시로 둔다).
 // 풀어 주지 않는다: <<portalwarp morning>>으로 아침 가게 앞에 들어가 Ending 노드(점장과의 대화), 끝 화면은 엔딩 2 그림(<<ending second>>).
 // 엔딩을 본 뒤의 이어하기(ContinueBeforeBranch)도 이 노드의 첫 줄로 온다.
+<<sfx cat>>
 <<portrait 고양이 normal>>
 고양이: 가기 전에 하나만 부탁한다냥. 날 묶고 있는 이 하얀 리본, 풀어 줄래냥?
 -> 풀어 준다
@@ -115,8 +118,7 @@ title: RibbonChoice
     <<portalwarp cat_portal_enter>>
     <<portrait 주인공 smile>>
     이정: 내일부터 출근 안 해도 되겠는데?
-    // 거대해진 고양이 그림이 오면 바꾼다
-    <<ending main>>
+    <<ending giant>>
     <<stop>>
 -> 풀어 주지 않는다
     <<sfx choice>>

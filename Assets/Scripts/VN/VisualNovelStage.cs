@@ -92,6 +92,23 @@ namespace BeforeJam.VN
         const string RightSideWho = "점장";
         // 오른쪽 인물의 칸을 왼쪽 칸보다 올리는 높이(1920x1080 기준의 픽셀). 두 줄 대사로 커진 대사 창이 얼굴을 가리지 않게 한다.
         const float RightSideRaise = 60f;
+        // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
+        const string CatWho = "고양이";
+        // 고양이가 화면에 보이는 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
+        // 앉은 고양이 그림(319x331)을 꼭 두 배(638x662)로 보인다. 정수배가 아니면 더 흐려지므로,
+        // 인물 배율(portraitScale)이 걸려도 고양이는 이 너비 그대로 보이게 칸을 그 배율만큼 줄인다(SizeOf).
+        // 세 배(957x993)는 화면 위로 넘친다. 자는 고양이 그림(1278x1231)도 같은 너비로 줄여 비슷한 크기(638x614)로 보인다.
+        const float CatWidth = 638f;
+        // 고양이가 기쁠 때의 초상 상태. 그림은 평상시와 같고, 이 상태로 서면 그림이 통통 튄다.
+        const string CatHappyState = "happy";
+        // 통통 튀는 높이(1920x1080 기준의 픽셀), 튀는 횟수, 다 튀는 데 걸리는 초. 튈수록 낮아지다 제자리에서 멈춘다.
+        const float CatHopHeight = 28f;
+        const int CatHops = 3;
+        const float CatHopTime = 0.6f;
+        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
+        const float CatBottom = 260f;
+        // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
+        Vector2 portraitHomeSize;
 
         /// <summary>지금 배경의 이름. 없으면 빈 글.</summary>
         public string CurrentBackground { get; private set; } = "";
@@ -122,10 +139,13 @@ namespace BeforeJam.VN
                 portraitRect = portrait.rectTransform;
                 WrapPortraitInClip();
                 Canvas.willRenderCanvases += OnWillRenderCanvases;
+                portraitHomeSize = portraitRect.sizeDelta;
                 portraitHome = ScaleFromBottom(portraitRect, portraitScale);
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
+            // 초상 뒤 그림자와 대사 중 배경 낮추기(값은 VnBackdropSettings). 인물 그림을 자르는 칸을 만든 뒤에 붙여 그림자도 같이 잘린다.
+            gameObject.AddComponent<VnPortraitBackdrop>().Init(portrait, background);
 
             // 대사 창(Yarn의 LinePresenter)의 글에 문장 단위 줄바꿈을 붙인다. 대본의 글은 그대로다.
             foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -135,6 +155,9 @@ namespace BeforeJam.VN
                 if (presenter.lineText != null) lineTexts.Add(presenter.lineText);
                 ScaleDialogueBox(presenter);
             }
+
+            // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
+            gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
@@ -996,8 +1019,32 @@ namespace BeforeJam.VN
             }
         }
 
+        // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다
+        // (이정과 점장의 초상은 내려 둔다).
+        bool catSpeaking;
+
+        /// <summary>
+        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받는다. 고양이면 고양이 초상만 보이고(올라와 있지 않으면 초상을 모두 감춘다),
+        /// 다른 화자가 말하거나 다음 초상 명령이 오면 올라와 있던 맨 뒤 인물이 다시 보인다. 올라온 인물의 차례는 그대로 둔다.
+        /// </summary>
+        public void OnSpeaker(string speaker)
+        {
+            bool cat = speaker == CatWho;
+            if (cat == catSpeaking) return;
+            catSpeaking = cat;
+            ApplyPortrait();
+        }
+
+        // 지금 그릴 인물의 차례 번호. 없으면 -1.
+        int DrawnIndex()
+        {
+            if (catSpeaking) return shownWho.IndexOf(CatWho);
+            return shownWho.Count - 1;
+        }
+
         public void ShowPortrait(string who, string state)
         {
+            catSpeaking = false;
             int at = shownWho.IndexOf(who);
             if (state == "hide")
             {
@@ -1015,7 +1062,21 @@ namespace BeforeJam.VN
             shownWho.Add(who);
             shownState.Add(state);
             shownSprite.Add(sprite);
+            hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
+        }
+
+        // 다음 ApplyPortrait에서 고양이를 통통 튀게 하는가. 기쁜 고양이 초상 명령이 올 때마다 한 번 튄다.
+        bool hopNext;
+
+        // 그림을 제자리에서 CatHops번 위로 튀게 하는 움직임. 튈수록 낮아지고, 끝나면 제자리다.
+        Tween Hop()
+        {
+            return DOTween.To(() => 0f, t =>
+                    portraitRect.anchoredPosition = portraitSeat + Vector2.up *
+                        (CatHopHeight * Mathf.Abs(Mathf.Sin(Mathf.PI * CatHops * t)) * (1f - t)),
+                    1f, CatHopTime)
+                .SetEase(Ease.Linear);
         }
 
         void RemoveAt(int at)
@@ -1027,8 +1088,9 @@ namespace BeforeJam.VN
 
         void ApplyPortrait(bool animate = true)
         {
-            Sprite top = shownSprite.Count == 0 ? null : shownSprite[shownSprite.Count - 1];
-            string who = shownWho.Count == 0 ? null : shownWho[shownWho.Count - 1];
+            int index = DrawnIndex();
+            Sprite top = index < 0 ? null : shownSprite[index];
+            string who = index < 0 ? null : shownWho[index];
             Set(face, top);
             if (portrait == null) return;
 
@@ -1038,6 +1100,9 @@ namespace BeforeJam.VN
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
+            bool hop = top != null && portraitRect != null && who == CatWho
+                && shownState[index] == CatHappyState && (hopNext || entering);
+            hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)
             {
@@ -1045,6 +1110,7 @@ namespace BeforeJam.VN
                 // 자리가 바뀌면 앞 자리에서 떨던 것을 멈춘다. 그대로 두면 떨림이 가로를 앞 자리로 되돌린다.
                 if (seat != portraitSeat && shakeRect == portraitRect) StopShake();
                 portraitSeat = seat;
+                portraitRect.sizeDelta = SizeOf(who, top);
             }
 
             if (moves && entering && portraitSettings.FadeIn > 0f)
@@ -1059,6 +1125,8 @@ namespace BeforeJam.VN
                         portraitSeat, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
                     .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                // 기쁜 고양이는 다 올라온 뒤 통통 튄다.
+                if (hop) portraitTween.Append(Hop());
                 portraitRising = true;
                 return;
             }
@@ -1075,19 +1143,34 @@ namespace BeforeJam.VN
             Set(portrait, top);
             SetPortraitAlpha(1f);
             if (portraitRect != null) portraitRect.anchoredPosition = portraitSeat;
+            // 이미 서 있던 고양이가 기뻐지면 그 자리에서 통통 튄다.
+            if (hop && moves) portraitTween = DOTween.Sequence().Append(Hop()).SetTarget(this);
         }
 
         // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
+        // 고양이는 점장과 같은 가로 자리에, 그림 아래 끝을 CatBottom 높이에 둔다(칸의 기준점이 아래 끝이다).
         Vector2 SeatOf(string who)
         {
-            if (who != RightSideWho) return portraitHome;
+            if (who != RightSideWho && who != CatWho) return portraitHome;
             var parent = portraitRect.parent as RectTransform;
             if (parent == null) return portraitHome;
             // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
             float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
                 + portraitRect.rect.center.x * portraitRect.localScale.x;
             float mirror = 2f * (parent.rect.center.x - homeCenterX);
+            if (who == CatWho) return new Vector2(portraitHome.x + mirror, CatBottom);
             return portraitHome + new Vector2(mirror, RightSideRaise);
+        }
+
+        // 그 인물의 칸 크기. 고양이는 너비 CatWidth에 그림의 비율대로의 높이(칸이 그림과 꼭 맞아 그림 아래 끝이 칸 아래 끝이다), 그 밖은 장면의 크기 그대로다.
+        Vector2 SizeOf(string who, Sprite sprite)
+        {
+            if (who != CatWho || sprite == null) return portraitHomeSize;
+            Rect r = sprite.rect;
+            // 칸에 걸린 배율을 덜어 내어 화면에서 CatWidth 너비가 되게 한다.
+            float scale = portraitRect != null && portraitRect.localScale.x > 0f ? portraitRect.localScale.x : 1f;
+            float width = CatWidth / scale;
+            return r.width > 0f ? new Vector2(width, width * r.height / r.width) : portraitHomeSize;
         }
 
         void SetPortraitAlpha(float alpha)
