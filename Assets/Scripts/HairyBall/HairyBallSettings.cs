@@ -161,6 +161,8 @@ namespace BeforeJam.HairyBall
         [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.4f;
         [Tooltip("밀림을 고르지 않게 하는 잡음의 간격(칸). 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
         [Range(2f, 64f)] public float backdropWarpNoiseCells = 16f;
+        [Tooltip("배경 그림만 팔레트 맞춤을 건너뛰고 칸 평균(픽셀화)만 받게 할지. 켜면 그림의 색이 그대로 보인다. 끄면 배경도 털과 같은 14색으로 떨어진다. 칸 안에 공이나 빗이 조금이라도 있으면 그 칸은 늘 팔레트로 간다.")]
+        public bool backdropKeepsColor = true;
 
         [Header("바닥 줄")]
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]

@@ -54,7 +54,36 @@ Shader "Raster/HairyBallPixelCells"
             Name "CellAverage"
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment RasterCellAverageFrag
+            #pragma fragment Frag
+
+            // RasterCellAverageFrag (RasterCells.hlsl) with the cell's largest alpha kept beside its mean colour.
+            // The backdrop plate (BallBackdrop.shader, _KeepColor on) writes alpha 0 and everything drawn over it
+            // writes more, so a cell whose alpha is 0 holds the backdrop alone.
+            float4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                int2 size = RasterCellsSourceSize();
+                int2 grid = RasterCellsGridSize();
+                int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), grid - 1);
+                float3 bytes = RasterCellBytes(cell, grid, size);
+                float2 perCell = float2(size) / float2(grid);
+                int2 first = clamp(int2(ceil(float2(cell) * perCell - 0.5)), int2(0, 0), size - 1);
+                int2 last = clamp(int2(ceil(float2(cell + 1) * perCell - 0.5)) - 1, first, size - 1);
+                int2 count = last - first + 1;
+                int2 stride = max(int2(1, 1), int2((uint2(count) + RASTER_MAX_TAPS - 1) / RASTER_MAX_TAPS));
+                float mark = 0.0;
+                [loop] for (int y = first.y; y <= last.y; y += stride.y)
+                {
+                    [loop] for (int x = first.x; x <= last.x; x += stride.x)
+                    {
+                        int2 p = int2(x, y);
+                        if (RasterRowZeroIsBottom())
+                            p.y = size.y - 1 - p.y;
+                        mark = max(mark, saturate(LOAD_TEXTURE2D_X(_BlitTexture, p).a));
+                    }
+                }
+                return float4(bytes / 255.0, mark);
+            }
             ENDHLSL
         }
 
@@ -70,6 +99,9 @@ Shader "Raster/HairyBallPixelCells"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), RasterCellsGridSize() - 1);
                 float3 bytes = RasterCellBytesAt(cell);
+                // A cell of the backdrop alone (alpha 0 in every source pixel) keeps its mean colour: no palette.
+                if (RasterCellLoad(cell).a < 0.5 / 255.0)
+                    return float4(bytes / 255.0, 1.0);
                 float3 weight = float3(2.0, 3.0, 1.0);
                 float3 first = RasterHex(HAIRY_PALETTE[0]);
                 float3 second = first;

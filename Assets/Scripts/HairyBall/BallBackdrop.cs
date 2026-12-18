@@ -18,6 +18,7 @@ namespace BeforeJam.HairyBall
         static readonly int MainTexId = Shader.PropertyToID(TextureProperty);
         static readonly int DarkColorId = Shader.PropertyToID("_DarkColor");
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
+        static readonly int KeepColorId = Shader.PropertyToID("_KeepColor");
 
         HairyBallSettings settings;
         Camera viewCamera;
@@ -93,6 +94,8 @@ namespace BeforeJam.HairyBall
             material.SetTexture(MainTexId, settings.backdropTexture);
             material.SetColor(DarkColorId, settings.backdropDarkColor);
             material.SetFloat(StrengthId, settings.backdropStrength);
+            // 켜면 배경 판이 알파 0을 남겨, 픽셀 처리(HairyBallPixelCells)가 배경뿐인 칸의 팔레트 맞춤을 건너뛴다.
+            material.SetFloat(KeepColorId, settings.backdropKeepsColor ? 1f : 0f);
         }
 
         // 카메라 앞 backdropDistance에, 화면을 꼭 덮는 크기로 놓고, 그림이 판 안에 놓일 자리(_MainTex_ST)를 넣는다.

@@ -12,6 +12,8 @@ Shader "BeforeJam/HairyBall/Backdrop"
         _DarkColor ("Outside color (sRGB)", Color) = (0.169, 0.165, 0.188, 1)
         // 방 그림이 보이는 몫. 0이면 온통 _DarkColor(그림이 안 보인다), 1이면 그림 색 그대로.
         _Strength ("Strength", Range(0, 1)) = 1
+        // 1이면 알파 0을 남긴다: 픽셀 처리(HairyBallPixelCells)가 알파 0뿐인 칸은 팔레트 맞춤을 건너뛰고 칸 평균색을 그대로 낸다. 0이면 알파 1(팔레트로 간다).
+        [ToggleUI] _KeepColor ("Keep color through the pixel palette", Float) = 0
     }
     SubShader
     {
@@ -36,6 +38,7 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 float4 _MainTex_ST;
                 float4 _DarkColor;
                 float _Strength;
+                float _KeepColor;
             CBUFFER_END
 
             // 털 방향대로 일그러뜨리는 값. BallBackdropWarp.cs가 매 프레임 넣는다. 단위는 최종 픽셀 한 칸(화면 세로 240칸).
@@ -140,7 +143,7 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 half3 picture = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
                 float inside = (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) ? 1.0 : 0.0;
                 half3 c = lerp(_DarkColor.rgb, picture, inside * saturate(_Strength));
-                return half4(c, 1.0);
+                return half4(c, _KeepColor > 0.5 ? 0.0 : 1.0);
             }
             ENDHLSL
         }
