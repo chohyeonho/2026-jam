@@ -136,10 +136,25 @@ SOFTWARE.
 - 우리 파일: `Assets/Audio/Stage/VN/doorOpen_1.ogg`, `footstep00.ogg`, `footstep01.ogg`, `footstep03.ogg`, `footstep07.ogg`. 팩의 `Audio/` 아래 같은 이름 파일을 그대로 옮겼다. 문 소리는 doorOpen_1과 doorOpen_2를 들어 보고 사용자가 골랐다. 발소리는 열 개 가운데 RMS 최대값이 -15~-11 dB로 비슷한 넷을 골랐다. 남은 태그는 트랙 번호와 그 번호를 쓴 제목뿐이다. 다시 담으면 풀어 낸 소리가 달라져 떼지 않았다.
 - 쓰는 곳: VN의 `<<move>>` 문 소리와 발소리(`VnMoveSettings`).
 
-## VN 임시 배경
+## Freesound 전화 소리 (연결음, 펑 소리)
+
+둘 다 2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 VN 엔딩의 `<<sfx ringback>>`, `<<sfx explosion>>`(`VnSoundSettings`)이다. 가공은 ffmpeg 8.1.1로 했고, 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 아래에 적은 크기를 지키려고 Unity 가져오기 설정의 Normalize는 껐다.
+
+- 연결음 `Assets/Audio/Stage/VN/phoneRingback.ogg`
+  - 원본: 「cell_phone_tone_ringback_3_times.wav」, 지은이 daboy291, https://freesound.org/people/daboy291/sounds/138042/
+  - 받은 파일: `138042__daboy291__cell_phone_tone_ringback_3_times.wav`, 5,592,842바이트, SHA-256 7eeb2972dd7c9194637bee6839f4b2b6083039b54ad66e9bc2469499aca89f30
+  - 가공: 2초 울리고 4초 쉬는 원본에서 0~3.5초와 6.0~8.3초를 이어 두 번 울리게 하고, 모노로 합치고, 잡음을 줄이고(`afftdn=nf=-45`), 끝 0.3초를 줄이고, 12.7 dB 키웠다. 5.8초, -20.0 LUFS.
+- 펑 소리 `Assets/Audio/Stage/VN/phoneExplosion.ogg`
+  - 원본: 「Distant Explosion」, 지은이 Mr_KeybOred, https://freesound.org/people/Mr_KeybOred/sounds/372086/ (지은이는 설명에 출처 표기를 바란다고 적었다)
+  - 받은 파일: `372086__mr_keybored__distant-explosion.wav`, 773,036바이트, SHA-256 a5ee35f2c29f86ceea70c2b51c713923fd79bb338476104b26140ae862a6ed7b
+  - 가공: 전화 너머로 들리게, 모노로 합치고 300~3400 Hz만 남기고(`highpass`, `lowpass`), 거칠게 하고(`acrusher=bits=10:mode=log:aa=1:mix=0.25`), 18.5 dB 키워 0.7로 눌렀고(`alimiter`), 끝 0.45초를 줄였다. 4.4초, -16.9 LUFS.
+
+## VN 임시 배경과 엔딩
 
 - `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
 - `Assets/Art/Stage/VN/Bg_OpeningSketch.jpg`: 팀 에셋 담당이 그린 오프닝(첫 장면) 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 오프닝 화면.jpg」 그대로이고 7768x6195다. 간판에 실제 백화점 이름(La Samaritaine)이 적혀 있다.
+- `Assets/Art/Stage/VN/End_MainSketch.jpg`: 팀 에셋 담당이 그린 엔딩 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 엔딩 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `main`으로 둔다.
+- `Assets/Art/Stage/VN/End_GameOverSketch.jpg`: 팀 에셋 담당이 그린 게임 오버 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 게임오버 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `gameover`로 둔다.
 - `Assets/Art/Stage/VN/Bg_Floor2Temp.png`: Claude가 ffmpeg로 만든 1920x1080 단색(#5a7d9a). 2층에서 배경이 바뀌는지 보려고 둔 자리 채움이다.
 - 시안 그림이 오면 VNMain의 VisualNovelStage 배경 목록에서 그림을 바꾼다.
 
