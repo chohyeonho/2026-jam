@@ -1,10 +1,9 @@
 // 빗의 작은 감정 반응. 파티클과 화면 흔들림은 쓰지 않는다.
 // 느낌표: 영점 찾기가 다시 센 뒤 지수가 0이 아닌 털이 뾰족하게 솟는 지점이 새로 생기거나 20도 넘게 옮겨 갔으면, 공 앞쪽일 때 그 곁에 1초.
-// 땀방울과 당황 얼굴: 지점 가까이(잡는 반경의 2.5배 안)서 빗질을 시작했는데 잡지 못했거나, 잡은 지점을 꼬리 목표 반경에 닿기 전에 놓쳤을 때 0.8초.
+// 땀방울과 당황 얼굴: 지점을 손으로 잡는 조작을 없애 스스로 뜨지 않는다. ShowSweat를 부르면 0.8초 뜬다.
 // 십자 반짝이와 웃는 얼굴: 정리가 끝났을 때(HairyBallGoal.Cleared) 지점 자리와 빗 둘레에 반짝이 4~5개를 1.2초, 그 뒤로 빗은 계속 웃는다.
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace BeforeJam.HairyBall.Comb
@@ -15,10 +14,7 @@ namespace BeforeJam.HairyBall.Comb
         const float SweatSeconds = 0.8f;
         const float SparkleSeconds = 1.2f;
         const float MovedDegrees = 20f;
-        const float NearFactor = 2.5f;
         const int MaxExclamations = 3;
-        const float DefaultGrabRadius = 15f;
-        const float DefaultGoalRadius = 20f;
 
         class Mark
         {
@@ -44,8 +40,6 @@ namespace BeforeJam.HairyBall.Comb
         float sweatUntil = -1f;
         readonly List<Vector3> lastZeros = new List<Vector3>();
         readonly List<Mark> marks = new List<Mark>();
-        bool wasGrabbing;
-        Vector3 lastGrabbed;
 
         public int ExclamationsShown { get; private set; }
         public int SweatsShown { get; private set; }
@@ -90,8 +84,6 @@ namespace BeforeJam.HairyBall.Comb
             if (goal != null) goal.Cleared -= OnCleared;
         }
 
-        float GrabRadius => settings != null && settings.grabRadius > 0f ? settings.grabRadius : DefaultGrabRadius;
-        float GoalRadius => settings != null && settings.goalRadiusDegrees > 0f ? settings.goalRadiusDegrees : DefaultGoalRadius;
         Vector3 Tail => goal != null ? goal.TailDirection : HairyBallGoal.TailOf(settings);
         bool IsCleared => goal != null && goal.IsCleared;
 
@@ -208,7 +200,6 @@ namespace BeforeJam.HairyBall.Comb
 
         void LateUpdate()
         {
-            WatchStrokes();
             float now = Time.unscaledTime;
             for (int i = marks.Count - 1; i >= 0; i--)
             {
@@ -222,35 +213,6 @@ namespace BeforeJam.HairyBall.Comb
                 UpdateMark(m, now);
             }
             UpdateSweat();
-        }
-
-        // 빗질 시작과 놓침을 본다. HairyBallBrush는 Update에서 잡으니 LateUpdate에서 읽으면 이 프레임 값이다.
-        void WatchStrokes()
-        {
-            if (brush == null) return;
-            bool grabbing = brush.IsGrabbing;
-            Mouse mouse = Mouse.current;
-            if (!IsCleared && !grabbing && mouse != null && mouse.leftButton.wasPressedThisFrame
-                && TryBallPoint(mouse.position.ReadValue(), out Vector3 at)
-                && NearestAngle(lastZeros, at) < GrabRadius * NearFactor)
-                ShowSweat();
-            if (!IsCleared && wasGrabbing && !grabbing && Vector3.Angle(lastGrabbed, Tail) > GoalRadius)
-                ShowSweat();
-            wasGrabbing = grabbing;
-            if (grabbing) lastGrabbed = brush.GrabbedZero;
-        }
-
-        bool TryBallPoint(Vector2 screen, out Vector3 local)
-        {
-            local = Vector3.zero;
-            Camera cam = CombCursor.ViewCamera(brush);
-            if (cam == null) return false;
-            if (!Physics.Raycast(cam.ScreenPointToRay(screen), out RaycastHit hit, 100f)) return false;
-            if (hit.collider.gameObject != brush.gameObject) return false;
-            Vector3 p = brush.transform.InverseTransformPoint(hit.point);
-            if (p.sqrMagnitude < 1e-12f) return false;
-            local = p.normalized;
-            return true;
         }
 
         void UpdateMark(Mark m, float now)
