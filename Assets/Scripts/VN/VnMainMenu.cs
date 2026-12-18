@@ -3,24 +3,50 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Yarn.Unity;
 
 namespace BeforeJam.VN
 {
     /// <summary>
-    /// 메인화면. VN 씬이 열리면 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 두 단추를 띄운다.
-    /// VisualNovelStage가 Awake에서 붙이고, 캔버스와 단추는 코드로 만든다(1920x1080 기준). 글꼴과 단추 색은 FadePauseSettings의 것을 쓴다.
+    /// 메인화면. VN 씬이 열리면 대화를 바로 시작하지 않고 바탕 그림 위에 제목과 '처음부터', '이어하기' 두 단추를 띄운다.
+    /// VisualNovelStage가 Awake에서 붙이고, 캔버스와 단추는 코드로 만든다(1920x1080 기준, 다른 해상도에서는 비율대로).
+    /// 바탕 그림은 VisualNovelStage의 배경 목록에서 BackgroundName이라는 이름으로 가져온다. 새 그림이 오면 그 이름만 바꾸면 된다.
+    /// 글꼴은 FadePauseSettings의 제목 글꼴(픽셀 한글 글꼴)을 쓴다.
+    /// 마우스는 올리면 고르고 누르면 실행한다. 키보드는 위아래로 고르고 엔터나 스페이스로 실행한다.
     /// 처음부터는 DialogueRunner의 시작 노드에서, 이어하기는 VnContinue.NodeFor가 정한 노드에서 대화를 시작한다.
-    /// 이어할 것이 없으면 이어하기는 누르지 못한다.
+    /// 이어할 것이 없으면 이어하기는 흐리게 보이고, 고르지도 누르지도 못한다.
     /// </summary>
     public sealed class VnMainMenu : MonoBehaviour
     {
+        /// <summary>바탕 그림의 이름. VisualNovelStage의 배경 목록(대본의 background 명령이 쓰는 이름)에서 찾는다.</summary>
+        public const string BackgroundName = "opening";
+
+        /// <summary>제목.</summary>
+        public const string TitleText = "털난 고양이";
+
         const int SortingOrder = 20000;
+        const float InputDelay = 0.2f;
+
+        // 바탕 그림을 어둡게 까는 색(그림에 곱한다).
+        static readonly Color BackgroundTint = new Color(0.62f, 0.6f, 0.7f, 1f);
+        // 그림이 없을 때와 그림 뒤의 바탕색, 왼쪽 그러데이션의 색.
+        static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
+        static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
+        static readonly Color ShadowColor = new Color(0.16f, 0.1f, 0.32f, 1f);
+        static readonly Color SelectedFill = new Color(0.3f, 0.22f, 0.5f, 0.97f);
 
         DialogueRunner runner;
         GameObject root;
-        Button continueButton;
+        Texture2D gradient;
+        Color buttonFill;
+        float inputReadyAt;
+
+        readonly Button[] buttons = new Button[2];
+        readonly Image[] frames = new Image[2];
+        readonly Image[] fills = new Image[2];
+        readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[2];
 
         /// <summary>메인화면이 떠 있으면 참.</summary>
         public bool IsShown => root != null;
@@ -30,6 +56,9 @@ namespace BeforeJam.VN
 
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
+
+        /// <summary>지금 고른 단추. 0은 처음부터, 1은 이어하기.</summary>
+        public int Selected { get; private set; }
 
         public void Init(DialogueRunner dialogueRunner)
         {
@@ -51,18 +80,97 @@ namespace BeforeJam.VN
             Begin(VnContinue.NodeFor(VnContinue.Load()));
         }
 
+        /// <summary>단추를 고른다. 누를 수 없는 단추는 고르지 않는다.</summary>
+        public void Select(int index)
+        {
+            if (root == null || index < 0 || index >= buttons.Length) return;
+            if (buttons[index] == null || !buttons[index].interactable) return;
+            Selected = index;
+            Refresh();
+        }
+
         void Begin(string node)
         {
             if (root == null || runner == null || string.IsNullOrEmpty(node)) return;
             Destroy(root);
             root = null;
+            DropGradient();
             StartedNode = node;
             runner.StartDialogue(node);
+        }
+
+        void OnDestroy()
+        {
+            DropGradient();
+        }
+
+        void DropGradient()
+        {
+            if (gradient == null) return;
+            Destroy(gradient);
+            gradient = null;
+        }
+
+        void Update()
+        {
+            if (root == null) return;
+            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading) return;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
+            if (keyboard.upArrowKey.wasPressedThisFrame)
+            {
+                Step(-1);
+            }
+            else if (keyboard.downArrowKey.wasPressedThisFrame)
+            {
+                Step(1);
+            }
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                     || keyboard.spaceKey.wasPressedThisFrame)
+            {
+                if (Selected == 0) StartNew();
+                else Continue();
+            }
+        }
+
+        // 그 방향으로 누를 수 있는 다음 단추를 고른다. 없으면 그대로 둔다.
+        void Step(int direction)
+        {
+            for (int i = Selected + direction; i >= 0 && i < buttons.Length; i += direction)
+            {
+                if (buttons[i] != null && buttons[i].interactable)
+                {
+                    Select(i);
+                    return;
+                }
+            }
+        }
+
+        void Refresh()
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] == null) continue;
+                bool usable = buttons[i].interactable;
+                bool chosen = usable && i == Selected;
+                frames[i].color = chosen ? CreamColor : WithAlpha(CreamColor, usable ? 0.45f : 0.18f);
+                fills[i].color = chosen ? SelectedFill : buttonFill;
+                labels[i].color = chosen ? Color.white : WithAlpha(CreamColor, usable ? 0.8f : 0.3f);
+            }
+        }
+
+        static Color WithAlpha(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
         }
 
         void Build()
         {
             FadePauseSettings settings = FadePauseSettings.Current;
+            TMP_FontAsset font = settings != null ? settings.TitleFont : null;
+            buttonFill = settings != null ? settings.ButtonColor : new Color(0.15f, 0.15f, 0.2f, 0.95f);
 
             root = new GameObject("Main Menu", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -77,29 +185,53 @@ namespace BeforeJam.VN
             scaler.matchWidthOrHeight = 0.5f;
             root.AddComponent<GraphicRaycaster>();
 
-            // 아래 대화창을 가리고 누르지 못하게 하는 바탕
+            // 아래 대화창을 가리고 누르지 못하게 하는 바탕. 그림이 없으면 이 색만 보인다.
             var backGo = new GameObject("Background", typeof(RectTransform));
             backGo.transform.SetParent(root.transform, false);
             Stretch((RectTransform)backGo.transform);
             var back = backGo.AddComponent<Image>();
-            back.color = Color.black;
+            back.color = DarkColor;
 
-            Button startButton = MakeButton(root.transform, "처음부터", new Vector2(0f, 70f), settings, StartNew);
-            continueButton = MakeButton(root.transform, "이어하기", new Vector2(0f, -70f), settings, Continue);
-            if (!CanContinue)
+            // 바탕 그림. 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다.
+            Sprite picture = FindPicture();
+            if (picture != null)
             {
-                continueButton.interactable = false;
-                TextMeshProUGUI label = continueButton.GetComponentInChildren<TextMeshProUGUI>();
-                if (label != null) label.color = new Color(1f, 1f, 1f, 0.35f);
+                var pictureGo = new GameObject("Picture", typeof(RectTransform));
+                pictureGo.transform.SetParent(root.transform, false);
+                Stretch((RectTransform)pictureGo.transform);
+                var image = pictureGo.AddComponent<Image>();
+                image.sprite = picture;
+                image.color = BackgroundTint;
+                image.raycastTarget = false;
+                var fitter = pictureGo.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fitter.aspectRatio = picture.rect.height > 0f ? picture.rect.width / picture.rect.height : 16f / 9f;
             }
 
-            if (EventSystem.current != null)
-            {
-                EventSystem.current.SetSelectedGameObject(startButton.gameObject);
-            }
+            // 글자가 읽히게 왼쪽을 어둡게 덮는 그러데이션. 왼쪽이 짙고 오른쪽으로 투명해진다.
+            var shadeGo = new GameObject("Left Shade", typeof(RectTransform));
+            shadeGo.transform.SetParent(root.transform, false);
+            Stretch((RectTransform)shadeGo.transform);
+            var shade = shadeGo.AddComponent<RawImage>();
+            shade.texture = MakeGradient();
+            shade.raycastTarget = false;
+
+            // 제목. 짙은 남보라 그림자 위에 크림색 글자.
+            MakeText(root.transform, "Title Shadow", TitleText, font, 150f, ShadowColor,
+                new Vector2(148f, -178f), new Vector2(1000f, 190f), TextAlignmentOptions.Left);
+            MakeText(root.transform, "Title", TitleText, font, 150f, CreamColor,
+                new Vector2(140f, -170f), new Vector2(1000f, 190f), TextAlignmentOptions.Left);
+
+            MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
+            MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
+            buttons[1].interactable = CanContinue;
+
+            Selected = 0;
+            Refresh();
+            inputReadyAt = Time.realtimeSinceStartup + InputDelay;
         }
 
-        // 게임 오버 화면의 '메인화면으로' 단추도 이것으로 만든다(VisualNovelStage).
+        // 게임 오버 화면의 '메인화면으로' 단추는 이것으로 만든다(VisualNovelStage). 화면 가운데에서 자리를 잰다.
         internal static Button MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
         {
             var go = new GameObject(label, typeof(RectTransform));
@@ -132,6 +264,105 @@ namespace BeforeJam.VN
             text.color = Color.white;
             text.raycastTarget = false;
             return button;
+        }
+
+        Sprite FindPicture()
+        {
+            VisualNovelStage stage = GetComponent<VisualNovelStage>();
+            if (stage == null) stage = FindFirstObjectByType<VisualNovelStage>();
+            return stage != null ? stage.BackgroundSprite(BackgroundName) : null;
+        }
+
+        Texture2D MakeGradient()
+        {
+            const int width = 64;
+            gradient = new Texture2D(width, 1, TextureFormat.RGBA32, false);
+            gradient.wrapMode = TextureWrapMode.Clamp;
+            gradient.filterMode = FilterMode.Bilinear;
+            gradient.hideFlags = HideFlags.DontSave;
+            for (int x = 0; x < width; x++)
+            {
+                float t = x / (float)(width - 1);
+                float alpha = 0.92f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.7f)));
+                gradient.SetPixel(x, 0, WithAlpha(DarkColor, alpha));
+            }
+            gradient.Apply();
+            return gradient;
+        }
+
+        // 자리는 화면 왼쪽 위에서 잰다(오른쪽으로 +x, 아래로 -y).
+        static TextMeshProUGUI MakeText(Transform parent, string name, string content, TMP_FontAsset font, float size,
+            Color color, Vector2 position, Vector2 area, TextAlignmentOptions alignment)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = area;
+            var text = go.AddComponent<TextMeshProUGUI>();
+            if (font != null) text.font = font;
+            text.text = content;
+            text.fontSize = size;
+            text.alignment = alignment;
+            text.color = color;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        void MakeButton(int index, string label, Vector2 position, TMP_FontAsset font, UnityAction onClick)
+        {
+            // 테두리(바깥 칸)와 그 안의 바탕(안쪽 칸). 대사 창처럼 어두운 칸에 밝은 테두리를 두른다.
+            var go = new GameObject(label, typeof(RectTransform));
+            go.transform.SetParent(root.transform, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(460f, 110f);
+
+            var frame = go.AddComponent<Image>();
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform));
+            fillGo.transform.SetParent(go.transform, false);
+            var fillRect = (RectTransform)fillGo.transform;
+            Stretch(fillRect);
+            fillRect.offsetMin = new Vector2(5f, 5f);
+            fillRect.offsetMax = new Vector2(-5f, -5f);
+            var fill = fillGo.AddComponent<Image>();
+            fill.raycastTarget = false;
+
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = frame;
+            button.transition = Selectable.Transition.None;
+            var navigation = button.navigation;
+            navigation.mode = Navigation.Mode.None;
+            button.navigation = navigation;
+            button.onClick.AddListener(onClick);
+
+            // 마우스를 올리면 고른다.
+            var trigger = go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => Select(index));
+            trigger.triggers.Add(enter);
+
+            var textGo = new GameObject("Label", typeof(RectTransform));
+            textGo.transform.SetParent(go.transform, false);
+            Stretch((RectTransform)textGo.transform);
+            var text = textGo.AddComponent<TextMeshProUGUI>();
+            if (font != null) text.font = font;
+            text.text = label;
+            text.fontSize = 60f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+
+            buttons[index] = button;
+            frames[index] = frame;
+            fills[index] = fill;
+            labels[index] = text;
         }
 
         static void Stretch(RectTransform rect)
