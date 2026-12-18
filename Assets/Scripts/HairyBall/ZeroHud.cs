@@ -92,9 +92,8 @@ namespace BeforeJam.HairyBall
         /// <summary>"꼬리 P%"(달성도, 모을수록 0에서 100으로 오른다), 정리가 끝났으면 그 아래 "정리 끝".</summary>
         public static string FormatGoal(float achievement, bool cleared)
         {
-            int percent = Mathf.RoundToInt(HairyBallGoal.AchievementOf(achievement, cleared) * 100f);
-            // '꼬리 100%'는 정리가 끝났을 때만 보인다. 끝나기 전에는 반올림으로도 99를 넘지 않는다.
-            if (!cleared) percent = Mathf.Min(percent, 99);
+            // 숫자는 정리 끝 판정이 쓰는 것과 같은 함수의 값이다: 이 숫자가 100이 되는 때가 정리 끝이다.
+            int percent = HairyBallGoal.ShownPercent(HairyBallGoal.AchievementOf(achievement, cleared));
             string text = $"꼬리 {percent}%";
             if (cleared) text += "\n정리 끝";
             return text;

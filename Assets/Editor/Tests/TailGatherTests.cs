@@ -242,65 +242,30 @@ public class TailGatherTests
     }
 
     [Test]
-    public void FaceRegions_WithTheRealFace_AreFew_AndHoldTheRegionFarthestFromTail()
+    public void NextRegion_WithTheRealFace_TreatsTheFaceRegionLikeAnyOther()
     {
-        // 꼬리 자리는 얼굴의 정반대라, 꼬리에서 가장 먼 구역이 곧 얼굴 한가운데의 구역이다.
+        // 꼬리 자리는 얼굴의 정반대라, 꼬리에서 가장 먼 구역이 곧 얼굴 한가운데의 구역이다. 그 구역도 다른 구역과 똑같이 고른다.
         Vector3 tail = BallFaceLogic.TailDirection;
         Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
-        BallFaceLogic.Zone(0f, out Vector3 faceCenter, out float faceRadius);
-        bool[] face = HairyBallGoal.FaceRegions(centers, faceCenter, faceRadius + HairyBallGoal.FaceMarkMarginDegrees);
-        Assert.AreEqual(centers.Length, face.Length);
-        // 눈과 볼이 든 구역(그 부분 방향에 가장 가까운 구역)은 모두 미루는 구역이다.
-        for (int part = 0; part < BallFaceLogic.PartCount; part++)
-        {
-            Vector3 at = BallFaceLogic.BaseLocal((BallFacePart)part);
-            int nearest = 0;
-            for (int r = 1; r < centers.Length; r++)
-                if (Vector3.Dot(centers[r], at) > Vector3.Dot(centers[nearest], at)) nearest = r;
-            Assert.IsTrue(face[nearest], (BallFacePart)part + " 이 든 구역 " + nearest + " 이 얼굴 구역이 아니다");
-        }
-        int count = 0, far = 0;
+        int far = 0;
         for (int r = 0; r < centers.Length; r++)
-        {
-            if (face[r]) count++;
             if (Vector3.Angle(centers[r], tail) > Vector3.Angle(centers[far], tail)) far = r;
-        }
-        Assert.GreaterOrEqual(count, 1);
-        Assert.LessOrEqual(count, 3);
-        Assert.IsTrue(face[far], "꼬리에서 가장 먼 구역 " + far + " 이 얼굴 구역이 아니다");
 
-        // 처음처럼 모든 구역이 비슷하게 헝클어져 있으면: 예전 규칙은 얼굴 구역을 고르고, 얼굴 구역을 미루면 얼굴 밖의 구역을 고른다.
+        // 처음처럼 모든 구역이 비슷하게 헝클어져 있으면 꼬리에서 가장 먼 구역(얼굴 한가운데)을 고른다.
         var shares = new float[centers.Length];
         for (int r = 0; r < shares.Length; r++) shares[r] = 0.25f + (r % 3) * 0.02f;
         Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f));
-        int next = HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f, face);
-        Assert.GreaterOrEqual(next, 0);
-        Assert.IsFalse(face[next], "얼굴 구역 " + next + " 을 먼저 골랐다");
-    }
 
-    [Test]
-    public void NextRegion_PutsFaceRegionsLast_ButStillPointsAtThemWhenOnlyTheyAreLeft()
-    {
-        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
-        FarAndNear(centers, out int far, out int near);
-        var last = new bool[centers.Length];
-        last[far] = true;
-        float[] shares = AllCombedShares(centers.Length);
-
-        // 미룬 구역이 훨씬 더 헝클어져 있어도(0.05 와 0.5) 다른 구역이 남아 있으면 그쪽이 다음이다.
+        // 얼굴 한가운데 구역이 제일 헝클어져 있으면(0.05 와 0.5) 다른 구역이 남아 있어도 바로 그 구역이다.
+        for (int r = 0; r < shares.Length; r++) shares[r] = 0.5f;
         shares[far] = 0.05f;
-        shares[near] = 0.5f;
-        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
-        // 미루지 않으면 예전대로 가장 헝클어진 구역이다.
-        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, null));
+        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f));
 
-        // 다른 구역이 다 빗어지면 미룬 구역이 다음이다(느낌표가 없어지지 않고 마지막 남은 곳을 가리킨다).
-        shares[near] = 0.7f;
-        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
-
-        // 미룬 구역도 빗어지면 없다.
-        shares[far] = 0.6f;
-        Assert.AreEqual(-1, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
+        // 얼굴 한가운데 구역이 빗어지고 다른 구역이 남으면 그 다른 구역 가운데에서 고른다.
+        shares[far] = 0.7f;
+        int next = HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f);
+        Assert.GreaterOrEqual(next, 0);
+        Assert.AreNotEqual(far, next);
     }
 
     [Test]
@@ -494,8 +459,9 @@ public class TailGatherTests
         Assert.AreEqual(0.9f, settings.clearAtAchievement, 0.0001f);
         Assert.AreEqual(0.9f, HairyBallGoal.DefaultClearAt, 0.0001f);
         Object.DestroyImmediate(settings);
-        // '꼬리 100%'는 정리가 끝났을 때만 보인다.
-        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.998f, false));
+        // 글의 숫자는 판정과 같은 값(ShownPercent)이다: 99로 보이는 값은 정리 끝이 아니다.
+        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.99f, false));
+        Assert.IsFalse(HairyBallGoal.IsClearAt(0.99f));
         Assert.AreEqual("꼬리 50%", ZeroHud.FormatGoal(0.5f, false));
     }
 
@@ -716,7 +682,7 @@ public class TailGatherTests
         BotResult far = RunBot(BotFarFirst);
         BotResult middle = RunBot(BotMiddleFirst);
         BotResult next = RunBot(BotFollowNext);
-        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 날것 0.9, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
+        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 화면에 보이는 숫자 100, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
             + "꼬리에서 먼 곳부터 띠로: " + far + "\n"
             + "가운데 띠부터: " + middle + "\n"
             + "느낌표(NextRegion) 따라: " + next + "\n";
