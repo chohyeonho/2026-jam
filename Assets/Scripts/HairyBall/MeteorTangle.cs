@@ -2,6 +2,7 @@
 // 보이는 것은 모두 코드로 그린 픽셀 그림이다(받은 그림을 쓰지 않는다): 흰 십자 반짝이(11x11칸, 여섯 프레임으로 깜박인다)가 머리이고 뒤로 작은 가루가 따라온다. 칸마다 짙은 보라 한 픽셀 테두리가 있어 밝은 털 위에서도 읽힌다.
 // 닿는 순간 닿은 자리에서 '팡' 하고 터진다: 가운데에 흰 동그란 퐁 하나가 meteorPopFlashSeconds 동안 커졌다 꺼지고, 작은 별과 반짝이 조각 meteorPopStars개(흰색, 아주 연한 노랑, 연한 분홍)가 바깥으로 톡 튀어(처음에 빠르고 곧 느려진다) meteorPopSeconds 안에 작아지며 스러진다. 화면 흔들림, 화면 번쩍임, 고리는 없다.
 // 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 그 자리 털이 잠깐 부풀었다 가라앉는다(HairRenderer.Bump).
+// 뭉친 자리의 털은 빗어 풀기 전까지 엉킨 결(소용돌이로 돌고 엇갈리며 다발 둘에 하나가 삐죽 서고 한 띠 어두운 결)로 그려져 둘레의 가지런한 털과 다르게 보인다(HairRenderer.SetTangles). 그리는 법만 바꾸고 진행률 셈에는 들지 않는다.
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
 // 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
 // 그림은 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
@@ -57,6 +58,24 @@ namespace BeforeJam.HairyBall
         Color bakedOutline;
         int lookFrame = -1000;
 
+        // 별똥별로 뭉친 자리마다 그때 흐트러뜨린 털(장의 정점 번호)과 흐트러진 벡터를 적어 둔다. 장이 바뀔 때마다 그 털 가운데
+        // 아직 그 벡터에서 meteorTangleCombedDegrees 안에 있는 몫(아직 엉킨 몫)을 세어 털 그림(HairRenderer.SetTangles)에 준다.
+        // 그리는 법만 바꾸는 데 쓰고 장의 벡터나 진행률(HairyBallGoal)에는 넣지 않는다. 다 풀리면(몫이 TangleGone 아래) 지운다.
+        const int MaxTangles = 6;
+        const float TangleGone = 0.2f;
+        class TangleMark
+        {
+            public Vector3 center;
+            public int[] indices;
+            public Vector3[] vectors;
+        }
+        readonly System.Collections.Generic.List<TangleMark> tangleMarks = new System.Collections.Generic.List<TangleMark>();
+        readonly System.Collections.Generic.List<Vector4> tangleDraw = new System.Collections.Generic.List<Vector4>();
+        SphereField watchedField;
+
+        /// <summary>별똥별로 뭉쳐 아직 빗어 풀지 않은 자리 수. 확인용이다.</summary>
+        public int TangledSpots => tangleMarks.Count;
+
         /// <summary>지금 별똥별이 날아오는 중인지.</summary>
         public bool IsFlying => flying;
         /// <summary>지금 닿은 자리의 털이 부풀어 있는 중인지.</summary>
@@ -88,6 +107,8 @@ namespace BeforeJam.HairyBall
 
         void OnDestroy()
         {
+            if (watchedField != null) watchedField.Changed -= OnFieldChanged;
+            watchedField = null;
             if (root != null) Destroy(root.gameObject);
             DropStars();
         }
@@ -212,17 +233,69 @@ namespace BeforeJam.HairyBall
                 var vertices = field.Vertices;
                 var vectors = field.Vectors;
                 bool any = false;
+                var touched = new System.Collections.Generic.List<int>();
+                var touchedVectors = new System.Collections.Generic.List<Vector3>();
                 for (int i = 0; i < vertices.Count; i++)
                 {
                     Vector3 v = MeteorTangleLogic.Scrambled(vertices[i], vectors[i], target, settings.meteorRadius, settings.meteorStrength, mean, out bool changed);
                     if (!changed) continue;
                     field.SetVector(i, v);
+                    touched.Add(i);
+                    touchedVectors.Add(v);
                     any = true;
                 }
+                if (any) AddTangle(target, touched, touchedVectors);
                 if (any) field.NotifyChanged();
             }
 
             bumpTime = 0f;
+        }
+
+        // 뭉친 자리 하나를 적고 장을 지켜본다. 자리가 MaxTangles를 넘으면 가장 오래된 것을 지운다.
+        void AddTangle(Vector3 center, System.Collections.Generic.List<int> indices, System.Collections.Generic.List<Vector3> vectors)
+        {
+            if (watchedField != field)
+            {
+                if (watchedField != null) watchedField.Changed -= OnFieldChanged;
+                watchedField = field;
+                if (watchedField != null) watchedField.Changed += OnFieldChanged;
+            }
+            if (tangleMarks.Count >= MaxTangles) tangleMarks.RemoveAt(0);
+            tangleMarks.Add(new TangleMark { center = center.normalized, indices = indices.ToArray(), vectors = vectors.ToArray() });
+            RefreshTangles();
+        }
+
+        void OnFieldChanged() => RefreshTangles();
+
+        // 뭉친 자리마다 아직 엉킨 몫을 세어 털 그림에 준다. 그리는 데만 쓴다.
+        void RefreshTangles()
+        {
+            if (field == null || brush == null || brush.Settings == null) return;
+            float combed = brush.Settings.meteorTangleCombedDegrees;
+            var vectors = field.Vectors;
+            tangleDraw.Clear();
+            for (int t = tangleMarks.Count - 1; t >= 0; t--)
+            {
+                TangleMark mark = tangleMarks[t];
+                int still = 0, counted = 0;
+                for (int k = 0; k < mark.indices.Length; k++)
+                {
+                    int i = mark.indices[k];
+                    if (i < 0 || i >= vectors.Count) continue;
+                    counted++;
+                    if (Vector3.Angle(vectors[i], mark.vectors[k]) <= combed) still++;
+                }
+                float left = counted > 0 ? (float)still / counted : 0f;
+                if (left < TangleGone)
+                {
+                    tangleMarks.RemoveAt(t);
+                    continue;
+                }
+                // 엉킨 몫이 TangleGone에서 1로 오를 때 그림의 세기가 0에서 1로 부드럽게 오른다.
+                float draw = Mathf.SmoothStep(0f, 1f, (left - TangleGone) / (1f - TangleGone));
+                tangleDraw.Add(new Vector4(mark.center.x, mark.center.y, mark.center.z, draw));
+            }
+            if (hair != null) hair.SetTangles(tangleDraw);
         }
 
         // 공의 로컬 방향 direction 자리가 닿는 곳의 월드 좌표. 공이 돌면 따라 돈다.
