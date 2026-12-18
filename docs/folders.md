@@ -6,7 +6,7 @@
 
 - `Assets/Scripts/`: C# 코드
 - `Assets/Prefabs/`: 프리팹
-- `Assets/Data/`: 체력, 속도 같은 값을 담은 ScriptableObject 에셋
+- `Assets/ScriptableObjects/`: 체력, 속도 같은 값을 담은 ScriptableObject 에셋
 - `Assets/Art/`: 모델, 텍스처, 머티리얼, 스프라이트, 글꼴
 - `Assets/Animations/`: 애니메이션 클립과 애니메이터
 - `Assets/Audio/`: 소리
@@ -14,7 +14,7 @@
 
 ## 갈래
 
-종류 폴더마다 같은 이름으로 둔다. 예: 플레이어 코드는 `Assets/Scripts/Player/`, 플레이어 프리팹은 `Assets/Prefabs/Player/`, 플레이어 값은 `Assets/Data/Player/`.
+종류 폴더마다 같은 이름으로 둔다. 예: 플레이어 코드는 `Assets/Scripts/Player/`, 플레이어 프리팹은 `Assets/Prefabs/Player/`, 플레이어 값은 `Assets/ScriptableObjects/Player/`.
 
 - `Player/`: 플레이어
 - `Enemy/`: 적
