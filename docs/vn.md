@@ -17,6 +17,8 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 - `Assets/Dialogue`에 `.yarn`을 둔다. `Assets/Dialogue/VNMain.yarnproject`가 이 폴더 아래의 `.yarn`을 모두 모은다.
 - 시작 노드는 `Start`(`Assets/Dialogue/VNMain.yarn`)다.
 - 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다.
+- 장소 이동: `<<move 장소>>`. 문 소리와 발소리와 함께 화면이 어두워지고, 배경을 그 장소로 바꾸고 떠 있던 인물을 모두 내린 뒤 밝아진다. 밝아질 때까지 다음 줄로 가지 않는다. 장소 이름은 배경 목록의 이름이다. 새 장소에서 인물이 나오면 다음 줄에 `<<portrait …>>`를 쓴다.
+- 문 소리, 문 소리 뒤 첫 발까지의 시간, 발소리와 그 수, 간격은 `Assets/ScriptableObjects/Flow/VnMoveSettings.asset`(Create > BeforeJam > VN Move Settings)에서 바꾼다. 이 시간과 간격은 시간 배율을 따라 일시 정지 중에는 멈춘다.
 
 ## 퍼즐 부르기
 
@@ -44,7 +46,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 ## 자기 폴더
 
-- `Assets/Scenes/VN`, `Assets/Scripts/VN`, `Assets/Dialogue`, `Assets/Prefabs/VN`, `Assets/ScriptableObjects/Flow`
+- `Assets/Scenes/VN`, `Assets/Scripts/VN`, `Assets/Dialogue`, `Assets/Prefabs/VN`, `Assets/ScriptableObjects/Flow`, `Assets/Art/Stage/VN`, `Assets/Audio/Stage/VN`
 - 이음새 코드는 `Assets/Scripts/Flow`(PuzzleFlow, PuzzleFlowSettings, PuzzleCommand, PuzzleStub)에 있다.
 
 ## 건드리지 말 것

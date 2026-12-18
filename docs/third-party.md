@@ -126,6 +126,22 @@ SOFTWARE.
 | 비주얼노벨 | 화면 전환 | Effects/transitions/iris.png |
 | 비주얼노벨 | 감정 강조 | Effects/ui/exclamation.png |
 
+## Kenney RPG Audio (문 소리, 발소리)
+
+- 주소: https://kenney.nl/assets/rpg-audio
+- 받은 파일: `kenney_rpg-audio.zip`, 964,837바이트, SHA-256 6dbeaf8544da958d8f2adcb4a4a4b76c1ade34a05f8ab9edccd327da7375f38b
+- 받은 날: 2026-12-18
+- 지은이: Kenney Vleugels (Kenney.nl)
+- 라이선스: CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/). 팩의 `License.txt`에 적혀 있다. 출처 표기는 의무가 아니다.
+- 우리 파일: `Assets/Audio/Stage/VN/doorOpen_1.ogg`, `footstep00.ogg`, `footstep01.ogg`, `footstep03.ogg`, `footstep07.ogg`. 팩의 `Audio/` 아래 같은 이름 파일을 그대로 옮겼다. 문 소리는 doorOpen_1과 doorOpen_2를 들어 보고 사용자가 골랐다. 발소리는 열 개 가운데 RMS 최대값이 -15~-11 dB로 비슷한 넷을 골랐다. 남은 태그는 트랙 번호와 그 번호를 쓴 제목뿐이다. 다시 담으면 풀어 낸 소리가 달라져 떼지 않았다.
+- 쓰는 곳: VN의 `<<move>>` 문 소리와 발소리(`VnMoveSettings`).
+
+## VN 임시 배경
+
+- `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
+- `Assets/Art/Stage/VN/Bg_Floor2Temp.png`: Claude가 ffmpeg로 만든 1920x1080 단색(#5a7d9a). 2층에서 배경이 바뀌는지 보려고 둔 자리 채움이다.
+- 시안 그림이 오면 VNMain의 VisualNovelStage 배경 목록에서 그림을 바꾼다.
+
 ## 털공 고양이 모델
 
 - Assets/Art/Models/HairyCat/: 현호님이 Tripo3D로 생성하고 부분으로 나눔(2026-12-18). 파트마다 Blender 5.1 Decimate로 줄여 합쳐 16996면, 텍스처는 2048 이하.
