@@ -2,7 +2,8 @@
 // 다음에 빗을 구역은 목표 판정(HairyBallGoal.TryGetNextRegion)이 준다: 아직 빗지 않은 구역 가운데 꼬리 자리에서 가장 먼 구역이다. 먼 곳부터 가까운 곳으로 이끈다.
 // Step이 느낌표가 가리키는 구역을 정한다(새 구역이 HoldSeconds 이어진 뒤에 옮긴다). Current가 옮기는 동안의 방향을, MarkSpot이 그 방향의 월드 자리를 낸다:
 // 카메라에서 보이는 쪽이면 그 방향의 공 겉 조금 밖, 공 뒤쪽이면 그 방향에 가장 가까운 공 테두리 위 조금 밖이다. 그리기는 SpikeExclaim이 한다.
-// 느낌표가 놓일 화면 자리(MarkCenter)와 화면 배율(MarkScale)도 여기서 센다.
+// 느낌표 그림의 아래 가운데가 놓일 화면 자리(MarkFoot)와 화면 배율(MarkScale)도 여기서 센다:
+// 보이는 면이면 가리키는 털의 화면 자리에 그림의 아래 끝이 오고, 뒤쪽이면 공의 화면 테두리에서 한 값만큼 밖에 그림이 뜬다.
 using UnityEngine;
 
 namespace BeforeJam.HairyBall
@@ -129,7 +130,7 @@ namespace BeforeJam.HairyBall
         /// <summary>가리키는 자리가 공 가운데에서 공 화면 지름의 이 비율 안이면 밖 쪽이 정해지지 않은 것으로 보고 위쪽으로 내보낸다.</summary>
         public const float CenterPerBall = 0.05f;
 
-        /// <summary>느낌표 가운데의 화면 자리. 가리키는 자리의 화면 자리 spot에서, 공 가운데의 화면 자리 center에서 spot으로 가는 방향(공 밖 쪽)으로 공 화면 지름의 OutPerBall + 느낌표 화면 높이의 절반만큼 나간 곳이다. spot이 center에 붙어 있으면 위쪽으로 나간다.</summary>
+        /// <summary>이제 SpikeExclaim은 쓰지 않는다(자리는 MarkFoot이 낸다). 느낌표 가운데의 화면 자리. 가리키는 자리의 화면 자리 spot에서, 공 가운데의 화면 자리 center에서 spot으로 가는 방향(공 밖 쪽)으로 공 화면 지름의 OutPerBall + 느낌표 화면 높이의 절반만큼 나간 곳이다. spot이 center에 붙어 있으면 위쪽으로 나간다.</summary>
         public static Vector2 MarkCenter(Vector2 spot, Vector2 center, float ballDiameter, float markHeight)
         {
             ballDiameter = Mathf.Max(0f, ballDiameter);
@@ -137,6 +138,34 @@ namespace BeforeJam.HairyBall
             float far = out2.magnitude;
             Vector2 dir = far <= Mathf.Max(1f, ballDiameter * CenterPerBall) ? Vector2.up : out2 / far;
             return spot + dir * (ballDiameter * OutPerBall + Mathf.Max(0f, markHeight) * 0.5f);
+        }
+
+        /// <summary>공의 테두리 밖 거리의 처음 값: 테두리에서 느낌표 그림 가운데까지의 거리를 그림 높이에 대한 비율로 둔다(값 에셋의 exclaimRimGap).</summary>
+        public const float RimGapPerHeight = 0.5f;
+
+        /// <summary>카메라에서 본 공의 테두리(윤곽)가 공 가운데 깊이에서 가지는 반지름. 원근 카메라에서는 공이 가까울수록 윤곽이 반지름보다 조금 넓게 보인다: r / sqrt(1 - (r/d)^2). 카메라가 아주 멀면(직교) r 그대로다.</summary>
+        public static float SilhouetteRadius(float radius, float cameraDistance)
+        {
+            radius = Mathf.Max(0f, radius);
+            if (float.IsInfinity(cameraDistance) || cameraDistance <= 0f) return radius;
+            float ratio = radius / cameraDistance;
+            if (ratio >= 0.999f) return radius;
+            return radius / Mathf.Sqrt(1f - ratio * ratio);
+        }
+
+        /// <summary>느낌표 그림의 아래 가운데(점이 있는 아래 끝)가 놓일 화면 자리.
+        /// 보이는 면(front)이면 가리키는 털의 화면 자리 spot 그대로다: 그림이 그 자리 바로 위에 선다.
+        /// 뒤쪽이면 공 가운데의 화면 자리 center에서 spot(그쪽 테두리 점의 화면 자리) 방향으로, 공의 화면 테두리 반지름 rimRadius(털 길이까지 든 것)에 그림 높이 markHeight x gapPerHeight를 더한 곳에 그림의 가운데가 온다.
+        /// 그래서 테두리에서 그림 가운데까지의 거리가 공이 크든 작든 한 값(markHeight x gapPerHeight)이다. 돌려주는 값은 그 가운데에서 그림 높이의 절반을 내린 아래 가운데다. spot이 center에 붙어 있으면 위쪽 테두리다.</summary>
+        public static Vector2 MarkFoot(bool front, Vector2 spot, Vector2 center, float rimRadius, float markHeight, float gapPerHeight)
+        {
+            if (front) return spot;
+            markHeight = Mathf.Max(0f, markHeight);
+            Vector2 out2 = spot - center;
+            float far = out2.magnitude;
+            Vector2 dir = far <= 1f ? Vector2.up : out2 / far;
+            Vector2 middle = center + dir * (Mathf.Max(0f, rimRadius) + Mathf.Max(0f, gapPerHeight) * markHeight);
+            return new Vector2(middle.x, middle.y - markHeight * 0.5f);
         }
 
         /// <summary>느낌표 한 칸이 화면 몇 픽셀인지. 화면의 픽셀 격자(가로 gridWidth칸)를 알면 그 한 칸(screenWidth / gridWidth, 반올림)에 맞추고, 모르면(0 이하) 빗 배율 combScale의 절반(올림)으로 한다. 1보다 작아지지 않는다.</summary>
