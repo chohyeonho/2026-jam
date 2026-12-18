@@ -1,4 +1,4 @@
-// 주문 255의 temp 실행 확인(둘째 판). 가지 t255b에만 둔다. develop에 합치지 않는다.
+// 주문 255의 temp 실행 확인(둘째 판). 가지 t255c에만 둔다. develop에 합치지 않는다.
 // HairyBallSandbox를 Play로 열고, 꼬리에서 가장 먼 털이 뾰족하게 솟는 지점을 잡아 꼬리 쪽으로 2도씩 끌며 진척을 적는다.
 // 255a 확인(Order255aPlayCheck.cs)을 바탕으로 표지, 로그, 렌더 이름을 바꾸고, 걸음은 10걸음마다 한 줄, 시간 제한은 60초다.
 using System;
@@ -12,13 +12,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class Order255bPlayCheck
+static class Order255cPlayCheck
 {
-    const string Marker = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255b.marker";
-    const string Report = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255b_play.txt";
-    const string Picture = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255b_spike.png";
+    const string Marker = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255c.marker";
+    const string Report = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255c_play.txt";
+    const string Picture = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\255c_spike.png";
     const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
-    const string StateKey = "Order255b.State";
+    const string StateKey = "Order255c.State";
     const float StepDegrees = 2f;
     const double DragSeconds = 60;
     const int LogEvery = 10;
@@ -38,7 +38,7 @@ static class Order255bPlayCheck
     static Vector3 tail;
     static Vector3 firstZero;
 
-    static Order255bPlayCheck()
+    static Order255cPlayCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
