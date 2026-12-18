@@ -114,8 +114,8 @@ MonoBehaviour:
   meteorBumpRadius: 0.45
   meteorTangleRadius: 0.5
   meteorTangleSwirl: 0.8
-  meteorTangleStand: 0.55
-  meteorTangleDarken: 0.12
+  meteorTangleStand: 0.85
+  meteorTangleDarken: 0.25
   meteorTangleCombedDegrees: 35
   meteorSparkleSize: 0.45
   meteorDustCount: 6
