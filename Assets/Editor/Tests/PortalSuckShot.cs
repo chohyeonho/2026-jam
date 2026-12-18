@@ -1,4 +1,4 @@
-// order 289 temp check, branch tportal4 only, never merged.
+// order 289 temp check, branch tportal5 only, never merged. Two shots 0.4 s apart (taken from tportal4 of this repository).
 // Taken from the earlier worker's PortalSuckShot (branch tportal3) of this repository; three shots 0.3 s apart and the look file's first line names the commit.
 // call: unity-test <worktree> EditMode PortalSuckShot TestName
 using System;
@@ -20,7 +20,7 @@ public class PortalSuckShot
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
-    static string Report => Folder + "빨려듦2_look.txt";
+    static string Report => Folder + "빨려듦3_look.txt";
 
     static void Append(string line)
     {
@@ -121,13 +121,10 @@ public class PortalSuckShot
             {
                 yield return Wait(3);
                 LookFx("shot a");
-                yield return Snap("빨려듦2_a.png");
-                yield return Wait(0.3);
+                yield return Snap("빨려듦3_a.png");
+                yield return Wait(0.4);
                 LookFx("shot b");
-                yield return Snap("빨려듦2_b.png");
-                yield return Wait(0.3);
-                LookFx("shot c");
-                yield return Snap("빨려듦2_c.png");
+                yield return Snap("빨려듦3_b.png");
                 for (int w = 0; w < 4; w++) yield return null;
             }
         }
