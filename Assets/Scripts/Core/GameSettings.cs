@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BeforeJam.Core
 {
-    /// <summary>전체 화면 단축키로 들어온 키. Toggle(Alt+Enter)은 Unity 가 스스로 처리하지 않는 웹 빌드에서만 GameSettingsRunner 가 듣는다.</summary>
+    /// <summary>전체 화면 단축키로 들어온 키. Toggle 은 F 키(GameSettingsRunner.FullscreenToggleKey)로, 어느 플랫폼에서나 GameSettingsRunner 가 듣는다. Alt+Enter 는 Unity 가 스스로 처리한다.</summary>
     public enum ScreenKey
     {
         Toggle,
@@ -79,7 +79,7 @@ namespace BeforeJam.Core
             return PercentToGain(masterPercentValue) * PercentToGain(groupPercentValue);
         }
 
-        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. 뒤집는 키(Toggle)는 뒤집고, Esc 는 전체 화면을 풀기만 한다.</summary>
+        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. 뒤집는 키(Toggle, F 키)는 뒤집고, Esc 는 전체 화면을 풀기만 한다.</summary>
         public static bool NextFullscreen(bool fullscreenNow, ScreenKey key)
         {
             if (key == ScreenKey.Toggle)

@@ -68,9 +68,11 @@ public class SettingsCoreTests
         Assert.AreEqual(0f, silent[1]);
     }
 
+    // Toggle 키 = F (GameSettingsRunner.FullscreenToggleKey).
     [Test]
-    public void NextFullscreen_ToggleKeyFlips()
+    public void NextFullscreen_ToggleKeyF_Flips()
     {
+        Assert.AreEqual(UnityEngine.InputSystem.Key.F, GameSettingsRunner.FullscreenToggleKey);
         Assert.IsTrue(GameSettings.NextFullscreen(false, ScreenKey.Toggle));
         Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Toggle));
     }
