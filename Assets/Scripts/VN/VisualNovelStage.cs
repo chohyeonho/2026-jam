@@ -390,6 +390,12 @@ namespace BeforeJam.VN
             }
         }
 
+        /// <summary>배경 목록에서 그 이름의 그림. 없으면 null. 메인화면이 바탕 그림을 이름으로 가져갈 때 쓴다.</summary>
+        public Sprite BackgroundSprite(string name)
+        {
+            return Find(backgrounds, name);
+        }
+
         // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
         // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 어두운 바탕으로 둔다.
         public void ShowBackground(string name)
