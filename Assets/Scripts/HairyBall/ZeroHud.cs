@@ -3,6 +3,7 @@
 // 글은 TextMeshPro(TMP_Text)이고 글꼴은 프로젝트 기본(Galmuri11)을 그대로 쓴다.
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace BeforeJam.HairyBall
 {
@@ -18,6 +19,12 @@ namespace BeforeJam.HairyBall
         const string ControlsLabelName = "ControlsLabel";
         static readonly Vector2 ControlsMargin = new Vector2(24f, 24f);
         static readonly Vector2 ControlsSize = new Vector2(1200f, 40f);
+        // 조작 안내 줄 뒤에 까는 반투명 띠. 글꼴이 비트맵이라 글자 테두리가 먹지 않아, 밝은 배경 위에서도 읽히게 띠로 받친다.
+        static readonly Color BackingColor = new Color(0f, 0f, 0f, 0.6f);
+        static readonly Vector2 BackingPadding = new Vector2(12f, 6f);
+
+        TMP_Text controls;
+        RectTransform backing;
 
         void Awake()
         {
@@ -38,7 +45,41 @@ namespace BeforeJam.HairyBall
                 rect.sizeDelta = ControlsSize;
                 rect.anchoredPosition = ControlsMargin;
                 text.alignment = TextAlignmentOptions.BottomLeft;
+                controls = text;
+                MakeBacking(text);
             }
+        }
+
+        void MakeBacking(TMP_Text text)
+        {
+            var go = new GameObject("ControlsBacking", typeof(RectTransform), typeof(Image));
+            backing = (RectTransform)go.transform;
+            backing.SetParent(text.rectTransform.parent, false);
+            backing.SetSiblingIndex(text.rectTransform.GetSiblingIndex());
+            backing.anchorMin = Vector2.zero;
+            backing.anchorMax = Vector2.zero;
+            backing.pivot = Vector2.zero;
+            backing.anchoredPosition = ControlsMargin - BackingPadding;
+            var image = go.GetComponent<Image>();
+            image.color = BackingColor;
+            image.raycastTarget = false;
+            FitBacking();
+        }
+
+        // 꼬리 당기기 단계에서 안내 글이 바뀌므로(TailPullLayer) 띠 크기를 글에 맞춰 따라간다.
+        void LateUpdate()
+        {
+            FitBacking();
+        }
+
+        void FitBacking()
+        {
+            if (controls == null || backing == null) return;
+            bool shown = controls.isActiveAndEnabled && controls.text.Length > 0;
+            if (backing.gameObject.activeSelf != shown) backing.gameObject.SetActive(shown);
+            if (!shown) return;
+            Vector2 size = new Vector2(Mathf.Min(controls.preferredWidth, ControlsSize.x), Mathf.Min(controls.preferredHeight, ControlsSize.y));
+            backing.sizeDelta = size + BackingPadding * 2f;
         }
 
         public void Init(ZeroFinder finder)
