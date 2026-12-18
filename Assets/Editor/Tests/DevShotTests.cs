@@ -23,7 +23,7 @@ using UnityEngine.TestTools;
 public class DevShotTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "dev0245";
+    const string Tag = "얼굴";
     const float CloseDistance = 2.9f;
     const int Passes = 6;
     const int PassFrames = 30;
@@ -588,6 +588,219 @@ public class DevShotTests
         }
         if (none.Length > 0) Assert.Fail("no picture:" + none + " (log " + Report + ")");
         Assert.Pass("cat pictures at " + Folder + Tag + "_cat_*.png");
+    }
+
+    // (다) 주문 278(tface): 얼굴이 눕지 않는지와 느낌표가 얼굴에서 떠나는지. BallCatSandbox.
+    // 빗기전(처음), 빗은뒤(얼굴 자리를 가로로 쓸고, 느낌표가 가리키던 구역을 꼬리 쪽으로 빗은 뒤), 돌림90(끌기를 섞은 뒤 좌우 90도), 돌림180(꼬리 쪽).
+    // 부르는 줄: unity-test <worktree> EditMode FaceShots TestName
+    [UnityTest]
+    public IEnumerator FaceShots()
+    {
+        LogAssert.ignoreFailingMessages = true;
+        if (!EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Append("face begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            EditorSceneManager.OpenScene(CatScenePath, OpenSceneMode.Single);
+            Append("face opened " + SceneManager.GetActiveScene().path);
+        }
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        Append("face in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name + " Screen " + Screen.width + "x" + Screen.height);
+        IEnumerator e = EnterAndWait("face");
+        while (e.MoveNext()) yield return null;
+
+        CombCursor cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
+        HairyBallBrush brush = cursor != null ? cursor.Brush : UnityEngine.Object.FindFirstObjectByType<HairyBallBrush>();
+        HairyBallGoal goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
+        OrbitCamera orbit = UnityEngine.Object.FindFirstObjectByType<OrbitCamera>();
+        Append("face cursor=" + (cursor != null) + " brush=" + (brush != null) + " goal=" + (goal != null) + " orbit=" + (orbit != null));
+        current = null;
+        HoldHealth("face");
+        Vector2 rest = new Vector2(Screen.width * 0.9f, Screen.height * 0.16f);
+        if (cursor != null) { cursor.PlaceForCheck(rest, Vector2.zero); cursor.PinnedScreenPosition = rest; }
+        for (int i = 0; i < 4; i++) yield return null;
+
+        if (brush != null && goal != null && orbit != null)
+        {
+            Transform ball = goal.transform;
+            Append("face ball start rotation euler " + ball.rotation.eulerAngles + " right " + ball.right + " up " + ball.up);
+            int faceRegion = -1;
+            for (int r = 0; r < goal.RegionCount; r++)
+                if (goal.IsFaceRegion(r))
+                {
+                    if (faceRegion < 0) faceRegion = r;
+                    Append("face region " + r + " center " + goal.RegionCenter(r).ToString("0.000") + " from tail " + Vector3.Angle(goal.RegionCenter(r), goal.TailDirection).ToString("0.0") + " share " + goal.RegionShare(r).ToString("0.000"));
+                }
+            FaceMark("빗기전", goal, brush);
+            PureFaceShares(goal, brush, faceRegion);
+            WarpCatchUp("빗기전", false);
+            yield return null;
+            e = Take("빗기전");
+            while (e.MoveNext()) yield return null;
+
+            // 1) 얼굴 자리를 가로로(왼쪽에서 오른쪽으로) 다섯 줄 쓴다: 한 방향으로 빗으면 얼굴 구역의 비율이 오르는가.
+            brush.enabled = false;
+            int marked = goal.NextRegion;
+            float faceBefore = faceRegion >= 0 ? goal.RegionShare(faceRegion) : -1f;
+            Vector3 face = BallFaceLogic.FaceDirection;
+            for (int row = -2; row <= 2; row++)
+            {
+                Vector3 previous = Vector3.zero;
+                for (int k = 0; k <= 12; k++)
+                {
+                    float x = Mathf.Lerp(-0.5f, 0.5f, k / 12f);
+                    Vector3 at = new Vector3(x, face.y + row * 0.15f, -1f).normalized;
+                    if (k > 0) brush.Stroke(previous, at);
+                    previous = at;
+                }
+                yield return null;
+                yield return null;
+            }
+            for (int i = 0; i < 6; i++) yield return null;
+            Append("face straight comb (5 rows left to right): face region " + faceRegion + " share " + faceBefore.ToString("0.000") + " -> " + (faceRegion >= 0 ? goal.RegionShare(faceRegion).ToString("0.000") : "?")
+                + " combed " + (faceRegion >= 0 && goal.IsRegionCombed(faceRegion)) + " NextRegion " + goal.NextRegion + " Achievement " + goal.Achievement.ToString("0.000"));
+
+            // 2) 느낌표가 가리키던 구역을 꼬리 쪽으로 빗는다: 빗으면 느낌표가 떠나는가.
+            marked = goal.NextRegion;
+            float markedBefore = goal.RegionShare(marked);
+            int drags = 0;
+            Vector3 tail = goal.TailDirection.normalized;
+            while (marked >= 0 && !goal.IsRegionCombed(marked) && drags < 60)
+            {
+                Vector3 c = goal.RegionCenter(marked);
+                Vector3 side = Vector3.Cross(c, tail).normalized;
+                Vector3 start = (Quaternion.AngleAxis(((drags % 5) - 2) * 8f, Vector3.Cross(side, c)) * (Quaternion.AngleAxis(-12f, side) * c)).normalized;
+                Vector3 axis = Vector3.Cross(start, tail).normalized;
+                Vector3 previous = start;
+                for (int k = 1; k <= 6; k++)
+                {
+                    Vector3 at = (Quaternion.AngleAxis(k * 6f, axis) * start).normalized;
+                    brush.Stroke(previous, at);
+                    previous = at;
+                }
+                drags++;
+                yield return null;
+                yield return null;
+            }
+            brush.enabled = true;
+            Append("face marked region " + marked + " combed toward the tail: drags " + drags + " share " + markedBefore.ToString("0.000") + " -> " + goal.RegionShare(marked).ToString("0.000")
+                + " combed " + goal.IsRegionCombed(marked) + " NextRegion now " + goal.NextRegion + " (face region: " + goal.IsFaceRegion(goal.NextRegion) + ")");
+            e = Settle();
+            while (e.MoveNext()) yield return null;
+            FaceMark("빗은뒤", goal, brush);
+            WarpCatchUp("빗은뒤", true);
+            yield return null;
+            e = Take("빗은뒤");
+            while (e.MoveNext()) yield return null;
+
+            // 3) 위아래와 좌우 끌기를 여러 번 섞은 뒤 좌우 90도, 그다음 180도. 끌기는 OrbitCamera.Turn(픽셀)이다.
+            Vector2[] mixed = { new Vector2(360f, 0f), new Vector2(0f, 200f), new Vector2(-360f, 0f), new Vector2(0f, -120f), new Vector2(150f, 90f), new Vector2(-40f, 260f), new Vector2(500f, -300f), new Vector2(-75f, 35f) };
+            float worst = 0f;
+            for (int round = 0; round < 4; round++)
+                foreach (Vector2 d in mixed)
+                {
+                    orbit.Turn(d);
+                    worst = Mathf.Max(worst, Mathf.Abs(ball.right.y));
+                    yield return null;
+                }
+            Append("face after 32 mixed drags: yaw " + orbit.BallYaw.ToString("0.0") + " pitch " + orbit.BallPitch.ToString("0.0") + " ball right " + ball.right.ToString("0.000") + " up " + ball.up.ToString("0.000") + " worst |right.y| " + worst.ToString("0.00000"));
+            // 끌어서 맞춘다: 좌우는 yaw 가 -90 이 되게(오른쪽으로 끈 쪽), 위아래는 pitch 가 0 이 되게. 한 픽셀에 0.25도다.
+            orbit.Turn(new Vector2((orbit.BallYaw + 90f) / 0.25f, -orbit.BallPitch / 0.25f));
+            Append("face turn 90: yaw " + orbit.BallYaw.ToString("0.0") + " pitch " + orbit.BallPitch.ToString("0.0") + " ball right " + ball.right.ToString("0.000") + " up " + ball.up.ToString("0.000")
+                + " face world " + ball.TransformDirection(BallFaceLogic.FaceDirection).ToString("0.000"));
+            e = Settle();
+            while (e.MoveNext()) yield return null;
+            FaceMark("돌림90", goal, brush);
+            e = Take("돌림90");
+            while (e.MoveNext()) yield return null;
+
+            orbit.Turn(new Vector2(90f / 0.25f, 0f));
+            Append("face turn 180: yaw " + orbit.BallYaw.ToString("0.0") + " pitch " + orbit.BallPitch.ToString("0.0") + " ball right " + ball.right.ToString("0.000") + " up " + ball.up.ToString("0.000")
+                + " tail world " + ball.TransformDirection(goal.TailDirection).ToString("0.000"));
+            e = Settle();
+            while (e.MoveNext()) yield return null;
+            FaceMark("돌림180", goal, brush);
+            e = Take("돌림180");
+            while (e.MoveNext()) yield return null;
+        }
+        else Append("face: missing brush, goal or orbit");
+
+        yield return new ExitPlayMode();
+        Append("face back in edit mode: isPlaying=" + EditorApplication.isPlaying);
+        string none = "";
+        foreach (string name in new[] { "빗기전", "빗은뒤", "돌림90", "돌림180" })
+        {
+            if (!File.Exists(Shot(name))) none += " " + Shot(name);
+            else Append(name + " file " + new FileInfo(Shot(name)).Length + " bytes");
+        }
+        if (none.Length > 0) Assert.Fail("no picture:" + none + " (log " + Report + ")");
+        Assert.Pass("face pictures at " + Folder + Tag + "_*.png");
+    }
+
+    // 느낌표가 지금 어느 구역을 가리키고 화면 어디에 있는지 적는다(공 가운데에서 공 지름 몇 배 떨어졌는지).
+    static void FaceMark(string when, HairyBallGoal goal, HairyBallBrush brush)
+    {
+        try
+        {
+            SpikeExclaim x = UnityEngine.Object.FindFirstObjectByType<SpikeExclaim>();
+            Camera cam = CombCursor.ViewCamera(brush);
+            string at = "no mark object";
+            if (x != null && cam != null)
+            {
+                var rect = x.transform.Find("Exclaim") as RectTransform;
+                Vector3 c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
+                float diameter = Mathf.Max(1f, CombCursor.BallScreenDiameter(brush));
+                if (rect != null)
+                {
+                    Vector2 off = (rect.anchoredPosition + rect.sizeDelta * 0.5f - new Vector2(c.x, c.y)) / diameter;
+                    at = "mark center from ball center " + off.ToString("0.000") + " ball diameters (screen " + V(rect.anchoredPosition) + ")";
+                }
+                at += " VisibleMarks " + x.VisibleMarks + " AtRim " + x.AtRim;
+                Transform ball = goal.transform;
+                for (int i = 0; i < BallFaceLogic.PartCount; i++)
+                {
+                    Vector3 w = ball.position + ball.rotation * BallFaceLogic.BaseLocal((BallFacePart)i) * (ball.lossyScale.x * (1f + BallFaceLogic.Lift));
+                    Vector3 s = cam.WorldToScreenPoint(w);
+                    at += " | " + (BallFacePart)i + " " + ((new Vector2(s.x, s.y) - new Vector2(c.x, c.y)) / diameter).ToString("0.000");
+                }
+            }
+            Append(when + " mark: NextRegion " + goal.NextRegion + " face region " + goal.IsFaceRegion(goal.NextRegion) + " share " + goal.RegionShare(goal.NextRegion).ToString("0.000") + " " + at);
+        }
+        catch (Exception ex) { Append(when + " mark exception: " + ex.Message); }
+    }
+
+    // 장을 건드리지 않고 셈만 한다: 공 전체의 털이 한 방향(여덟 방향)으로 누웠을 때와 얼굴 가운데에서 바깥으로 퍼졌을 때, 얼굴 구역의 '꼬리 쪽 털' 비율.
+    static void PureFaceShares(HairyBallGoal goal, HairyBallBrush brush, int faceRegion)
+    {
+        try
+        {
+            FieldInfo f = typeof(HairyBallBrush).GetField("field", Any);
+            var sphere = f != null ? f.GetValue(brush) as SphereField : null;
+            if (sphere == null || faceRegion < 0) { Append("pure face shares: no field or no face region"); return; }
+            var points = sphere.Vertices;
+            HairyBallSettings s = goal.Settings;
+            Vector3 tail = goal.TailDirection;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(goal.RegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(points, centers, tail, s != null ? s.gatherPoleDegrees : HairyBallGoal.DefaultPoleDegrees);
+            float angle = s != null ? s.gatherAngleDegrees : HairyBallGoal.DefaultAngleDegrees;
+            var shares = new float[centers.Length];
+            var counts = new int[centers.Length];
+            var vectors = new Vector3[points.Count];
+            Vector3 face = -tail.normalized;
+            Vector3 a = Vector3.Cross(face, Vector3.up).normalized, b = Vector3.Cross(face, a).normalized;
+            string line = "";
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 d = Mathf.Cos(k * Mathf.PI / 4f) * a + Mathf.Sin(k * Mathf.PI / 4f) * b;
+                for (int i = 0; i < points.Count; i++) vectors[i] = Vector3.ProjectOnPlane(d, points[i]);
+                HairyBallGoal.CountRegionShares(points, vectors, regionOf, tail, angle, 0.01f, shares, counts);
+                line += " " + (k * 45) + "deg " + shares[faceRegion].ToString("0.00");
+            }
+            for (int i = 0; i < points.Count; i++) vectors[i] = Vector3.ProjectOnPlane(tail, points[i]);
+            HairyBallGoal.CountRegionShares(points, vectors, regionOf, tail, angle, 0.01f, shares, counts);
+            Append("pure face shares (samples in face region " + counts[faceRegion] + ", need " + (s != null ? s.gatherRegionShare : HairyBallGoal.DefaultRegionShare) + "): all hair laid one way:" + line + " | laid outward from the face centre: " + shares[faceRegion].ToString("0.00"));
+        }
+        catch (Exception ex) { Append("pure face shares exception: " + ex.Message); }
     }
 
     // 빗은 공 밖 오른쪽 위에 세워 둔다. 공을 가리지 않는다.
