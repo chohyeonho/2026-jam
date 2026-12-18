@@ -68,10 +68,13 @@ title: Floor1
 이정: 내가 아는 백화점이 아니야. 복도는 휘었고... 방금 들어온 문은 또 어디 갔어?
 이정: 나, 여기 갇힌 것 같은데.
 이정: 털 뭉치가 굴러다니네.
+<<portrait 고양이 normal>>
 고양이: 털 뭉치 아니다냥. 고양이다냥. 다 빗어 줄 때까지는 못 나간다냥.
 이정: 네가 가둔 거야? 털이 꼬이면 가게도 꼬인다더니, 진짜였네. ...빗으면 되는 거지?
+<<portrait 고양이 normal>>
 고양이: 아무리 빗어도 한 군데는 꼭 털이 삐죽 선다냥. 그게 특이점이다냥.
 이정: 없앨 수 없으면... 꼬리 쪽으로 몰아서 한 점에 모으면 되겠네.
+<<portrait 고양이 normal>>
 고양이: 다 모이면 꼬리를 힘껏 당겨 달라냥. 뽑히진 않는다냥. 살살 말고, 끝까지다냥.
 이정: ...시급에 이런 건 안 들어 있는데.
 <<jump Floor1_Battle>>
@@ -94,7 +97,9 @@ title: Floor1_After
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
 <<sfx portal>>
+<<portrait 고양이 happy>>
 고양이: 차원문이 열렸다냥!
+<<portrait 고양이 happy>>
 고양이: 속에 고여 있던 게 쑥 빠져나간다냥. 아, 시원하다냥~
 <<background floor1>>
 <<portrait 주인공 smile>>
@@ -106,14 +111,19 @@ title: Floor1_Ribbon
 ---
 // 문이 열린 뒤, 이정이 나가기 전에 고양이가 흰 리본을 풀어 줄지 묻는다. 풀어 주면 엔딩 2(Ending2), 풀어 주지 않으면 엔딩 1(Ending).
 // 엔딩을 본 뒤의 이어하기(ContinueBeforeBranch)도 이 노드의 첫 줄로 온다.
+<<portrait 고양이 normal>>
 고양이: 잠깐, 가기 전에 하나만 부탁한다냥.
+<<portrait 고양이 normal>>
 고양이: 날 묶고 있는 이 하얀 리본, 풀어 줄 거냥?
 -> 이정: 그래, 풀어 줄게.
     <<sfx choice>>
+    <<background ribbonfree>>
+    <<portrait 고양이 hide>>
     고양이: 고맙다냥! 이제 자유다냥!
     <<jump Ending2>>
 -> 이정: 안 돼. 그건 내 담당이 아니야.
     <<sfx choice>>
+    <<portrait 고양이 normal>>
     고양이: 쳇. 그럼 내일 밤에도 빗으러 오라냥.
     <<portrait 주인공 sad>>
     이정: ...내일도 출근이구나.
@@ -122,7 +132,7 @@ title: Floor1_Ribbon
 
 title: Ending
 ---
-<<background opening>>
+<<background morning>>
 <<stopbgm>>
 <<portrait 주인공 smile>>
 이정: 으으~ 드디어 끝났다!
