@@ -1,4 +1,4 @@
-// 방향 획의 셈(DirectionStrokeLogic)을 확인한다. 빗지 않은 획(m = 1)은 더 짧고 제각각이고, 빗은 획(m = 0)은 장 쪽으로 가지런히 눕고 조금 길다.
+// 방향 획의 셈(DirectionStrokeLogic)을 확인한다. 빗지 않은 획(m = 1)은 더 짧고 제각각이고, 빗은 획(m = 0)은 장 쪽으로 가지런히 눕고 더 길다. 획은 띄엄띄엄 굵어 올 하나하나가 읽힌다.
 using BeforeJam.HairyBall;
 using NUnit.Framework;
 using UnityEngine;
@@ -158,24 +158,36 @@ public class DirectionStrokeLogicTests
     }
 
     [Test]
-    public void Strokes_AreThinShortAndUnbranched()
+    public void Strokes_AreReadableAsSeparateStrokes()
     {
-        // 빗은 획이 가장 길어도 0.14라 정면에서 굵은 띠가 되지 않고, 뿌리 굵기는 그보다 훨씬 가늘다.
+        // 공 반지름이 가로 240칸 격자에서 45칸쯤이다. 획 하나가 올로 읽히려면 굵기가 한 칸 반을 넘고, 끝도 한 칸을 넘고, 길이가 다섯 칸을 넘어야 한다.
+        const float cell = 1f / 45f;
+        Assert.Greater(DirectionStrokeLogic.HalfWidth(0f) * 2f, cell * 1.5f);
+        Assert.Greater(DirectionStrokeLogic.HalfWidth(1f) * 2f, cell);
+        Assert.Less(DirectionStrokeLogic.HalfWidth(1f), DirectionStrokeLogic.HalfWidth(0f));
+        // 획이 서로 붙어 뭉개지지 않는다: 모든 획이 가장 긴 빗은 획이어도 겉넓이(4 파이)의 절반을 덮지 못한다.
+        float covered = DirectionStrokeLogic.DefaultCount * DirectionStrokeLogic.CombedLengthMax * DirectionStrokeLogic.Width;
+        Assert.Less(covered, 4f * Mathf.PI / 2f);
         var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];
-        for (int stroke = 0; stroke < 40; stroke++)
+        int branched = 0;
+        for (int stroke = 0; stroke < 60; stroke++)
         {
-            Assert.LessOrEqual(DirectionStrokeLogic.Length(0f, stroke), 0.14f + 1e-6f);
-            Assert.GreaterOrEqual(DirectionStrokeLogic.Length(0f, stroke), 0.08f - 1e-6f);
-            // 빗지 않은 획에도 가지가 없다(가지의 두 마디가 같은 점).
+            Assert.GreaterOrEqual(DirectionStrokeLogic.Length(1f, stroke), cell * 5f);
+            Assert.GreaterOrEqual(DirectionStrokeLogic.Length(0f, stroke), DirectionStrokeLogic.CombedLengthMin - 1e-6f);
+            Assert.LessOrEqual(DirectionStrokeLogic.Length(0f, stroke), DirectionStrokeLogic.CombedLengthMax + 1e-6f);
+            // 빗지 않은 획 가운데 몇은 끝이 둘로 갈라진다(가지의 두 마디가 다른 점).
             DirectionStrokeLogic.Build(stroke, Vector3.right, 1f, Swirl, null, nodes, 0);
-            Assert.AreEqual(0f, Vector3.Distance(nodes[DirectionStrokeLogic.TrunkNodes], nodes[DirectionStrokeLogic.TrunkNodes + 1]), 1e-6f);
-            // 빗지 않은 획의 끝은 빗은 획의 끝보다 높이 들린다.
+            if (Vector3.Distance(nodes[DirectionStrokeLogic.TrunkNodes], nodes[DirectionStrokeLogic.TrunkNodes + 1]) > 1e-4f) branched++;
+            // 빗지 않은 획의 끝은 빗은 획의 끝보다 높이 들려, 윤곽 밖으로 한 칸 넘게 나온다.
             float messyTip = nodes[DirectionStrokeLogic.TrunkNodes - 1].magnitude;
+            Assert.Greater(messyTip, 1f + DirectionStrokeLogic.SurfaceLift + cell);
             DirectionStrokeLogic.Build(stroke, Vector3.right, 0f, Swirl, null, nodes, 0);
             Assert.Greater(messyTip, nodes[DirectionStrokeLogic.TrunkNodes - 1].magnitude);
+            // 빗은 획에는 가지가 없다.
+            Assert.AreEqual(0f, Vector3.Distance(nodes[DirectionStrokeLogic.TrunkNodes], nodes[DirectionStrokeLogic.TrunkNodes + 1]), 1e-6f);
         }
-        Assert.Less(DirectionStrokeLogic.HalfWidth(0f) * 2f, DirectionStrokeLogic.CombedLengthMin * 0.5f);
-        Assert.Less(DirectionStrokeLogic.HalfWidth(1f), DirectionStrokeLogic.HalfWidth(0f));
+        Assert.Greater(branched, 5);
+        Assert.Less(branched, 40);
         // 정점색 r에 넣는 값: 뿌리 0, 끝 1.
         Assert.AreEqual(0f, DirectionStrokeLogic.Along(0), 1e-6f);
         Assert.AreEqual(1f, DirectionStrokeLogic.Along(DirectionStrokeLogic.TrunkNodes - 1), 1e-6f);

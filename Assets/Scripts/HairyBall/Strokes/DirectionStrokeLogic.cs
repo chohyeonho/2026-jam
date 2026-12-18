@@ -1,8 +1,8 @@
-// 방향 획의 셈(순수 함수). 방향 획은 점 결 털 위에 얹는 가늘고 짧은 픽셀 획으로, 털이 어디로 휘었는지를 읽히게 한다.
-// 획마다 헝클어짐 m을 가진다. m = 1이면 빗지 않아 뒤섞인 획(더 짧고, 장 방향에서 제각각 돌아가 있고, 가운데서 한 번 꺾이고, 끝이 들려 윤곽에서 한두 칸 나온다),
-// m = 0이면 빗어 가지런한 획(장 방향으로 누워 털결을 따라 살짝 휘는 조금 더 긴 획, 겉에 붙는다)이다. 사이 값은 각과 길이와 솟음을 부드럽게 섞는다.
+// 방향 획의 셈(순수 함수). 방향 획은 점 결 털 위에 띄엄띄엄 얹는 픽셀 획(굵기 두 칸쯤, 길이 다섯 칸에서 열세 칸쯤)으로, 올 하나하나와 털이 어디로 휘었는지를 읽히게 한다.
+// 획마다 헝클어짐 m을 가진다. m = 1이면 빗지 않아 뒤섞인 획(더 짧고, 장 방향에서 제각각 돌아가 있고, 가운데서 한 번 꺾이고, 셋에 하나는 끝이 둘로 갈라지고, 끝이 들려 윤곽에서 두세 칸 나온다),
+// m = 0이면 빗어 가지런한 획(장 방향으로 누워 털결을 따라 살짝 휘는 더 긴 획, 겉에 붙는다)이다. 사이 값은 각과 길이와 솟음을 부드럽게 섞는다.
 // 처음의 장은 매끈한 맴돌이라 장만 따라 그리면 빗기 전에도 가지런해 보인다. 그래서 빗었는지를 획마다 따로 기억한다(Touch, TouchArc, Step).
-// 획이 짧아(0.14 이하) 장은 마디마다가 아니라 뿌리와 가운데 마디에서 두 번만 읽는다(뒤섞인 획 m = 1은 뿌리에서 한 번). 사이 마디는 앞 방향을 그 자리 접평면에 눕혀 이어 가고,
+// 획이 길지 않아(0.3 이하) 장은 마디마다가 아니라 뿌리와 가운데 마디에서 두 번만 읽는다(뒤섞인 획 m = 1은 뿌리에서 한 번). 사이 마디는 앞 방향을 그 자리 접평면에 눕혀 이어 가고,
 // 가운데에서 읽은 장 쪽으로 뒤 절반을 빗은 만큼 꺾어, 빗은 획이 털결을 따라 살짝 휜다. 털이 뾰족하게 솟는 지점에 아주 가까운 마디에서 선을 끝낸다.
 using System;
 using System.Collections.Generic;
@@ -12,8 +12,9 @@ namespace BeforeJam.HairyBall
 {
     public static class DirectionStrokeLogic
     {
-        // 획의 뿌리 수. 너무 느슨 300(가는 획 사이가 비어 흐름이 끊긴다), 너무 빡빡 2000(바탕의 점 결이 다 가린다), 중간 1000.
-        public const int DefaultCount = 1000;
+        // 획의 뿌리 수. 뿌리 사이가 격자 여덟 칸쯤 떠서 획 하나하나가 따로 읽힌다.
+        // 너무 느슨 120(획 사이가 비어 흐름이 끊긴다), 너무 빡빡 1000(획이 서로 붙어 잔 점으로 뭉개진다. 한때 이 값이었다), 중간 360.
+        public const int DefaultCount = 360;
         // 줄기 마디 수와 가지 마디 수. 획 하나는 마디 TrunkNodes + BranchNodes개를 쓴다.
         public const int TrunkNodes = 6;
         public const int BranchNodes = 2;
@@ -22,30 +23,34 @@ namespace BeforeJam.HairyBall
         public const int BranchNode = 3;
         // 장을 한 번 더 읽는 줄기 마디(획의 가운데). 이 마디 뒤의 방향을 그 자리의 장 쪽으로 꺾는다.
         public const int MidNode = (TrunkNodes - 1) / 2;
-        // 뒤섞인 획의 길이(구 반지름 1 기준, 가로 240칸 격자에서 두 칸에서 네 칸쯤). 가지런한 획보다 짧다.
-        public const float MessyLengthMin = 0.05f;
-        public const float MessyLengthMax = 0.09f;
-        // 가지런한 획의 길이(격자 네 칸에서 일곱 칸쯤). 너무 느슨 0.05~0.08(점으로 보여 방향이 안 읽힌다), 너무 빡빡 0.45~0.6(정면에서 굵은 띠가 된다), 중간 0.08~0.14.
-        public const float CombedLengthMin = 0.08f;
-        public const float CombedLengthMax = 0.14f;
+        // 뒤섞인 획의 길이(구 반지름 1 기준. 공 반지름이 가로 240칸 격자에서 45칸쯤이라 다섯 칸에서 아홉 칸쯤). 가지런한 획보다 짧다.
+        // 너무 느슨 0.05~0.09(두세 칸이라 점으로 보인다. 한때 이 값이었다), 중간 0.12~0.2.
+        public const float MessyLengthMin = 0.12f;
+        public const float MessyLengthMax = 0.2f;
+        // 가지런한 획의 길이(격자 아홉 칸에서 열세 칸쯤). 너무 느슨 0.08~0.14(뒤섞인 획과 구분이 안 되고 점으로 보인다. 한때 이 값이었다),
+        // 너무 빡빡 0.45~0.6(장을 두 번만 읽는 획이 털결에서 벗어나고 정면에서 굵은 띠가 된다), 중간 0.2~0.3.
+        public const float CombedLengthMin = 0.2f;
+        public const float CombedLengthMax = 0.3f;
         // 뒤섞인 획이 장 방향에서 돌아가는 각의 끝(도, 양쪽으로).
         public const float MessyTurnDegrees = 110f;
         // 뒤섞인 획이 가운데서 꺾이는 각(도). 획마다 KinkMinDegrees에서 KinkDegrees 사이, 왼쪽이나 오른쪽이다.
         public const float KinkMinDegrees = 20f;
         public const float KinkDegrees = 40f;
-        // 끝이 둘로 갈라지는 획의 몫, 가지의 길이, 가지가 줄기에서 벌어지는 각(도). 몫이 0이라 지금은 가지가 없다(가는 획에서는 가지가 얼룩으로 보인다). 코드는 남겨 몫을 올리면 다시 나온다.
-        public const float BranchShare = 0f;
-        public const float BranchLength = 0.03f;
+        // 끝이 둘로 갈라지는 획의 몫(셋에 하나), 가지의 길이(격자 세 칸쯤), 가지가 줄기에서 벌어지는 각(도). 뒤섞인 획에만 있고 빗으면 사라진다.
+        public const float BranchShare = 1f / 3f;
+        public const float BranchLength = 0.07f;
         public const float BranchDegrees = 45f;
         // 획 전체를 겉에서 띄우는 높이. 누운 털 획의 높이 한도(0.05) 바로 위라 털 위에 오되 떠 보이지 않는다.
-        // 너무 느슨 0.05(털 획과 깊이가 겹쳐 깜빡인다), 너무 빡빡 0.07(획이 공에서 떠 보인다), 중간 0.052.
-        public const float SurfaceLift = 0.052f;
-        // 끝이 그 위로 더 들리는 높이: 뒤섞인 획(윤곽에서 한두 칸 삐죽 나온다. 0.025~0.045)과 가지런한 획(반 칸 안으로 내려앉는다. 0~0.012).
-        public const float MessyTipRise = 0.035f;
+        // 너무 느슨 0.05(털 획과 깊이가 겹쳐 깜빡인다), 너무 빡빡 0.07(획이 공에서 떠 보인다), 중간 0.055.
+        public const float SurfaceLift = 0.055f;
+        // 끝이 그 위로 더 들리는 높이: 뒤섞인 획(윤곽에서 두세 칸 삐죽 나와 공의 윤곽이 삐죽삐죽하다. 너무 느슨 0.035는 가는 획과 함께 윤곽이 매끈한 원이 됐다)과
+        // 가지런한 획(반 칸 안으로 내려앉아 빗은 자리의 윤곽은 매끈하다. 0~0.012).
+        public const float MessyTipRise = 0.055f;
         public const float CombedTipRise = 0.006f;
-        // 획의 굵기(격자 한 칸에서 한 칸 반)와 끝 굵기 / 뿌리 굵기. 굵기는 너무 느슨 0.012(칸 평균에 묻혀 사라진다), 너무 빡빡 0.055(굵은 띠), 중간 0.027.
-        public const float Width = 0.027f;
-        public const float TipWidthRatio = 0.6f;
+        // 획의 굵기(격자 두 칸쯤)와 끝 굵기 / 뿌리 굵기. 끝도 한 칸을 넘어(0.7배면 한 칸 반쯤) 윤곽 밖에서 사라지지 않는다.
+        // 굵기는 너무 느슨 0.027(한 칸 남짓이라 칸에 걸쳐 끊기고 점으로 보인다. 한때 이 값이었다), 너무 빡빡 0.055(빗은 자리가 굵은 띠가 된다), 중간 0.042.
+        public const float Width = 0.042f;
+        public const float TipWidthRatio = 0.7f;
         // 빗이 지난 획이 가지런해지는 데 걸리는 시간(초)과, 끝 조건이 찬 뒤 남은 획이 가지런해지는 데 걸리는 시간(초).
         public const float CombSeconds = 0.25f;
         public const float ClearSeconds = 0.6f;

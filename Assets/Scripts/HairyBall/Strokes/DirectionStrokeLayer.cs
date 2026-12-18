@@ -1,8 +1,8 @@
-// 방향 획 겹. 점 결 털(바탕 털과 털결 다발) 위에 가늘고 짧은 픽셀 획을 얹어, 털이 어디로 휘었는지를 읽히게 한다. 획의 뿌리는 바탕보다 한 단계 어둡고 끝은 조금 밝다.
-// 빗지 않은 자리의 획은 더 짧고 제각각 뻗쳐 윤곽에서 삐죽 나오고, 빗이 지난 자리의 획은 털결(장) 쪽으로 가지런히 눕고 조금 길어진다. 꼴의 셈은 DirectionStrokeLogic이 한다.
+// 방향 획 겹. 점 결 털(바탕 털과 털결 다발) 위에 띄엄띄엄 굵은 픽셀 획을 얹어, 털 올 하나하나와 털이 어디로 휘었는지를 읽히게 한다. 획의 뿌리는 바탕과 같은 띠이고 끝으로 갈수록 밝다.
+// 빗지 않은 자리의 획은 더 짧고 제각각 뻗쳐 윤곽에서 삐죽 나오고, 빗이 지난 자리의 획은 털결(장) 쪽으로 가지런히 눕고 길어진다. 꼴의 셈은 DirectionStrokeLogic이 한다.
 // 획은 카메라를 보는 띠 사각형이고 모두 한 메시다. 정점은 장의 로컬 단위 구 좌표라 장의 자식으로 두어, 공을 돌리면 같이 돈다. 깊이 판정은 털과 같아 뒤쪽 면은 공에 가려진다.
-// 색은 털 가닥과 같은 FurStrand 셰이더가 고른다(셰이더는 고치지 않았다). 털 재질을 베낀 새 재질에서 띠를 미는 값(_BandShift)을 어두운 쪽으로 조금 옮기고 끝을 밝히는 몫(_TipLight)을 키운다.
-// 획의 모든 정점에 뿌리 법선을 넣고, 정점색 r을 마디마다 뿌리 0에서 끝 1로 넣어 셰이더가 뿌리는 어둡게, 끝은 밝게 그린다.
+// 색은 털 가닥과 같은 FurStrand 셰이더가 고른다(셰이더는 고치지 않았다). 털 재질을 베낀 새 재질에서 띠를 미는 값(_BandShift)을 밝은 쪽으로 조금 옮기고 끝을 밝히는 몫(_TipLight)을 키운다.
+// 획의 모든 정점에 뿌리 법선을 넣고, 정점색 r을 마디마다 뿌리 0에서 끝 1로 넣어 셰이더가 뿌리는 바탕 색으로, 끝은 밝게 그린다.
 // 씬 파일은 고치지 않는다. DirectionStrokeBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공을 찾아 붙인다. 고양이용 HairSurface가 있는 씬에는 붙지 않는다.
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,12 +14,13 @@ namespace BeforeJam.HairyBall
     [DefaultExecutionOrder(900)] // 빗(Update)과 영점 찾기(LateUpdate)가 장을 고친 뒤에 따라간다
     public class DirectionStrokeLayer : MonoBehaviour
     {
-        // 털 재질의 _BandShift에 더하는 값(+ 어둡게). 획의 뿌리(r = 0)의 띠를 정한다. 한 띠가 _BandShift로 0.123쯤이고 털 가닥의 가운데(r = 0.5)는 뿌리보다 반 띠쯤 밝으니,
-        // 0.057이면 획의 뿌리가 둘레 털의 가운데보다 한 단계 어둡다. 너무 느슨 0(뿌리가 바탕과 같은 색이라 획의 앞뒤가 안 읽힌다), 너무 빡빡 0.18(뿌리가 두 단계 어두워 검은 점이 박힌다), 중간 0.057.
-        public const float RootBandShiftDarker = 0.057f;
-        // 획 재질의 _TipLight(정점색 r에 곱해 띠를 밝히는 몫, 한 띠가 0.167). 0.27이면 끝(r = 1)이 뿌리보다 한 단계 반쯤, 둘레 털의 가운데보다 반 단계쯤 밝다.
-        // 획의 가운데는 예전(털보다 _BandShift 0.19만큼 밝았다)과 달리 털보다 0.04쯤만 밝다. 너무 느슨 0.17(끝이 바탕에 묻힌다), 너무 빡빡 0.5(끝마다 노란 점), 중간 0.27.
-        public const float StrokeTipLight = 0.27f;
+        // 털 재질의 _BandShift에서 빼는 값(빼면 밝아진다). 획의 뿌리(r = 0)의 띠를 정한다. 한 띠가 _BandShift로 0.123쯤이고 털 가닥의 가운데(r = 0.5)는 뿌리보다 반 띠쯤 밝으니,
+        // 0.06이면 획의 뿌리가 둘레 털의 가운데와 같은 띠다(획이 바탕보다 어두운 데가 없다).
+        // 너무 느슨 -0.057(뿌리가 바탕보다 한 단계 어두워 획이 밝은 점과 어두운 점으로 쪼개져 보인다. 한때 이 값이었다), 너무 빡빡 0.19(획 전체가 한 단계 반 밝아 뿌리와 끝이 안 갈린다), 중간 0.06.
+        public const float RootBandShiftBrighter = 0.06f;
+        // 획 재질의 _TipLight(정점색 r에 곱해 띠를 밝히는 몫, 한 띠가 0.167). 0.3이면 끝(r = 1)이 뿌리보다 두 단계 가까이 밝고, 획의 가운데는 둘레 털보다 한 단계쯤 밝다.
+        // 그래서 획 하나가 바탕에서 떠서 읽히고, 어두운 쪽이 뿌리, 밝은 쪽이 끝이라 누운 방향도 읽힌다. 너무 느슨 0.17(끝이 바탕에 묻힌다), 너무 빡빡 0.5(끝마다 노란 점), 중간 0.3.
+        public const float StrokeTipLight = 0.3f;
         // 빗 반경(HairyBallSettings.brushRadius)에 곱해 획을 빗는 반경으로 쓴다.
         public const float CombRadiusScale = 1f;
         const int VertsPerStroke = DirectionStrokeLogic.NodesPerStroke * 2;
@@ -182,7 +183,7 @@ namespace BeforeJam.HairyBall
             hasLastComb = false;
         }
 
-        // 털 재질(HairyBallSettings.furMaterial)을 베껴 뿌리의 띠를 어두운 쪽으로 밀고 끝을 밝히는 몫을 키운다. 털 재질이 없으면 셰이더를 이름으로 찾는다.
+        // 털 재질(HairyBallSettings.furMaterial)을 베껴 뿌리의 띠를 밝은 쪽으로 조금 밀고 끝을 밝히는 몫을 키운다. 털 재질이 없으면 셰이더를 이름으로 찾는다.
         void BuildMaterial()
         {
             Material source = field != null && field.Settings != null ? field.Settings.furMaterial : null;
@@ -195,7 +196,7 @@ namespace BeforeJam.HairyBall
             }
             material.name = "DirectionStroke";
             if (material.HasProperty("_BandShift"))
-                material.SetFloat("_BandShift", material.GetFloat("_BandShift") + RootBandShiftDarker);
+                material.SetFloat("_BandShift", material.GetFloat("_BandShift") - RootBandShiftBrighter);
             if (material.HasProperty("_TipLight"))
                 material.SetFloat("_TipLight", StrokeTipLight);
             meshRenderer.sharedMaterial = material;
