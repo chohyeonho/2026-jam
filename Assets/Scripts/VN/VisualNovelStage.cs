@@ -118,6 +118,13 @@ namespace BeforeJam.VN
             }
             ApplyPortrait(false);
 
+            // 대사 창(Yarn의 LinePresenter)의 글에 문장 단위 줄바꿈을 붙인다. 대본의 글은 그대로다.
+            foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
+                    presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
+            }
+
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
             if (runner != null && runner.autoStart)
