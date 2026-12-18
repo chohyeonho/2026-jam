@@ -1,10 +1,10 @@
 // 별똥별. 처음 빗은 뒤부터 meteorIntervalSeconds마다 공 겉의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)으로 픽셀 별똥별 하나가 화면 밖에서 meteorFlightSeconds 동안 날아와 닿는다.
-// 날아오는 것은 코드로 그린다: 밝은 네모 머리(흰 속, 노란 겉)와 뒤로 길게 끌리며 점점 작고 옅어지는 노란 칸들의 꼬리. 프레임마다 보이도록 재생 그림(pixelfx)을 되풀이하지 않는다.
+// 날아오는 것은 코드로 그린다: 밝은 네모 머리와 뒤로 길게 끌리며 점점 작고 옅어지는 칸들의 꼬리. 화면에는 흰 라벤더로 보인다. 프레임마다 보이도록 재생 그림(pixelfx)을 되풀이하지 않는다.
 // 닿는 순간 그 자리에 터지는 pixelfx(meteorBoomEffect)가 한 번 나고, 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 그 자리 털이 잠깐 부풀었다 가라앉는다(HairRenderer.Bump).
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
 // 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
 // 효과는 빗질 스파크(CombSpark)와 같은 길로 띄운다: 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
-// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 그림은 그림의 원점이 아니라 그려진 칸들의 한가운데가 그 자리에 오게 당긴다.
+// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 그림은 공 전체보다 카메라 쪽에 두어 어느 쪽도 공이나 털에 묻히지 않고, 효과 캔버스의 한가운데가 닿은 자리에 온다. 게임 시간으로 프레임이 넘어가고, 밝기(meteorBoomIntensity)와 색(meteorBoomColor, 흰 라벤더)을 곱하고, meteorBoomSeconds 뒤에 스러진다.
 // 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
 using System.Collections.Generic;
 using BeforeJam.HairyBall.Comb;
@@ -30,7 +30,13 @@ namespace BeforeJam.HairyBall
         static readonly Color TailFar = new Color(1f, 0.75f, 0.2f, 0.2f);
 
         static Sprite square;
-        static readonly Dictionary<Sprite, Vector2> opaqueCenters = new Dictionary<Sprite, Vector2>();
+        // 터지는 그림을 두는 깊이: 공 중심에서 카메라 쪽으로 공 반지름의 이만큼. 공 겉(1)과 털, 뽈록보다 앞이다.
+        const float BoomLift = 1.5f;
+        // 터지는 그림이 meteorBoomSeconds 뒤에 스러지는 데 걸리는 시간(초).
+        const float BoomFade = 0.2f;
+
+        float boomScale = 1f;
+        float boomTime;
 
         HairyBallBrush brush;
         HairyBallGoal goal;
@@ -156,7 +162,12 @@ namespace BeforeJam.HairyBall
                 }
             }
 
-            if (boom != null && boom.IsPlaying) AnchorBoom();
+            if (boom != null && boom.IsPlaying)
+            {
+                boomTime += Time.deltaTime;
+                if (settings.meteorBoomSeconds > 0f && boomTime >= settings.meteorBoomSeconds) boom.FadeOut(BoomFade);
+                AnchorBoom();
+            }
 
             if (bumpTime >= 0f)
             {
@@ -182,7 +193,12 @@ namespace BeforeJam.HairyBall
             if (settings.meteorBoomEffect != null)
             {
                 if (boom == null) boom = NewPlayer("Meteor Boom", PixelFxPlayer.LoopMode.Once);
+                boom.UnscaledTime = false; // 게임 시간으로 넘긴다: 프레임이 느린 때에도 터지는 첫 프레임들을 건너뛰지 않는다
+                boom.Intensity = settings.meteorBoomIntensity;
+                boom.GetComponent<SpriteRenderer>().color = settings.meteorBoomColor;
                 Show(boom, settings.meteorBoomEffect, settings.meteorBoomSize);
+                boomScale = boom.transform.localScale.x;
+                boomTime = 0f;
                 AnchorBoom();
             }
 
@@ -220,67 +236,36 @@ namespace BeforeJam.HairyBall
             return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
         }
 
-        // 터지는 그림을 닿은 자리에 맞춘다: 지금 프레임 그림에서 그려진 칸들의 한가운데가 닿은 자리에 온다.
+        // 터지는 그림을 닿은 자리에 맞춘다: 효과 캔버스의 한가운데가 화면에서 닿은 자리에 온다.
         void AnchorBoom()
         {
             if (boom == null) return;
             Transform t = boom.transform;
             Camera cam = CombCursor.ViewCamera(brush);
             if (cam != null) t.rotation = cam.transform.rotation;
-            var renderer = boom.GetComponent<SpriteRenderer>();
-            Vector2 c = renderer != null && renderer.sprite != null ? OpaqueCenter(renderer.sprite) : Vector2.zero;
-            float scale = t.localScale.x;
-            t.position = ImpactWorld(bumpCenter) - t.right * (c.x * scale) - t.up * (c.y * scale);
+            // 프레임마다 피벗이 효과의 원점이라, 캔버스 한가운데(원점에서 잰 자리)는 모든 프레임에서 같다. 그래서 그림이 프레임마다 튀지 않는다.
+            Vector2 c = boom.Effect != null ? (Vector2)boom.Effect.LocalBounds.center : Vector2.zero;
+            Vector3 at = BoomWorld(bumpCenter, out float shrink);
+            float scale = boomScale * shrink;
+            t.localScale = Vector3.one * scale;
+            t.position = at - t.right * (c.x * scale) - t.up * (c.y * scale);
         }
 
-        // 그림에서 그려진(투명하지 않은) 칸들을 두른 네모의 한가운데. 그림의 원점(피벗)에서 잰 그림 단위. 그림마다 한 번만 센다.
-        static Vector2 OpaqueCenter(Sprite sprite)
+        // 터지는 그림을 놓는 곳. 보이는 면이면 화면에서 닿은 자리 그대로이고, 깊이는 공 전체보다 카메라 쪽(공 중심에서 반지름의 BoomLift배 앞)이라 그림의 어느 쪽도 공이나 털에 묻히지 않는다.
+        // 가까워진 만큼 커 보이지 않게 크기에 곱할 몫(shrink)을 함께 준다. 안 보이는 면이면 그 점 그대로라 공에 가려진다.
+        Vector3 BoomWorld(Vector3 direction, out float shrink)
         {
-            if (opaqueCenters.TryGetValue(sprite, out Vector2 known)) return known;
-            Vector2 result = sprite.bounds.center;
-            RenderTexture rt = null;
-            Texture2D copy = null;
-            RenderTexture previous = RenderTexture.active;
-            try
-            {
-                Texture2D texture = sprite.texture;
-                Rect rect = sprite.textureRect;
-                int w = Mathf.Max(1, Mathf.RoundToInt(rect.width));
-                int h = Mathf.Max(1, Mathf.RoundToInt(rect.height));
-                rt = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32);
-                Graphics.Blit(texture, rt);
-                RenderTexture.active = rt;
-                copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                copy.ReadPixels(new Rect(rect.x, rect.y, w, h), 0, 0);
-                copy.Apply();
-                Color32[] pixels = copy.GetPixels32();
-                int minX = w, minY = h, maxX = -1, maxY = -1;
-                for (int y = 0; y < h; y++)
-                {
-                    for (int x = 0; x < w; x++)
-                    {
-                        if (pixels[y * w + x].a < 26) continue;
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-                if (maxX >= 0)
-                {
-                    Vector2 middle = new Vector2((minX + maxX + 1) * 0.5f, (minY + maxY + 1) * 0.5f);
-                    result = (sprite.textureRectOffset + middle - sprite.pivot) / Mathf.Max(sprite.pixelsPerUnit, 1e-4f);
-                }
-            }
-            catch (System.Exception)
-            {
-                result = sprite.bounds.center;
-            }
-            RenderTexture.active = previous;
-            if (rt != null) RenderTexture.ReleaseTemporary(rt);
-            if (copy != null) Destroy(copy);
-            opaqueCenters[sprite] = result;
-            return result;
+            shrink = 1f;
+            Vector3 center = CombCursor.BallCenter(brush);
+            Vector3 point = CombCursor.BallWorldPoint(brush, direction);
+            Camera cam = CombCursor.ViewCamera(brush);
+            if (cam == null) return point;
+            if (Vector3.Dot(point - center, cam.transform.position - center) <= 0f) return point;
+            Vector3 screen = cam.WorldToScreenPoint(point);
+            float centerDepth = cam.WorldToScreenPoint(center).z;
+            float depth = Mathf.Max(centerDepth - CombCursor.BallWorldRadius(brush) * BoomLift, cam.nearClipPlane + 0.01f);
+            if (!cam.orthographic && centerDepth > 1e-4f) shrink = depth / centerDepth;
+            return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
         }
 
         void EnsureRoot()
@@ -393,7 +378,8 @@ namespace BeforeJam.HairyBall
             sprite.enabled = true;
             player.transform.localScale = Vector3.one;
             player.Play(effect);
-            float height = sprite.sprite != null ? sprite.sprite.bounds.size.y : 1f;
+            // 높이는 효과 캔버스의 높이다. 첫 프레임 그림은 그려진 곳만 잘라 둔 것이라 그 높이로 맞추면 크기가 프레임에 따라 달라진다.
+            float height = effect != null && effect.size.y > 0 ? effect.LocalBounds.size.y : (sprite.sprite != null ? sprite.sprite.bounds.size.y : 1f);
             float world = Mathf.Max(size, 0.01f) * CombCursor.BallWorldRadius(brush);
             player.transform.localScale = Vector3.one * (world / Mathf.Max(height, 1e-4f));
         }

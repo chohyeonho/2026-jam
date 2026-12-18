@@ -322,8 +322,14 @@ namespace BeforeJam.HairyBall
         public Jam.Core.Effects.PixelFxAsset meteorBoomEffect;
         [Tooltip("날아오는 것의 크기(효과 그림 높이, 공 반지름 1 기준). 너무 느슨 0.3(240칸 화면에서 점 몇 개), 너무 빡빡 2(공을 가린다), 중간 0.9.")]
         [Range(0.1f, 4f)] public float meteorSize = 0.9f;
-        [Tooltip("터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준). 너무 느슨 0.6(날아오는 것과 구별이 안 된다), 너무 빡빡 4(화면을 덮는다), 중간 1.6.")]
-        [Range(0.2f, 8f)] public float meteorBoomSize = 1.6f;
+        [Tooltip("터지는 효과의 크기(효과 캔버스의 높이, 공 반지름 1 기준. 터지는 덩이는 캔버스의 절반쯤이다). 너무 느슨 0.8(점 몇 개로 보인다), 너무 빡빡 4(얼굴을 다 덮는다), 중간 1.8.")]
+        [Range(0.2f, 8f)] public float meteorBoomSize = 1.8f;
+        [Tooltip("터지는 효과의 밝기(효과 색에 곱한다). 1이 효과 그대로다. 너무 느슨 1(먼지가 털 색에 묻힌다), 너무 빡빡 4(덩이 전체가 흰 판으로 뭉개진다), 중간 1.8.")]
+        [Range(0.5f, 8f)] public float meteorBoomIntensity = 1.8f;
+        [Tooltip("터지는 효과에 곱하는 색. 흰 라벤더다. 알파를 낮추면 옅어진다.")]
+        public Color meteorBoomColor = new Color(0.93f, 0.88f, 1f, 1f);
+        [Tooltip("터지는 효과를 보여 주는 시간(초). 이 뒤에 0.2초에 걸쳐 스러진다. 0이면 효과가 끝날 때까지 다 보여 준다(먼지가 3초쯤 남는다). 너무 느슨 2.5(먼지가 털을 오래 가린다), 너무 빡빡 0.15(번쩍임만 보인다), 중간 0.8.")]
+        [Range(0f, 5f)] public float meteorBoomSeconds = 0.8f;
         [Tooltip("랜덤의 씨앗. 0이면 판마다 다른 자리에 떨어지고, 0이 아니면 늘 같은 차례로 같은 자리에 떨어진다(확인용).")]
         public int meteorSeed = 0;
 
