@@ -112,8 +112,8 @@ public class GameOverShot
 
     static bool GameOverShown()
     {
-        VisualNovelStage stage = Stage();
-        return stage != null && stage.IsGameOverShown;
+        object v = Get(Stage(), "IsGameOverShown");
+        return v is bool b && b;
     }
 
     static void Next()
