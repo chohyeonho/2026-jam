@@ -42,7 +42,7 @@ namespace BrunoMikoski.AnimationSequencer
 
                 if (AnimationSequenceEditorGUIUtility.TypeToParentDisplay.TryGetValue(baseDOTweenActionType, out GUIContent parent))
                 {
-                    AdvancedDropdownItem item = targetFolder.children.FirstOrDefault(dropdownItem =>
+                    AdvancedDropdownItem item = targetFolder.childList.FirstOrDefault(dropdownItem =>
                         dropdownItem.name.Equals(parent.text, StringComparison.Ordinal));
                     
                     if (item == null)
