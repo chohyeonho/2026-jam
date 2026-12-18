@@ -91,7 +91,13 @@ namespace BeforeJam.VN
         // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
         const string CatWho = "고양이";
         // 고양이 칸의 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
-        const float CatWidth = 420f;
+        const float CatWidth = 560f;
+        // 고양이가 기쁠 때의 초상 상태. 그림은 평상시와 같고, 이 상태로 서면 그림이 통통 튄다.
+        const string CatHappyState = "happy";
+        // 통통 튀는 높이(1920x1080 기준의 픽셀), 튀는 횟수, 다 튀는 데 걸리는 초. 튈수록 낮아지다 제자리에서 멈춘다.
+        const float CatHopHeight = 28f;
+        const int CatHops = 3;
+        const float CatHopTime = 0.6f;
         // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
         const float CatBottom = 260f;
         // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
@@ -946,7 +952,21 @@ namespace BeforeJam.VN
             shownWho.Add(who);
             shownState.Add(state);
             shownSprite.Add(sprite);
+            hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
+        }
+
+        // 다음 ApplyPortrait에서 고양이를 통통 튀게 하는가. 기쁜 고양이 초상 명령이 올 때마다 한 번 튄다.
+        bool hopNext;
+
+        // 그림을 제자리에서 CatHops번 위로 튀게 하는 움직임. 튈수록 낮아지고, 끝나면 제자리다.
+        Tween Hop()
+        {
+            return DOTween.To(() => 0f, t =>
+                    portraitRect.anchoredPosition = portraitSeat + Vector2.up *
+                        (CatHopHeight * Mathf.Abs(Mathf.Sin(Mathf.PI * CatHops * t)) * (1f - t)),
+                    1f, CatHopTime)
+                .SetEase(Ease.Linear);
         }
 
         void RemoveAt(int at)
@@ -970,6 +990,9 @@ namespace BeforeJam.VN
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
+            bool hop = top != null && portraitRect != null && who == CatWho
+                && shownState[index] == CatHappyState && (hopNext || entering);
+            hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)
             {
@@ -992,6 +1015,8 @@ namespace BeforeJam.VN
                         portraitSeat, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
                     .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                // 기쁜 고양이는 다 올라온 뒤 통통 튄다.
+                if (hop) portraitTween.Append(Hop());
                 portraitRising = true;
                 return;
             }
@@ -1008,6 +1033,8 @@ namespace BeforeJam.VN
             Set(portrait, top);
             SetPortraitAlpha(1f);
             if (portraitRect != null) portraitRect.anchoredPosition = portraitSeat;
+            // 이미 서 있던 고양이가 기뻐지면 그 자리에서 통통 튄다.
+            if (hop && moves) portraitTween = DOTween.Sequence().Append(Hop()).SetTarget(this);
         }
 
         // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
