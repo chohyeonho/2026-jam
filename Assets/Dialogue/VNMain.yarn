@@ -197,6 +197,8 @@ title: Ending
 주인공: ...어?
 <<portrait 주인공 smile>>
 주인공: 아, 그러고 보니 나 퇴근했지?
+<<sfx ringback>>
+<<hold 5.8>>
 <<portrait 주인공 hide>>
 점장: 얘야!! 백화점에 대체 무슨 일이—
 <<portrait 주인공 smile>>
@@ -217,7 +219,13 @@ title: ContinueBeforeBranch
 title: LoseLife
 ---
 // 전투에서 지면 들른다. 목숨을 하나 깎고, 부른 전투 노드로 돌아가 그 층 퍼즐에 다시 도전한다.
-<<set $lives = $lives - 1>>
+// 목숨은 없다(현호님 04:27, 04:29): 실패 한 번에 실패 대사를 보이고 게임 오버 화면을 띄운다. '메인화면으로'를 누르면 메인화면으로 가고,
+// 거기서 이어하기를 누르면 Floor1의 첫 줄(미니게임 진입 직전)에서 시작한다. 아래의 목숨 줄들에는 이제 닿지 않는다.
+<<portrait 주인공 sad>>
+주인공: 안 맞네. 처음부터 다시 해야겠다.
+<<sfx gameover>>
+<<gameover>>
+<<stop>>
 <<portrait 주인공 sad>>
 <<if $lives <= 0>>
     // 목숨이 다 떨어지면 게임 오버 화면을 띄우고, 부른 전투 노드가 Retry로 보낸다.
