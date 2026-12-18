@@ -1,7 +1,7 @@
-// 공간의 왜곡 정도(WarpLevelLogic, WarpLevel)와 플레이어 체력(PlayerHealthLogic, PlayerHealth)을 확인한다:
-// 털을 건드리기 전에는 왜곡이 0이고 체력이 줄지 않는다, 곡선은 가운데가 가장 높고 양 끝(안전 구역)이 정확히 0이고 그 사이에 평평한 단이 있다,
-// 안전 구역에서는 체력이 줄지 않는다, 배경 일그러짐이 왜곡 층의 값을 읽는다,
-// 왜곡이 클수록 체력이 빨리 준다, 체력은 0에서 멈추고 실패는 한 번만 난다, 정리가 끝나면 줄지 않는다, 빈 곡선이면 처음 곡선을 쓴다.
+// 공간의 왜곡 정도(WarpLevelLogic, WarpLevel)를 확인한다:
+// 털을 건드리기 전에는 왜곡이 0이다, 곡선은 가운데가 가장 높고 양 끝(안전 구역)이 정확히 0이고 그 사이에 평평한 단이 있다,
+// 배경 일그러짐이 왜곡 층의 값을 읽는다, 정리가 끝나면 0으로 풀린다, 빈 곡선이면 처음 곡선을 쓴다.
+// 왜곡이 체력을 깎던 것은 없어졌다. 시간 제한의 시험은 OneMinuteLimitTests에 있다.
 using BeforeJam.Flow;
 using BeforeJam.HairyBall;
 using NUnit.Framework;
@@ -51,51 +51,6 @@ public class WarpHealthTests
     }
 
     [Test]
-    public void SafeZones_DoNotDrainHealth()
-    {
-        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
-        var host = new GameObject("WarpSafeZoneTest");
-        bool wasRunning = PuzzleFlow.IsRunning;
-        try
-        {
-            PuzzleFlow.IsRunning = false;
-            WarpLevel warp = WarpLevel.Attach(host, settings, null, null);
-            PlayerHealth player = PlayerHealth.Attach(host, settings, warp, null, null);
-            warp.MarkTouched();
-
-            // 앞 안전 구역(진행도 0.03): 털을 건드린 뒤에도 왜곡 0, 체력 그대로.
-            for (int i = 0; i < 20; i++)
-            {
-                warp.Step(1f, 0.03f, false);
-                player.Tick(10f);
-            }
-            Assert.AreEqual(0f, warp.Level);
-            Assert.AreEqual(settings.playerHealthTotal, player.Health);
-
-            // 뒤 안전 구역(진행도 0.97)도 같다.
-            for (int i = 0; i < 20; i++)
-            {
-                warp.Step(1f, 0.97f, false);
-                player.Tick(10f);
-            }
-            Assert.AreEqual(0f, warp.Level);
-            Assert.AreEqual(settings.playerHealthTotal, player.Health);
-
-            // 안전 구역을 벗어나면(진행도 0.2, 단 0.45) 준다.
-            warp.Step(5f, 0.2f, false);
-            Assert.AreEqual(0.45f, warp.Level, 0.02f);
-            player.Tick(4f);
-            Assert.Less(player.Health, settings.playerHealthTotal);
-        }
-        finally
-        {
-            PuzzleFlow.IsRunning = wasRunning;
-            Object.DestroyImmediate(host);
-            Object.DestroyImmediate(settings);
-        }
-    }
-
-    [Test]
     public void Backdrop_ReadsTheWarpLayer_WhenThereIsOne()
     {
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
@@ -110,7 +65,7 @@ public class WarpHealthTests
             Assert.IsFalse(backdropWarp.ReadsWarpLevel);
             backdropWarp.UseWarpLevel(warp);
             Assert.IsTrue(backdropWarp.ReadsWarpLevel);
-            // 왜곡과 체력을 끄면 옛 셈으로 돌아간다.
+            // 왜곡과 시간 제한을 끄면 옛 셈으로 돌아간다.
             settings.warpHealthEnabled = false;
             Assert.IsFalse(backdropWarp.ReadsWarpLevel);
             settings.warpHealthEnabled = true;
@@ -138,8 +93,6 @@ public class WarpHealthTests
         {
             Assert.IsFalse(WarpLevelLogic.IsEmpty(settings.warpByProgress));
             Assert.IsTrue(settings.warpHealthEnabled);
-            Assert.AreEqual(100f, settings.playerHealthTotal);
-            Assert.AreEqual(2.5f, settings.warpDrainPerSecond);
         }
         finally
         {
@@ -168,45 +121,21 @@ public class WarpHealthTests
     }
 
     [Test]
-    public void Drain_IsFasterWithHigherWarp_AndNeverBelowZero()
-    {
-        float low = PlayerHealthLogic.Drain(100f, 0.1f, 2.5f, 4f);
-        float high = PlayerHealthLogic.Drain(100f, 1f, 2.5f, 4f);
-        Assert.AreEqual(99f, low, 1e-4f);
-        Assert.AreEqual(90f, high, 1e-4f);
-        Assert.Less(high, low);
-        Assert.AreEqual(100f, PlayerHealthLogic.Drain(100f, 0f, 2.5f, 1000f));
-        Assert.AreEqual(0f, PlayerHealthLogic.Drain(100f, 1f, 2.5f, 1000f));
-        Assert.AreEqual(0f, PlayerHealthLogic.Fraction(100f, PlayerHealthLogic.Drain(100f, 1f, 2.5f, 1000f)));
-        // 꼭대기에 계속 머물면 40초에 다한다.
-        Assert.AreEqual(0f, PlayerHealthLogic.Drain(100f, 1f, 2.5f, 40f), 1e-3f);
-        Assert.Greater(PlayerHealthLogic.Drain(100f, 1f, 2.5f, 39.9f), 0f);
-    }
-
-    [Test]
-    public void Layers_StayAtZeroWarp_AndFullHealth_UntilTheFieldIsCombed()
+    public void Layer_StaysAtZeroWarp_UntilTheFieldIsCombed()
     {
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
-        var host = new GameObject("WarpHealthTest");
-        bool wasRunning = PuzzleFlow.IsRunning;
+        var host = new GameObject("WarpLevelTest");
         try
         {
-            PuzzleFlow.IsRunning = false;
             SphereField field = host.AddComponent<SphereField>();
             field.Init(settings);
             WarpLevel warp = WarpLevel.Attach(host, settings, field, null);
-            PlayerHealth player = PlayerHealth.Attach(host, settings, warp, null, null);
 
-            // 건드리기 전: 진행도가 무엇이든 왜곡 0, 체력 그대로.
-            for (int i = 0; i < 50; i++)
-            {
-                warp.Step(1f, 0.5f, false);
-                player.Tick(1f);
-            }
+            // 건드리기 전: 진행도가 무엇이든 왜곡 0.
+            for (int i = 0; i < 50; i++) warp.Step(1f, 0.5f, false);
             Assert.IsFalse(warp.Touched);
             Assert.AreEqual(0f, warp.Raw);
             Assert.AreEqual(0f, warp.Level);
-            Assert.AreEqual(settings.playerHealthTotal, player.Health);
 
             // 장을 새로 만드는 것은 빗질이 아니다.
             field.Init(settings);
@@ -218,8 +147,12 @@ public class WarpHealthTests
             warp.Step(5f, 0.5f, false);
             Assert.AreEqual(1f, warp.Raw, 1e-3f);
             Assert.AreEqual(1f, warp.Level, 1e-2f);
-            player.Tick(4f);
-            Assert.Less(player.Health, settings.playerHealthTotal);
+
+            // 안전 구역(진행도 0.03, 0.97)은 건드린 뒤에도 0이다.
+            warp.Step(5f, 0.03f, false);
+            Assert.AreEqual(0f, warp.Raw);
+            warp.Step(5f, 0.97f, false);
+            Assert.AreEqual(0f, warp.Raw);
 
             // 정리가 끝나면 왜곡이 0으로 풀린다.
             warp.Step(5f, 1f, true);
@@ -233,73 +166,6 @@ public class WarpHealthTests
         }
         finally
         {
-            PuzzleFlow.IsRunning = wasRunning;
-            Object.DestroyImmediate(host);
-            Object.DestroyImmediate(settings);
-        }
-    }
-
-    [Test]
-    public void Health_StopsAtZero_AndFailsThePuzzleOnce_OnlyWhenOpenedByFlow()
-    {
-        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
-        var host = new GameObject("PlayerHealthTest");
-        int finished = 0;
-        bool lastCleared = true;
-        System.Action<bool> onFinished = cleared => { finished++; lastCleared = cleared; };
-        bool wasRunning = PuzzleFlow.IsRunning;
-        PuzzleFlow.Finished += onFinished;
-        try
-        {
-            settings.playerHealthTotal = 10f;
-            settings.warpDrainPerSecond = 5f;
-
-            // 혼자 연 씬: 0에서 멈추고 퍼즐을 끝내지 않는다.
-            PuzzleFlow.IsRunning = false;
-            PlayerHealth player = PlayerHealth.Attach(host, settings, null, null, null);
-            player.Step(1f, 1f, false);
-            Assert.AreEqual(5f, player.Health, 1e-4f);
-            player.Step(1f, 1f, false);
-            player.Step(5f, 1f, false);
-            Assert.AreEqual(0f, player.Health);
-            Assert.IsTrue(player.IsDead);
-            Assert.IsTrue(player.HasFailed);
-            Assert.AreEqual(0, finished);
-
-            // 다시 열면(Init) 가득 찬다. 퍼즐로 열렸으면 0에서 실패를 한 번만 부른다.
-            player.Init(settings, null, null, null);
-            Assert.AreEqual(10f, player.Health);
-            Assert.IsFalse(player.HasFailed);
-            PuzzleFlow.IsRunning = true;
-            player.Step(3f, 1f, false);
-            player.Step(3f, 1f, false);
-            player.Step(3f, 1f, false);
-            Assert.AreEqual(0f, player.Health);
-            Assert.AreEqual(1, finished);
-            Assert.IsFalse(lastCleared);
-            Assert.IsFalse(PuzzleFlow.IsRunning);
-
-            // 정리가 끝난 뒤에는 줄지 않고 실패도 부르지 않는다.
-            player.Init(settings, null, null, null);
-            PuzzleFlow.IsRunning = true;
-            player.Step(100f, 1f, true);
-            Assert.AreEqual(10f, player.Health);
-            Assert.IsFalse(player.HasFailed);
-            Assert.AreEqual(1, finished);
-            Assert.IsTrue(PuzzleFlow.IsRunning);
-
-            // 끄면 줄지 않는다.
-            settings.warpHealthEnabled = false;
-            player.Init(settings, null, null, null);
-            player.Step(100f, 1f, false);
-            Assert.AreEqual(10f, player.Health);
-            Assert.IsFalse(player.IsDead);
-            Assert.AreEqual(1, finished);
-        }
-        finally
-        {
-            PuzzleFlow.Finished -= onFinished;
-            PuzzleFlow.IsRunning = wasRunning;
             Object.DestroyImmediate(host);
             Object.DestroyImmediate(settings);
         }

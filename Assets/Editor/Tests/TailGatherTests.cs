@@ -556,24 +556,25 @@ public class TailGatherTests
         public bool cleared;
         public float achievement;
         public float raw;
-        // 빗질 한 번을 BotDragSeconds로 쳐서 왜곡 곡선대로 깎은 뒤 남는 체력(총 playerHealthTotal)과, 체력이 0이 된 빗질 번호(안 되었으면 0).
-        public float health;
+        // 빗질 한 번을 BotDragSeconds로 쳐서 든 시간(초), 시간 제한(timeLimitSeconds), 든 시간이 제한을 넘은 빗질 번호(안 넘었으면 0).
+        public float seconds;
+        public float limit;
         public int deadAt;
         public override string ToString() =>
             (cleared ? "클리어" : "클리어 못 함") + ", 빗질 " + drags + "번(Stroke " + strokes + "번), 보이는 진행률 " + achievement.ToString("0.000")
-            + ", 날것 " + raw.ToString("0.000") + ", 남는 체력 " + health.ToString("0.0")
-            + (deadAt > 0 ? "(빗질 " + deadAt + "번째에 체력 0)" : "");
+            + ", 날것 " + raw.ToString("0.000") + ", 든 시간 " + seconds.ToString("0.0") + "초(한 번 0.5초, 제한 " + limit.ToString("0") + "초" + (cleared && seconds <= limit ? " 안에 클리어" : "") + ")"
+            + (deadAt > 0 ? "(빗질 " + deadAt + "번째에 시간 다 됨)" : "");
     }
 
     const float BotDragSeconds = 0.5f;
     const int BotFarFirst = 0, BotMiddleFirst = 1, BotFollowNext = 2;
 
-    // 빗질 한 번 뒤의 체력: 지금 보이는 진행률의 왜곡 정도로 BotDragSeconds 동안 깎는다(부드럽게 따라가는 0.2초는 치지 않는다).
+    // 빗질 한 번 뒤의 든 시간: BotDragSeconds를 더한다.
     static void BotDrain(ref BotResult result, HairyBallGoal goal, HairyBallSettings settings)
     {
-        float level = WarpLevelLogic.Raw(settings.warpByProgress, goal.Achievement, true, goal.IsCleared, settings.warpHealthEnabled);
-        result.health = PlayerHealthLogic.Drain(result.health, level, settings.warpDrainPerSecond, BotDragSeconds);
-        if (result.health <= 0f && result.deadAt == 0) result.deadAt = result.drags;
+        // 시간은 일그러짐과 상관없이 빗질 한 번에 BotDragSeconds씩 흐른다.
+        result.seconds += BotDragSeconds;
+        if (result.seconds > settings.timeLimitSeconds && result.deadAt == 0) result.deadAt = result.drags;
     }
 
     // 꼬리에서 각거리 theta(도), 꼬리 둘레 방위 phi(도)인 공 위의 점.
@@ -612,7 +613,7 @@ public class TailGatherTests
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
         var ball = new GameObject("TailGatherTests Bot Ball");
         var result = new BotResult();
-        result.health = settings.playerHealthTotal;
+        result.limit = settings.timeLimitSeconds;
         try
         {
             var field = ball.AddComponent<SphereField>();
@@ -692,9 +693,9 @@ public class TailGatherTests
         {
             Debug.LogWarning("봇 숫자를 일 기록 폴더에 남기지 못했다: " + e.Message);
         }
-        // 느낌표 자리에서 꼬리 쪽으로만 그어도 체력이 남은 채 클리어해야 한다.
+        // 느낌표 자리에서 꼬리 쪽으로만 그어도 시간 제한(60초, 빗질 한 번 0.5초) 안에 클리어해야 한다.
         Assert.IsTrue(bot.cleared, report);
-        Assert.Greater(bot.health, 0f, report);
+        Assert.LessOrEqual(bot.seconds, bot.limit, report);
         Assert.AreEqual(0, bot.deadAt, report);
     }
 
@@ -834,7 +835,7 @@ public class TailGatherTests
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
         var ball = new GameObject("TailGatherTests Mark Bot Ball");
         result = new BotResult();
-        result.health = settings.playerHealthTotal;
+        result.limit = settings.timeLimitSeconds;
         var visited = new List<int>();
         var text = new System.Text.StringBuilder();
         try

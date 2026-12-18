@@ -81,6 +81,7 @@ MonoBehaviour:
   earInnerColor: {r: 0.9333, g: 0.5882, b: 0.7451, a: 1}
   catFace: 1
   ribbon: 1
+  timeLimitSeconds: 60
   combSparkEnabled: 1
   combSparkEveryCells: 10
   combSparkMax: 2

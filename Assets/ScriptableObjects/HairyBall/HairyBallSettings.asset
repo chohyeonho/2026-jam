@@ -77,4 +77,5 @@ MonoBehaviour:
   tailPullHintSize: 1.1
   tailPullHintSpeed: 0.7
   tailPullHintPause: 0.5
+  timeLimitSeconds: 60
   tailPullBurstSize: 2.6
