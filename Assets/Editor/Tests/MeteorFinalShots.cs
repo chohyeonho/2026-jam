@@ -194,7 +194,7 @@ public class MeteorFinalShots
             while (meteor.IsFlying && Time.frameCount - lf < 4000) yield return null;
             float landed = Time.time;
             lf = Time.frameCount;
-            while (Time.time - landed < 0.05f && Time.frameCount - lf < 2000) yield return null;
+            // shot on the landing frame itself: the editor steps about 0.1 s a frame here, so waiting 0.05 s would miss the 0.07 s puff
             yield return TakeFrozen("팡_2", "tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
