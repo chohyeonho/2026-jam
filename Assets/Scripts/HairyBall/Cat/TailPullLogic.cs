@@ -1,8 +1,8 @@
 // 꼬리 당기기의 셈. 순수 함수와 상태 하나만 둔다(편집기 없이 확인한다). 화면 자리는 픽셀, 끝점과 곡선은 월드 좌표다.
 // 정리가 끝난 뒤(달성도 100%) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다: 화면에 보이는 꼬리 둘레를 잡고 끌면 꼬리 끝이 포인터를 따라온다.
 // 끝점은 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점이고(TipOnPlane), 꼬리는 뿌리에서 그 끝점까지 휘어 이어진다(Curve).
-// 당긴 양(0~1)은 화면에서 뿌리와 포인터 사이가 잡은 때보다 얼마나 멀어졌는지로 세고, 1에 닿으면 꼬리가 뽑힌다(한 번만).
-// 그 전에 놓으면 당긴 양과 따라가는 몫이 0으로 되돌아간다. 입력과 그림은 TailPullLayer가 맡는다.
+// 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '지금 교점 - 누른 순간의 교점'의 길이로 세고(PulledOnPlane), 1에 닿으면 꼬리가 뽑힌다(한 번만).
+// 그 전에 놓으면 당긴 양과 따라가는 몫이 0으로 되돌아간다(따라가는 몫은 SmoothDamp로 부드럽게). 입력과 그림은 TailPullLayer가 맡는다.
 using UnityEngine;
 
 namespace BeforeJam.HairyBall
@@ -13,6 +13,8 @@ namespace BeforeJam.HairyBall
         public const float MinLinePixels = 2f;
         /// <summary>당겨진 꼬리의 곡선에서, 뿌리에서 법선 쪽으로 나오는 길이(뿌리에서 끝점까지 거리의 몫).</summary>
         public const float CurveBend = 0.3f;
+        /// <summary>놓은 뒤 꼬리 끝이 제자리로 되돌아가는 부드러운 시간(초, SmoothDamp의 smoothTime).</summary>
+        public const float ReturnSmoothSeconds = 0.12f;
 
         /// <summary>점 p에서 선분 a-b까지의 거리.</summary>
         public static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
@@ -70,6 +72,33 @@ namespace BeforeJam.HairyBall
             return true;
         }
 
+        /// <summary>마우스 광선(rayOrigin, rayDirection)이 점 planePoint를 지나고 법선이 planeNormal인 평면과 만나는 점. 공은 보지 않는다(뽑힘을 재는 자리다).
+        /// 광선이 평면과 나란하거나 평면이 광선 뒤에 있으면 false이고 point는 planePoint다.</summary>
+        public static bool RayOnPlane(Vector3 rayOrigin, Vector3 rayDirection, Vector3 planePoint, Vector3 planeNormal, out Vector3 point)
+        {
+            return TipOnPlane(rayOrigin, rayDirection, planePoint, planeNormal, Vector3.zero, 0f, 0f, out point);
+        }
+
+        /// <summary>당긴 양 0~1. 누른 순간 만든 평면 위에서 지금 교점 nowPoint가 누른 순간의 교점 grabPoint에서 fullDistance(월드)만큼 떨어지면 1이다. 어느 쪽으로 끌든 센다.</summary>
+        public static float PulledOnPlane(Vector3 grabPoint, Vector3 nowPoint, float fullDistance)
+        {
+            if (fullDistance <= 0f) return 0f;
+            return Mathf.Clamp01((nowPoint - grabPoint).magnitude / fullDistance);
+        }
+
+        /// <summary>놓은 뒤 따라가는 몫이 0으로 부드럽게 되돌아가는 한 걸음(SmoothDamp, ReturnSmoothSeconds). 거의 0이면 0으로 맞춘다.</summary>
+        public static float ReturnSmooth(float follow, ref float velocity, float deltaSeconds)
+        {
+            if (deltaSeconds <= 0f) return follow;
+            float next = Mathf.SmoothDamp(follow, 0f, ref velocity, ReturnSmoothSeconds, Mathf.Infinity, deltaSeconds);
+            if (next < 0.002f)
+            {
+                next = 0f;
+                velocity = 0f;
+            }
+            return next;
+        }
+
         /// <summary>당겨진 꼬리의 가운데 선. 뿌리 root에서 법선 normal 쪽으로 나와 끝점 tip으로 휘는 2차 곡선을 points에 고르게(매개변수로) 놓는다.
         /// 첫 점은 root, 마지막 점은 tip이다. 꺾는 점은 root + normal * (CurveBend * 뿌리와 끝점 사이 거리)다.</summary>
         public static void Curve(Vector3 root, Vector3 normal, Vector3 tip, Vector3[] points)
@@ -106,6 +135,7 @@ namespace BeforeJam.HairyBall
     {
         Vector2 root;
         float grabDistance;
+        float followVelocity;
 
         /// <summary>당기기가 켜져 있는지. 정리가 끝나기 전에는 꺼 둔다.</summary>
         public bool Enabled { get; set; }
@@ -129,6 +159,7 @@ namespace BeforeJam.HairyBall
             grabDistance = (pointer - root).magnitude;
             Pulled = 0f;
             Follow = 1f;
+            followVelocity = 0f;
             return true;
         }
 
@@ -140,7 +171,14 @@ namespace BeforeJam.HairyBall
         {
             if (!Grabbing || IsOut) return false;
             this.root = root;
-            Pulled = TailPullLogic.Pulled(root, grabDistance, pointer, fullDistance);
+            return DragPulled(TailPullLogic.Pulled(root, grabDistance, pointer, fullDistance));
+        }
+
+        /// <summary>잡은 채 끄는 때, 당긴 양을 밖에서 세어 넣는다(TailPullLogic.PulledOnPlane). 이번에 처음 1에 닿아 뽑혔으면 true를 한 번 돌려준다.</summary>
+        public bool DragPulled(float pulled)
+        {
+            if (!Grabbing || IsOut) return false;
+            Pulled = Mathf.Clamp01(pulled);
             if (Pulled < 1f) return false;
             IsOut = true;
             Grabbing = false;
@@ -155,7 +193,7 @@ namespace BeforeJam.HairyBall
         {
             if (Grabbing || IsOut) return;
             Pulled = TailPullLogic.Return(Pulled, deltaSeconds, returnSeconds);
-            Follow = TailPullLogic.Return(Follow, deltaSeconds, returnSeconds);
+            Follow = TailPullLogic.ReturnSmooth(Follow, ref followVelocity, deltaSeconds);
         }
 
         /// <summary>처음으로 되돌린다.</summary>

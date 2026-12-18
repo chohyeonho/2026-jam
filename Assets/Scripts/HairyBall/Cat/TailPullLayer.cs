@@ -34,6 +34,11 @@ namespace BeforeJam.HairyBall
         int lookFrame = -1000;
         Vector3 tipLocal; // 당겨진 꼬리 끝이 갈 자리(공 로컬)
         bool hasTip;
+        // 누른 순간 만든 평면: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행하다(월드). 놓을 때까지 그대로 쓴다.
+        Vector3 planePoint, planeNormal;
+        Vector3 grabPoint; // 누른 순간 마우스 광선이 그 평면과 만난 점
+        Vector3 lastPoint; // 마지막으로 만난 점(광선이 평면과 만나지 않으면 이 값을 쥔다)
+        bool hasPlane;
 
         /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
         public bool IsActive => state.Enabled;
@@ -158,7 +163,11 @@ namespace BeforeJam.HairyBall
             Refresh();
             if (!TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
             bool grabbed = state.Begin(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
-            if (grabbed) SetTip(pointer);
+            if (grabbed)
+            {
+                SetPlane(pointer);
+                SetTip(pointer);
+            }
             Apply();
             return grabbed;
         }
@@ -171,17 +180,54 @@ namespace BeforeJam.HairyBall
             HairyBallSettings settings = goal.Settings;
             float height = cam != null ? cam.pixelHeight : Screen.height;
             float full = (settings != null ? settings.tailPullDistance : 0.25f) * height;
-            // 뽑힘은 화면에서 뿌리와 포인터(= 꼬리 끝) 사이가 잡은 때보다 문턱만큼 멀어졌는지로 본다. 뿌리 자리는 공이 돌면 바뀌니 그때그때 읽는다.
-            bool popped = TryScreen(out Vector2 root, out Vector2 _, out float _, out bool _, out Vector2 _, out float _)
-                ? state.Drag(pointer, root, full)
-                : state.Drag(pointer, full);
+            // 뽑힘은 누른 순간 만든 평면 위에서 '지금 교점 - 누른 순간의 교점'의 길이로 본다. 문턱은 예전과 같은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
+            bool popped;
+            if (hasPlane && cam != null && TryPlaneHeight(cam, out float planeHeight))
+            {
+                Ray ray = cam.ScreenPointToRay(pointer);
+                if (TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out Vector3 now)) lastPoint = now;
+                float fullWorld = (settings != null ? settings.tailPullDistance : 0.25f) * planeHeight;
+                popped = state.DragPulled(TailPullLogic.PulledOnPlane(grabPoint, lastPoint, fullWorld));
+            }
+            else
+            {
+                popped = TryScreen(out Vector2 root, out Vector2 _, out float _, out bool _, out Vector2 _, out float _)
+                    ? state.Drag(pointer, root, full)
+                    : state.Drag(pointer, full);
+            }
             SetTip(pointer);
             Apply();
             if (popped) OnOut();
             return popped;
         }
 
-        // 꼬리 끝이 갈 자리를 포인터에서 구한다: 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점(TailPullLogic.TipOnPlane).
+        // 누른 순간: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행한 평면을 만들고, 마우스 광선이 그 평면과 만난 점을 적어 둔다. 광선은 빗(HairyBallBrush)과 같은 길(ScreenPointToRay)이다.
+        void SetPlane(Vector2 pointer)
+        {
+            hasPlane = false;
+            Camera cam = ViewCamera;
+            if (cam == null || parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return;
+            planePoint = rootWorld;
+            planeNormal = cam.transform.forward;
+            Ray ray = cam.ScreenPointToRay(pointer);
+            if (!TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out grabPoint)) return;
+            lastPoint = grabPoint;
+            hasPlane = true;
+        }
+
+        // 화면 높이가 그 평면 위에서 차지하는 월드 길이. 화면 아래 가운데와 위 가운데의 광선이 평면과 만나는 두 점 사이다.
+        bool TryPlaneHeight(Camera cam, out float height)
+        {
+            height = 0f;
+            Ray low = cam.ViewportPointToRay(new Vector3(0.5f, 0f, 0f));
+            Ray high = cam.ViewportPointToRay(new Vector3(0.5f, 1f, 0f));
+            if (!TailPullLogic.RayOnPlane(low.origin, low.direction, planePoint, planeNormal, out Vector3 a)) return false;
+            if (!TailPullLogic.RayOnPlane(high.origin, high.direction, planePoint, planeNormal, out Vector3 b)) return false;
+            height = (b - a).magnitude;
+            return height > 1e-5f;
+        }
+
+        // 꼬리 끝이 갈 자리를 포인터에서 구한다: 마우스 광선이 누른 순간 만든 평면과 만나는 점이고, 공 안이나 뒤면 같은 광선 위에서 공 겉보다 조금 카메라 쪽이다(TailPullLogic.TipOnPlane).
         // 공 로컬 좌표로 적어 두어, 놓은 뒤 되돌아가는 동안 공이 돌아도 꼬리가 공과 함께 돈다. 광선이 평면과 만나지 않으면 마지막 자리를 그대로 둔다.
         void SetTip(Vector2 pointer)
         {
@@ -190,7 +236,9 @@ namespace BeforeJam.HairyBall
             Ray ray = cam.ScreenPointToRay(pointer);
             Transform ball = parts.transform;
             float radius = Mathf.Abs(ball.lossyScale.x);
-            if (!TailPullLogic.TipOnPlane(ray.origin, ray.direction, rootWorld, cam.transform.forward, ball.position, radius, parts.TailThicknessWorld * 0.5f, out Vector3 tipWorld)) return;
+            Vector3 through = hasPlane ? planePoint : rootWorld;
+            Vector3 facing = hasPlane ? planeNormal : cam.transform.forward;
+            if (!TailPullLogic.TipOnPlane(ray.origin, ray.direction, through, facing, ball.position, radius, parts.TailThicknessWorld * 0.5f, out Vector3 tipWorld)) return;
             tipLocal = ball.InverseTransformPoint(tipWorld);
             hasTip = true;
         }
@@ -199,6 +247,7 @@ namespace BeforeJam.HairyBall
         public void End()
         {
             state.End();
+            hasPlane = false;
             if (goal != null && parts != null) Apply();
         }
 
