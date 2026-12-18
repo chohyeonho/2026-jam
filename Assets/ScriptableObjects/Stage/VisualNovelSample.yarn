@@ -1,0 +1,53 @@
+title: Scene_001
+tags: scene-001
+position: 0,0
+---
+// #001 작업실. 장면 번호는 이 이야기의 편집 주소다. 장면을 옮겨도 번호는 그대로 두고, 지운 번호는 다시 쓰지 않는다.
+<<declare $has_key = false>>
+<<background workshop>>
+<<portrait Haru normal>>
+하루: 미오, 아직 안 갔어?
+<<portrait Mio smile>>
+미오: 문 닫기 전에 이거 주려고 기다렸지.
+미오: 창고 열쇠야. 내일 아침엔 내가 없거든.
+-> 열쇠를 받는다
+    <<jump Scene_001_Take>>
+-> 괜찮다고 한다
+    <<jump Scene_001_Refuse>>
+===
+title: Scene_001_Take
+tags: scene-001
+position: -250,250
+---
+// #001의 갈래: 열쇠를 받는다.
+<<set $has_key to true>>
+<<portrait Haru smile>>
+하루: 고마워. 잃어버리지 않을게.
+미오: 그럼 내일 창고는 네가 열어.
+<<jump Scene_001_End>>
+===
+title: Scene_001_Refuse
+tags: scene-001
+position: 250,250
+---
+// #001의 갈래: 괜찮다고 한다.
+<<set $has_key to false>>
+<<portrait Haru normal>>
+하루: 아냐, 내일 네가 올 때까지 기다릴게.
+미오: 고집은. 알았어, 내가 일찍 올게.
+<<jump Scene_001_End>>
+===
+title: Scene_001_End
+tags: scene-001
+position: 0,500
+---
+// #001의 끝. 이 장면에서 정해진 것: $has_key (하루가 창고 열쇠를 가졌는지).
+<<background workshop_night>>
+<<if $has_key>>
+    하루: (주머니 속 열쇠가 차갑다.)
+<<else>>
+    하루: (빈손이 오히려 가볍다.)
+<<endif>>
+미오: 잘 자, 하루.
+<<portrait Mio hide>>
+===
