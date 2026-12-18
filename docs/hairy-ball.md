@@ -128,19 +128,19 @@
 
 ## 방향 획
 
-점 결 털(바탕 털과 털결 획) 위에 그보다 밝은 짧은 픽셀 획을 얹어, 털이 어디로 휘었는지를 읽히게 한다(`Assets/Scripts/HairyBall/Strokes/`). 점 결과 점묘 명암, 팔레트, 얼굴, 빗, 동그라미는 그대로이고 그 위에 한 겹을 더한 것이다.
+점 결 털(바탕 털과 털결 획) 위에 가늘고 짧은 픽셀 획(뿌리는 바탕보다 한 단계 어둡고 끝은 조금 밝다)을 얹어, 털이 어디로 휘었는지를 읽히게 한다(`Assets/Scripts/HairyBall/Strokes/`). 점 결과 점묘 명암, 팔레트, 얼굴, 빗, 동그라미는 그대로이고 그 위에 한 겹을 더한 것이다.
 
 - 헝클어짐: 획마다 값 m을 가진다. 1이면 빗지 않아 뒤섞인 획, 0이면 빗어 가지런한 획이다. 처음엔 모두 1이다. 처음의 장은 매끈한 맴돌이라 장만 따라 그리면 빗기 전에도 가지런해 보이니, 빗었는지를 획마다 따로 기억한다.
-- 꼴(`DirectionStrokeLogic`, 순수 함수): 뿌리는 피보나치 격자 260곳(`DefaultCount`)이고, 획은 뿌리에서 시작하는 마디 6개(`TrunkNodes`)의 꺾은선이다. 마디마다 그 자리의 장 방향을 읽어 나아간다.
-  - m = 1: 장 방향에서 획마다 고정된 각(±110도 안, `MessyTurnDegrees`)만큼 돌아가 있고, 길이는 0.14~0.22(`MessyLengthMin`, `MessyLengthMax`), 가운데 마디에서 한 번 꺾이고(20~40도, `KinkMinDegrees`, `KinkDegrees`), 셋에 하나(`BranchShare`)는 넷째 마디에서 길이 0.07(`BranchLength`)의 가지가 45도(`BranchDegrees`)로 갈라져 끝이 둘이 된다.
-  - m = 0: 장을 따라 흐르는 길이 0.45~0.6(`CombedLengthMin`, `CombedLengthMax`)의 유선이고 꺾임과 가지가 없다. 뿌리 간격보다 길어 이웃 획과 이어져 줄로 읽힌다.
+- 꼴(`DirectionStrokeLogic`, 순수 함수): 뿌리는 피보나치 격자 1000곳(`DefaultCount`)이고, 획은 뿌리에서 시작하는 마디 6개(`TrunkNodes`)의 꺾은선이다. 획이 짧아 장 방향은 뿌리에서 한 번만 읽고, 뒤 마디는 그 방향을 그 자리 접평면에 눕혀 이어 간다.
+  - m = 1: 장 방향에서 획마다 고정된 각(±110도 안, `MessyTurnDegrees`)만큼 돌아가 있고, 길이는 0.05~0.09(`MessyLengthMin`, `MessyLengthMax`), 가운데 마디에서 한 번 꺾인다(20~40도, `KinkMinDegrees`, `KinkDegrees`). 끝이 둘로 갈라지는 가지는 껐다(`BranchShare` 0. 코드는 남아 있어 몫을 올리면 넷째 마디에서 길이 0.03(`BranchLength`)의 가지가 45도(`BranchDegrees`)로 갈라진다).
+  - m = 0: 장 쪽으로 곧게 누운 길이 0.08~0.14(`CombedLengthMin`, `CombedLengthMax`, 가로 240칸 격자에서 네 칸에서 일곱 칸쯤)의 획이고 꺾임이 없다. 빗지 않은 획보다 길다. 예전 값(0.45~0.6)은 정면에서 굵은 띠가 되어 줄였다.
   - 사이 값은 각과 길이와 솟음을 m에 비례해 섞는다.
-- 솟음: 획 전체를 겉에서 0.055(`SurfaceLift`, 누운 털 획의 높이 한도 0.05 바로 위) 띄운다. m = 1인 획은 끝이 그 위로 0.05(`MessyTipRise`) 더 들려 윤곽에서 한두 칸 삐죽 나오고, m = 0인 획은 더 들리지 않아(`CombedTipRise` 0) 윤곽이 매끈하다. 그래서 `HairRenderer`의 보송 획 몫 `FluffShare`는 0으로 내렸다(윤곽의 삐죽함은 이 겹이 맡는다. 위 모습 절의 보송 획 설명은 그 몫이 0.25이던 때의 것이다).
-- 굵기: 0.055(`Width`), 끝은 그 0.7배(`TipWidthRatio`)다.
-- 빗질: 빗는 동안(`HairyBallBrush.IsCombing`) 빗이 닿은 자리(`HairyBallBrush.CombPoint`)에서 붓 반지름(`brushRadius`에 `DirectionStrokeLayer.CombRadiusScale`을 곱한 값) 안에 뿌리가 든 획을 빗은 것으로 적고(`Touch`), 빗은 획의 m은 0.25초(`CombSeconds`)에 걸쳐 0이 된다(`Step`). 한 번 빗은 획은 다시 헝클어지지 않는다. 정리가 끝나면(`HairyBallGoal.IsCleared`) 남은 획도 0.6초(`ClearSeconds`)에 걸쳐 0이 된다.
-- 털이 뾰족하게 솟는 지점 둘레: 가지런한 획은 유선을 따라가니 그 지점으로 저절로 모여든다. 그 지점(지수가 0이 아닌 영점)에서 5도(`EndDegrees`) 안에 든 마디에서 선을 끝낸다.
-- 그리기(`DirectionStrokeLayer`): 모든 획이 한 메시(획마다 정점 16개, 모두 4160개)이고, 마디를 카메라를 보는 띠 사각형으로 편다. 장의 자식이라 공을 돌리면 같이 돈다. 깊이 판정은 털과 같아 뒤쪽 면은 공에 가려진다. 마디는 장이나 영점이나 m이 바뀐 프레임에만 다시 세고, 띠 정점은 그때와 카메라가 공에 대해 움직인 프레임에만 다시 놓는다. 배열은 한 번만 만든다.
-- 색: 새 셰이더는 두지 않았다. 털 가닥 재질(`furMaterial`, `FurStrand.shader`)을 실행 때 베낀 새 재질에서 띠를 미는 값 `_BandShift`만 0.19(`BandShiftBrighter`, 한 단계 반쯤) 밝은 쪽으로 옮긴다. 획의 모든 정점에 뿌리 법선과 획마다 고정된 값을 넣어 획 하나가 한 띠 색이 된다. 가장 밝은 띠의 획은 바탕과 같은 #FFE09B다(그보다 밝은 색은 팔레트와 셰이더에 없다).
+- 솟음: 획 전체를 겉에서 0.052(`SurfaceLift`, 누운 털 획의 높이 한도 0.05 바로 위) 띄운다. m = 1인 획은 끝이 그 위로 0.035(`MessyTipRise`) 더 들려 윤곽에서 한두 칸 삐죽 나오고, m = 0인 획은 0.006(`CombedTipRise`, 반 칸 안)까지 내려앉아 윤곽이 매끈하다. 그래서 `HairRenderer`의 보송 획 몫 `FluffShare`는 0으로 내렸다(윤곽의 삐죽함은 이 겹이 맡는다. 위 모습 절의 보송 획 설명은 그 몫이 0.25이던 때의 것이다).
+- 굵기: 0.027(`Width`, 격자 한 칸에서 한 칸 반), 끝은 그 0.6배(`TipWidthRatio`)다.
+- 빗질: 빗는 동안(`HairyBallBrush.IsCombing`) 빗이 닿은 자리(`HairyBallBrush.CombPoint`)에서 붓 반지름(`brushRadius`에 `DirectionStrokeLayer.CombRadiusScale`을 곱한 값) 안에 뿌리가 든 획을 빗은 것으로 적고(`Touch`), 앞 프레임의 빗 자리와 이번 자리 사이의 호도 붓 반지름의 절반 간격으로 나눠 모두 칠해 빠르게 끌어도 사이 획을 건너뛰지 않는다(`TouchArc`. 두 자리가 1.2 라디안보다 멀면 건너뛴 것으로 보고 이번 자리만 칠한다). 빗은 획의 m은 0.25초(`CombSeconds`)에 걸쳐 0이 된다(`Step`). 한 번 빗은 획은 다시 헝클어지지 않는다. 정리가 끝나면(`HairyBallGoal.IsCleared`) 남은 획도 0.6초(`ClearSeconds`)에 걸쳐 0이 된다.
+- 털이 뾰족하게 솟는 지점 둘레: 그 지점(지수가 0이 아닌 영점)에서 5도(`EndDegrees`) 안에 든 마디에서 선을 끝낸다.
+- 그리기(`DirectionStrokeLayer`): 모든 획이 한 메시(획마다 정점 16개, 모두 16000개)이고, 마디를 카메라를 보는 띠 사각형으로 편다. 장의 자식이라 공을 돌리면 같이 돈다. 깊이 판정은 털과 같아 뒤쪽 면은 공에 가려진다. 마디는 장이나 영점이나 m이 바뀐 프레임에만 다시 세고, 띠 정점은 그때와 카메라가 공에 대해 움직인 프레임에만 다시 놓는다. 배열은 한 번만 만든다.
+- 색: 새 셰이더는 두지 않았다. 털 가닥 재질(`furMaterial`, `FurStrand.shader`)을 실행 때 베낀 새 재질에서 띠를 미는 값 `_BandShift`를 0.057(`RootBandShiftDarker`) 어두운 쪽으로 옮기고, 끝을 밝히는 몫 `_TipLight`를 0.27(`StrokeTipLight`)로 둔다. 획의 모든 정점에 뿌리 법선과 획마다 고정된 값을 넣고, 정점색 r을 마디마다 뿌리 0에서 끝 1로 넣는다(셰이더는 r에 `_TipLight`를 곱해 띠를 밝힌다. 셰이더는 고치지 않았다). 그래서 획의 뿌리는 둘레 털보다 한 단계 어둡고 끝은 반 단계쯤 밝아, 획의 앞뒤가 읽힌다. 획의 가운데는 예전(0.19, 한 단계 반쯤 밝았다)과 달리 털과 거의 같은 띠다. 가장 밝은 띠의 획 끝은 바탕과 같은 #FFE09B다(그보다 밝은 색은 팔레트와 셰이더에 없다).
 - 붙이기(`DirectionStrokeBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공의 장 아래에 'DirectionStrokes'를 한 번만 붙인다(HairyBallSandbox와 BallCatSandbox). 고양이용 `HairSurface`가 있는 씬에는 붙이지 않는다.
 - 확인용: `DirectionStrokeLayer.CombAllForCheck()`(모두 m = 0), `MessAllForCheck()`(모두 m = 1), `AverageMess`. 셈의 확인은 `Assets/Editor/Tests/DirectionStrokeLogicTests.cs`(EditMode)다.
 
