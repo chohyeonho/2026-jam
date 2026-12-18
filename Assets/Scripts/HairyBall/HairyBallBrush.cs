@@ -1,7 +1,7 @@
 // 왼쪽 단추를 누른 채 끌면 구의 털을 빗는다. 닿은 점 사이를 붓 반지름 절반 간격으로 이어
 // 붓 둘레 정점 벡터를 빗질 쪽으로 부드럽게 섞는다. 길이는 정규화하지 않아 반대로 빗으면 0에 가까워진다.
-// 빗질을 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 grabRadius 안에서 시작하면 그 지점을 잡고, 그 둘레 장을 빗질 쪽으로
-// 옮겨 실어 영점이 따라오게 한다. 꼬리 목표 반경 안의 털은 goalHoldFactor만큼 덜 움직여, 들어온 지점이 쉽게 빠져나가지 않는다.
+// 빗질을 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 grabRadius 안에서 시작하면 그 지점을 잡고, 그 둘레 장을 고쳐
+// 영점이 빗질 쪽으로 따라오게 한다. 꼬리 목표 반경 안에서는 goalHoldFactor만큼 덜 움직여, 들어온 지점이 쉽게 빠져나가지 않는다.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -146,9 +146,9 @@ namespace BeforeJam.HairyBall
         }
 
         // 잡은 털이 뾰족하게 솟는 지점을 빗질 d 쪽으로 끈다. 그 지점이 따라갈 몫(grabStrength, 꼬리 목표 안이면 goalHoldFactor만큼 덜)만큼
-        // 자리를 정하고, 그 자리 둘레를 구면 위에서 휘어 옮긴다(휨 옮김). 가운데(붓 반지름의 grabCoreFraction 안)는 통째로 돌려 옮기고,
-        // 바깥 고리는 옮기는 몫이 0까지 부드럽게 줄어든다. 옛 벡터와 옮긴 벡터를 섞지 않으니, 영점은 옮긴 자리에 그대로 선다.
-        // (예전에는 옛 벡터와 옮긴 벡터를 가중치 0.7 이하로 섞어, 남은 옛 장이 영점을 제자리로 되돌려 꼬리에서 67도쯤에서 멈췄다.)
+        // 새 자리를 정하고, 새 자리의 벡터 c를 그 둘레에서 뺀다. 가운데(붓 반지름의 grabCoreFraction 안)는 c를 다 빼고, 바깥 고리는 빼는 몫이
+        // 0까지 부드럽게 줄어든다. 새 자리 벡터가 0이 되니 영점이 거기 서고, 장을 옮겨 싣지 않으니 앞쪽 장이 밀려 쌓이지 않는다.
+        // (예전에는 둘레 장을 옮겨 실어 옛 장과 섞었다. 영점 앞 장이 붓 가장자리에 밀려 쌓이고 남은 옛 장이 되돌려, 꼬리에서 67도쯤에서 멈췄다.)
         void Drag(Vector3 d)
         {
             // 영점 찾기는 프레임 끝에 다시 세니, 새로 센 뒤에 한 번만 잡은 자리를 찾은 영점에 맞춘다.
@@ -169,23 +169,20 @@ namespace BeforeJam.HairyBall
             float radius = Mathf.Max(settings.brushRadius, 1e-4f);
             float core = radius * Mathf.Clamp(settings.grabCoreFraction, 0f, 0.95f);
             float ring = Mathf.Max(radius - core, 1e-4f);
-            // 고리에서 옮기는 몫이 너무 가파르면 털이 접혀 겹친다. 한 번에 고리 너비의 0.4보다 많이 옮기지 않게 나눈다.
+            // 한 번에 크게 옮기면 고리의 털이 꺾인다. 고리 너비의 0.4보다 많이 옮기지 않게 나눈다.
             int pieces = Mathf.Max(1, Mathf.CeilToInt(total / (ring * 0.4f)));
-            Vector3 from = grabbed;
             for (int p = 1; p <= pieces; p++)
-            {
-                Vector3 to = Vector3.Slerp(grabbed, target, p / (float)pieces).normalized;
-                Warp(from, to, radius, core, ring);
-                from = to;
-            }
+                Shift(Vector3.Slerp(grabbed, target, p / (float)pieces).normalized, radius, core, ring);
             grabbed = target;
         }
 
-        // from 자리를 to 자리로 옮기는 휨 옮김 한 번. to 둘레 radius 안의 정점마다, 그 자리로 옮겨 올 옛 자리를 거꾸로 찾아 그 벡터를 돌려 싣는다.
-        void Warp(Vector3 from, Vector3 to, float radius, float core, float ring)
+        // to 자리의 벡터 c를 to 둘레 radius 안의 정점에서 뺀다(가운데는 다, 고리는 0까지 줄여). to 자리의 벡터가 0이 된다.
+        void Shift(Vector3 to, float radius, float core, float ring)
         {
-            Quaternion rotation = Quaternion.FromToRotation(from, to);
+            Vector3 c = field.Evaluate(to);
+            if (c.sqrMagnitude < 1e-12f) return;
             var vertices = field.Vertices;
+            var vectors = field.Vectors;
             movedIndex.Clear();
             movedVector.Clear();
             for (int i = 0; i < vertices.Count; i++)
@@ -195,11 +192,9 @@ namespace BeforeJam.HairyBall
                 if (distance >= radius) continue;
                 float share = distance <= core ? 1f : 1f - SmoothStep01((distance - core) / ring);
                 if (share <= 0f) continue;
-                Quaternion part = Quaternion.Slerp(Quaternion.identity, rotation, share);
-                Vector3 source = (Quaternion.Inverse(part) * n).normalized;
-                field.FindTriangle(source, out int tri, out Vector3 bary);
+                Vector3 carried = Quaternion.FromToRotation(to, n) * c;
                 movedIndex.Add(i);
-                movedVector.Add(Vector3.ProjectOnPlane(part * field.EvaluateAt(Mathf.Max(0, tri), bary, source), n));
+                movedVector.Add(Vector3.ProjectOnPlane(vectors[i] - share * carried, n));
             }
             // 모두 옛 장에서 읽은 뒤에 쓴다.
             for (int j = 0; j < movedIndex.Count; j++) field.SetVector(movedIndex[j], movedVector[j]);
