@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class CatLavShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "고양이보라3";
+    const string Tag = "고양이보라3_세기낮춤";
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const string BallScenePath = "Assets/Scenes/HairyBallSandbox.unity";
     const int DragCap = 600;
