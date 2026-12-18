@@ -29,6 +29,8 @@ namespace BeforeJam.HairyBall
         public float FarthestDegrees { get; private set; } = -1f;
         /// <summary>꼬리 방향(장의 로컬 단위 구 위).</summary>
         public Vector3 TailDirection => TailOf(settings);
+        /// <summary>이 판의 값 에셋. Init 전에는 null. 꼬리 흔들림 값(BallCatParts)이 여기서 읽는다.</summary>
+        public HairyBallSettings Settings => settings;
 
         /// <summary>진척이 바뀔 때. 0~1.</summary>
         public event Action<float> ProgressChanged;

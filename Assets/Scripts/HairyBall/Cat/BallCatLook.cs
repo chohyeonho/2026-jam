@@ -25,13 +25,6 @@ namespace BeforeJam.HairyBall
         public float tailRadius = 0.16f;
         /// <summary>꼬리 끝이 위로 말리는 정도. 0이면 곧고 1이면 끝이 거의 직각으로 선다.</summary>
         public float tailCurl = 0.5f;
-        /// <summary>꼬리 사슬의 마디 수(뿌리는 빼고 센다). 꼬리가 이 수만큼의 마디로 휜다. 너무 적음 2, 너무 많음 12, 중간 5.</summary>
-        public int tailNodes = 5;
-        /// <summary>꼬리 마디를 쉬는 자세로 당기는 뻣뻣함(벗어난 거리 1마다 가속도). 공을 돌리면 끝이 늦게 따라오며 한두 번 흔들리고 선다.
-        /// 너무 흐물 40(대여섯 번 출렁인다), 중간 180, 너무 뻣뻣 600(거의 막대처럼 붙어 돈다).</summary>
-        public float tailStiffness = 180f;
-        /// <summary>꼬리 마디의 감쇠(속도 1마다 감속). 흔들림이 잦아드는 빠르기다. 너무 흐물 3, 중간 10, 너무 뻣뻣 40(흔들림 없이 따라붙는다).</summary>
-        public float tailDamping = 10f;
         /// <summary>무늬 색 자리. 흰색이면 몸 재질 그대로다. 아직 쓰지 않는다.</summary>
         public Color tint = Color.white;
         /// <summary>귀를 만들지. 끄면 귀 메시를 만들지 않고 꼬리만 둔다(1층 털난 공).</summary>

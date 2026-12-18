@@ -30,8 +30,9 @@ namespace BeforeJam.HairyBall
         float shown; // 보이는 길이 몫 0~1
         float drawn = -1f; // 메시에 지금 그려진 길이 몫
         Vector3 tailDirection = Vector3.back;
-        // 꼬리 사슬: 쉬는 자세(꼬리 로컬과 월드), 마디 자리와 속도(월드), 메시에 쓸 마디 자리(꼬리 로컬).
-        Vector3[] restLocal, restWorld, chainLocal, chainPositions, chainVelocities;
+        // 꼬리 사슬: 쉬는 자세의 마디 자리(꼬리 로컬), 마디마다의 쉬는 방향(월드), 조립한 마디 자리(월드), 메시에 쓸 마디 자리(꼬리 로컬), 방향과 각속도 상태.
+        Vector3[] restLocal, restDirections, chainWorld, chainLocal;
+        TailChainState chainState;
         bool chainReady;
         BallCatMeshData tailData;
 
@@ -127,14 +128,16 @@ namespace BeforeJam.HairyBall
                 if (material != null) tailRenderer.sharedMaterial = material;
             }
 
-            int points = Mathf.Clamp(look.tailNodes, 1, 16) + 1;
-            if (restLocal == null || restLocal.Length != points)
+            TailChainTuning tuning = TailChainTuning.From(goal != null ? goal.Settings : null);
+            int nodes = Mathf.Clamp(tuning.nodes, 2, 16);
+            int points = nodes + 1;
+            if (restLocal == null || restLocal.Length != points || chainState == null)
             {
                 restLocal = new Vector3[points];
-                restWorld = new Vector3[points];
+                restDirections = new Vector3[nodes];
+                chainWorld = new Vector3[points];
                 chainLocal = new Vector3[points];
-                chainPositions = new Vector3[points];
-                chainVelocities = new Vector3[points];
+                chainState = new TailChainState(nodes);
                 chainReady = false;
             }
             if (tailData.vertices == null || tailData.vertices.Length != BallCatLogic.TailVertexCount)
@@ -145,17 +148,24 @@ namespace BeforeJam.HairyBall
 
             Transform root = tail.transform;
             BallCatLogic.TailRestPoints(look, tailDirection, grow, restLocal);
-            for (int i = 0; i < points; i++) restWorld[i] = root.TransformPoint(restLocal[i]);
+            for (int i = 0; i < points; i++) chainWorld[i] = root.TransformPoint(restLocal[i]);
+            TailChainLogic.RestDirections(chainWorld, restDirections);
+            Vector3 rootWorld = chainWorld[0];
+            float segmentLength = (chainWorld[1] - chainWorld[0]).magnitude;
+            // 첫 마디는 꼬리 자리의 바깥 방향(공 겉 법선)에 고정이다. 공은 로컬 반지름 1이다.
+            Vector3 normal = transform.TransformDirection(tailDirection).normalized;
             if (!chainReady || deltaSeconds <= 0f)
             {
-                TailChainLogic.Reset(chainPositions, chainVelocities, restWorld);
+                // 길이 0에서 자라기 시작할 때(와 다시 만들 때): 방향은 쉬는 꼴, 각속도는 0.
+                TailChainLogic.Reset(chainState, normal, restDirections);
                 chainReady = true;
             }
             else
             {
-                TailChainLogic.Step(chainPositions, chainVelocities, restWorld, look.tailStiffness, look.tailDamping, deltaSeconds);
+                TailChainLogic.Step(chainState, normal, restDirections, rootWorld, segmentLength, transform.position, Mathf.Abs(transform.lossyScale.x), tuning, deltaSeconds);
             }
-            for (int i = 0; i < points; i++) chainLocal[i] = root.InverseTransformPoint(chainPositions[i]);
+            TailChainLogic.Assemble(chainState, rootWorld, segmentLength, chainWorld);
+            for (int i = 0; i < points; i++) chainLocal[i] = root.InverseTransformPoint(chainWorld[i]);
 
             BallCatLogic.WriteTailAlong(look, tailDirection, chainLocal, grow, tailData);
             tailMesh.vertices = tailData.vertices;

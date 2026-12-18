@@ -43,3 +43,12 @@ MonoBehaviour:
   goalHoldFactor: 0.6
   tailBulge: 1.25
   tailRadiusDegrees: 35
+  tailSwayNodes: 7
+  tailSwayRootHz: 6.5
+  tailSwayTipHz: 3.5
+  tailSwayRootDamping: 0.75
+  tailSwayTipDamping: 0.55
+  tailSwayRootLimitDegrees: 18
+  tailSwayTipLimitDegrees: 32
+  tailSwayStepsPerSecond: 120
+  tailSwayMaxSteps: 8
