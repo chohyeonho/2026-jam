@@ -127,6 +127,16 @@ namespace BeforeJam.HairyBall
         public bool warpHealthEnabled = true;
         [Tooltip("시간 제한(초). 처음 공을 빗은 순간부터 흐르고, 다 되면 게임오버다. 정리가 끝나면 멈춘다. 화면 오른쪽 위 '시간' 막대가 이 시간에 걸쳐 고르게 줄어든다.")]
         [Min(1f)] public float timeLimitSeconds = 60f;
+        [Tooltip("남은 시간이 이 초 이하가 되면 '시간' 막대가 붉게 물들었다 돌아오기를 되풀이하며 서두르라고 알린다. 0이면 알리지 않는다.")]
+        [Min(0f)] public float timeWarnSeconds = 10f;
+        [Tooltip("알리는 동안 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnBlinkHz = 1f;
+        [Tooltip("남은 시간이 이 초 이하면 더 빠르게 깜빡인다(timeWarnFastBlinkHz).")]
+        [Min(0f)] public float timeWarnFastSeconds = 3f;
+        [Tooltip("막바지에 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnFastBlinkHz = 2f;
+        [Tooltip("가장 붉을 때 막대가 커지는 몫(0.1이면 1.1배). 색과 함께 부드럽게 오간다. 0이면 크기는 그대로다.")]
+        [Range(0f, 0.5f)] public float timeWarnPulse = 0f;
         [Tooltip("이제 쓰지 않는다(체력은 시간 제한 timeLimitSeconds로 바뀌었다). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("이제 쓰지 않는다(일그러짐은 더는 아무것도 깎지 않는다). 에셋에 값이 남아 있어 칸만 둔다.")]
@@ -271,7 +281,7 @@ namespace BeforeJam.HairyBall
         [Tooltip("잡을 수 있는 범위. 꼬리 가운데 선에서 꼬리 굵기의 이 배수 안을 누르면 잡힌다. 너무 느슨 3(꼬리에서 먼 빈 곳을 눌러도 잡힌다), 너무 빡빡 0.5(꼬리 한가운데를 정확히 눌러야 한다), 중간 1.5.")]
         [Range(0.25f, 4f)] public float tailPullGrabScale = 1.5f;
         [Tooltip("끝까지 뽑는 데 드는 끌기 거리(화면 높이에 대한 비율). 꼬리가 뻗은 쪽으로 끈 거리만 센다. 너무 느슨 0.08(살짝 건드려도 뽑힌다), 너무 빡빡 0.6(화면 밖까지 끌어야 한다), 중간 0.25.")]
-        [Range(0.02f, 1f)] public float tailPullDistance = 0.25f;
+        [Range(0.02f, 1f)] public float tailPullDistance = 0.45f;
         [Tooltip("화면 가장자리 띠의 폭(화면 짧은 변에 대한 비율). 뿌리에서 멀어지는 쪽으로 끌다가 포인터가 이 띠에 닿으면 끌기 거리와 상관없이 뽑힌다. 뿌리 쪽으로 끌어 닿은 것은 치지 않는다. 0이면 쓰지 않는다. 너무 느슨 0.15(화면 가운데 가까이에서도 뽑힌다), 너무 빡빡 0.005(화면 끝 몇 픽셀에 정확히 대야 한다), 중간 0.03.")]
         [Range(0f, 0.2f)] public float tailPullEdgeShare = 0.03f;
         [Tooltip("끝까지 당겼을 때 꼬리 길이의 배율. 당긴 만큼 1에서 이 값으로 늘어난다. 너무 느슨 1.1(당겨도 늘어나는 것이 안 보인다), 너무 빡빡 2.5(고무줄처럼 늘어나 꼬리로 안 보인다), 중간 1.4.")]
