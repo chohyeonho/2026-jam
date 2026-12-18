@@ -16,8 +16,8 @@ namespace BeforeJam.HairyBall
 {
     public class HairRenderer : MonoBehaviour
     {
-        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 4줄이면 세 마디라 끝이 휜다.
-        const int Rows = 4;
+        // 가닥 하나의 마디 줄 수(뿌리 줄 포함). 2줄이면 획 하나가 사각형 하나(정점 4개)다. 획은 격자 두세 칸짜리라 휘는 마디가 필요 없다.
+        const int Rows = 2;
         const int VertsPerStrand = Rows * 2;
         const int IndicesPerStrand = (Rows - 1) * 6;
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
@@ -29,9 +29,9 @@ namespace BeforeJam.HairyBall
         // 벡터가 길 때 털 길이가 늘어나는 배율의 위 한도.
         const float MaxLengthScale = 1.2f;
         // 털끝을 법선 쪽으로 드는 몫(길이에 대한 비). 작게 두어 털이 표면에 눕는다.
-        const float TipLift = 0.06f;
+        const float TipLift = 0.35f; // 획마다 0.4~1.6배로 달라 윤곽에서 점 한두 칸이 들쭉날쭉 삐져나온다.
         // 털결 가닥이 표면에서 나갈 수 있는 높이의 위 한도(구 반지름 1 기준). 격자 두 칸쯤이다.
-        const float MaxHeight = 0.08f;
+        const float MaxHeight = 0.05f;
         // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
         const float SpikeMaxLength = 0.13f;
         const float SpikeMaxHeight = 0.12f;
@@ -242,6 +242,8 @@ namespace BeforeJam.HairyBall
                     float stand = standUp > 1e-6f ? 1f - SmoothStep01(relative / standUp) : 0f;
                     dir = Vector3.Lerp(tangent, n, stand * swirl * SwirlStand);
                     width *= Mathf.Lerp(1f, swirlWidth, swirl);
+                    // 솟는 지점 둘레의 획은 조금 길어져, 길이와 방향 차이로 그 지점이 읽힌다.
+                    length *= Mathf.Lerp(1f, 1.5f, swirl);
                     // 꼭짓점: 그 지점의 바깥쪽 축(공 중심에서 영점으로 가는 방향) 위, 높이 한도 안.
                     Vector3 apex = spikeAxis * (1f + rootLift + Mathf.Min(MaxHeight, settings.hairLength * swirlHeight));
                     Vector3 toApex = apex - root;
@@ -261,10 +263,10 @@ namespace BeforeJam.HairyBall
                     // 가닥은 다발 너비 쪽으로 나란히, 뿌리 앞뒤로 조금 어긋나게 둔다. 길이도 가닥마다 0.85~1.15배로 다르다.
                     Vector3 strandRoot = root + side * (offset * spread) + tangent * ((h - 0.5f) * spread);
                     Vector3 strandDir = (dir + side * (offset * StrandFan)).normalized;
-                    float strandLength = length * (0.85f + 0.3f * h);
+                    float strandLength = length * (0.6f + 0.8f * h);
                     // 다발의 가닥은 모두 같은 쪽으로 휜다. 그래서 다발마다 곡선 털결이 같은 쪽으로 흐른다.
                     Vector3 bend = side * (curl * strandLength * (0.7f + 0.6f * Hash01(i * 7 + 3)));
-                    WriteStrand(strand, strandRoot, (strandDir + lift) * strandLength, bend, side, width, n, MaxHeight);
+                    WriteStrand(strand, strandRoot, (strandDir + lift * (0.4f + 1.2f * Hash01(strand * 17 + 9))) * strandLength, bend, side, width, n, MaxHeight);
                 }
                 if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }

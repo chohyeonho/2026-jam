@@ -1,6 +1,6 @@
 // 마우스 자리에 얼굴 달린 파란 빗을 띄운다. 빗이 있는 동안만 시스템 커서를 숨기고, 빗이 사라지면(씬을 떠나면) 되돌린다.
 // 빗 너비는 화면의 털공 지름의 약 40%이고, 픽셀이 또렷하도록 정수 배로 키운다.
-// 빗은 마우스가 움직이는 방향에 맞춰 돈다: 얼굴 쪽이 앞서고 빗살이 뒤따른다(CombAngle). 털결 정돈은 HairyBallBrush가 하는 대로 둔다.
+// 빗은 마우스가 움직이는 방향에 맞춰 돈다: 빗살 쪽이 앞서고 얼굴 쪽이 뒤따른다(CombAngle). 처음과 아래로 끌 때 똑바로 선다. 털결 정돈은 HairyBallBrush가 하는 대로 둔다.
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
