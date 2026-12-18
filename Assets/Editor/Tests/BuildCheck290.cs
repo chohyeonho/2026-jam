@@ -54,13 +54,13 @@ public class BuildCheck290
         W("지금 편집기 빌드 대상: " + EditorUserBuildSettings.activeBuildTarget);
 
         // 1. 씬 목록
-        string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        string[] scenes = EditorBuildSettings.scenes.Where(x => x.enabled).Select(x => x.path).ToArray();
         W("");
         W("== 씬 목록(EditorBuildSettings, 켜진 것) " + scenes.Length + "개");
         for (int i = 0; i < scenes.Length; i++)
             W("  " + i + " " + scenes[i] + (File.Exists(scenes[i]) ? "" : "  (파일 없음!)"));
-        foreach (var s in EditorBuildSettings.scenes.Where(s => !s.enabled))
-            W("  (꺼짐) " + s.path);
+        foreach (var off in EditorBuildSettings.scenes.Where(x => !x.enabled))
+            W("  (꺼짐) " + off.path);
         HashSet<string> sceneNames = new HashSet<string>(scenes.Select(p => Path.GetFileNameWithoutExtension(p)));
 
         // 2. 코드가 이름으로 부르는 것
@@ -121,11 +121,11 @@ public class BuildCheck290
         {
             Application.logMessageReceivedThreaded -= OnLog;
         }
-        BuildSummary s = report.summary;
-        W("결과: " + s.result);
-        W("걸린 시간: " + s.totalTime.TotalSeconds.ToString("F1") + "초 (벽시계 " + (DateTime.Now - began).TotalSeconds.ToString("F1") + "초)");
-        W("크기(summary.totalSize): " + s.totalSize + " 바이트");
-        W("오류: " + s.totalErrors + ", 경고: " + s.totalWarnings);
+        BuildSummary sum = report.summary;
+        W("결과: " + sum.result);
+        W("걸린 시간: " + sum.totalTime.TotalSeconds.ToString("F1") + "초 (벽시계 " + (DateTime.Now - began).TotalSeconds.ToString("F1") + "초)");
+        W("크기(summary.totalSize): " + sum.totalSize + " 바이트");
+        W("오류: " + sum.totalErrors + ", 경고: " + sum.totalWarnings);
         if (Directory.Exists(Folder))
         {
             var files = Directory.GetFiles(Folder, "*", SearchOption.AllDirectories);
@@ -229,7 +229,7 @@ public class BuildCheck290
         W("");
         W("== 빌드에 든 그림 " + packed.Count(k => k.Value.Contains("Texture") || k.Value == "Sprite") + "개, 셰이더 " + packed.Count(k => k.Value == "Shader") + "개");
         W("");
-        W("빌드 점검 끝 " + DateTime.Now.ToString("HH:mm:ss") + ": " + s.result);
-        Assert.AreEqual(BuildResult.Succeeded, s.result, "빌드가 성공하지 않았다. " + ResultPath + " 를 본다.");
+        W("빌드 점검 끝 " + DateTime.Now.ToString("HH:mm:ss") + ": " + sum.result);
+        Assert.AreEqual(BuildResult.Succeeded, sum.result, "빌드가 성공하지 않았다. " + ResultPath + " 를 본다.");
     }
 }
