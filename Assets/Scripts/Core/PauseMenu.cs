@@ -1,0 +1,249 @@
+using System.IO;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace BeforeJam.Core
+{
+    /// <summary>
+    /// Esc로 Time.timeScale을 0과 1 사이에서 바꾸고, 멈추면 '계속'과 '처음으로' 메뉴를 띄운다.
+    /// 실행 때 스스로 DontDestroyOnLoad 오브젝트, 캔버스, TMP 글과 단추를 만든다.
+    /// 입력은 코드에서 만든 InputAction(&lt;Keyboard&gt;/escape)이고, 액션 에셋은 건드리지 않는다.
+    /// </summary>
+    public sealed class PauseMenu : MonoBehaviour
+    {
+        const string PauseBinding = "<Keyboard>/escape";
+
+        static PauseMenu instance;
+
+        InputAction pauseAction;
+        GameObject panel;
+        GameObject firstButton;
+
+        /// <summary>메뉴가 떠 있고 시간 배율이 0이면 참.</summary>
+        public static bool IsPaused { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            instance = null;
+            IsPaused = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Bootstrap()
+        {
+            if (instance != null)
+            {
+                return;
+            }
+
+            var go = new GameObject("[PauseMenu]");
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<PauseMenu>();
+            instance.Build(FadePauseSettings.Current);
+        }
+
+        void OnEnable()
+        {
+            pauseAction = new InputAction("Pause", InputActionType.Button, PauseBinding);
+            pauseAction.performed += OnPausePressed;
+            pauseAction.Enable();
+        }
+
+        void OnDisable()
+        {
+            if (pauseAction == null)
+            {
+                return;
+            }
+
+            pauseAction.performed -= OnPausePressed;
+            pauseAction.Disable();
+            pauseAction.Dispose();
+            pauseAction = null;
+        }
+
+        void OnDestroy()
+        {
+            if (IsPaused)
+            {
+                IsPaused = false;
+                Time.timeScale = 1f;
+            }
+
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
+
+        void OnPausePressed(InputAction.CallbackContext context)
+        {
+            if (panel == null || ScreenFade.IsLoading)
+            {
+                return;
+            }
+
+            SetPaused(!IsPaused);
+        }
+
+        /// <summary>멈추거나(시간 배율 0, 메뉴) 잇는다(시간 배율 1).</summary>
+        public static void SetPaused(bool paused)
+        {
+            if (instance == null || instance.panel == null)
+            {
+                return;
+            }
+
+            IsPaused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+            instance.panel.SetActive(paused);
+
+            if (paused)
+            {
+                EventSystem eventSystem = EnsureEventSystem();
+                eventSystem.SetSelectedGameObject(instance.firstButton);
+            }
+            else if (EventSystem.current != null
+                     && EventSystem.current.currentSelectedGameObject != null
+                     && EventSystem.current.currentSelectedGameObject.transform.IsChildOf(instance.transform))
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+        }
+
+        void Resume()
+        {
+            SetPaused(false);
+        }
+
+        void GoToStart()
+        {
+            SetPaused(false);
+
+            // 빌드 목록 0번(VNMain)
+            string path = SceneUtility.GetScenePathByBuildIndex(0);
+            string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrEmpty(scene))
+            {
+                Debug.LogError("PauseMenu: 빌드 목록 0번 씬이 없다.", this);
+                return;
+            }
+
+            ScreenFade.LoadScene(scene);
+        }
+
+        /// <summary>씬의 EventSystem을 쓴다. 없으면 InputSystemUIInputModule로 하나 만든다(씬과 함께 사라진다).</summary>
+        static EventSystem EnsureEventSystem()
+        {
+            if (EventSystem.current != null)
+            {
+                return EventSystem.current;
+            }
+
+            var go = new GameObject("EventSystem (PauseMenu)", typeof(EventSystem));
+            var module = go.AddComponent<InputSystemUIInputModule>();
+            if (module.actionsAsset == null)
+            {
+                module.AssignDefaultActions();
+            }
+
+            return go.GetComponent<EventSystem>();
+        }
+
+        void Build(FadePauseSettings settings)
+        {
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = settings.PauseSortingOrder;
+
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            gameObject.AddComponent<GraphicRaycaster>();
+
+            // 화면 전체를 가리고 아래 UI를 누르지 못하게 하는 바탕
+            panel = new GameObject("Panel", typeof(RectTransform));
+            panel.transform.SetParent(transform, false);
+            Stretch((RectTransform)panel.transform);
+            var dim = panel.AddComponent<Image>();
+            dim.color = settings.DimColor;
+            dim.raycastTarget = true;
+
+            TextMeshProUGUI title = MakeText(panel.transform, "Title", "일시 정지", settings.TitleFont, 96f);
+            Place(title.rectTransform, new Vector2(0f, 220f), new Vector2(1200f, 140f));
+
+            firstButton = MakeButton(panel.transform, "계속", new Vector2(0f, 40f), settings, Resume);
+            MakeButton(panel.transform, "처음으로", new Vector2(0f, -100f), settings, GoToStart);
+
+            TextMeshProUGUI hint = MakeText(panel.transform, "Hint", "Esc 키로 계속한다", settings.BodyFont, 36f);
+            Place(hint.rectTransform, new Vector2(0f, -260f), new Vector2(1200f, 60f));
+            hint.color = new Color(1f, 1f, 1f, 0.7f);
+
+            panel.SetActive(false);
+        }
+
+        static GameObject MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
+        {
+            var go = new GameObject(label, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            Place((RectTransform)go.transform, position, new Vector2(480f, 110f));
+
+            var background = go.AddComponent<Image>();
+            background.color = settings.ButtonColor;
+
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = background;
+            button.onClick.AddListener(onClick);
+
+            TextMeshProUGUI text = MakeText(go.transform, "Label", label, settings.TitleFont, 60f);
+            Stretch(text.rectTransform);
+            return go;
+        }
+
+        static TextMeshProUGUI MakeText(Transform parent, string name, string content, TMP_FontAsset font, float size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var text = go.AddComponent<TextMeshProUGUI>();
+            if (font != null)
+            {
+                text.font = font; // 없으면 TMP 기본 글꼴
+            }
+
+            text.text = content;
+            text.fontSize = size;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        static void Place(RectTransform rect, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+    }
+}

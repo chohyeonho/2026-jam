@@ -1,4 +1,5 @@
 using System;
+using BeforeJam.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Yarn.Unity;
@@ -57,6 +58,7 @@ namespace BeforeJam.Flow
             PuzzleFlow.Finished += onFinished;
             try
             {
+                await ScreenFade.Instance.FadeOut();
                 SetVnShown(false);
                 PuzzleFlow.Begin(number);
 
@@ -71,9 +73,11 @@ namespace BeforeJam.Flow
                 }
 
                 await YarnTask.WaitUntil(() => load.isDone);
+                await ScreenFade.Instance.FadeIn();
                 await YarnTask.WaitUntil(() => finished);
 
                 runner.VariableStorage.SetValue(ClearedVariable, PuzzleFlow.LastCleared);
+                await ScreenFade.Instance.FadeOut();
 
                 AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
                 if (unload != null)
@@ -85,6 +89,7 @@ namespace BeforeJam.Flow
             {
                 PuzzleFlow.Finished -= onFinished;
                 SetVnShown(true);
+                await ScreenFade.Instance.FadeIn();
             }
         }
 
