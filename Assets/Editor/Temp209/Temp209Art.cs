@@ -16,7 +16,7 @@ static class Temp209Art
     // 1: build everything. 2: re-export the sheet with walk_1's beak recoloured and compare ids.
     const int Phase = 1;
     // a new tag runs the same phase once more
-    const string Tag = "a";
+    const string Tag = "b";
     const string Mine = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-183433-8";
     const string Report = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\209_art.txt";
     const string Dir = "Assets/Art/Samples/ChickxelHero";
@@ -187,7 +187,7 @@ static class Temp209Art
         Directory.CreateDirectory(Path.Combine(Root, Dir));
         File.WriteAllBytes(Path.Combine(Root, Png), EncodeSheet(-1, log));
         Flush(log, "png written");
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        /* no whole-project Refresh: it could read the next queued checkout and reload mid-run */
         AssetDatabase.ImportAsset(Png, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
         Flush(log, "png imported");
 
@@ -257,7 +257,7 @@ static class Temp209Art
         Tr(sAttack, sWalk, true, (If, "IsMoving"));
         EditorUtility.SetDirty(c);
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        /* no whole-project Refresh: it could read the next queued checkout and reload mid-run */
         Flush(log, "controller");
 
         var paths = new List<string> { Png };
@@ -371,7 +371,7 @@ static class Temp209Art
         var newBytes = EncodeSheet(3, log);
         File.WriteAllBytes(Path.Combine(Root, Png), newBytes);
         AssetDatabase.ImportAsset(Png, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        /* no whole-project Refresh: it could read the next queued checkout and reload mid-run */
         Flush(log, "reimported");
 
         var oldTex = new Texture2D(2, 2); ImageConversion.LoadImage(oldTex, oldBytes);
