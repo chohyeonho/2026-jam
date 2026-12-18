@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "리본_흐름_기록.txt";
+    static string Report => Folder + "missing_line_기록.txt";
 
     static void Append(string line)
     {
@@ -289,7 +289,18 @@ public class FlowCheckShots
         yield return Wait(2.5);
         Append("3 minigame open: puzzle running=" + PuzzleFlow.IsRunning);
         if (PuzzleFlow.IsRunning) { PuzzleFlow.Finish(true); Append("3 PuzzleFlow.Finish(true)"); }
-        yield return Wait(1);
+        yield return Wait(3.5);
+        // order 290 temp: every line of Floor1_After as the dialogue box shows it
+        for (int i = 0; i < 6 && !RibbonOptionsShown(); i++)
+        {
+            string bg = Stage() != null ? "" + Stage().CurrentBackground : "";
+            string shown = LineText();
+            Append("M line " + i + ": node=" + CurrentNode() + " background=" + bg + " text=" + shown
+                + (shown.Contains("Missing line") ? " <<< MISSING LINE" : ""));
+            if (i == 0) yield return Shot("missing_line_다시봄.png");
+            Next();
+            yield return Wait(2.5);
+        }
 
         // 4. the ribbon choice
         yield return AdvanceUntil(RibbonOptionsShown, 200, "4 lines to the ribbon options");
