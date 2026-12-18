@@ -15,6 +15,10 @@ MonoBehaviour:
   hairCount: 1500
   hairLength: 0.12
   hairWidth: 0.01
+  standUpLength: 0.4
+  swirlRadiusDegrees: 7
+  swirlWidthScale: 2.5
+  swirlHeightScale: 1.8
   brushRadius: 0.35
   brushStrength: 0.6
   icosphereSubdivisions: 3

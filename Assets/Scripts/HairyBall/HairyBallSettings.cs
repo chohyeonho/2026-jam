@@ -12,6 +12,16 @@ namespace BeforeJam.HairyBall
         [Min(0f)] public float hairLength = 0.12f;
         [Min(0f)] public float hairWidth = 0.01f;
 
+        [Header("가마에서 서는 털")]
+        [Tooltip("벡터 길이(평균 길이에 대한 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 일어선다. 0이면 눕기만 한다. 너무 느슨 0.8(가마에서 먼 털까지 서서 공이 뻣뻣해 보인다), 너무 빡빡 0.15(가마 바로 위 털만 서서 거의 안 보인다), 중간 0.4.")]
+        [Range(0f, 2f)] public float standUpLength = 0.4f;
+        [Tooltip("가마(지수가 0이 아닌 영점) 둘레 이 각도(도) 안의 털을 더 굵고 높게 세운다. 0이면 세우지 않는다. 너무 느슨 12(20가닥 넘게 서서 덩어리로 보인다), 너무 빡빡 4(두세 가닥뿐이라 잘 안 보인다), 중간 7(털 2000개에서 5~10가닥).")]
+        [Range(0f, 30f)] public float swirlRadiusDegrees = 7f;
+        [Tooltip("가마 둘레 털 너비 배율. 너무 느슨 4(가마 털이 넓적한 판처럼 뭉개진다), 너무 빡빡 1.5(둘레 털과 굵기가 거의 같아 구별되지 않는다), 중간 2.5.")]
+        [Min(1f)] public float swirlWidthScale = 2.5f;
+        [Tooltip("가마 둘레 털 높이(길이) 배율. 너무 느슨 2.5(가마 털이 공 밖으로 길게 삐져나온다), 너무 빡빡 1.3(다른 털과 높이가 비슷해 솟아 보이지 않는다), 중간 1.8.")]
+        [Min(1f)] public float swirlHeightScale = 1.8f;
+
         [Header("붓 (구 반지름 1 기준, 각거리 라디안)")]
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
