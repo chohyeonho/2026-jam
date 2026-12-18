@@ -115,8 +115,7 @@ title: RibbonChoice
     <<portalwarp cat_portal_enter>>
     <<portrait 주인공 smile>>
     이정: 내일부터 출근 안 해도 되겠는데?
-    // 거대해진 고양이 그림이 오면 바꾼다
-    <<ending main>>
+    <<ending giant>>
     <<stop>>
 -> 풀어 주지 않는다
     <<sfx choice>>
