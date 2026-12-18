@@ -19,6 +19,8 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 - 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다.
 - 장소 이동: `<<move 장소>>`. 문 소리와 발소리와 함께 화면이 어두워지고, 배경을 그 장소로 바꾸고 떠 있던 인물을 모두 내린 뒤 밝아진다. 밝아질 때까지 다음 줄로 가지 않는다. 장소 이름은 배경 목록의 이름이다. 새 장소에서 인물이 나오면 다음 줄에 `<<portrait …>>`를 쓴다.
 - 문 소리, 문 소리 뒤 첫 발까지의 시간, 발소리와 그 수, 간격은 `Assets/ScriptableObjects/Flow/VnMoveSettings.asset`(Create > BeforeJam > VN Move Settings)에서 바꾼다. 이 시간과 간격은 시간 배율을 따라 일시 정지 중에는 멈춘다.
+- 가운데 인물은 아무도 없다가 나오거나 다른 인물로 바뀌면 스며 나오며 조금 올라오고, `hide`로 내리면 흐려지며 사라진다. 같은 인물의 표정만 바뀌면 바로 바뀐다. `<<move>>`로 내릴 때는 화면이 덮여 있어 바로 지운다. 시간과 올라오는 거리는 `Assets/ScriptableObjects/Flow/VnPortraitSettings.asset`(Create > BeforeJam > VN Portrait Settings)에서 바꾼다. 비워 두면 움직이지 않고 바로 바뀐다.
+- 엔딩: `<<ending 이름>>`. 화면이 어두워진 뒤 엔딩 그림을 화면 가득(비율 유지) 띄우고, 넘김 입력(Space, Enter, 왼쪽 클릭, 패드 아래 단추)이 오면 빌드 목록 0번 씬으로 돌아간다. 그림은 VisualNovelStage의 엔딩 목록에 이름으로 둔다. 목록에 없으면 임시 글(처음 「끝」)만 띄운다. 임시 글, 바탕색, 입력을 받기 시작할 때까지의 시간은 `Assets/ScriptableObjects/Flow/VnEndingSettings.asset`(Create > BeforeJam > VN Ending Settings)에서 바꾼다. 지금 대본은 Ending 노드 끝에서 `<<ending main>>`을 부른다.
 
 ## 퍼즐 부르기
 

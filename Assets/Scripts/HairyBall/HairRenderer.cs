@@ -1,12 +1,13 @@
 // 털난 공의 털을 세 층으로 그린다.
 // 1. 바탕 털: 공 몸(Body)에 HairyBallSettings.bodyMaterial(FurBody 셰이더)을 입힌다. 빛 띠 다섯 색에 작은 점과 짧은 획이 빽빽하다.
-// 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 눕는다.
-//    가닥은 세 마디 곡선이라 끝이 옆으로 살짝 휘고 끝으로 갈수록 가늘어진다. 벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않고,
-//    짧을수록 끝을 법선 쪽으로 일으켜 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점)에서 털이 곧게 선다.
-//    그 지점 둘레 털은 더 굵고 높게 세우고 털끝을 그 지점 위 한 꼭짓점 쪽으로 모은다.
-// 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 긴 가닥(spikeStrandCount)이 한 점에서 바깥으로 솟는다.
+// 2. 털결 다발: 뿌리는 피보나치 구로 고르게 두고, 뿌리마다 가닥 몇 개(strandsPerBundle)가 나란히 벡터장 쪽으로 표면에 눕는다.
+//    가닥은 짧고 굵은 뭉툭한 획이다. 길이가 뿌리 간격보다 길어 같은 털결에 놓인 획들이 이어져 줄로 읽힌다.
+//    가닥은 세 마디 곡선이라 끝이 옆으로 살짝 휜다. 벡터가 짧아져도 길이는 기본 길이 아래로 줄이지 않는다.
+//    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
+//    어느 가닥도 표면에서 MaxHeight보다 높이 나가지 않아 공의 윤곽이 둥글게 남는다.
+// 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 짧은 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
 // 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
-// 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다.
+// 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 조금 굵어진다.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,25 +22,32 @@ namespace BeforeJam.HairyBall
         const int IndicesPerStrand = (Rows - 1) * 6;
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
         const int MaxSpikePoints = 8;
-        // 가닥 끝 너비 / 뿌리 너비.
-        const float TipWidthRatio = 0.4f;
+        // 가닥 끝 너비 / 뿌리 너비. 끝이 바늘이 아니라 뭉툭한 획이 된다.
+        const float TipWidthRatio = 0.7f;
         // 다발 안 가닥이 부채처럼 벌어지는 몫(가닥 하나 건널 때).
-        const float StrandFan = 0.12f;
-        // 가닥 하나가 뻗는 길이의 위 한도(기본 길이 hairLength의 배수). 꼬리 부풀림, 솟는 지점 배율, 털끝 들림이 겹쳐도 이 한도를 넘지 않는다.
-        const float MaxReachScale = 1.5f;
+        const float StrandFan = 0.04f;
+        // 벡터가 길 때 털 길이가 늘어나는 배율의 위 한도.
+        const float MaxLengthScale = 1.2f;
+        // 털끝을 법선 쪽으로 드는 몫(길이에 대한 비). 작게 두어 털이 표면에 눕는다.
+        const float TipLift = 0.06f;
+        // 털결 가닥이 표면에서 나갈 수 있는 높이의 위 한도(구 반지름 1 기준). 격자 두 칸쯤이다.
+        const float MaxHeight = 0.08f;
+        // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
+        const float SpikeMaxLength = 0.13f;
+        const float SpikeMaxHeight = 0.12f;
+        // 솟는 지점 한가운데에서 털이 법선 쪽으로 서는 몫의 위 한도.
+        const float SwirlStand = 0.4f;
         // 털 너비 배율의 위 한도.
         const float MaxWidthScale = 1.3f;
         // 진척 1일 때 꼬리 한가운데 털끝을 법선 쪽으로 더 드는 몫.
-        const float TailLift = 0.2f;
-        // 진척 1일 때 털이 눕는 몫의 아래 한도. 벡터가 짧은 꼬리 둘레에서도 털이 곧게 서지 않고 꼬리 쪽으로 눕는다.
-        const float EndLie = 0.75f;
+        const float TailLift = 0.04f;
 
         [Tooltip("털 재질. HairyBallSettings.furMaterial이 있으면 그것을 쓴다.")]
         [SerializeField] Material hairMaterial;
         [Tooltip("뿌리를 구 표면에서 띄우는 높이(구 반지름 1 기준). 몸통 구와 겹쳐 깜박이지 않게 한다.")]
         [SerializeField] float rootLift = 0.002f;
-        [SerializeField] float maxLengthScale = 1.5f;
-        [SerializeField] float tipLiftRatio = 0.25f;
+        [Tooltip("비워 두면 구 위에 그린다. 있으면 털 뿌리와 방향을 그 표면(2층 고양이 몸)으로 옮긴다.")]
+        [SerializeField] BeforeJam.HairyCat.HairSurface surface;
 
         SphereField field;
         ZeroFinder finder;
@@ -57,7 +65,7 @@ namespace BeforeJam.HairyBall
         float progress;
 
         public Mesh Mesh => mesh;
-        /// <summary>꼬리 목표의 진척 0~1. 꼬리 둘레 털이 부풀고 나머지 털 길이가 고르게 되는 정도다.</summary>
+        /// <summary>꼬리 목표의 진척 0~1. 꼬리 둘레 털이 굵어지고 나머지 털 길이가 고르게 되는 정도다.</summary>
         public float Progress => progress;
 
         /// <summary>진척을 바꾼다. 값이 바뀐 때만 다음 LateUpdate에 털을 한 번 고친다.</summary>
@@ -175,9 +183,8 @@ namespace BeforeJam.HairyBall
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
             mesh.SetTriangles(indices, 0, false);
-            float longest = Mathf.Max(maxLengthScale * Mathf.Max(1f, settings.tailBulge) * Mathf.Max(1f, settings.swirlHeightScale),
-                Mathf.Max(1f, settings.spikeLengthScale) * 1.15f);
-            float reach = 1f + rootLift + settings.hairLength * longest * 2f;
+            // 가닥은 표면에서 높이 한도 안에 있다. 다른 표면(고양이 몸)으로 옮겨질 때를 보아 넉넉히 잡는다.
+            float reach = 1f + rootLift + settings.hairLength * 2f + SpikeMaxLength * 2f;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2f * reach));
 
             hairObject.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -219,65 +226,58 @@ namespace BeforeJam.HairyBall
                     ? v / magnitude
                     : Vector3.Cross(n, Mathf.Abs(n.x) < 0.9f ? Vector3.right : Vector3.up).normalized;
                 float relative = magnitude / mean;
-                // 벡터가 짧아도 털 길이는 기본 길이 아래로 줄이지 않는다. 대신 짧을수록 털 끝을 법선 쪽으로 일으킨다.
-                float length = settings.hairLength * Mathf.Clamp(relative, 1f, Mathf.Max(1f, maxLengthScale));
-                float lie = standUp > 1e-6f ? SmoothStep01(relative / standUp) : 1f;
-                if (progress > 0f) lie = Mathf.Lerp(lie, Mathf.Max(lie, EndLie), progress);
-                // 길이 배율은 꼬리 부풀림과 솟는 지점 배율 가운데 큰 것 하나만 쓴다(둘을 곱하지 않는다).
-                float boost = 1f;
-                Vector3 dir = Vector3.Lerp(n, tangent, lie);
-                if (progress > 0f)
-                {
-                    // 털 길이를 기본 길이 쪽으로 고르게(매끈하게) 한 뒤, 꼬리 둘레는 부풀기 배율 쪽으로 늘린다.
-                    length = Mathf.Lerp(length, settings.hairLength, progress);
-                    boost = 1f + (bulge - 1f) * progress * w;
-                }
+                // 벡터가 짧아도 털 길이는 기본 길이 아래로 줄이지 않는다.
+                float length = settings.hairLength * Mathf.Clamp(relative, 1f, MaxLengthScale);
+                // 진척이 오르면 털 길이를 기본 길이 쪽으로 고르게(매끈하게) 한다.
+                if (progress > 0f) length = Mathf.Lerp(length, settings.hairLength, progress);
                 float width = halfWidth;
-                // 털이 뾰족하게 솟는 지점 둘레 털은 더 굵고 높게 세우고, 털끝을 그 지점 위 꼭짓점 쪽으로 기울여
-                // 털끝들이 한 점으로 모이게 한다. 둘레 털이 그 지점 쪽으로 일어선다.
+                // 꼬리 둘레 털은 진척만큼 길이가 아니라 너비로 조금 부푼다.
+                if (progress > 0f) width *= 1f + (bulge - 1f) * progress * w;
+                // 털은 표면에 눕는다. 털이 뾰족하게 솟는 지점 바로 둘레(swirlRadiusDegrees 안)에서만, 벡터가 짧은 만큼 조금 일어서고
+                // 더 굵어지며, 털끝을 그 지점 위 낮은 꼭짓점 쪽으로 기울여 털끝들이 한 점으로 모이게 한다.
+                Vector3 dir = tangent;
                 float swirl = SwirlWeight(n, zeros, swirlRadius, tail, tailRadius, progress, out Vector3 spikeAxis);
                 if (swirl > 0f)
                 {
-                    dir = Vector3.Lerp(dir, n, swirl);
-                    width *= Mathf.Min(MaxWidthScale, Mathf.Lerp(1f, swirlWidth, swirl));
-                    boost = Mathf.Max(boost, Mathf.Lerp(1f, swirlHeight, swirl));
-                    // 꼭짓점: 그 지점의 바깥쪽 축(공 중심에서 영점으로 가는 방향) 위, 가운데 털 끝 높이.
-                    Vector3 apex = spikeAxis * (1f + rootLift + settings.hairLength * swirlHeight);
+                    float stand = standUp > 1e-6f ? 1f - SmoothStep01(relative / standUp) : 0f;
+                    dir = Vector3.Lerp(tangent, n, stand * swirl * SwirlStand);
+                    width *= Mathf.Lerp(1f, swirlWidth, swirl);
+                    // 꼭짓점: 그 지점의 바깥쪽 축(공 중심에서 영점으로 가는 방향) 위, 높이 한도 안.
+                    Vector3 apex = spikeAxis * (1f + rootLift + Mathf.Min(MaxHeight, settings.hairLength * swirlHeight));
                     Vector3 toApex = apex - root;
                     if (toApex.sqrMagnitude > 1e-12f)
                         dir = Vector3.Lerp(dir.normalized, toApex.normalized, swirl * spikeConverge);
                 }
+                width = Mathf.Min(width, halfWidth * MaxWidthScale);
                 dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : n;
                 Vector3 side = Vector3.Cross(n, tangent).normalized;
-                // 꼬리 둘레 털은 진척만큼 더 일어선다.
-                Vector3 lift = n * (tipLiftRatio + TailLift * progress * w);
-                // 배율과 털끝 들림을 다 셈한 뒤 가닥이 뻗는 길이를 한도 안으로 자른다. 1.15는 가닥마다 다른 길이 몫의 끝이다.
-                length *= boost;
-                length = Mathf.Min(length, settings.hairLength * MaxReachScale / (1.15f * Mathf.Max(1f, (dir + lift).magnitude)));
+                // 털끝은 아주 조금만 든다. 꼬리 둘레 털은 진척만큼 조금 더 든다.
+                Vector3 lift = n * (TipLift + TailLift * progress * w);
                 for (int j = 0; j < strandsPerBundle; j++)
                 {
                     int strand = i * strandsPerBundle + j;
                     float offset = j - middle;
                     float h = Hash01(strand * 13 + 5);
-                    // 가닥은 다발 너비 쪽으로 나란히, 뿌리 앞뒤로 조금 어긋나게 둔다. 길이도 가닥마다 0.8~1.15배로 다르다.
+                    // 가닥은 다발 너비 쪽으로 나란히, 뿌리 앞뒤로 조금 어긋나게 둔다. 길이도 가닥마다 0.85~1.15배로 다르다.
                     Vector3 strandRoot = root + side * (offset * spread) + tangent * ((h - 0.5f) * spread);
                     Vector3 strandDir = (dir + side * (offset * StrandFan)).normalized;
-                    float strandLength = length * (0.8f + 0.35f * h);
+                    float strandLength = length * (0.85f + 0.3f * h);
                     // 다발의 가닥은 모두 같은 쪽으로 휜다. 그래서 다발마다 곡선 털결이 같은 쪽으로 흐른다.
                     Vector3 bend = side * (curl * strandLength * (0.7f + 0.6f * Hash01(i * 7 + 3)));
-                    WriteStrand(strand, strandRoot, (strandDir + lift) * strandLength, bend, side, width, n);
+                    WriteStrand(strand, strandRoot, (strandDir + lift) * strandLength, bend, side, width, n, MaxHeight);
                 }
+                if (surface != null) surface.Place(i, n, root, positions, normals, i * strandsPerBundle * VertsPerStrand, strandsPerBundle * VertsPerStrand);
             }
             WriteSpikes(zeros);
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
         }
 
-        // 솟는 털 층: 지수가 0이 아닌 영점마다 어두운 긴 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지며 솟고 끝이 바깥으로 휜다.
+        // 솟는 털 층: 지수가 0이 아닌 영점마다 어두운 짧은 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
         void WriteSpikes(IReadOnlyList<Zero> zeros)
         {
             int first = roots.Length * strandsPerBundle;
-            float length = settings.hairLength * Mathf.Max(1f, settings.spikeLengthScale);
+            float length = Mathf.Min(SpikeMaxLength, settings.hairLength * Mathf.Max(0f, settings.spikeLengthScale));
             float halfWidth = settings.spikeWidth * 0.5f;
             float fan = Mathf.Max(0f, settings.spikeFan);
             int slot = 0;
@@ -302,8 +302,9 @@ namespace BeforeJam.HairyBall
                         Vector3 side = e2 * Mathf.Cos(theta) - e1 * Mathf.Sin(theta);
                         float strandLength = length * (0.85f + 0.3f * h) * fade;
                         Vector3 reach = (axis + radial * (fan * (0.7f + 0.6f * h))).normalized * strandLength;
-                        WriteStrand(strand, basePoint + radial * 0.008f, reach, radial * (0.2f * strandLength), side, halfWidth, axis);
+                        WriteStrand(strand, basePoint + radial * 0.008f, reach, radial * (0.2f * strandLength), side, halfWidth, axis, SpikeMaxHeight);
                     }
+                    if (surface != null) surface.Place(-1, axis, basePoint, positions, normals, (first + slot * spikeStrands) * VertsPerStrand, spikeStrands * VertsPerStrand);
                     slot++;
                 }
             }
@@ -316,13 +317,17 @@ namespace BeforeJam.HairyBall
         }
 
         // 가닥 하나: 뿌리 root에서 reach로 뻗고, 끝으로 갈수록 bend만큼 (u 제곱으로) 휘며, 폭은 뿌리 halfWidth에서 끝 TipWidthRatio배로 준다.
-        void WriteStrand(int strand, Vector3 root, Vector3 reach, Vector3 bend, Vector3 side, float halfWidth, Vector3 normal)
+        // 마디마다 표면(단위 구)에서의 높이를 maxHeight 안으로 누른다. 그래서 어느 가닥도 공 윤곽 밖으로 길게 나가지 않는다.
+        void WriteStrand(int strand, Vector3 root, Vector3 reach, Vector3 bend, Vector3 side, float halfWidth, Vector3 normal, float maxHeight)
         {
             int v = strand * VertsPerStrand;
+            float limit = 1f + rootLift + maxHeight;
             for (int r = 0; r < Rows; r++)
             {
                 float u = r / (float)(Rows - 1);
                 Vector3 p = root + reach * u + bend * (u * u);
+                float radius = p.magnitude;
+                if (radius > limit) p *= limit / radius;
                 Vector3 half = side * (halfWidth * Mathf.Lerp(1f, TipWidthRatio, u));
                 positions[v + r * 2] = p - half;
                 positions[v + r * 2 + 1] = p + half;
