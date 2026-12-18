@@ -20,13 +20,13 @@ MonoBehaviour:
   feather: 0.15
   effect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
   shader: {fileID: 4800000, guid: 7b2c9d14e6a84f03b5d1c08e9a3f6247, type: 3}
-  count: 40
+  count: 24
   travelSeconds: 2.4
   swirlTurns: 1.25
   accelerate: 2.5
   tailSegments: 14
   tailLength: 0.1
-  pixelCell: 0.011
+  pixelCell: 0.008
   startRadius: 0.95
   endRadius: 0.04
   moteSize: 0.22
@@ -37,6 +37,6 @@ MonoBehaviour:
   fadeIn: 0.08
   fadeOut: 0.15
   hueShift: 0
-  glowColor: {r: 0.93, g: 0.86, b: 1, a: 1}
+  glowColor: {r: 0.86, g: 0.76, b: 1, a: 1}
   whiten: 1
-  intensity: 1.5
+  intensity: 1.1

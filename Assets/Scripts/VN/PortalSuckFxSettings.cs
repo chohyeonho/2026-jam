@@ -38,7 +38,7 @@ namespace BeforeJam.VN
         [Tooltip("타원 안에만 그리는 UI 셰이더(BeforeJam/VN/PortalSuckFx)")]
         public Shader shader;
         [Tooltip("한꺼번에 떠 있는 빛의 수")]
-        [Range(1, 64)] public int count = 40;
+        [Range(1, 64)] public int count = 24;
         [Tooltip("빛 하나가 둘레에서 가운데까지 가는 데 걸리는 초")]
         [Min(0.05f)] public float travelSeconds = 2.4f;
         [Tooltip("가운데로 가는 동안 도는 바퀴 수. 0이면 곧게 들어간다")]
@@ -50,7 +50,7 @@ namespace BeforeJam.VN
         [Tooltip("꼬리의 길이(가는 길의 비율). 지나온 길을 따라 놓이므로 휘어 보인다")]
         [Range(0f, 0.5f)] public float tailLength = 0.1f;
         [Tooltip("꼬리 한 칸의 크기. 타원 높이에 대한 비율. 꼬리는 이 크기의 모눈에 맞춰 끊겨 놓인다")]
-        [Range(0.002f, 0.05f)] public float pixelCell = 0.011f;
+        [Range(0.002f, 0.05f)] public float pixelCell = 0.008f;
         [Tooltip("빛이 나타나는 자리. 1이 타원 둘레, 0이 가운데")]
         [Range(0f, 1.5f)] public float startRadius = 0.95f;
         [Tooltip("빛이 사라지는 자리. 1이 타원 둘레, 0이 가운데")]
@@ -71,12 +71,12 @@ namespace BeforeJam.VN
         [Range(0f, 0.5f)] public float fadeOut = 0.15f;
         [Tooltip("색상환에서 돌리는 각도, 도. whiten 이 1이면 쓰이지 않는다")]
         [Range(-180f, 180f)] public float hueShift = 0f;
-        [Tooltip("빛의 빛깔. 그림의 보라와 갈리게 밝은 연보라 흰색")]
-        public Color glowColor = new Color(0.93f, 0.86f, 1f, 1f);
+        [Tooltip("빛의 빛깔. 그림의 보라와 갈리게 밝은 연보라")]
+        public Color glowColor = new Color(0.86f, 0.76f, 1f, 1f);
         [Tooltip("효과 그림의 제 색을 버리고 위 빛깔로 칠하는 정도. 1이면 다 그 빛깔이다")]
         [Range(0f, 1f)] public float whiten = 1f;
         [Tooltip("밝기")]
-        [Min(0f)] public float intensity = 1.5f;
+        [Min(0f)] public float intensity = 1.1f;
 
         public bool Matches(Sprite sprite)
         {
@@ -96,6 +96,7 @@ namespace BeforeJam.VN
     {
         public const string ObjectName = "Portal Suck Fx";
         const float GoldenAngle = 2.399963f;
+        const float TailEndSize = 0.4f; // 꼬리 끝 칸의 크기(머리 쪽 칸에 대한 배율)
         static readonly int EllipseCenterId = Shader.PropertyToID("_EllipseCenter");
         static readonly int EllipseAxisXId = Shader.PropertyToID("_EllipseAxisX");
         static readonly int EllipseAxisYId = Shader.PropertyToID("_EllipseAxisY");
@@ -273,14 +274,18 @@ namespace BeforeJam.VN
                     Image seg = tails[i * tailPer + k];
                     if (seg == null) continue;
                     float q = p - settings.tailLength * (k + 1) / tailPer;
-                    float segFade = fade * (1f - (float)k / tailPer);
-                    bool segShow = q > 0f && segFade > 0.001f;
+                    // 머리에서 멀수록 옅고 가늘다: 불투명도는 끝으로 갈수록 더 빨리 줄고, 칸은 끝에서 TailEndSize 배까지 줄어든다.
+                    float along = (float)k / tailPer;
+                    // 가운데에서 꺼지는 구간에서는 칸도 같이 줄어 사라진다(크고 옅은 칸이 가운데에 남지 않게).
+                    float nearEnd = 1f - Mathf.SmoothStep(0f, 1f, settings.fadeOut > 0f ? (q - (1f - settings.fadeOut)) / settings.fadeOut : 0f);
+                    float segFade = fade * (1f - along) * (1f - along) * nearEnd;
+                    float side = cellSize * Mathf.Lerp(1f, TailEndSize, along) * nearEnd;
+                    bool segShow = q > 0f && segFade > 0.001f && side >= 0.5f;
                     if (seg.enabled != segShow) seg.enabled = segShow;
                     if (!segShow) continue;
                     Vector2 where = Point(q, angle, halfW, halfH);
                     where.x = Mathf.Round(where.x / cellSize) * cellSize;
                     where.y = Mathf.Round(where.y / cellSize) * cellSize;
-                    float side = cellSize * (k * 3 < tailPer ? 2f : 1f);
                     RectTransform sr = seg.rectTransform;
                     sr.sizeDelta = new Vector2(side, side);
                     sr.anchoredPosition = where;
