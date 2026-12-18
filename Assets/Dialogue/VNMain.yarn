@@ -63,6 +63,7 @@ title: Floor1_After
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
 <<sfx portal>>
+고양이: 차원문이 열렸다냥!
 주인공: 들어간다.
 <<background floor1>>
 <<portrait 주인공 smile>>
