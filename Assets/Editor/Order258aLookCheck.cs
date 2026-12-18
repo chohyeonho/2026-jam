@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderSty1LookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "sty1";
+    const string Tag = "dot1";
     const string StateKey = "Order" + Tag + "Look.State";
     const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
     const float StepDegrees = 2f;
