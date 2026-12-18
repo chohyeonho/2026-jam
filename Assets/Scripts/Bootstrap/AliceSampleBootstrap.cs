@@ -40,9 +40,13 @@ namespace Bootstrap
 
         void Awake()
         {
-            runner.AddCommandHandler("show_window", (Action<string>)windows.Show);
-            runner.AddCommandHandler("hide_window", (Action<string>)windows.Hide);
-            runner.AddCommandHandler("aim_shake", (Action<float>)aim.SetSwayMultiplier);
+            // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는
+            // 인스턴스 명령으로 만들어 먼저 가로채고, <<show_window clock>>에서 인자 수가 맞지 않는다며 실패한다(PuzzleCommand와 같다).
+            runner.AddCommandHandler("show_window", (Action<string>)(windowName => windows.Show(windowName)));
+            // 람다로 감싼다(위와 같은 까닭).
+            runner.AddCommandHandler("hide_window", (Action<string>)(windowName => windows.Hide(windowName)));
+            // 람다로 감싼다(위와 같은 까닭).
+            runner.AddCommandHandler("aim_shake", (Action<float>)(multiplier => aim.SetSwayMultiplier(multiplier)));
             aim.TimeLimitEnded += OnTimeLimitEnded;
         }
 
