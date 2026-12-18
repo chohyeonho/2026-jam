@@ -1,20 +1,26 @@
 title: Start
 ---
 <<declare $puzzle_cleared = false>>
+<<portrait 주인공 normal>>
 주인공: 또 일이야.
 주인공: 문 닫은 장난감 백화점은 밤마다 이렇게 조용하다니까.
 점장: 3층 진열대가 또 엉망이야. 아침 전에 다 맞춰 놔.
+<<portrait 주인공 sad>>
 주인공: 어제 다 맞춰 놨는데요?
 점장: 밤사이에 누가 흩어 놨나 봐. 부탁해.
 -> 주인공: 알겠어요. 바로 갈게요.
     점장: 역시 믿을 건 너뿐이야.
 -> 주인공: 이번 달 시급 좀 올려 주시면요.
+    <<portrait 주인공 smile>>
     점장: 일 끝나고 이야기하자.
+<<portrait 주인공 normal>>
 주인공: 좋아, 시작해 볼까.
 <<puzzle 1>>
 <<if $puzzle_cleared>>
+    <<portrait 주인공 smile>>
     주인공: 됐다. 오늘은 일찍 퇴근이다.
 <<else>>
+    <<portrait 주인공 sad>>
     주인공: 안 맞네. 처음부터 다시 해야겠다.
 <<endif>>
 ===

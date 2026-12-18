@@ -153,7 +153,13 @@ MonoBehaviour:
   portrait: {fileID: 1251702065}
   face: {fileID: 0}
   backgrounds: []
-  portraits: []
+  portraits:
+  - name: "\uC8FC\uC778\uACF5 normal"
+    sprite: {fileID: 21300000, guid: 4e4690203447431288a741280c762e3a, type: 3}
+  - name: "\uC8FC\uC778\uACF5 smile"
+    sprite: {fileID: 21300000, guid: aaee1f5a132644f88d2a06080dc3f82f, type: 3}
+  - name: "\uC8FC\uC778\uACF5 sad"
+    sprite: {fileID: 21300000, guid: e959b010546f456e8147003c76aba6a0, type: 3}
 --- !u!4 &255136748
 Transform:
   m_ObjectHideFlags: 0
@@ -411,10 +417,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1363037701}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 720, y: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 400, y: 80}
+  m_SizeDelta: {x: 364, y: 520}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!1 &1363037700
 GameObject:
