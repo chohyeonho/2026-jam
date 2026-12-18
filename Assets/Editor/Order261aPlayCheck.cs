@@ -1,4 +1,4 @@
-// 주문 261의 temp 실행 확인. 가지 t261a에만 둔다. develop에 합치지 않는다.
+// 주문 261의 temp 실행 확인. 가지 tarw1에만 둔다. develop에 합치지 않는다.
 // HairyBallSandbox를 Play로 열고 화살표 겹을 세 번 찍는다: 빗기 전, 화면 오른쪽 반을 꼬리 쪽으로 빗은 뒤, 장을 꼬리 쪽 방향으로 채운 뒤.
 using System;
 using System.IO;
@@ -9,15 +9,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class Order261aPlayCheck
+static class Orderarw1PlayCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Marker = Folder + "261a.marker";
-    const string Report = Folder + "261a_play.txt";
-    const string BeforePicture = Folder + "261a_before.png";
-    const string HalfPicture = Folder + "261a_half.png";
-    const string DonePicture = Folder + "261a_done.png";
-    const string StateKey = "Order261a.State";
+    const string Marker = Folder + "arw1.marker";
+    const string Report = Folder + "arw1_play.txt";
+    const string BeforePicture = Folder + "arw1_before.png";
+    const string HalfPicture = Folder + "arw1_half.png";
+    const string DonePicture = Folder + "arw1_done.png";
+    const string StateKey = "Orderarw1.State";
     const int Passes = 12;
     const float StrokeRadians = 0.2f;
 
@@ -36,7 +36,7 @@ static class Order261aPlayCheck
     static ArrowGuideLayer layer;
     static Vector3 tail;
 
-    static Order261aPlayCheck()
+    static Orderarw1PlayCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
