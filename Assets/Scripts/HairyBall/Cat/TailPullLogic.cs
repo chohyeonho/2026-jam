@@ -3,6 +3,7 @@
 // 끝점은 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점이고(TipOnPlane), 꼬리는 뿌리에서 그 끝점까지 휘어 이어진다(Curve).
 // 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '꼬리 끝(지금 교점)이 뿌리에서, 잡은 순간의 거리보다 더 멀어진 거리'로 세고(PulledFromRoot. 뿌리 쪽으로 끌면 0이다), 1에 닿으면 꼬리가 뽑힌다(한 번만).
 // 그 전에 놓으면 당긴 양과 따라가는 몫이 0으로 되돌아간다(따라가는 몫은 SmoothDamp로 부드럽게). 입력과 그림은 TailPullLayer가 맡는다.
+using DG.Tweening;
 using UnityEngine;
 
 namespace BeforeJam.HairyBall
@@ -15,6 +16,19 @@ namespace BeforeJam.HairyBall
         public const float CurveBend = 0.3f;
         /// <summary>놓은 뒤 꼬리 끝이 제자리로 되돌아가는 부드러운 시간(초, SmoothDamp의 smoothTime).</summary>
         public const float ReturnSmoothSeconds = 0.12f;
+        /// <summary>꼬리가 퉁 하고 제자리로 돌아가는 탄성의 길이(초). 충분히 당겨 클리어된 순간과, 덜 당기고 놓은 때에 같이 쓴다.</summary>
+        public const float SnapSeconds = 0.6f;
+        /// <summary>그 탄성이 한 번 떠는 주기(초). 0.6초 동안 제자리를 지나쳤다가(당긴 거리의 25%쯤) 되돌아 떨며(6%, 1.6%) 멎는다.</summary>
+        public const float SnapPeriodSeconds = 0.24f;
+        /// <summary>그 탄성의 진폭(DOTween의 OutElastic amplitude).</summary>
+        public const float SnapAmplitude = 1f;
+
+        /// <summary>퉁 돌아가는 탄성에서, 시작한 뒤 흐른 몫 t(0~1)일 때 꼬리 끝이 당겨진 자리 쪽에 남은 몫. 1에서 시작해 0에서 멎고, 사이에 0 아래로(제자리를 지나쳐) 내려갔다가 떤다.
+        /// DOTween의 Ease.OutElastic 그대로다(TailPullLayer가 돌리는 트윈과 같은 곡선).</summary>
+        public static float SnapFollow(float t)
+        {
+            return DOVirtual.EasedValue(1f, 0f, Mathf.Clamp01(t), Ease.OutElastic, SnapAmplitude, SnapPeriodSeconds / SnapSeconds);
+        }
 
         /// <summary>점 p에서 선분 a-b까지의 거리.</summary>
         public static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
@@ -156,6 +170,12 @@ namespace BeforeJam.HairyBall
         Vector2 root;
         float grabDistance;
         float followVelocity;
+        float snapClock;
+
+        /// <summary>꼬리가 퉁 하고 제자리로 돌아가는 중인지(충분히 당겨 클리어된 직후나, 덜 당기고 놓은 직후).</summary>
+        public bool Snapping { get; private set; }
+        /// <summary>참이면 돌아가는 탄성을 밖(TailPullLayer의 DOTween 트윈)이 SetFollow로 넣고, Tick은 따라가는 몫을 건드리지 않는다.</summary>
+        public bool ExternalSnap { get; set; }
 
         /// <summary>당기기가 켜져 있는지. 정리가 끝나기 전에는 꺼 둔다.</summary>
         public bool Enabled { get; set; }
@@ -180,6 +200,7 @@ namespace BeforeJam.HairyBall
             Pulled = 0f;
             Follow = 1f;
             followVelocity = 0f;
+            Snapping = false;
             return true;
         }
 
@@ -200,20 +221,50 @@ namespace BeforeJam.HairyBall
             if (!Grabbing || IsOut) return false;
             Pulled = Mathf.Clamp01(pulled);
             if (Pulled < 1f) return false;
+            // 충분히 당긴 순간이 클리어다. 꼬리는 뽑혀 나가지 않고, 놓은 고무줄처럼 제자리로 퉁 돌아간다.
             IsOut = true;
+            StartSnap();
             Grabbing = false;
             return true;
         }
 
         /// <summary>포인터를 놓은 때.</summary>
-        public void End() => Grabbing = false;
+        public void End()
+        {
+            if (!Grabbing) return;
+            Grabbing = false;
+            StartSnap();
+        }
+
+        void StartSnap()
+        {
+            snapClock = 0f;
+            Snapping = Follow != 0f;
+        }
+
+        /// <summary>돌아가는 탄성의 값을 밖에서 넣는다(트윈이 부른다). 0 아래면 제자리를 지나친 것이다.</summary>
+        public void SetFollow(float follow)
+        {
+            if (Snapping) Follow = follow;
+        }
+
+        /// <summary>돌아가는 탄성을 끝낸다: 꼬리는 제자리다.</summary>
+        public void FinishSnap()
+        {
+            if (!Snapping) return;
+            Snapping = false;
+            Follow = 0f;
+        }
 
         /// <summary>시간이 흐른 만큼: 잡고 있지 않고 아직 안 뽑혔으면 당긴 양과 따라가는 몫이 0으로 되돌아간다.</summary>
         public void Tick(float deltaSeconds, float returnSeconds)
         {
-            if (Grabbing || IsOut) return;
-            Pulled = TailPullLogic.Return(Pulled, deltaSeconds, returnSeconds);
-            Follow = TailPullLogic.ReturnSmooth(Follow, ref followVelocity, deltaSeconds);
+            if (Grabbing) return;
+            if (!IsOut) Pulled = TailPullLogic.Return(Pulled, deltaSeconds, returnSeconds);
+            if (!Snapping || ExternalSnap) return;
+            snapClock += Mathf.Max(deltaSeconds, 0f);
+            if (snapClock >= TailPullLogic.SnapSeconds) FinishSnap();
+            else Follow = TailPullLogic.SnapFollow(snapClock / TailPullLogic.SnapSeconds);
         }
 
         /// <summary>처음으로 되돌린다.</summary>
@@ -223,6 +274,7 @@ namespace BeforeJam.HairyBall
             IsOut = false;
             Pulled = 0f;
             Follow = 0f;
+            Snapping = false;
             grabDistance = 0f;
         }
     }

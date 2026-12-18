@@ -126,6 +126,36 @@ namespace BeforeJam.HairyBall
 
         void OnChanged() => dirty = true;
 
+        /// <summary>center(장의 로컬 단위 벡터) 둘레 radiusRadians 안의 털끝을 바깥으로 height까지(한가운데에서 가장 많이, 반지름 끝에서 0) 민다. 뿌리는 그대로라 털이 그 자리에서 부푼다.
+        /// 이번 프레임의 털 위에 한 번 얹는 것이고, 다음 프레임에 털을 다시 그리게 해 둔다. 부푸는 동안 매 프레임 털이 그려진 뒤(LateUpdate 뒤)에 부른다. height가 0이면 다시 그리게만 한다. 별똥별(MeteorTangle)이 쓴다.</summary>
+        public void Bump(Vector3 center, float radiusRadians, float height)
+        {
+            dirty = true;
+            if (mesh == null || positions == null || height <= 0f || radiusRadians <= 0f || center.sqrMagnitude < 1e-12f) return;
+            Vector3 c = center.normalized;
+            int strands = positions.Length / VertsPerStrand;
+            for (int s = 0; s < strands; s++)
+            {
+                int v = s * VertsPerStrand;
+                Vector3 strandRoot = (positions[v] + positions[v + 1]) * 0.5f;
+                if (strandRoot.sqrMagnitude < 1e-8f) continue;
+                Vector3 n = strandRoot.normalized;
+                float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(n, c), -1f, 1f));
+                if (distance >= radiusRadians) continue;
+                float u = distance / radiusRadians;
+                float weight = 1f - u * u * (3f - 2f * u);
+                Vector3 spread = Vector3.ProjectOnPlane(n - c, n);
+                spread = spread.sqrMagnitude > 1e-10f ? spread.normalized : Vector3.zero;
+                for (int r = 1; r < Rows; r++)
+                {
+                    Vector3 push = (n + spread * (0.6f * u)) * (height * weight * r / (Rows - 1)); // 바깥으로 솟으면서 닿은 자리에서 옆으로도 벌어져, 정면에서 봐도 부푼 것이 보인다
+                    positions[v + r * 2] += push;
+                    positions[v + r * 2 + 1] += push;
+                }
+            }
+            mesh.SetVertices(positions);
+        }
+
         void LateUpdate()
         {
             bool cameraMoved = ReadCamera();

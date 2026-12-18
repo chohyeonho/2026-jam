@@ -5,6 +5,7 @@
 // 상태는 모두 이 컴포넌트의 칸에 둔다(static 없음). 씬이 다시 열리면 새로 만들어져 시간이 가득 찬다.
 // 화면 오른쪽 위에 '시간' 글자와 막대 하나를 그린다. 막대는 남은 시간의 몫이고, 화면 글(ZeroHud)의 캔버스에 실행 때 만든다.
 // 클래스 이름은 체력이던 때의 것을 그대로 둔다(씬과 다른 코드가 이 이름으로 붙인다).
+using BeforeJam.Core;
 using BeforeJam.Flow;
 using TMPro;
 using UnityEngine;
@@ -24,6 +25,8 @@ namespace BeforeJam.HairyBall
         const string LabelText = "시간";
         static readonly Color BackColor = new Color32(0x30, 0x1F, 0x32, 0xFF);
         static readonly Color FillColor = new Color32(0xFF, 0xBC, 0x72, 0xFF);
+        // 남은 시간을 알리며 깜빡여 켜졌을 때의 채움 색(털 팔레트의 붉은 주황). 글자는 배경에 묻히지 않게 흰색 그대로 둔다.
+        static readonly Color WarnColor = new Color32(0xD8, 0x5D, 0x45, 0xFF);
 
         HairyBallSettings settings;
         WarpLevel warp;
@@ -32,6 +35,13 @@ namespace BeforeJam.HairyBall
         bool failed;
         GameObject bar;
         RectTransform fill;
+        Image fillImage;
+        bool started;
+        bool cleared;
+        bool wasWarning;
+        float lastWarnPhase;
+        int ticks;
+        bool ducking;
 
         float Limit => settings != null ? Mathf.Max(0f, settings.timeLimitSeconds) : 0f;
 
@@ -43,6 +53,10 @@ namespace BeforeJam.HairyBall
         public float Fraction => settings == null ? 0f : PlayerHealthLogic.Fraction(Limit, Health);
         /// <summary>시간이 다했는지. 꺼 두었으면 늘 false다.</summary>
         public bool IsDead => settings != null && settings.warpHealthEnabled && Health <= 0f;
+        /// <summary>남은 시간을 알리는 중인지(막대가 붉게 물들었다 돌아오기를 되풀이한다).</summary>
+        public bool IsWarning => settings != null && settings.warpHealthEnabled && PlayerHealthLogic.IsWarning(Health, settings.timeWarnSeconds, started, cleared);
+        /// <summary>알리는 동안 깜빡임의 자리 0~1(0에서 가장 붉다). 알리지 않으면 0.</summary>
+        public float WarnPhase => IsWarning ? PlayerHealthLogic.WarnPhase(Health, settings.timeWarnSeconds, settings.timeWarnBlinkHz, settings.timeWarnFastSeconds, settings.timeWarnFastBlinkHz) : 0f;
         /// <summary>시간이 다해 실패를 처리했는지(퍼즐로 열렸으면 PuzzleFlow.Finish(false)를 부른 뒤).</summary>
         public bool HasFailed => failed;
 
@@ -63,6 +77,9 @@ namespace BeforeJam.HairyBall
             this.goal = goal;
             elapsed = 0f;
             failed = false;
+            wasWarning = false;
+            ticks = 0;
+            ReleaseDuck();
             BuildBar(hudRoot);
             RefreshBar();
         }
@@ -78,6 +95,8 @@ namespace BeforeJam.HairyBall
         /// <summary>Tick과 같고, 처음 빗었는지와 정리 끝을 직접 준다.</summary>
         public void Step(float deltaSeconds, bool started, bool cleared)
         {
+            this.started = started;
+            this.cleared = cleared;
             if (settings == null || !settings.warpHealthEnabled)
             {
                 RefreshBar();
@@ -86,6 +105,8 @@ namespace BeforeJam.HairyBall
 
             elapsed = PlayerHealthLogic.Elapse(elapsed, Limit, deltaSeconds, started, cleared);
             RefreshBar();
+            TickSound();
+            DuckBgm(deltaSeconds);
 
             if (!failed && PlayerHealthLogic.IsOver(Limit, elapsed, cleared))
             {
@@ -94,8 +115,43 @@ namespace BeforeJam.HairyBall
             }
         }
 
+        // 경고 중 막대가 가장 붉어지는 순간(깜빡임의 자리가 한 바퀴 돌아 0이 될 때와 경고가 시작될 때)마다 째깍과 똑딱을 번갈아 낸다.
+        void TickSound()
+        {
+            bool warning = IsWarning;
+            float phase = WarnPhase;
+            if (warning && (!wasWarning || phase < lastWarnPhase))
+            {
+                TimeWarnSoundSettings sound = TimeWarnSoundSettings.Current;
+                SoundManager.PlaySfx(sound.ClipFor(ticks), sound.Volume);
+                ticks++;
+            }
+
+            wasWarning = warning;
+            lastWarnPhase = phase;
+        }
+
+        // 경고가 한 번 시작되면 배경음을 줄이고, 이 층이 사라질 때(퍼즐 씬이 닫힐 때)까지 줄인 채 둔다. 클리어로 배경음이 멈출 때도 다시 커지지 않는다.
+        void DuckBgm(float deltaSeconds)
+        {
+            if (IsWarning) ducking = true;
+            if (!ducking) return;
+            TimeWarnSoundSettings sound = TimeWarnSoundSettings.Current;
+            float target = sound.BgmDuck;
+            float now = SoundManager.BgmDuck;
+            float seconds = sound.BgmDuckSeconds;
+            SoundManager.BgmDuck = seconds <= 0f ? target : Mathf.MoveTowards(now, target, Mathf.Max(0f, deltaSeconds) * (1f - target) / seconds);
+        }
+
+        void ReleaseDuck()
+        {
+            if (ducking) SoundManager.BgmDuck = 1f;
+            ducking = false;
+        }
+
         void OnDestroy()
         {
+            ReleaseDuck();
             if (bar != null) Destroy(bar);
         }
 
@@ -160,7 +216,7 @@ namespace BeforeJam.HairyBall
             fill.anchorMax = Vector2.one;
             fill.offsetMin = Vector2.zero;
             fill.offsetMax = Vector2.zero;
-            var fillImage = fillObject.AddComponent<Image>();
+            fillImage = fillObject.AddComponent<Image>();
             fillImage.color = FillColor;
             fillImage.raycastTarget = false;
         }
@@ -171,6 +227,12 @@ namespace BeforeJam.HairyBall
             bool show = settings != null && settings.warpHealthEnabled;
             if (bar.activeSelf != show) bar.SetActive(show);
             if (fill != null) fill.anchorMax = new Vector2(Fraction, 1f);
+
+            // 남은 시간이 적으면 채움이 평소 색과 붉은 주황 사이를 부드럽게 오간다(깜빡임의 자리 0에서 가장 붉다).
+            float red = IsWarning ? 0.5f + 0.5f * Mathf.Cos(WarnPhase * 2f * Mathf.PI) : 0f;
+            if (fillImage != null) fillImage.color = Color.Lerp(FillColor, WarnColor, red);
+            float pulse = settings != null ? settings.timeWarnPulse * red : 0f;
+            bar.transform.localScale = Vector3.one * (1f + pulse);
         }
     }
 }
