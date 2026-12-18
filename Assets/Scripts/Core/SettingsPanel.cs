@@ -8,9 +8,10 @@ namespace BeforeJam.Core
 {
     /// <summary>
     /// 설정 창. 코드로 만든다(1920x1080 기준). 화면 왼쪽의 어두운 판 위에 제목 '설정',
-    /// 슬라이드 셋(전체 소리, 배경음, 효과음. 0~200%, 100% 가 막대 한가운데), '전체 화면' 토글, '닫기' 단추.
+    /// 슬라이드 셋(전체 소리, 배경음, 효과음. 0~200%, 100% 가 막대 한가운데), '전체 화면' 토글과 그 옆의 안내 글 'F: 전체 화면', '닫기' 단추.
+    /// 판은 메인화면의 제목 끝까지 덮는다(너비 BoardWidth).
     /// 슬라이드를 움직이면 곧바로 GameSettings 에 쓴다. 토글은 GameSettings.IsFullscreen 을 보이고 SetFullscreen 을 부른다.
-    /// GameSettings.Changed 를 들어 단축키(Alt+Enter, Esc)로 바뀌어도 같은 상태를 보인다.
+    /// GameSettings.Changed 를 들어 단축키로 화면 모드가 바뀌어도 같은 상태를 보인다.
     /// 닫을 때 GameSettings.Save 를 부른다. Esc 로는 닫히지 않는다.
     /// 글꼴은 메인화면과 같은 FadePauseSettings 의 제목 글꼴이다.
     /// SettingsPanel.Open() 으로 열고 Close() 로 닫는다. 떠 있는 동안 뒤의 화면은 눌리지 않는다.
@@ -18,6 +19,12 @@ namespace BeforeJam.Core
     public sealed class SettingsPanel : MonoBehaviour
     {
         const int SortingOrder = 20100; // 메인화면(20000) 위
+
+        // 판의 너비. 왼쪽 변이 x 100 이라 오른쪽 변은 x 950: 메인화면 제목의 끝(x 940 쯤)까지 덮고, 그림의 고양이(x 950 부터)는 덮지 않는다.
+        const float BoardWidth = 850f;
+
+        // 전체 화면을 켜고 끄는 키의 이름. 안내 글에만 쓴다. 키를 듣는 쪽(GameSettingsRunner)에 키 상수가 생기면 그것에서 읽는다.
+        const string FullscreenKeyName = "F";
 
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
         static readonly Color BoardColor = new Color(0.13f, 0.11f, 0.2f, 1f); // 불투명: 뒤의 제목과 단추가 비치지 않게
@@ -133,7 +140,7 @@ namespace BeforeJam.Core
             var boardGo = new GameObject("Board", typeof(RectTransform));
             boardGo.transform.SetParent(transform, false);
             var board = (RectTransform)boardGo.transform;
-            TopLeft(board, new Vector2(100f, -100f), new Vector2(800f, 880f));
+            TopLeft(board, new Vector2(100f, -100f), new Vector2(BoardWidth, 880f));
             boardGo.AddComponent<Image>().color = Color.Lerp(BoardColor, CreamColor, 0.6f);
             var innerGo = new GameObject("Inner", typeof(RectTransform));
             innerGo.transform.SetParent(board, false);
@@ -153,6 +160,9 @@ namespace BeforeJam.Core
 
             MakeText(board, "Fullscreen Label", "전체 화면", font, 44f, CreamColor, new Vector2(40f, -550f), new Vector2(240f, 70f), TextAlignmentOptions.MidlineLeft);
             fullscreenToggle = MakeToggle(board, new Vector2(290f, -553f));
+            // 토글 옆의 작은 안내 글: 같은 글꼴, 작은 크기, 흐린 색.
+            MakeText(board, "Fullscreen Hint", FullscreenKeyName + ": 전체 화면", font, 30f, WithAlpha(CreamColor, 0.6f),
+                new Vector2(390f, -550f), new Vector2(380f, 70f), TextAlignmentOptions.MidlineLeft);
             fullscreenToggle.SetIsOnWithoutNotify(GameSettings.IsFullscreen);
             fullscreenToggle.onValueChanged.AddListener(on =>
             {
