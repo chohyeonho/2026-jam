@@ -234,6 +234,8 @@ namespace BeforeJam.HairyBall
                 if (HasCatSurface()) return null;
                 look = BallCatLook.Ball;
             }
+            // 퍼즐로 열렸으면 층 번호로 본보기를 바꾼다(2층은 Slim). 샌드박스로 혼자 열었으면 그대로다.
+            look = BallCatLook.ForFloor(look, BeforeJam.Flow.PuzzleFlow.IsRunning ? BeforeJam.Flow.PuzzleFlow.Number : 0);
             BallCatParts parts = brush.GetComponent<BallCatParts>();
             if (parts != null) return parts;
             parts = brush.gameObject.AddComponent<BallCatParts>();

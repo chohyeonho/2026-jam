@@ -170,15 +170,17 @@
 
 VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
 
-1. 지금 퍼즐 1번이 이 씬을 연다(`PuzzleFlowSettings`의 floor1Scene, 빌드 목록에 들어 있다).
+1. 퍼즐 1번은 이제 이 씬이 아니라 `BallCatSandbox`를 연다(`PuzzleFlowSettings`의 floor1Scene, 아래 '1층과 2층 고양이'). 이 씬은 빌드 목록에 남아 있고 샌드박스로 혼자 열 수 있다. floor1Scene을 `HairyBallSandbox`로 되돌리면 다시 이 씬이 열린다.
 2. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
 
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
-## 2층 고양이
+## 1층과 2층 고양이
 
-2층 고양이는 이제 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다.
+1층과 2층 고양이는 둘 다 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor1Scene과 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다. 빗질, 목표 판정, 느낌표, 동그라미, 꼬리 자라기는 털난 공과 같은 코드로 돈다.
+생김새는 층 번호로 갈린다(`BallCatLook.ForFloor`, `BallCatParts`의 `BallCatBootstrap.Attach`가 `PuzzleFlow.Number`를 읽는다): 1층은 기본 고양이(Default), 2층은 날씬한 고양이(Slim: 몸이 조금 작고 귀가 길고 꼬리가 길고 가늘다). 퍼즐로 열지 않고 씬을 혼자 열면 Default다.
+털난 공만 고친 것(`HairyBallSandbox.unity`, `HairyBallSettings.asset`)은 1층에 나오지 않으니 `BallCatSandbox.unity`와 `BallCatSettings.asset`에도 같이 넣는다.
 Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새의 본보기로만 남긴다. 아래 글은 그 본보기 씬의 설명이다.
 
 `Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.

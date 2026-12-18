@@ -160,6 +160,17 @@ public class BallCatLogicTests
     }
 
     [Test]
+    public void ForFloor_SecondFloorTurnsDefaultIntoSlim()
+    {
+        Assert.AreEqual("Default", BallCatLook.ForFloor(BallCatLook.Default, 1).name);
+        Assert.AreEqual("Slim", BallCatLook.ForFloor(BallCatLook.Default, 2).name);
+        Assert.AreEqual("Default", BallCatLook.ForFloor(BallCatLook.Default, 0).name);
+        Assert.AreEqual("Chubby", BallCatLook.ForFloor(BallCatLook.Chubby, 2).name);
+        Assert.AreEqual("Ball", BallCatLook.ForFloor(BallCatLook.Ball, 2).name);
+        Assert.IsNull(BallCatLook.ForFloor(null, 2));
+    }
+
+    [Test]
     public void Presets_Differ()
     {
         BallCatLook d = BallCatLook.Default, c = BallCatLook.Chubby, s = BallCatLook.Slim;
