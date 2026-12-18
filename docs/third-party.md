@@ -136,6 +136,16 @@ SOFTWARE.
 - 우리 파일: `Assets/Audio/Stage/VN/doorOpen_1.ogg`, `footstep00.ogg`, `footstep01.ogg`, `footstep03.ogg`, `footstep07.ogg`. 팩의 `Audio/` 아래 같은 이름 파일을 그대로 옮겼다. 문 소리는 doorOpen_1과 doorOpen_2를 들어 보고 사용자가 골랐다. 발소리는 열 개 가운데 RMS 최대값이 -15~-11 dB로 비슷한 넷을 골랐다. 남은 태그는 트랙 번호와 그 번호를 쓴 제목뿐이다. 다시 담으면 풀어 낸 소리가 달라져 떼지 않았다.
 - 쓰는 곳: VN의 `<<move>>` 문 소리와 발소리(`VnMoveSettings`).
 
+## Kenney Casino Audio (선택지 소리)
+
+- 주소: https://kenney.nl/assets/casino-audio
+- 받은 파일: `casino-audio.zip`(사이트가 준 받기 링크로 받아 이름을 붙였다), 876,839바이트, SHA-256 f36250766ac5bc378c13708ddf12a23a8e54a3251f8d482c7536e51b5dbafa18
+- 받은 날: 2026-12-19
+- 지은이: Kenney Vleugels (Kenney.nl)
+- 라이선스: CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/). 팩의 `License.txt`에 적혀 있다. 출처 표기는 의무가 아니다.
+- 우리 파일: `Assets/Audio/Stage/VN/choiceCard.ogg`. 팩의 `Audio/card-place-2.ogg`(8,046바이트)를 ffmpeg 8.1.1로 1.3dB 키워 다시 담았다. 더 키우면 피크가 0dB을 넘는다. 제목 태그는 담을 때 뗐다(`-map_metadata -1`). 0.46초, 피크 -0.9dB. Kenney Interface Sounds의 전자음 후보는 사용자가 「전자음같아」라 하여 빼고, 물건 소리 후보 가운데 사용자가 고른 둘(card-place-2, card-place-3)에서 짧은 쪽을 골랐다.
+- 쓰는 곳: VN `Start`의 두 선택지 아래 `<<sfx choice>>`(`VnSoundSettings`).
+
 ## Freesound 전화 소리 (연결음, 펑 소리)
 
 둘 다 2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 VN 엔딩의 `<<sfx ringback>>`, `<<sfx explosion>>`(`VnSoundSettings`)이다. 가공은 ffmpeg 8.1.1로 했고, 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 아래에 적은 크기를 지키려고 Unity 가져오기 설정의 Normalize는 껐다.
@@ -184,6 +194,15 @@ SOFTWARE.
   - 원본: 「Piano Song Loop #6 Game Over by KLEBER KGF」, 지은이 Kleber_KGF, https://freesound.org/people/Kleber_KGF/sounds/360295/ (지은이는 설명에 'Kleber KGF'로 출처 표기를 바란다고 적었다)
   - 받은 파일: `360295__kleber_kgf__piano-song-loop-6-game-over-by-kleber-kgf.wav`, 1,489,696바이트, SHA-256 db05beb5c0f2bd1019455fc4857a5220231185181c377a4bc542c3ae495bc4d8
   - 가공: ffmpeg 8.1.1로 7.0초 뒤 조용해진 끝을 잘라 7.6초만 남기고 끝 0.3초를 페이드했다. 크기는 바꾸지 않았다. 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 7.6초, 스테레오, -18.6 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
+
+## Freesound 고양이 소리
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 VN `Floor2`의 `<<sfx cat>>`(`VnSoundSettings`)이다.
+
+- 고양이 울음 `Assets/Audio/Stage/VN/catMeow.ogg`
+  - 원본: 「cat meow」, 지은이 tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/
+  - 받은 파일: `110011__tuberatanka__cat-meow.wav`, 272,496바이트, SHA-256 56156f06313e1e5fb834a68313d668f3b7282ae137e9d8770c75b18619517e39
+  - 가공: ffmpeg 8.1.1로 -10.5dB 줄이고 앞 0.005초, 끝 0.034초를 페이드했다. 길이는 그대로다. 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 1.5초, 스테레오, -16.0 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
 
 ## VN 임시 배경과 엔딩
 
