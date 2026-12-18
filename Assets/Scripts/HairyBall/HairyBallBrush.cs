@@ -22,6 +22,9 @@ namespace BeforeJam.HairyBall
         public bool IsCombing => dragging;
         /// <summary>빗이 지금 닿은 자리(장의 로컬 단위 구 위). 빗는 중이 아니면 마지막 자리다.</summary>
         public Vector3 CombPoint => lastLocal;
+        /// <summary>Stroke가 털(장)을 실제로 바꾼 횟수. 빗질 효과(CombSpark)가 이 값이 는 프레임에만 털이 밀렸다고 본다.</summary>
+        public int FieldChanges { get; private set; }
+        public HairyBallSettings Settings => settings;
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {
@@ -89,6 +92,7 @@ namespace BeforeJam.HairyBall
 
             var vertices = field.Vertices;
             var vectors = field.Vectors;
+            bool any = false;
             for (int i = 0; i < vertices.Count; i++)
             {
                 Vector3 n = vertices[i];
@@ -113,8 +117,13 @@ namespace BeforeJam.HairyBall
                     v = CombSpillLogic.Disturb(v, push, spill * Hold(n), mean);
                     changed = true;
                 }
-                if (changed) field.SetVector(i, v);
+                if (changed)
+                {
+                    field.SetVector(i, v);
+                    any = true;
+                }
             }
+            if (any) FieldChanges++;
             field.NotifyChanged();
         }
 

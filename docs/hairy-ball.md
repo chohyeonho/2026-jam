@@ -49,6 +49,10 @@
 
 표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
 
+## 빗질 효과
+
+빗이 털을 실제로 밀 때(`HairyBallBrush.Stroke`가 장을 바꾼 프레임, `HairyBallBrush.FieldChanges`가 는 때) 빗 앞 모서리(끄는 쪽 앞, 빗이 닿은 자리에서 5칸 앞)에 작은 스파크가 난다. 스파크는 게임에 든 pixelfx 파생본의 hit-spark(`Assets/ScriptableObjects/Effects/SideScroller/hit-spark.asset`)를 `PixelFxPlayer`로 한 번 재생한 것이고, 긴 빛줄기가 끄는 쪽을 가리키게 돌린다. `CombSpark`(`Assets/Scripts/HairyBall/Comb/`, `CombBootstrap`이 빗과 함께 붙인다)가 그리고, 낼지 말지와 간격은 `CombSparkLogic`(순수 함수)이 센다: 털을 밀며 빗이 화면에서 `combSparkEveryCells`(10칸, 가로 240칸 기준) 갈 때마다 하나, 한 프레임에 하나만, 떠 있는 것이 `combSparkMax`(2)개면 건너뛴다. 털이 안 밀린 프레임은 거리에 넣지 않고, 정리가 끝난 뒤에는 내지 않는다. 가운데 십자 빛의 폭이 `combSparkCells`(10칸)이고, 색은 `combSparkHueShift`(160도)로 주황에서 청록 쪽으로 돌리며, `combSparkSpeed`(1.5)로 0.36초 만에 끝난다. `combSparkEnabled`를 끄거나 `combSparkEffect`를 비우면 나지 않는다. 빗과 느낌표는 화면 위 캔버스지만 스파크는 공 앞 월드에 카메라를 보는 스프라이트로 놓여 픽셀 처리 앞에 그려진다. 그래서 240칸과 팔레트로 뭉개지고, 빗과 느낌표가 그 위에 온다. 스프라이트가 알파를 남겨 색 배경 위에서도 팔레트를 거친다. 확인은 `Assets/Editor/Tests/CombSparkLogicTests.cs`(EditMode)다.
+
 ## 털이 뾰족하게 솟는 지점
 
 퍼즐의 목표는 털이 뾰족하게 솟는 지점(털난 공 정리의 0, 지수가 0이 아닌 영점)을 꼬리로 보내는 것이다.

@@ -52,6 +52,7 @@ namespace BeforeJam.HairyBall.Comb
             var reactions = root.AddComponent<CombReactions>();
             reactions.Init(cursor, brush, rect);
             root.AddComponent<CombSound>().Init(brush);
+            root.AddComponent<CombSpark>().Init(brush);
         }
     }
 }

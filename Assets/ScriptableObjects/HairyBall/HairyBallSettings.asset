@@ -59,3 +59,10 @@ MonoBehaviour:
   tailSwayStepsPerSecond: 120
   tailSwayMaxSteps: 8
   stageFloorLine: 0
+  combSparkEnabled: 1
+  combSparkEveryCells: 10
+  combSparkMax: 2
+  combSparkCells: 10
+  combSparkEffect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
+  combSparkHueShift: 160
+  combSparkSpeed: 1.5
