@@ -50,7 +50,9 @@ Shader "BeforeJam/HairyBall/Backdrop"
             float4 _WarpUvToCell;  // 칸 = 판의 uv * xy + zw
             float4 _WarpRim[WARP_RIM_COUNT];          // xy 둘레 표본의 화면에 투영한 털 방향(길이 0~1). 표본 i는 화면 각도 i/24 바퀴
             float4 _WarpPinch[WARP_PINCH_COUNT];      // xy 집는 점의 화면 자리(칸), zw 단위 털 방향
-            float4 _WarpPinchShape[WARP_PINCH_COUNT]; // x 미는 칸 수, y 털 방향 쪽 퍼짐, z 옆쪽 퍼짐(칸)
+            float4 _WarpPinchShape[WARP_PINCH_COUNT]; // x 미는 칸 수, y 털 방향 쪽 퍼짐, z 옆쪽 퍼짐(칸), w 그 점으로 조여드는 몫
+            float4 _WarpExtra;     // x 닿는 거리 밖(방 가장자리)에 남는 몫, y 잡음만으로 미는 몫(털 변위 칸 수의 배), z 잡음이 방향을 트는 가장 큰 각도(라디안)
+            float4 _WarpShift;     // xy 잡음을 옮기는 양(잡음 간격 단위). 시간에 따라 느리게 바뀌면 꿈틀거린다
 
             struct Attributes
             {
@@ -79,10 +81,9 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 return frac(sin(p.x * 127.1 + p.y * 311.7) * 43758.5453);
             }
 
-            // 화면에 고정된 낮은 주파수의 값 잡음 0~1. 시간에 따라 움직이지 않는다.
-            float WarpNoise(float2 cell, float spacing)
+            // 잡음 간격 단위의 자리 p의 낮은 주파수 값 잡음 0~1.
+            float WarpNoiseAt(float2 p)
             {
-                float2 p = cell / max(spacing, 1.0);
                 float2 i = floor(p);
                 float2 f = p - i;
                 f = f * f * (3.0 - 2.0 * f);
@@ -103,17 +104,36 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 return lerp(_WarpRim[a].xy, _WarpRim[b].xy, t - fl);
             }
 
-            // 화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸). 닿는 거리 밖과 세기 0에서는 0.
+            // 울퉁불퉁한 덩어리 값(두 성분, 대략 -1.4~1.4): 잡음 간격의 잔 덩어리에 그 2.7배 간격의 큰 덩어리를 더한다.
+            float2 WarpLump(float2 cell)
+            {
+                float2 p = cell / max(_WarpParams.w, 1.0) + _WarpShift.xy;
+                float2 fine = float2(WarpNoiseAt(p), WarpNoiseAt(p + float2(37.2, 11.7))) * 2.0 - 1.0;
+                float2 bp = p * 0.37 + 5.3;
+                float2 big = float2(WarpNoiseAt(bp), WarpNoiseAt(bp + float2(91.1, 47.3))) * 2.0 - 1.0;
+                return fine * 0.6 + big * 0.8;
+            }
+
+            // 화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸). 세기 0에서는 0.
+            // 공 둘레에서 가장 세고 방 가장자리로 가며 _WarpExtra.x 몫까지 준다. 덩어리 값이 자리마다 미는 방향을 틀고 양을 늘이고 줄여,
+            // 고르게 휘지 않고 울퉁불퉁하게 일그러진다(줄이 꺾이고 접히는 곳이 생긴다).
             float2 WarpOffset(float2 cell)
             {
                 float level = _WarpBall.w;
                 float radius = _WarpBall.z;
                 if (level <= 0.0 || radius <= 0.0) return float2(0, 0);
                 float2 d = cell - _WarpBall.xy;
-                float m = 1.0 - smoothstep(_WarpParams.y * radius, _WarpParams.z * radius, length(d));
+                float closeBy = 1.0 - smoothstep(_WarpParams.y * radius, _WarpParams.z * radius, length(d));
+                float m = lerp(saturate(_WarpExtra.x), 1.0, closeBy);
                 if (m <= 0.0) return float2(0, 0);
-                float n = lerp(0.65, 1.35, WarpNoise(cell, _WarpParams.w));
-                float2 hair = WarpRimDirection(d) * (level * m * n * _WarpParams.x);
+                float2 lump = WarpLump(cell);
+                float2 dir = WarpRimDirection(d);
+                float turn = lump.x * _WarpExtra.z;
+                float cs = cos(turn);
+                float sn = sin(turn);
+                dir = float2(dir.x * cs - dir.y * sn, dir.x * sn + dir.y * cs);
+                float gain = max(0.0, 1.0 + lump.y * 0.8);
+                float2 hair = (dir * gain + lump * _WarpExtra.y) * (level * m * _WarpParams.x);
                 float2 moved = cell + hair;
                 float2 total = hair;
                 for (int k = 0; k < WARP_PINCH_COUNT; k++)
@@ -124,7 +144,8 @@ Shader "BeforeJam/HairyBall/Backdrop"
                     float u = dot(q, a) / max(_WarpPinchShape[k].y, 0.001);
                     float v = dot(q, b) / max(_WarpPinchShape[k].z, 0.001);
                     float w = exp(-0.5 * (u * u + v * v));
-                    total += a * (level * m * _WarpPinchShape[k].x * w);
+                    // 털 방향으로 밀고, 집는 점에서 먼 쪽의 그림을 읽어 와 그림이 그 점으로 조여든다.
+                    total += (a * _WarpPinchShape[k].x + q * _WarpPinchShape[k].w) * (level * m * w);
                 }
                 return total;
             }

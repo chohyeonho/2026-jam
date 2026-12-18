@@ -47,7 +47,7 @@ namespace BeforeJam.HairyBall
         {
             Material material = MakeMaterial();
             line = MakePart("FloorLine", LineMesh(), material, 1);
-            shadow = MakePart("BallShadow", ShadowMesh(), material, 0);
+            shadow = MakePart("BallShadow", ShadowMesh(), MakeShadowMaterial(material), 0);
             ShowLine();
             Follow();
         }
@@ -71,6 +71,16 @@ namespace BeforeJam.HairyBall
             Shader shader = Shader.Find("Sprites/Default");
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
             return new Material(shader) { name = "BallStageFloor" };
+        }
+
+        // 그림자는 아래 그림에 곱해 어둡게만 하고 알파를 쓰지 않는 셰이더(Assets/Resources/BallStageShadow.shader)로 그린다.
+        // 방 그림 배경의 '색을 지키는 칸' 표시(알파 0)가 그림자 아래에서도 남아, 그림자가 점무늬가 아니라 어두운 타원으로 보인다.
+        // 셰이더를 못 읽으면 선과 같은 재질로 그린다.
+        static Material MakeShadowMaterial(Material fallback)
+        {
+            Shader shader = Resources.Load<Shader>("BallStageShadow");
+            if (shader == null) return fallback;
+            return new Material(shader) { name = "BallStageShadow" };
         }
 
         Transform MakePart(string partName, Mesh mesh, Material material, int order)

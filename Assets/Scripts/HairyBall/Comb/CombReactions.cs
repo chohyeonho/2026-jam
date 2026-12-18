@@ -1,5 +1,5 @@
 // 빗의 작은 감정 반응. 파티클과 화면 흔들림은 쓰지 않는다.
-// 느낌표: 영점 찾기가 다시 센 뒤 지수가 0이 아닌 털이 뾰족하게 솟는 지점이 새로 생기거나 20도 넘게 옮겨 갔으면, 공 앞쪽일 때 그 곁에 1초.
+// 느낌표: 스스로 뜨지 않는다(솟는 지점의 느낌표는 Reactions/SpikeExclaim 하나만 띄운다). ShowExclamation을 부르면 그 곁에 1초 뜬다.
 // 땀방울과 당황 얼굴: 지점을 손으로 잡는 조작을 없애 스스로 뜨지 않는다. ShowSweat를 부르면 0.8초 뜬다.
 // 십자 반짝이와 웃는 얼굴: 정리가 끝났을 때(HairyBallGoal.Cleared) 지점 자리와 빗 둘레에 반짝이 4~5개를 1.2초, 그 뒤로 빗은 계속 웃는다.
 using System.Collections.Generic;
@@ -91,19 +91,9 @@ namespace BeforeJam.HairyBall.Comb
         {
             if (finder == null) return;
             // 느낌표는 솟는 곳에만 띄운다. 털이 빙 돌기만 하는 지점은 빠진다.
-            IReadOnlyList<Zero> zeros = finder.Spikes;
-            if (!IsCleared)
-            {
-                int shown = 0;
-                for (int i = 0; i < zeros.Count && shown < MaxExclamations; i++)
-                {
-                    if (zeros[i].index == 0) continue;
-                    Vector3 z = zeros[i].position.normalized;
-                    if (NearestAngle(lastZeros, z) <= MovedDegrees) continue;
-                    if (ShowExclamation(z)) shown++;
-                }
-            }
-            Remember(zeros);
+            // 느낌표는 여기서 띄우지 않는다: 솟는 지점의 느낌표는 SpikeExclaim 하나만 띄운다(화면에 느낌표가 여럿 뜨지 않게).
+            // ShowExclamation은 확인용으로 남아 있지만 스스로 뜨지 않는다.
+            Remember(finder.Spikes);
         }
 
         void OnCleared()

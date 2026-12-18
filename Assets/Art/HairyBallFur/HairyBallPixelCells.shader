@@ -71,7 +71,14 @@ Shader "Raster/HairyBallPixelCells"
                 int2 last = clamp(int2(ceil(float2(cell + 1) * perCell - 0.5)) - 1, first, size - 1);
                 int2 count = last - first + 1;
                 int2 stride = max(int2(1, 1), int2((uint2(count) + RASTER_MAX_TAPS - 1) / RASTER_MAX_TAPS));
-                float mark = 0.0;
+                // A cell that holds both the backdrop (alpha 0) and something drawn over it (alpha above 0) is not
+                // averaged across the two, since the mix of the room's pink with the fur lands on a palette colour
+                // neither has (pink dots along the outline). The side with more pixels takes the cell: its mean
+                // alone is the cell's colour, and the cell counts as backdrop (mark 0) or as drawn over (mark 1).
+                float3 overSum = 0.0;
+                float3 backSum = 0.0;
+                float overCount = 0.0;
+                float backCount = 0.0;
                 [loop] for (int y = first.y; y <= last.y; y += stride.y)
                 {
                     [loop] for (int x = first.x; x <= last.x; x += stride.x)
@@ -79,10 +86,31 @@ Shader "Raster/HairyBallPixelCells"
                         int2 p = int2(x, y);
                         if (RasterRowZeroIsBottom())
                             p.y = size.y - 1 - p.y;
-                        mark = max(mark, saturate(LOAD_TEXTURE2D_X(_BlitTexture, p).a));
+                        float4 c = LOAD_TEXTURE2D_X(_BlitTexture, p);
+                        float3 srgb = saturate(c.rgb);
+        #if !defined(UNITY_COLORSPACE_GAMMA)
+                        srgb = LinearToSRGB(srgb);
+        #endif
+                        if (c.a > 0.5 / 255.0)
+                        {
+                            overSum += srgb;
+                            overCount += 1.0;
+                        }
+                        else
+                        {
+                            backSum += srgb;
+                            backCount += 1.0;
+                        }
                     }
                 }
-                return float4(bytes / 255.0, mark);
+                // The matte under the picture's alpha, or a cell of one side alone: the plain mean, as before.
+                if (_MatteFromAlpha > 0.5 || backCount < 0.5)
+                    return float4(bytes / 255.0, 1.0);
+                if (overCount < 0.5)
+                    return float4(bytes / 255.0, 0.0);
+                if (overCount >= backCount)
+                    return float4(floor(overSum / overCount * 255.0 + 0.5) / 255.0, 1.0);
+                return float4(floor(backSum / backCount * 255.0 + 0.5) / 255.0, 0.0);
             }
             ENDHLSL
         }
