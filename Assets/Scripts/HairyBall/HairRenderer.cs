@@ -144,9 +144,11 @@ namespace BeforeJam.HairyBall
                 if (distance >= radiusRadians) continue;
                 float u = distance / radiusRadians;
                 float weight = 1f - u * u * (3f - 2f * u);
+                Vector3 spread = Vector3.ProjectOnPlane(n - c, n);
+                spread = spread.sqrMagnitude > 1e-10f ? spread.normalized : Vector3.zero;
                 for (int r = 1; r < Rows; r++)
                 {
-                    Vector3 push = n * (height * weight * r / (Rows - 1));
+                    Vector3 push = (n + spread * (0.6f * u)) * (height * weight * r / (Rows - 1)); // 바깥으로 솟으면서 닿은 자리에서 옆으로도 벌어져, 정면에서 봐도 부푼 것이 보인다
                     positions[v + r * 2] += push;
                     positions[v + r * 2 + 1] += push;
                 }

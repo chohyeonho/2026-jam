@@ -193,6 +193,13 @@ namespace BeforeJam.HairyBall
         [Header("겉모습 (털 색, 두 색 나눔, 귀 안쪽, 얼굴 꼴, 리본)")]
         [Tooltip("털 색 아홉 가지, 밝은 쪽부터 어두운 쪽으로. 비워 두면(아홉보다 적으면) 셰이더의 주황 여섯 색과 화면 팔레트를 그대로 쓴다(2층 털난 공). 채우면 털과 귀와 꼬리가 이 색을 쓰고 화면 팔레트의 털 색도 이 색으로 바뀐다. 빛 쪽 여섯 띠가 앞의 여섯 색이고, 두 색 나눔의 어두운 쪽은 furSplitBands만큼 뒤의 색을 쓴다.")]
         public Color[] furRamp = new Color[0];
+        [Tooltip("배경의 색 변환이 넘어가는 색 띠, 밝은 쪽부터 어두운 쪽으로(많아야 열여섯). 털 색(furRamp)과 따로라, 털이 보라여도 방은 이 주황으로 물든다. 기본값은 주황 공의 화면 팔레트 일곱 색(FFE09B, FFBC72, F28B53, D85D45, A13F50, 653149, 301F32)이다. 비우면 셰이더에 든 같은 주황을 쓴다. 세기는 backdropTintMax 가 정한다.")]
+        public Color[] backdropRamp =
+        {
+            new Color32(0xFF, 0xE0, 0x9B, 255), new Color32(0xFF, 0xBC, 0x72, 255), new Color32(0xF2, 0x8B, 0x53, 255),
+            new Color32(0xD8, 0x5D, 0x45, 255), new Color32(0xA1, 0x3F, 0x50, 255), new Color32(0x65, 0x31, 0x49, 255),
+            new Color32(0x30, 0x1F, 0x32, 255),
+        };
         [Tooltip("털을 두 색으로 나눌지(위는 밝은 쪽, 아래는 어두운 쪽). 나눔은 공에 붙어 있어 공을 돌리면 같이 돈다. furRamp가 채워져 있을 때만 먹는다.")]
         public bool furSplit = false;
         [Tooltip("나눔의 높이(공 로컬 y, -1 바닥 ~ 1 꼭대기). 이보다 아래가 어두운 쪽이다. 얼굴(눈 높이 0.12)은 밝은 쪽에, 리본은 경계쯤에 오게 둔다. 너무 느슨 -0.6(어두운 쪽이 바닥에만 남는다), 너무 빡빡 0.3(얼굴이 어두운 쪽에 든다), 중간 -0.12.")]
@@ -307,6 +314,8 @@ namespace BeforeJam.HairyBall
         [Range(0f, 0.6f)] public float meteorBumpHeight = 0.14f;
         [Tooltip("뽈록이 부풀었다 가라앉는 데 걸리는 시간(초). 너무 느슨 2(느릿하게 숨 쉬는 것 같다), 너무 빡빡 0.1(깜박임으로만 보인다), 중간 0.6.")]
         [Range(0.05f, 3f)] public float meteorBumpSeconds = 0.6f;
+        [Tooltip("뽈록이 솟는 둘레의 반지름(닿은 자리에서 잰 각거리, 라디안). 뭉치는 반지름보다 크면 뭉치는 반지름까지만 솟는다. 0이면 뭉치는 반지름과 같다. 너무 느슨 0.15(털 몇 올만 솟는다), 너무 빡빡 1(공의 위쪽 절반이 통째로 부푼다), 중간 0.45.")]
+        [Range(0f, 2f)] public float meteorBumpRadius = 0.45f;
         [Tooltip("날아오는 것의 효과(픽셀 효과 에셋, 되풀이 재생). 비우면 보이지 않고 닿기만 한다.")]
         public Jam.Core.Effects.PixelFxAsset meteorEffect;
         [Tooltip("닿는 순간 터지는 효과(픽셀 효과 에셋, 한 번 재생). 비우면 나오지 않는다.")]
@@ -317,5 +326,9 @@ namespace BeforeJam.HairyBall
         [Range(0.2f, 8f)] public float meteorBoomSize = 1.6f;
         [Tooltip("랜덤의 씨앗. 0이면 판마다 다른 자리에 떨어지고, 0이 아니면 늘 같은 차례로 같은 자리에 떨어진다(확인용).")]
         public int meteorSeed = 0;
+
+        [Header("느낌표 (화면 끝에서 잘리는 몫)")]
+        [Tooltip("느낌표가 공 뒤쪽을 가리켜 테두리 밖에 뜰 때, 그 자리가 화면 밖이면 그림이 화면 끝 밖으로 잘려도 되는 몫. 그림의 너비(옆 끝)와 높이(위아래 끝)에 대한 비율이다. 같은 방향을 지킨 채 이 몫만 잘리는 자리까지 끌어들이고, 그보다 더 밖으로는 가지 않는다. 너무 느슨 0.8(거의 다 잘려 안 보인다), 너무 빡빡 0(그림 전체가 화면 안에 든다), 중간 0.33(3분의 1이 잘리고 3분의 2가 보인다).")]
+        [Range(0f, 1f)] public float exclaimCutShare = 0.33f;
     }
 }

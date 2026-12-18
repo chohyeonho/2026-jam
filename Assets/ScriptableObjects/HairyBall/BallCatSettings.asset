@@ -104,10 +104,11 @@ MonoBehaviour:
   meteorEnabled: 1
   meteorIntervalSeconds: 8
   meteorFlightSeconds: 1
-  meteorRadius: 0.5
+  meteorRadius: 0.8
   meteorStrength: 0.9
-  meteorBumpHeight: 0.14
+  meteorBumpHeight: 0.5
   meteorBumpSeconds: 0.6
+  meteorBumpRadius: 0.45
   meteorEffect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
   meteorBoomEffect: {fileID: 11400000, guid: 67bd18515a0b62c4c95f758583f643a6, type: 2}
   meteorSize: 0.9

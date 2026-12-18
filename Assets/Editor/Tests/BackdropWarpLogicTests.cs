@@ -30,6 +30,17 @@ public class BackdropWarpLogicTests
     }
 
     [Test]
+    public void ReverseLevelIsFullAtStartAndZeroWhenDone()
+    {
+        Assert.AreEqual(1f, BackdropWarpLogic.ReverseLevel(0f));
+        Assert.AreEqual(0.5f, BackdropWarpLogic.ReverseLevel(0.5f), 1e-6f);
+        Assert.AreEqual(0f, BackdropWarpLogic.ReverseLevel(1f));
+        Assert.AreEqual(1f, BackdropWarpLogic.ReverseLevel(-0.2f));
+        Assert.AreEqual(0f, BackdropWarpLogic.ReverseLevel(1.3f));
+        Assert.Greater(BackdropWarpLogic.ReverseLevel(0.2f), BackdropWarpLogic.ReverseLevel(0.6f));
+    }
+
+    [Test]
     public void LevelIsZeroAtStartAndEnd()
     {
         Assert.AreEqual(0f, BackdropWarpLogic.LevelFor(0f));
