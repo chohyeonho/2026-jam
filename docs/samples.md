@@ -9,7 +9,6 @@
 - 씬: `Assets/Scenes/Samples/SideScroll.unity`를 열고 플레이한다.
 - 조작: 왼쪽, 오른쪽 화살표나 A, D로 달리고 Space로 뛴다. 공중에서 Space를 한 번 더 누르면 2단 점프, 벽에 붙은 채 공중에서 Space를 누르면 벽 점프다.
 - 땅: 바닥, 양 끝 벽, 발판 둘, 벽 점프용 벽 둘(x 8, x 12, 높이 7)이 있다.
-- 끝 표지: 오른쪽 끝 벽 앞(x 19.5)의 `End (Idle)`. 원본 `Assets/Scripts/EndCheckpointScript.cs`를 그대로 베낀 것이라 닿으면 원본처럼 `Lv2` 씬을 부른다. 이 저장소에는 Lv2가 없어 닿아도 씬이 바뀌지 않고 콘솔에 씬을 못 연다는 오류가 난다.
 - 카메라: orthographic size 6, CinemachinePositionComposer Damping 0.58, TargetOffset y -0.5(아래 표). 픽셀 퍼펙트 카메라는 두지 않는다.
 
 ### 값을 고치는 자리
