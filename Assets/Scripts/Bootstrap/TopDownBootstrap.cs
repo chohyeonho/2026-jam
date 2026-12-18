@@ -23,9 +23,14 @@ public class TopDownBootstrap : MonoBehaviour
 
     [Header("씬의 부품")]
     [SerializeField] private Health playerHealth;
+    [SerializeField] private TopDownPlayerController playerController;
     [SerializeField] private ChaserEnemy[] enemies;
+    [SerializeField] private DamageZone[] damageZones;
     [SerializeField] private HealthPickup[] healthPickups;
+    [SerializeField] private CoinPickup[] coinPickups;
     [SerializeField] private GameTimer timer;
+    [SerializeField] private ScoreDisplay scoreDisplay;
+    [SerializeField] private TimerDisplay timerDisplay;
 
     private void Awake()
     {
@@ -50,8 +55,13 @@ public class TopDownBootstrap : MonoBehaviour
 
         // 부품마다 값 에셋을 넘겨 준다. 새 부품을 이을 때는 이 아래에 Init 한 줄을 더한다.
         playerHealth.Init(playerSettings.MaxHealth);
+        playerController.Init(playerSettings);
         foreach (var enemy in enemies) enemy.Init(chaserSettings);
+        foreach (var zone in damageZones) zone.Init(chaserSettings);
         foreach (var pickup in healthPickups) pickup.Init(pickupSettings);
+        foreach (var coin in coinPickups) coin.Init(pickupSettings);
         timer.Init(coreSettings);
+        scoreDisplay.Init(coreSettings);
+        timerDisplay.Init(coreSettings);
     }
 }
