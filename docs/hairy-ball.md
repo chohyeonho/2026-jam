@@ -54,6 +54,17 @@
 
 표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
 
+## 1층 공의 색과 얼굴 (보라 고양이)
+
+1층 공(HairyBallSandbox)은 값 에셋 `Assets/ScriptableObjects/HairyBall/BallCatSettings.asset`을 쓰고, 색과 얼굴이 위 '모습' 절의 주황 공과 다르다. 2층은 `HairyBallSettings.asset`이고 아래 값을 비워 둬 주황 그대로다. 값을 셰이더에 넘기는 곳은 `HairyBallLook.Apply`(`Assets/Scripts/HairyBall/Face/BallFaceLayer.cs`, 얼굴 겹이 매 프레임 부른다)다.
+
+- 털 색: `furRamp` 아홉 색(밝은 쪽부터 EEE4FF, D8C4F8, B08CE4, 8A64C8, 6846A6, 4C3486, 382666, 2A1C50, 1E1640). 아홉 색이 차 있으면 `FurBody.shader`와 `FurStrand.shader`가 제 주황 여섯 색 대신 이 색에서 띠를 고른다. 띠를 고르는 셈(여섯 띠, 획마다 한 단계쯤 흩기, 끝 밝히기)은 주황과 같다. 이웃 색 사이의 밝기 간격은 주황 여섯 색의 간격에 맞췄다: 색상이 한 가지(보라)라 밝기 간격이 좁으면 밝은 획과 어두운 획이 화면 칸에서 평균돼 잔 알갱이로 뭉개지고 털의 올이 안 읽힌다(처음 값 DEC8F8부터 261E44까지가 그랬다). 색을 바꿀 때는 이웃 색의 밝기 차를 좁히지 않는다.
+- 두 색 나눔: `furSplit`을 켜면 공 로컬 높이 `furSplitHeight`(-0.12)보다 아래인 털과 몸은 띠를 `furSplitBands`(3)만큼 어두운 쪽으로 밀어 받는다. 위는 앞의 여섯 색(연보라), 아래는 뒤의 여섯 색(남보라)이다. 경계는 `furSplitBump`(0.12)와 `furSplitBumpCells`(5)의 잡음으로 울퉁불퉁하다. 나눔은 공에 붙어 있어 공을 돌리면 같이 돈다. 꼬리는 늘 밝은 쪽 한 색, 귀 겉은 늘 어두운 쪽이다(`BallCatParts`가 조각마다 재질의 `_Tone`을 넣는다).
+- 귀 안쪽: `earInner`를 켜면 귀 안쪽 조각이 `earInnerColor`(분홍 EE96BE) 한 색이다.
+- 얼굴: `catFace`를 켜면 `BallCatFaceLogic`(같은 파일)의 고양이 꼴 얼굴이다. 세로 타원 눈 둘(그림 4x7칸, 가로 벌림 `EyeX` 0.19, 높이 `EyeY` 0.18, 반짝임 없음), 코(두 눈 한가운데 가로 0, 높이 `NoseY` 0.10, 눈과 같은 어두운 색 1A2035의 2x2칸 점), 볼 둘(분홍 F28B9B 5x4칸, `CheekX`, `CheekY`). 코가 2x1칸일 때는 세로가 화면 한 칸을 겨우 넘어 어느 칸도 다 덮지 못하고 털 색과 평균돼, 한쪽으로 치우친 얼룩으로 보였다. 얼굴 조각은 화면 칸보다 커야 또렷하다(그림 한 칸이 화면 한 칸 남짓이다).
+- 리본: `ribbon`을 켜면 얼굴 밑(`RibbonY` -0.34)에 흰 리본(31x20칸, `RibbonScale` 1.25배, 그늘 E8D6EC)을 단다. 얼굴과 같은 틀에 놓여 함께 돈다.
+- 화면 팔레트: 털 색을 넘기면 픽셀 처리(`HairyBallPixelCells.shader`)의 팔레트에서 주황 일곱 색 자리에 보라 아홉 색, 귀 안쪽 분홍, 리본 그늘, 체력 막대 주황이 들어간다. 뒤의 셋은 볼 분홍처럼 그 색에 아주 가까운 칸만 그 색이 된다(털 칸의 디더에 섞이지 않는다).
+
 ## 빗질 효과
 
 빗이 털을 실제로 밀 때(`HairyBallBrush.Stroke`가 장을 바꾼 프레임, `HairyBallBrush.FieldChanges`가 는 때) 빗 앞 모서리(끄는 쪽 앞, 빗살 끝에서 3칸 앞)에 작은 스파크가 난다. 스파크는 게임에 든 pixelfx 파생본의 hit-spark(`Assets/ScriptableObjects/Effects/SideScroller/hit-spark.asset`)를 `PixelFxPlayer`로 한 번 재생한 것이고, 긴 빛줄기가 끄는 쪽을 가리키게 돌린다. `CombSpark`(`Assets/Scripts/HairyBall/Comb/`, `CombBootstrap`이 빗과 함께 붙인다)가 그리고, 낼지 말지와 간격은 `CombSparkLogic`(순수 함수)이 센다: 털을 밀며 빗이 화면에서 `combSparkEveryCells`(10칸, 가로 240칸 기준) 갈 때마다 하나, 한 프레임에 하나만, 떠 있는 것이 `combSparkMax`(2)개면 건너뛴다. 털이 안 밀린 프레임은 거리에 넣지 않고, 정리가 끝난 뒤에는 내지 않는다. 가운데 십자 빛의 굵고 밝은 속의 폭이 `combSparkCells`(10칸)이고(가는 빛줄기는 칸 평균에 묻힌다), 색은 `combSparkHueShift`(160도)로 주황에서 청록 쪽으로 돌리며, `combSparkSpeed`(1.5)로 0.36초 만에 끝난다. `combSparkEnabled`를 끄거나 `combSparkEffect`를 비우면 나지 않는다. 빗과 느낌표는 화면 위 캔버스지만 스파크는 공 앞 월드에 카메라를 보는 스프라이트로 놓여 픽셀 처리 앞에 그려진다. 그래서 240칸과 팔레트로 뭉개지고, 빗과 느낌표가 그 위에 온다. 스프라이트가 알파를 남겨 색 배경 위에서도 팔레트를 거친다. 확인은 `Assets/Editor/Tests/CombSparkLogicTests.cs`(EditMode)다.
