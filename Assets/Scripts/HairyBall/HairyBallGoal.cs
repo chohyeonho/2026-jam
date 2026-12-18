@@ -1,5 +1,6 @@
-// 털난 공의 꼬리 목표. 털이 서는 점(영점)을 모두 꼬리 자리 둘레로 옮기면 정리가 끝난다.
-// 영점 찾기가 다시 셀 때마다 영점과 꼬리의 각거리를 재어 진척(0~1)을 알리고, 정리 끝은 한 번만 처리한다.
+// 털난 공의 꼬리 목표. 털이 꼬리 자리로 모인 정도(달성도 0~1)를 재고, 달성도가 1에 닿으면 정리가 끝난다.
+// 장이 바뀔 때마다(영점 찾기가 다시 센 뒤) 공 위 표본 점마다 털 방향이 꼬리 자리로 가는 겉면 위 방향과 맞는 몫을 평균해(GatheredShare) 달성도를 내고, 정리 끝은 한 번만 처리한다.
+// 화면 글, 꼬리 길이, 끝 판정이 모두 이 달성도 하나를 읽는다. 털이 솟는 지점과 꼬리의 각거리(FarthestDegrees)는 확인용으로만 남긴다.
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 꼬리가 다 자란 뒤(TailPopped 뒤, 늦어도 정리 끝에서 1.5초 뒤) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
 using System;
 using System.Collections.Generic;
@@ -19,13 +20,19 @@ namespace BeforeJam.HairyBall
         HairRenderer hair;
         HairyBallSettings settings;
         GameObject marker;
-        float startFarthest = -1f;
+        float zeroShare = DefaultZeroShare;
 
-        /// <summary>진척 0~1. 처음 영점들의 꼬리까지 가장 먼 각거리에서, 지금 가장 먼 각거리가 목표 반경 쪽으로 줄어든 몫이다.</summary>
+        /// <summary>설정이 없을 때 쓰는 문턱: 맞는 몫이 이 값이면 달성도 0, FullShare면 1.</summary>
+        public const float DefaultZeroShare = 0.4f;
+        public const float DefaultFullShare = 0.75f;
+
+        /// <summary>진척 0~1. 털이 꼬리 자리로 모인 정도다(달성도와 같은 값). 털을 꼬리 쪽으로 빗으면 오르고 흩으면 내린다.</summary>
         public float Progress { get; private set; }
-        /// <summary>모든 영점이 꼬리 목표 반경 안에 들었는지. 한 번 true가 되면 그대로 둔다.</summary>
+        /// <summary>달성도가 1에 닿았는지. 한 번 true가 되면 그대로 둔다.</summary>
         public bool IsCleared { get; private set; }
-        /// <summary>지금 꼬리에서 가장 먼 영점까지의 각거리(도). 영점이 없으면 -1.</summary>
+        /// <summary>표본 점에서 털 방향이 꼬리 자리 쪽과 맞는 몫의 평균 0~1(문턱을 대기 전 값). 확인용이다.</summary>
+        public float Gathered { get; private set; }
+        /// <summary>지금 꼬리에서 가장 먼, 털이 솟는 지점까지의 각거리(도). 없으면 -1. 확인용이고 판정에는 쓰지 않는다.</summary>
         public float FarthestDegrees { get; private set; } = -1f;
         /// <summary>꼬리 방향(장의 로컬 단위 구 위).</summary>
         public Vector3 TailDirection => TailOf(settings);
@@ -36,7 +43,7 @@ namespace BeforeJam.HairyBall
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>
         public event Action Cleared;
-        /// <summary>달성도 0~1(0 아무것도 안 됨, 1 다 됨). 화면 글(ZeroHud)과 꼬리 길이가 이 값 하나를 읽는다.</summary>
+        /// <summary>달성도 0~1(0 아무것도 안 됨, 1 다 됨). 털이 꼬리 자리로 모인 정도다. 화면 글(ZeroHud), 꼬리 길이, 끝 판정이 이 값 하나를 읽는다.</summary>
         public float Achievement => AchievementOf(Progress, IsCleared);
         /// <summary>보이는 꼬리 길이 몫 0~1. 달성도를 부드럽게 따라간다(BallCatLogic.TailFollow). 꼬리 메시(BallCatParts)가 이 값만큼 자란다.</summary>
         public float TailShown { get; private set; }
@@ -56,6 +63,45 @@ namespace BeforeJam.HairyBall
 
         /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
         public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
+
+        /// <summary>털이 꼬리 자리로 모인 몫 0~1. 표본 점 points(단위 구 위)마다 그 점의 털 방향 vectors[i]와, 그 점에서 꼬리 자리 tail로 가는 겉면 위 방향의 내적(0 아래는 0)을 평균한다.
+        /// 털 길이는 보지 않고 방향만 본다. 털이 없는(길이 0) 점은 0으로 세고, 꼬리 자리와 그 정반대 점(가는 방향이 없다)은 세지 않는다.
+        /// 모두 꼬리 쪽이면 1, 모두 반대쪽이면 0, 아무렇게나 흩어져 있으면 1/π(약 0.32)쯤이다.</summary>
+        public static float GatheredShare(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> vectors, Vector3 tail)
+        {
+            if (points == null || vectors == null || tail.sqrMagnitude < 1e-12f) return 0f;
+            Vector3 t = tail.normalized;
+            int n = Mathf.Min(points.Count, vectors.Count);
+            float sum = 0f;
+            int counted = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = points[i];
+                if (p.sqrMagnitude < 1e-12f) continue;
+                p.Normalize();
+                Vector3 toTail = t - p * Vector3.Dot(t, p);
+                float toTailLength = toTail.magnitude;
+                if (toTailLength < 1e-3f) continue;
+                counted++;
+                Vector3 v = vectors[i];
+                v -= p * Vector3.Dot(v, p);
+                float length = v.magnitude;
+                if (length < 1e-6f) continue;
+                float dot = Vector3.Dot(v, toTail) / (length * toTailLength);
+                if (dot > 0f) sum += dot;
+            }
+            return counted > 0 ? Mathf.Clamp01(sum / counted) : 0f;
+        }
+
+        /// <summary>모인 몫 share를 달성도 0~1로 바꾼다. zeroShare에서 0, fullShare에서 1이고 그 사이는 곧게 잇는다.</summary>
+        public static float AchievementFor(float share, float zeroShare, float fullShare)
+        {
+            if (fullShare - zeroShare <= 1e-4f) return share >= fullShare ? 1f : 0f;
+            return Mathf.Clamp01((share - zeroShare) / (fullShare - zeroShare));
+        }
+
+        /// <summary>달성도 0의 문턱. 설정값 settingZero와 처음 장의 모인 몫 startShare 가운데 작은 쪽이다. 처음 장이 0%에서 시작해, 빗자마자 오르게 한다.</summary>
+        public static float ZeroShareFor(float settingZero, float startShare) => Mathf.Min(settingZero, startShare);
 
         void Update() => Tick(Time.deltaTime, Time.unscaledDeltaTime);
 
@@ -92,10 +138,12 @@ namespace BeforeJam.HairyBall
             this.finder = finder;
             this.hair = hair;
             this.settings = settings;
-            startFarthest = -1f;
             Progress = 0f;
             IsCleared = false;
             FarthestDegrees = -1f;
+            // 처음 장의 모인 몫을 한 번 재어 달성도 0의 문턱을 정한다.
+            Gathered = field != null && field.IsReady ? GatheredShare(field.Vertices, field.Vectors, TailOf(settings)) : 0f;
+            zeroShare = ZeroShareFor(settings != null ? settings.gatherZeroShare : DefaultZeroShare, Gathered);
             TailShown = 0f;
             tailPopped = false;
             finishPending = false;
@@ -133,25 +181,20 @@ namespace BeforeJam.HairyBall
             return farthest;
         }
 
-        /// <summary>처음 가장 먼 각거리 start에서 지금 now가 목표 반경 goal까지 줄어든 몫. 0~1.</summary>
-        public static float ProgressFor(float start, float now, float goal)
-        {
-            if (now < 0f) return 0f;
-            if (now <= goal) return 1f;
-            float span = start - goal;
-            if (span <= 1e-4f) return 0f;
-            return Mathf.Clamp01((start - now) / span);
-        }
-
+        // 장이 바뀐 프레임에만 온다(영점 찾기가 다시 센 뒤). 달성도는 여기서만 다시 센다.
         void OnFound()
         {
-            if (finder == null || settings == null || IsCleared) return;
-            float now = Farthest(finder.Zeros, TailOf(settings));
-            FarthestDegrees = now;
-            if (now < 0f) return;
-            if (startFarthest < 0f) startFarthest = now;
+            if (finder != null && settings != null) FarthestDegrees = Farthest(finder.Zeros, TailOf(settings));
+            Recount();
+        }
 
-            float progress = ProgressFor(startFarthest, now, settings.goalRadiusDegrees);
+        /// <summary>지금 장에서 달성도를 다시 센다. 장의 정점(아이코스피어, 고르게 놓인 점)이 표본이다. 달성도가 1에 닿으면 정리를 끝낸다. 장이 바뀐 뒤 OnFound가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
+        public void Recount()
+        {
+            if (field == null || !field.IsReady || IsCleared) return;
+            Gathered = GatheredShare(field.Vertices, field.Vectors, TailOf(settings));
+            float full = settings != null ? settings.gatherFullShare : DefaultFullShare;
+            float progress = AchievementFor(Gathered, zeroShare, full);
             if (!Mathf.Approximately(progress, Progress))
             {
                 Progress = progress;
@@ -159,7 +202,7 @@ namespace BeforeJam.HairyBall
                 ProgressChanged?.Invoke(progress);
             }
 
-            if (now <= settings.goalRadiusDegrees) Clear();
+            if (progress >= 1f) Clear();
         }
 
         void Clear()
