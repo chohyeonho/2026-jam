@@ -1,8 +1,0 @@
-{
-    "name": "Temp189Off.UI",
-    "references": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "TEMP189_OFF_NEVER_DEFINED"
-    ]
-}
