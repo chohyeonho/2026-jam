@@ -140,9 +140,12 @@ namespace BeforeJam.VN
         /// <summary>
         /// 어둡게 → 게임 오버 화면(엔딩 목록의 gameover 그림, 없으면 임시 글) → 밝게. 넘김 입력이 오면 어둡게 하고
         /// 화면을 걷고 인물을 내린 뒤 밝게 하고, 대본의 다음 줄로 간다. 어디서 다시 할지는 대본이 정한다.
+        /// 배경음은 시작할 때 줄여 멈추고, 화면을 걷을 때 같은 곡을 처음부터 다시 튼다.
         /// </summary>
         public async YarnTask GameOver()
         {
+            AudioClip bgm = SoundManager.CurrentBgm;
+            SoundManager.StopBgm();
             string placeholder = endingSettings != null ? endingSettings.GameOverText : "게임 오버";
             await ShowEndScreen(GameOverName, placeholder);
 
@@ -152,6 +155,7 @@ namespace BeforeJam.VN
             shownState.Clear();
             shownSprite.Clear();
             ApplyPortrait(false);
+            if (bgm != null) SoundManager.PlayBgm(bgm);
             await ScreenFade.Instance.FadeIn();
         }
 

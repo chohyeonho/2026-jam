@@ -172,6 +172,7 @@ title: LoseLife
 <<portrait 주인공 sad>>
 <<if $lives <= 0>>
     // 목숨이 다 떨어지면 게임 오버 화면을 띄우고, 부른 전투 노드가 Retry로 보낸다.
+    <<sfx gameover>>
     <<gameover>>
     <<set $game_over = true>>
     <<return>>

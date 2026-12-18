@@ -176,9 +176,19 @@ SOFTWARE.
   - 받은 파일: `679738__seth_makes_sounds__calming-piano-loop-60bpm.wav`, 28,842,136바이트, SHA-256 058d0598db304744663b60cb1495b98387d3401cd33a70158b1e17990aee0b97
   - 가공: 원본은 48초 악절을 두 번 치고 96초에 첫 화음을 한 번 더 친 뒤 11초 동안 잦아든다. 96초 지점이 0초와 같은 소리라(1초 구간 상관 0.991) 0~96초(4,233,600샘플)만 남겨 되풀이할 때 이음새가 없게 했고, 6 dB 줄였다. ffmpeg 8.1.1로 했고 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 96.0초, 스테레오, -18.0 LUFS. Unity 가져오기 설정은 Normalize를 끄고 Streaming으로 읽는다.
 
+## Freesound 게임 오버 소리
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 VN `LoseLife`의 `<<sfx gameover>>`(`VnSoundSettings`)이다.
+
+- 게임 오버 소리 `Assets/Audio/Stage/VN/gameOverPiano.ogg`
+  - 원본: 「Piano Song Loop #6 Game Over by KLEBER KGF」, 지은이 Kleber_KGF, https://freesound.org/people/Kleber_KGF/sounds/360295/ (지은이는 설명에 'Kleber KGF'로 출처 표기를 바란다고 적었다)
+  - 받은 파일: `360295__kleber_kgf__piano-song-loop-6-game-over-by-kleber-kgf.wav`, 1,489,696바이트, SHA-256 db05beb5c0f2bd1019455fc4857a5220231185181c377a4bc542c3ae495bc4d8
+  - 가공: ffmpeg 8.1.1로 7.0초 뒤 조용해진 끝을 잘라 7.6초만 남기고 끝 0.3초를 페이드했다. 크기는 바꾸지 않았다. 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 7.6초, 스테레오, -18.6 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
+
 ## VN 임시 배경과 엔딩
 
-- `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
+- `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다. 아래 채색판의 밑그림이고, 배경 목록에서는 쓰지 않는다.
+- `Assets/Art/Stage/VN/Bg_Floor1.png`: 1층 배경(`floor1`). 위 1층 스케치를 AI 서비스로 채색한 판이다. 어느 서비스인지는 아직 확인하지 못했다. 2026-12-19 카카오톡으로 받은 그대로이고 1402x1122이며, PNG에 글 태그는 없다.
 - `Assets/Art/Stage/VN/Bg_OpeningSketch.jpg`: 팀 에셋 담당이 그린 오프닝(첫 장면) 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 오프닝 화면.jpg」 그대로이고 7768x6195다. 간판에 실제 백화점 이름(La Samaritaine)이 적혀 있다.
 - `Assets/Art/Stage/VN/End_MainSketch.jpg`: 팀 에셋 담당이 그린 엔딩 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 엔딩 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `main`으로 둔다.
 - `Assets/Art/Stage/VN/End_GameOverSketch.jpg`: 팀 에셋 담당이 그린 게임 오버 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 게임오버 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `gameover`로 둔다.

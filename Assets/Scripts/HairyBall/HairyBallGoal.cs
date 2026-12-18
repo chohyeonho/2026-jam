@@ -38,6 +38,7 @@ namespace BeforeJam.HairyBall
         public const float DefaultRegionShare = 0.6f;
         public const float DefaultPoleDegrees = 12f;
         public const float DefaultMinLength = 0.1f;
+        public const float DefaultTangleTie = 0.1f;
         /// <summary>빗어지지 않은 구역이 하나라도 있을 때 달성도가 넘지 않는 값. 100%와 정리 끝이 같은 때가 되게 한다.</summary>
         public const float AlmostFull = 0.999f;
 
@@ -57,7 +58,7 @@ namespace BeforeJam.HairyBall
 
         /// <summary>구역 수. 아직 세지 않았으면 0.</summary>
         public int RegionCount => regionCenters != null ? regionCenters.Length : 0;
-        /// <summary>다음에 빗을 구역의 번호: 아직 빗어지지 않은 구역 가운데 꼬리 자리에서 각거리가 가장 먼 구역. 없으면(모두 빗어졌거나 정리가 끝났으면) -1.</summary>
+        /// <summary>다음에 빗을 구역의 번호: 아직 빗어지지 않은 구역 가운데 가장 헝클어진(맞는 털의 비율이 가장 낮은) 구역. 비율이 비슷한(gatherTangleTie 안) 구역이 여럿이면 그 가운데 꼬리 자리에서 가장 먼 구역. 없으면(모두 빗어졌거나 정리가 끝났으면) -1.</summary>
         public int NextRegion { get; private set; } = -1;
         /// <summary>구역 값을 다시 센 뒤(장이 바뀐 프레임) 알린다.</summary>
         public event Action RegionsChanged;
@@ -238,16 +239,26 @@ namespace BeforeJam.HairyBall
             return Mathf.Clamp((raw - start) / (1f - start), 0f, AlmostFull);
         }
 
-        /// <summary>다음에 빗을 구역: 아직 빗어지지 않은 구역 가운데 가운데 방향이 꼬리 자리 tail에서 각거리가 가장 먼 구역의 번호. 없으면 -1.</summary>
-        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare)
+        /// <summary>다음에 빗을 구역. 비슷하다고 보는 폭은 DefaultTangleTie다.</summary>
+        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare) =>
+            NextRegionOf(shares, centers, tail, regionShare, DefaultTangleTie);
+
+        /// <summary>다음에 빗을 구역: 아직 빗어지지 않은 구역 가운데 가장 헝클어진(맞는 털의 비율 share가 가장 낮은) 구역의 번호. 없으면 -1.
+        /// 비율이 가장 낮은 값에서 tangleTie 안인 구역이 여럿이면 그 가운데 가운데 방향이 꼬리 자리 tail에서 각거리가 가장 먼 구역이다.</summary>
+        public static int NextRegionOf(IReadOnlyList<float> shares, IReadOnlyList<Vector3> centers, Vector3 tail, float regionShare, float tangleTie)
         {
             if (shares == null || centers == null) return -1;
             int n = Mathf.Min(shares.Count, centers.Count);
+            float lowest = float.PositiveInfinity;
+            for (int r = 0; r < n; r++)
+                if (!IsCombed(shares[r], regionShare)) lowest = Mathf.Min(lowest, shares[r]);
+            if (float.IsPositiveInfinity(lowest)) return -1;
+            float limit = lowest + Mathf.Max(0f, tangleTie) + 1e-6f;
             int next = -1;
             float farthest = -1f;
             for (int r = 0; r < n; r++)
             {
-                if (IsCombed(shares[r], regionShare)) continue;
+                if (IsCombed(shares[r], regionShare) || shares[r] > limit) continue;
                 float angle = Vector3.Angle(centers[r], tail);
                 if (angle <= farthest) continue;
                 farthest = angle;
@@ -368,7 +379,8 @@ namespace BeforeJam.HairyBall
             float minLength = (settings != null ? settings.gatherMinLength : DefaultMinLength) * field.MeanLength();
             float need = NeedShare();
             CountRegionShares(points, field.Vectors, regionOf, tail, angle, minLength, regionShares, regionCounts);
-            NextRegion = NextRegionOf(regionShares, regionCenters, tail, need);
+            float tie = settings != null ? settings.gatherTangleTie : DefaultTangleTie;
+            NextRegion = NextRegionOf(regionShares, regionCenters, tail, need, tie);
             return RegionAchievement(regionShares, need);
         }
 

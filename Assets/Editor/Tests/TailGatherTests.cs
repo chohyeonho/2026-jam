@@ -1,5 +1,5 @@
 // 꼬리 달성도 셈(HairyBallGoal의 구역 셈)을 확인한다: 구역마다 꼬리 쪽으로 빗었는지로 달성도가 나오는지, 모든 구역이 빗어져야 정리가 끝나는지,
-// 다음에 빗을 구역이 꼬리에서 가장 먼 안 빗은 구역인지. 끝의 봇 시험은 실제 장과 붓으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다.
+// 다음에 빗을 구역이 안 빗은 구역 가운데 가장 헝클어진 구역(비슷하면 꼬리에서 가장 먼 구역)인지. 끝의 봇 시험은 실제 장과 붓으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다.
 using System.Collections.Generic;
 using BeforeJam.HairyBall;
 using NUnit.Framework;
@@ -179,7 +179,7 @@ public class TailGatherTests
         int middle = (far + 7) % centers.Length;
         if (middle == near) middle = (middle + 1) % centers.Length;
 
-        // 가까운 구역과 먼 구역을 안 빗으면 먼 쪽이 다음이다.
+        // 가까운 구역과 먼 구역을 똑같이 안 빗으면(둘 다 비율 0) 먼 쪽이 다음이다.
         List<Vector3> vectors = AllToward(points);
         for (int i = 0; i < points.Count; i++)
             if (regionOf[i] == far || regionOf[i] == near) vectors[i] = -vectors[i];
@@ -192,11 +192,81 @@ public class TailGatherTests
         shares = Shares(points, vectors, centers, regionOf);
         Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
 
-        // 가운데쯤의 구역과 가까운 구역이 남으면 꼬리에서 더 먼 가운데 구역이 다음이다.
+        // 가운데쯤의 구역과 가까운 구역이 똑같이 남으면 꼬리에서 더 먼 가운데 구역이 다음이다.
         for (int i = 0; i < points.Count; i++)
             if (regionOf[i] == middle) vectors[i] = -vectors[i];
         shares = Shares(points, vectors, centers, regionOf);
         Assert.AreEqual(middle, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+    }
+
+    // 꼬리에서 가장 먼 구역과 가장 가까운 구역의 번호.
+    static void FarAndNear(Vector3[] centers, out int far, out int near)
+    {
+        far = 0;
+        near = 0;
+        for (int r = 1; r < centers.Length; r++)
+        {
+            if (Vector3.Angle(centers[r], Tail) > Vector3.Angle(centers[far], Tail)) far = r;
+            if (Vector3.Angle(centers[r], Tail) < Vector3.Angle(centers[near], Tail)) near = r;
+        }
+    }
+
+    static float[] AllCombedShares(int count)
+    {
+        var shares = new float[count];
+        for (int r = 0; r < count; r++) shares[r] = 1f;
+        return shares;
+    }
+
+    [Test]
+    public void NextRegion_IsTheMostTangled_EvenWhenNearTheTail()
+    {
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        FarAndNear(centers, out int far, out int near);
+        Assert.AreNotEqual(far, near);
+        float[] shares = AllCombedShares(centers.Length);
+
+        // 꼬리에서 가까운 구역이 훨씬 더 헝클어졌으면(0.1 과 0.5) 가까워도 그쪽이 다음이다.
+        shares[near] = 0.1f;
+        shares[far] = 0.5f;
+        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
+        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need));
+
+        // 그 구역이 기준을 넘으면 다음으로 헝클어진 구역으로 옮긴다.
+        shares[near] = 0.7f;
+        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
+
+        // 모두 기준을 넘으면 없다.
+        shares[far] = 0.6f;
+        Assert.AreEqual(-1, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
+    }
+
+    [Test]
+    public void NextRegion_WhenSimilarlyTangled_IsTheOneFartherFromTail()
+    {
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        FarAndNear(centers, out int far, out int near);
+        float[] shares = AllCombedShares(centers.Length);
+
+        // 비율이 비슷하면(0.30 과 0.35, 폭 0.1 안) 조금 덜 헝클어졌어도 꼬리에서 먼 쪽이 다음이다.
+        shares[near] = 0.30f;
+        shares[far] = 0.35f;
+        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
+
+        // 폭을 0으로 두면 가장 낮은 구역만 남는다.
+        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0f));
+
+        // 폭 밖으로 벌어지면(0.30 과 0.45) 더 헝클어진 가까운 쪽이다.
+        shares[far] = 0.45f;
+        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
+
+        // 셋이 남으면 가장 낮은 값에서 폭 안인 구역들 가운데서만 먼 쪽을 고른다: 먼 구역(0.5)은 폭 밖이라 빠진다.
+        int middle = (far + 7) % centers.Length;
+        if (middle == near) middle = (middle + 1) % centers.Length;
+        shares[far] = 0.5f;
+        shares[near] = 0.2f;
+        shares[middle] = 0.25f;
+        Assert.AreEqual(middle, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f));
     }
 
     [Test]
@@ -284,9 +354,14 @@ public class TailGatherTests
             Assert.IsFalse(goal.IsRegionCombed(goal.NextRegion));
             Assert.IsTrue(goal.TryGetNextRegion(out Vector3 nextDirection));
             Assert.AreEqual(1f, nextDirection.magnitude, 0.001f);
-            // 다음에 빗을 구역은 안 빗은 구역 가운데 꼬리에서 가장 멀다.
+            // 다음에 빗을 구역은 안 빗은 구역 가운데 가장 헝클어진 축(가장 낮은 비율에서 gatherTangleTie 안)에 들고, 그 축 가운데 꼬리에서 가장 멀다.
+            float lowest = 1f;
             for (int r = 0; r < goal.RegionCount; r++)
-                if (!goal.IsRegionCombed(r))
+                if (!goal.IsRegionCombed(r)) lowest = Mathf.Min(lowest, goal.RegionShare(r));
+            float tieLimit = lowest + settings.gatherTangleTie + 0.0001f;
+            Assert.LessOrEqual(goal.RegionShare(goal.NextRegion), tieLimit);
+            for (int r = 0; r < goal.RegionCount; r++)
+                if (!goal.IsRegionCombed(r) && goal.RegionShare(r) <= tieLimit - 0.0002f)
                     Assert.LessOrEqual(Vector3.Angle(goal.RegionCenter(r), tail), Vector3.Angle(nextDirection, tail) + 0.001f, "region " + r);
 
             // 꼬리 자리에 가까운 쪽부터 털을 꼬리 쪽으로 빗어 간다: 달성도가 내려가지 않고 오르지만 끝나지는 않는다.
@@ -340,7 +415,8 @@ public class TailGatherTests
 
     // ---- 봇: 실제 장(SphereField)과 붓(HairyBallBrush.Stroke)으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다 ----
 
-    const int BotDragLimit = 400;
+    // 다음 구역은 이제 가장 헝클어진 구역이라 꼬리에서 먼 차례대로 가지 않는다. 빗질이 앞쪽 구역을 다시 흩을 수 있어 한도를 넉넉히 둔다.
+    const int BotDragLimit = 1200;
     const float BotDragHalfDegrees = 15f;
 
     struct BotResult
