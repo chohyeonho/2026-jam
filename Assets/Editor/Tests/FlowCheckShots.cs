@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "흐름확인2_기록.txt";
+    static string Report => Folder + "리본_흐름_기록.txt";
 
     static void Append(string line)
     {
@@ -132,6 +132,8 @@ public class FlowCheckShots
         foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
         {
             if (m == null || m.GetType().Name != "OptionItem" || !m.gameObject.activeInHierarchy) continue;
+            if (Want != null && OptionTexts().Contains(Want) && !OptionText(m).Contains(Want)) continue;
+            Append("   option to pick: " + OptionText(m) + " (all: " + OptionTexts() + ")");
             MethodInfo pick = m.GetType().GetMethod("InvokeOptionSelected", Any, null, Type.EmptyTypes, null);
             if (pick != null) { try { pick.Invoke(m, null); Append("   option picked (first)"); } catch (Exception) { } }
             return;
@@ -166,9 +168,11 @@ public class FlowCheckShots
 
     static IEnumerator Shot(string file)
     {
-        // tflow2: no picture is taken, so the earlier run's pictures stay as they are.
-        Append("   shot " + file + " skipped");
-        yield break;
+        string shot = Folder + file;
+        try { if (File.Exists(shot)) File.Delete(shot); } catch (Exception) { }
+        ScreenCapture.CaptureScreenshot(shot);
+        for (int w = 0; w < 300 && !File.Exists(shot); w++) yield return null;
+        Append("   shot " + file + " exists " + File.Exists(shot));
     }
 
     static string BackgroundInfo()
@@ -215,6 +219,137 @@ public class FlowCheckShots
         for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
             s += (i > 0 ? "," : "") + UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).name;
         return s;
+    }
+
+    // order 290 temp check, branch tribbon only, never merged.
+    // call: unity-test <worktree> EditMode RibbonBothPaths TestName
+    static string Want;
+
+    static string OptionText(MonoBehaviour m)
+    {
+        TMP_Text t = m != null ? m.GetComponentInChildren<TMP_Text>(true) : null;
+        return t != null ? t.text : "";
+    }
+
+    static string OptionTexts()
+    {
+        string s = "";
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        {
+            if (m == null || m.GetType().Name != "OptionItem" || !m.gameObject.activeInHierarchy) continue;
+            s += "[" + OptionText(m) + "]";
+        }
+        return s;
+    }
+
+    static bool RibbonOptionsShown()
+    {
+        return CurrentNode() == "RibbonChoice" && OptionTexts().Contains("풀어 주지");
+    }
+
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator RibbonBothPaths()
+    {
+        try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
+        Append(Head() + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene(ScenePath);
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        Application.logMessageReceived -= OnLog;
+        Application.logMessageReceived += OnLog;
+        yield return WaitFor(() => ShownMenu() != null, 15);
+        yield return Wait(1);
+        DialogueRunner runner = Runner();
+        VnMainMenu menu = ShownMenu();
+        Append("1 first open: runner=" + (runner != null) + " stage=" + (Stage() != null) + " menu shown=" + (menu != null));
+        if (runner == null || menu == null)
+        {
+            Append("STOP: no runner or no main menu");
+            Application.logMessageReceived -= OnLog;
+            yield return new ExitPlayMode();
+            Assert.Fail("no runner or no main menu");
+        }
+
+        // 2. new game, to the trapped line in Floor1
+        menu.StartNew();
+        yield return Wait(4);
+        Append("2 new game: node=" + CurrentNode() + " first line=" + LineText());
+        yield return AdvanceUntil(() => LineText().Contains("여긴 어디지"), 200, "2 lines to the trapped line");
+        yield return Wait(2);
+        Append("2 trapped line: node=" + CurrentNode() + " line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+        yield return Shot("갇힘_대사.png");
+
+        // 3. minigame, skipped as a success
+        yield return AdvanceUntil(() => PuzzleFlow.IsRunning, 200, "3 lines to the minigame");
+        yield return WaitFor(() => UnityEngine.Object.FindFirstObjectByType<PlayerHealth>() != null, 20);
+        yield return Wait(2.5);
+        Append("3 minigame open: puzzle running=" + PuzzleFlow.IsRunning);
+        if (PuzzleFlow.IsRunning) { PuzzleFlow.Finish(true); Append("3 PuzzleFlow.Finish(true)"); }
+        yield return Wait(1);
+
+        // 4. the ribbon choice
+        yield return AdvanceUntil(RibbonOptionsShown, 200, "4 lines to the ribbon options");
+        yield return Wait(1.5);
+        Append("4 ribbon options: node=" + CurrentNode() + " options=" + OptionTexts() + " last line=" + LineText()
+            + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+        yield return Shot("리본_선택지.png");
+
+        // 5. path one: release
+        Want = "풀어 준다";
+        Next();
+        yield return AdvanceUntil(() => LineText().Contains("출근 안 해도") || GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the last line");
+        yield return Wait(1);
+        Append("5 release last line: node=" + CurrentNode() + " line=" + LineText());
+        Append("5 release " + BackgroundInfo());
+        yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the end screen");
+        yield return Wait(3.5);
+        Append("5 release end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0));
+        yield return Shot("리본_풀어줌_끝.png");
+
+        // 6. back to the main menu by hand, then continue: must land right before the ribbon options
+        Append("6 by hand: VnContinue.Save(EndingSeen) and ScreenFade.LoadScene(VNMain) (the end screen's own input is not pressed here)");
+        VnContinue.Save(VnContinue.EndingSeen);
+        ScreenFade.LoadScene("VNMain");
+        yield return Wait(1);
+        yield return WaitFor(() => ShownMenu() != null && GameObject.Find("Ending Screen") == null, 20);
+        yield return Wait(2);
+        menu = ShownMenu();
+        Button cont = FindButton("이어하기");
+        Append("6 main menu: shown=" + (menu != null) + " can continue=" + (menu != null && menu.CanContinue)
+            + " interactable=" + (cont != null && cont.interactable) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0));
+        if (cont != null && cont.interactable && menu != null)
+        {
+            cont.onClick.Invoke();
+            yield return Wait(0.3);
+            Append("6 continue pressed: started node=" + menu.StartedNode);
+            yield return Wait(3.5);
+            Append("6 node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+
+            // 7. path two: do not release, the old Ending node to its end screen
+            Want = "풀어 주지";
+            yield return AdvanceUntil(RibbonOptionsShown, 60, "7 lines to the ribbon options again");
+            yield return Wait(1);
+            Append("7 ribbon options again: node=" + CurrentNode() + " options=" + OptionTexts());
+            Next();
+            yield return AdvanceUntil(() => CurrentNode() == "Ending" || GameObject.Find("Ending Screen") != null, 60, "7 keep: lines to node Ending");
+            yield return Wait(3.5);
+            Append("7 keep: node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+            yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 240, "7 keep: lines to the end screen");
+            yield return Wait(3.5);
+            Append("7 keep end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0));
+        }
+        else Append("6 SKIPPED: continue cannot be pressed");
+
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        Application.logMessageReceived -= OnLog;
+        yield return new ExitPlayMode();
+        Append("done, saved value cleared " + DateTime.Now.ToString("HH:mm:ss"));
     }
 
     [UnityTest]
