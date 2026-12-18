@@ -130,7 +130,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
-            YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
+            YarnCommands.Bind(this, "hold", (Action<float>)(seconds => Hold(seconds)));
             YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => AutoAdvance(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
@@ -520,7 +520,7 @@ namespace BeforeJam.VN
             shakeRect.anchoredPosition = at;
         }
 
-        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;hold 초&gt;&gt;를 쓴다.</summary>
+        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 다음 줄을 소리 길이만큼 띄워 두려면 대본에서 &lt;&lt;autoadvance 초&gt;&gt;(또는 같은 뜻의 &lt;&lt;hold 초&gt;&gt;)를 쓴다.</summary>
         public void PlaySound(string name)
         {
             AudioClip clip = soundSettings != null ? soundSettings.Find(name) : null;
@@ -546,15 +546,14 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
-        /// 정한 초만큼 기다렸다 다음 줄로 간다. Yarn의 &lt;&lt;wait&gt;&gt;와 달리 넘김 입력으로 줄지 않는다.
-        /// 이 프로젝트의 Yarn은 UniTask로 기다리는데, &lt;&lt;wait&gt;&gt; 중에 넘김 입력이 오면 취소 예외가 나 대화가 멈춘다.
+        /// &lt;&lt;hold 초&gt;&gt;. &lt;&lt;autoadvance 초&gt;&gt;와 같다. 기다리지 않고 바로 다음 줄을 띄우며,
+        /// 그 줄을 창에 띄운 채 그 초가 지나면 저절로 넘기고, 그 전에 눌러도 넘어간다.
+        /// 전에는 앞 줄이 내려가 대사 창이 숨은 채 그 초 동안 넘김을 받지 않아 멈춘 것처럼 보였다(옛 판의 &lt;&lt;hold 5.8&gt;&gt;).
+        /// Yarn의 &lt;&lt;wait&gt;&gt;도 Delay도 쓰지 않으므로 넘겨도 취소 예외가 나지 않는다.
         /// </summary>
-        public async YarnTask Hold(float seconds)
+        public void Hold(float seconds)
         {
-            if (seconds > 0f)
-            {
-                await YarnTask.Delay(TimeSpan.FromSeconds(seconds));
-            }
+            AutoAdvance(seconds);
         }
 
         VnPortalWarp portalWarp;
@@ -565,7 +564,8 @@ namespace BeforeJam.VN
         /// <summary>
         /// &lt;&lt;portalwarp 배경&gt;&gt;. 차원문을 빠져나가는 일렁이는 전환(VnPortalWarp, 1.2초).
         /// 대사 창을 내리고, 지금 화면이 일렁이며 가운데로 빨려 들어가듯 흐려지고, 가장 흐린 때에 배경을 그 이름으로 바꾸고,
-        /// 새 화면이 일렁임 속에서 또렷해진 뒤 다음 줄로 간다. &lt;&lt;hold&gt;&gt;처럼 Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않아 넘김 입력으로 줄지도 멈추지도 않는다.
+        /// 새 화면이 일렁임 속에서 또렷해진 뒤 다음 줄로 간다. 그 사이 넘김 입력이 오면 배경을 바꾼 끝 상태로 건너뛰고 바로 다음 줄로 간다.
+        /// Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않아 넘겨도 취소 예외가 나지 않는다.
         /// </summary>
         public async YarnTask PortalWarp(string name)
         {
@@ -582,8 +582,16 @@ namespace BeforeJam.VN
                 if (group != null) dialogue.Add(group);
             }
             VnPortalWarp warp = portalWarp;
+            // 이 명령이 불린 프레임의 누름(앞 줄을 넘긴 누름)은 건너뛰기로 세지 않는다.
+            int pressFrom = Time.frameCount + 1;
             if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
-            await YarnTask.WaitUntil(() => warp == null || !warp.Running);
+            // 대사 창이 내려간 동안에도 누르면 전환을 끝으로 건너뛰고 바로 다음 줄로 간다.
+            await YarnTask.WaitUntil(() =>
+            {
+                if (warp == null) return true;
+                if (warp.Running && Time.frameCount >= pressFrom && !PauseMenu.IsPaused && AdvancePressed()) warp.Skip();
+                return !warp.Running;
+            });
         }
 
         // 대사 창(LinePresenter)들의 글 칸. <<autoadvance>>가 다음 줄이 떴는지, 넘어갔는지를 그 글로 가른다.
@@ -599,7 +607,7 @@ namespace BeforeJam.VN
         /// &lt;&lt;autoadvance 초&gt;&gt;. 기다리지 않는다. 바로 다음 줄이 뜬 뒤 그 초가 지나도록 넘기지 않았으면,
         /// 사람이 눌렀을 때 타는 Yarn의 넘김 길(DialogueRunner.RequestNextLine)을 그대로 불러 넘긴다.
         /// 그 줄이 넘어가면(눌러서든 저절로든) 효과음 갈래의 소리(앞의 &lt;&lt;sfx&gt;&gt;)를 끊는다.
-        /// &lt;&lt;hold&gt;&gt;와 달리 기다리는 동안 대사 창이 떠 있고 눌러 넘길 수 있다. Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않으므로 넘겨도 취소 예외가 나지 않는다.
+        /// &lt;&lt;hold&gt;&gt;도 이것과 같다. 기다리는 동안 대사 창이 떠 있고 눌러 넘길 수 있다. Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않으므로 넘겨도 취소 예외가 나지 않는다.
         /// </summary>
         public void AutoAdvance(float seconds)
         {
@@ -883,34 +891,58 @@ namespace BeforeJam.VN
                 return;
             }
 
-            YarnTask steps = PlayMoveSounds();
+            int run = ++moveRun;
+            _ = PlayMoveSounds(run);
             await ScreenFade.Instance.FadeOut();
             shownWho.Clear();
             shownState.Clear();
             shownSprite.Clear();
             ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
             ShowBackground(place);
-            await steps;
+            // 어두운 채 문 소리와 발소리를 기다린다. 그 사이 누르면 남은 발소리를 끊고 바로 밝게 한다.
+            await YarnTask.WaitUntil(() =>
+            {
+                if (moveStepsDone == run) return true;
+                if (!PauseMenu.IsPaused && AdvancePressed())
+                {
+                    moveRun++; // 남은 발소리를 내지 않게 한다.
+                    return true;
+                }
+                return false;
+            });
             await ScreenFade.Instance.FadeIn();
         }
 
-        async YarnTask PlayMoveSounds()
-        {
-            if (moveSettings == null) return;
-            if (moveSettings.Door != null)
-            {
-                SoundManager.PlaySfx(moveSettings.Door);
-                await YarnTask.Delay(TimeSpan.FromSeconds(moveSettings.DoorLead));
-            }
+        // <<move>>의 차례 번호. 누름으로 건너뛰거나 다음 <<move>>가 오면 늘어, 앞 차례의 남은 발소리가 나지 않는다.
+        int moveRun;
+        // 문 소리와 발소리를 다 낸 차례 번호.
+        int moveStepsDone;
 
-            AudioClip[] clips = moveSettings.Footsteps;
-            if (clips == null || clips.Length == 0) return;
-            TimeSpan interval = TimeSpan.FromSeconds(moveSettings.StepInterval);
-            for (int i = 0; i < moveSettings.StepCount; i++)
+        async YarnTask PlayMoveSounds(int run)
+        {
+            try
             {
-                AudioClip clip = clips[i % clips.Length];
-                if (clip != null) SoundManager.PlaySfx(clip);
-                await YarnTask.Delay(interval);
+                if (moveSettings == null) return;
+                if (moveSettings.Door != null)
+                {
+                    SoundManager.PlaySfx(moveSettings.Door);
+                    await YarnTask.Delay(TimeSpan.FromSeconds(moveSettings.DoorLead));
+                }
+
+                AudioClip[] clips = moveSettings.Footsteps;
+                if (clips == null || clips.Length == 0) return;
+                TimeSpan interval = TimeSpan.FromSeconds(moveSettings.StepInterval);
+                for (int i = 0; i < moveSettings.StepCount; i++)
+                {
+                    if (run != moveRun || this == null) return;
+                    AudioClip clip = clips[i % clips.Length];
+                    if (clip != null) SoundManager.PlaySfx(clip);
+                    await YarnTask.Delay(interval);
+                }
+            }
+            finally
+            {
+                if (this != null) moveStepsDone = run;
             }
         }
 
