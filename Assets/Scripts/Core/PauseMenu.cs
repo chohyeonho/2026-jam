@@ -323,6 +323,7 @@ namespace BeforeJam.Core
 
             var button = go.AddComponent<Button>();
             button.targetGraphic = background;
+            button.onClick.AddListener(SoundManager.PlayUiClick);
             button.onClick.AddListener(onClick);
 
             TextMeshProUGUI text = MakeText(go.transform, "Label", label, settings.TitleFont, 60f);

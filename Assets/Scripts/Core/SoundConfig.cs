@@ -29,6 +29,9 @@ namespace BeforeJam.Core
         [Tooltip("막대를 움직일 때 들려 줄 효과음. 비우면 코드로 만든 삑 소리를 쓴다")]
         public AudioClip previewSfx;
 
+        [Tooltip("메뉴 단추(메인화면, 일시 정지, 설정 닫기, 게임 오버)를 누를 때 내는 소리. 비우면 조용하다")]
+        public AudioClip uiClickSfx;
+
         [Tooltip("곡이나 효과음이 비어 있을 때 사인파 보기 소리를 만든다")]
         public bool generateToneWhenMissing = true;
 
