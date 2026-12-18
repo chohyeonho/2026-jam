@@ -16,6 +16,7 @@ MonoBehaviour:
   backgroundColor: {r: 0, g: 0, b: 0, a: 1}
   inputDelay: 0.5
   sortingOrder: 30000
+  gameOverBackground: {fileID: 21300000, guid: 6d2e8b0f4a1c4f7e9b3d5a8c1e7f2b90, type: 3}
   fills:
   - name: main
     keepY: 1

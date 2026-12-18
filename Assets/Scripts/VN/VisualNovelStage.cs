@@ -112,6 +112,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
             YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => PortalWarp(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -155,6 +156,7 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "stopbgm");
             YarnCommands.Unbind(this, "bgm");
             YarnCommands.Unbind(this, "shake");
+            YarnCommands.Unbind(this, "portalwarp");
         }
 
         /// <summary>
@@ -442,6 +444,35 @@ namespace BeforeJam.VN
             }
         }
 
+        VnPortalWarp portalWarp;
+
+        /// <summary>&lt;&lt;portalwarp&gt;&gt;의 전환. 한 번도 부르지 않았으면 null. 시험이 세기와 걸린 시간을 읽는다.</summary>
+        public VnPortalWarp PortalWarpEffect => portalWarp;
+
+        /// <summary>
+        /// &lt;&lt;portalwarp 배경&gt;&gt;. 차원문을 빠져나가는 일렁이는 전환(VnPortalWarp, 1.2초).
+        /// 대사 창을 내리고, 지금 화면이 일렁이며 가운데로 빨려 들어가듯 흐려지고, 가장 흐린 때에 배경을 그 이름으로 바꾸고,
+        /// 새 화면이 일렁임 속에서 또렷해진 뒤 다음 줄로 간다. &lt;&lt;hold&gt;&gt;처럼 Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않아 넘김 입력으로 줄지도 멈추지도 않는다.
+        /// </summary>
+        public async YarnTask PortalWarp(string name)
+        {
+            if (Find(backgrounds, name) == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 배경 '{name}'이 목록에 없어 차원문 전환을 하지 않는다", this);
+                return;
+            }
+            if (portalWarp == null) portalWarp = gameObject.AddComponent<VnPortalWarp>();
+            var dialogue = new List<CanvasGroup>();
+            foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                CanvasGroup group = presenter.GetComponent<CanvasGroup>();
+                if (group != null) dialogue.Add(group);
+            }
+            VnPortalWarp warp = portalWarp;
+            if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
+            await YarnTask.WaitUntil(() => warp == null || !warp.Running);
+        }
+
         // 대사 창(LinePresenter)들의 글 칸. <<autoadvance>>가 다음 줄이 떴는지, 넘어갔는지를 그 글로 가른다.
         readonly List<TMP_Text> lineTexts = new List<TMP_Text>();
         bool autoAdvanceArmed;
@@ -597,7 +628,8 @@ namespace BeforeJam.VN
 
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            Sprite backdrop = settings != null ? settings.GameOverBackground : null;
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
             Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
@@ -648,7 +680,9 @@ namespace BeforeJam.VN
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
+        // backdrop이 있으면 바탕색과 그림 사이에 그것을 비율을 지킨 채 화면 꽉 차게 깐다(넘치는 쪽은 가운데 기준으로 잘림).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f,
+            Sprite backdrop = null)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -665,6 +699,14 @@ namespace BeforeJam.VN
 
             Image back = AddFullScreen<Image>(root.transform, "Background");
             back.color = backColor; // 아래 대화창을 가리고 누르지 못하게 한다.
+
+            if (backdrop != null)
+            {
+                Image under = AddFullScreen<Image>(root.transform, "Backdrop");
+                under.sprite = backdrop;
+                under.raycastTarget = false;
+                CoverScreen(under, backdrop, false);
+            }
 
             if (sprite != null)
             {
