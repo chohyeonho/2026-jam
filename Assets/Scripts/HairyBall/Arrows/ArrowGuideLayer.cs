@@ -47,6 +47,8 @@ namespace BeforeJam.HairyBall
         Material material;
         Texture2D texture;
         Camera guideCamera;
+        BallFaceLayer face;
+        int faceLookFrame = -1000;
         Vector3[] points;
         int[] pointTriangles;
         Vector3[] pointBary;
@@ -177,11 +179,26 @@ namespace BeforeJam.HairyBall
             if (guideCamera == null) guideCamera = Camera.main;
             bool hasCamera = guideCamera != null;
             Vector3 cameraPosition = hasCamera ? guideCamera.transform.position : Vector3.zero;
+            // 얼굴 구역: 씬에 얼굴 겹(BallFaceLayer)이 있으면 얼굴 둘레의 자리에는 화살표를 띄우지 않는다. 얼굴이 없는 씬(고양이)에서는 구역이 없다.
+            // 얼굴 겹은 이 겹보다 늦게 붙을 수 있어 없는 동안 30프레임마다 다시 찾는다.
+            if (face == null && Time.frameCount - faceLookFrame >= 30)
+            {
+                faceLookFrame = Time.frameCount;
+                face = FindFirstObjectByType<BallFaceLayer>();
+            }
+            Vector3 faceCenter = Vector3.zero;
+            float faceRadius = 0f;
+            if (face != null && face.TryZone(out Vector3 faceWorld, out float faceDegrees))
+            {
+                faceCenter = transform.InverseTransformDirection(faceWorld);
+                faceRadius = faceDegrees;
+            }
             for (int i = 0; i < points.Length; i++)
             {
                 Vector3 p = points[i];
                 Vector3 v = field.EvaluateAt(pointTriangles[i], pointBary[i], p);
-                shown[i] = !cleared && ArrowGuideLogic.Next(shown[i], p, v, mean, tail);
+                shown[i] = !cleared && !ArrowGuideLogic.InZone(p, faceCenter, faceRadius)
+                    && ArrowGuideLogic.Next(shown[i], p, v, mean, tail);
 
                 int k = i * 4;
                 Vector3 center = p * (1f + Lift);

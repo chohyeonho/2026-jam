@@ -94,6 +94,29 @@ namespace BeforeJam.HairyBall
             return Quaternion.AngleAxis(raiseDegrees, Vector3.right) * BaseLocal(part);
         }
 
+        /// <summary>얼굴 구역의 각반경에 더하는 여유(도). 부분의 방향은 그림의 가운데라, 그림의 반쪽(눈 4x5칸이 3도쯤)과 화살표 반쪽(5도쯤)의 일부를 이 값이 덮는다.
+        /// 너무 느슨 2(얼굴 가장자리에 화살표가 걸친다), 너무 빡빡 15(앞면의 화살표가 거의 다 빠진다), 중간 6.</summary>
+        public const float ZoneMarginDegrees = 6f;
+
+        /// <summary>얼굴 구역: raiseDegrees만큼 올린 부분들의 방향을 모두 감싸는 공 로컬의 원뿔. center는 부분 방향들의 평균 방향(단위 벡터),
+        /// radiusDegrees는 center에서 가장 먼 부분까지의 각에 ZoneMarginDegrees를 더한 값이다. 화살표 겹이 이 안에는 화살표를 띄우지 않는다.</summary>
+        public static void Zone(float raiseDegrees, out Vector3 center, out float radiusDegrees)
+        {
+            Vector3 sum = Vector3.zero;
+            for (int i = 0; i < PartCount; i++) sum += Local((BallFacePart)i, raiseDegrees);
+            center = sum.sqrMagnitude > 1e-12f ? sum.normalized : Vector3.back;
+            float farthest = 0f;
+            for (int i = 0; i < PartCount; i++)
+                farthest = Mathf.Max(farthest, Vector3.Angle(center, Local((BallFacePart)i, raiseDegrees)));
+            radiusDegrees = farthest + ZoneMarginDegrees;
+        }
+
+        /// <summary>꼬리(공 로컬 방향)를 피해 올린 얼굴의 구역. Place가 놓는 부분들과 같은 올림을 쓴다.</summary>
+        public static void Zone(Vector3 tailLocal, out Vector3 center, out float radiusDegrees)
+        {
+            Zone(RaiseDegrees(tailLocal), out center, out radiusDegrees);
+        }
+
         /// <summary>부분마다 자리와 보이는지를 spots(길이 PartCount)에 채운다.</summary>
         public static void Place(Vector3 center, Quaternion rotation, float radius, Vector3 tailLocal,
             Vector3 cameraPosition, Vector3 cameraForward, bool orthographic, BallFaceSpot[] spots)

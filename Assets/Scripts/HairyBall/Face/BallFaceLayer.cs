@@ -37,6 +37,19 @@ namespace BeforeJam.HairyBall
         /// <summary>재질이 쓰는 셰이더 이름. 확인용이다.</summary>
         public string ShaderName => material != null && material.shader != null ? material.shader.name : string.Empty;
 
+        /// <summary>얼굴 구역을 월드 방향으로 알려 준다: 공 중심에서 본 얼굴 가운데 방향(단위 벡터)과 각반경(도). 화살표 겹이 이 안에는 화살표를 띄우지 않는다.
+        /// 공이 없으면 false다.</summary>
+        public bool TryZone(out Vector3 worldCenter, out float radiusDegrees)
+        {
+            worldCenter = Vector3.zero;
+            radiusDegrees = 0f;
+            if (ball == null) return false;
+            Vector3 tail = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
+            BallFaceLogic.Zone(tail, out Vector3 local, out radiusDegrees);
+            worldCenter = ball.rotation * local;
+            return true;
+        }
+
         public void Init(Transform ball)
         {
             this.ball = ball;
