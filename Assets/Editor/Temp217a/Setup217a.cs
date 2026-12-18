@@ -19,10 +19,10 @@ static class Setup217a
     const string Mine = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-204130-41";
     const string OrderDir = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
     static readonly string LogPath = Path.Combine(OrderDir, "217a_setup.txt");
-    static readonly string Marker = Path.Combine(OrderDir, "217a.marker");
-    static readonly string SnapPath = Path.Combine(OrderDir, "217a.snapshot");
-    static readonly string Stage2Path = Path.Combine(OrderDir, "217a.stage2");
-    static readonly string Done2Path = Path.Combine(OrderDir, "217a.stage2done");
+    static readonly string Marker = Path.Combine(OrderDir, "217a.marker2");
+    static readonly string SnapPath = Path.Combine(OrderDir, "217a_2.snapshot");
+    static readonly string Stage2Path = Path.Combine(OrderDir, "217a_2.stage2");
+    static readonly string Done2Path = Path.Combine(OrderDir, "217a_2.stage2done");
     static readonly string[] Scopes = { "Assets/Plugins/Demigiant", "Assets/Resources", "ProjectSettings" };
     static readonly string[] Singles = { "Assets/Resources.meta" };
     static bool _busy;
@@ -129,7 +129,9 @@ static class Setup217a
             ge.SetValue(d, false);
         }
         foreach (string n in new[] { "UIToolkit", "TextMeshPro", "EasyPerformantOutline", "DeAudio", "DeAudioV2", "DeUnityExtended", "TK2D" }) {
-            object d = defs.GetField(n, BindingFlags.Static | BindingFlags.Public).GetValue(null);
+            FieldInfo fi = defs.GetField(n, BindingFlags.Static | BindingFlags.Public);
+            if (fi == null) { Log("module " + n + " not in this DOTweenEditor"); continue; }
+            object d = fi.GetValue(null);
             Log("module " + n + " gui state left as is: " + d.GetType().GetField("guiEnabled").GetValue(d));
         }
         Call(defs, "ApplyGUIEnabledToAll");
@@ -170,7 +172,9 @@ static class Setup217a
 
     static void CopyBack(string check, Dictionary<string, string> before, string tag)
     {
+        // compared with Mine itself (the committed state), so a cut-off earlier run in the check worktree loses nothing
         Dictionary<string, string> now = Snapshot(check);
+        before = Snapshot(Mine);
         int n = 0;
         foreach (var kv in now) {
             string old;
