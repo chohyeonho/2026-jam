@@ -16,6 +16,8 @@ namespace BeforeJam.HairyBall.Comb
         const int SortingOrder = 100;
         // 공 겉보다 이만큼(공 반지름 배) 카메라 쪽에 놓아 털에 묻히지 않게 한다.
         const float DepthLift = 1.08f;
+        // 빗 그림에서 닿은 자리(피벗)부터 빗살 끝까지의 그림 픽셀 수. CombCursor.Init의 피벗(3 / CombArt.CombHeight)과 같다.
+        const float CombEdgeArtPixels = 3f;
         static readonly int GridWidthId = Shader.PropertyToID("_GridWidth");
 
         HairyBallBrush brush;
@@ -84,7 +86,9 @@ namespace BeforeJam.HairyBall.Comb
         {
             PixelFxPlayer player = FreePlayer(settings.combSparkMax);
             if (player == null) return;
-            Vector2 front = CombSparkLogic.Front(at, state.direction) * cell;
+            // 빗 그림은 빗살 한가운데가 닿은 자리이고 빗살 끝이 거기서 그림 3칸(CombCursor의 피벗) 앞이다.
+            float combEdgeCells = CombEdgeArtPixels * CombCursor.ScaleFor(brush) / cell;
+            Vector2 front = CombSparkLogic.Front(at, state.direction, CombSparkLogic.Lead(combEdgeCells)) * cell;
             Vector3 center = CombCursor.BallCenter(brush);
             Transform view = cam.transform;
             float depth = Vector3.Dot(center - view.position, view.forward) - CombCursor.BallWorldRadius(brush) * DepthLift;

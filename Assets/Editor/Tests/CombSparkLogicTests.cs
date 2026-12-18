@@ -99,4 +99,13 @@ public class CombSparkLogicTests
         Assert.AreEqual(10f, settings.combSparkCells);
         Object.DestroyImmediate(settings);
     }
+
+    [Test]
+    public void FrontIsAheadOfTheCombEdgeAlongTheDrag()
+    {
+        float lead = CombSparkLogic.Lead(4f);
+        Assert.AreEqual(4f + CombSparkLogic.EdgeGapCells, lead);
+        Assert.AreEqual(new Vector2(100f, 60f + lead), CombSparkLogic.Front(new Vector2(100f, 60f), Vector2.up, lead));
+        Assert.AreEqual(90f, CombSparkLogic.AngleDegrees(Vector2.up), 1e-3f);
+    }
 }
