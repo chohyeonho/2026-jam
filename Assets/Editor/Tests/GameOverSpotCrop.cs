@@ -129,7 +129,100 @@ public class GameOverSpotCrop
             for (int x = X0 + 10; x < X1; x += 20)
                 sb.AppendLine($"({x},{y}) {Px(clear[idx(x, y)])} / {Px(At(orig, ow, oh, w, h, x, y))} / {Px(At(bg, bw, bh, w, h, x, y))}");
 
+        // 고침: 바깥과 이어지지 않은 옅은 덩어리 가운데, 둘레가 머리칼(붉은 주황과 그 짙은 선)로 둘러싸인 것만 지운다.
+        // 둘레는 덩어리에서 3 픽셀 안쪽까지 넓힌 띠에서 옅은 테(가장 어두운 색 170 이상)와 투명한 곳을 뺀 픽셀이고, 그 가운데 머리칼 색이 60% 이상이면 지운다.
+        // 셔츠 깃, 소매, 이름표, 리본, 글씨 테두리는 둘레가 짙은 웃옷, 살색, 초록, 보라라서 남는다.
+        sb.AppendLine("고침: 머리칼에 둘러싸인 옅은 덩어리");
+        var fixedP = (Color32[])clear.Clone();
+        var removedMask = new bool[n];
+        var seen2 = new bool[n];
+        var comp = new List<int>();
+        int removedComps = 0, removedPx = 0;
+        for (int s = 0; s < n; s++)
+        {
+            if (seen2[s] || !pale(clear[s])) continue;
+            comp.Clear(); seen2[s] = true; var q2 = new Queue<int>(); q2.Enqueue(s);
+            while (q2.Count > 0)
+            {
+                int i = q2.Dequeue(); comp.Add(i); int x = i % w, yb = i / w;
+                void V(int j) { if (!seen2[j] && pale(clear[j])) { seen2[j] = true; q2.Enqueue(j); } }
+                if (x > 0) V(i - 1);
+                if (x < w - 1) V(i + 1);
+                if (yb > 0) V(i - w);
+                if (yb < h - 1) V(i + w);
+            }
+            if (comp.Count < 8) continue;
+            var inComp = new HashSet<int>(comp);
+            var ring = new HashSet<int>();
+            foreach (int i in comp)
+            {
+                int x = i % w, yb = i / w;
+                for (int dy = -3; dy <= 3; dy++)
+                    for (int dx = -3; dx <= 3; dx++)
+                    {
+                        int xx = x + dx, yy = yb + dy;
+                        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                        int j = yy * w + xx;
+                        if (!inComp.Contains(j)) ring.Add(j);
+                    }
+            }
+            int hairy = 0, counted = 0;
+            foreach (int j in ring)
+            {
+                Color32 c = clear[j];
+                if (c.a < 200 || Math.Min(c.r, Math.Min(c.g, c.b)) >= 170) continue;
+                counted++;
+                if (c.r >= 80 && c.r - c.b >= 50 && c.r - c.g >= 40 && c.g <= 160) hairy++;
+            }
+            float frac = counted == 0 ? 0f : hairy / (float)counted;
+            bool remove = counted >= 10 && frac >= 0.6f;
+            int i0 = comp[0];
+            if (remove || comp.Count >= 100)
+                sb.AppendLine($"  {(remove ? "지움" : "남김")}: 픽셀 {comp.Count}, 첫 점 ({i0 % w},{h - 1 - i0 / w}), 둘레 머리칼 {frac:P0} ({hairy}/{counted})");
+            if (!remove) continue;
+            removedComps++; removedPx += comp.Count;
+            foreach (int i in comp) { removedMask[i] = true; fixedP[i] = new Color32(0, 0, 0, 0); }
+        }
+        // 지운 곳에서 2 픽셀 안의 불투명한 경계는 흰색을 걷어 낸다(GameOverCut 의 Unwhite 와 같은 셈).
+        for (int i = 0; i < n; i++)
+        {
+            if (removedMask[i] || fixedP[i].a < 255) continue;
+            int x = i % w, yb = i / w; bool near = false;
+            for (int dy = -2; dy <= 2 && !near; dy++)
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    int xx = x + dx, yy = yb + dy;
+                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                    if (removedMask[yy * w + xx]) { near = true; break; }
+                }
+            if (near) fixedP[i] = Unwhite(clear[i]);
+        }
+        sb.AppendLine($"고침: 지운 덩어리 {removedComps}, 픽셀 {removedPx}");
+        if (removedComps > 0)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.SetPixels32(fixedP); tex.Apply();
+            File.WriteAllBytes(Dir + "게임오버_투명_고침.png", tex.EncodeToPNG());
+            Crop(fixedP, w, h, w, h, true, Dir + "게임오버_얼룩_고친뒤.png");
+            sb.AppendLine("고친 뒤 얼룩 자리: " + Px(fixedP[idx(455, 663)]) + " " + Px(fixedP[idx(531, 668)]) + " " + Px(fixedP[idx(372, 756)]));
+        }
+
         File.WriteAllText(Dir + "게임오버_얼룩_기록.txt", sb.ToString());
         Debug.Log(sb.ToString());
+    }
+
+    // 흰 종이 위 픽셀에서 흰색을 걷어 낸다: 알파 = 흰색에서 먼 정도, 색 = 흰색을 뺀 색.
+    static Color32 Unwhite(Color32 c)
+    {
+        const float floor = 0.035f;
+        int min = Math.Min(c.r, Math.Min(c.g, c.b));
+        float raw = (255 - min) / 255f;
+        float a = raw <= floor ? 0f : Mathf.Clamp01((raw - floor) / (1f - floor));
+        if (a <= 0f) return new Color32(0, 0, 0, 0);
+        float k = 255f * (1f - raw);
+        byte R = (byte)Mathf.Clamp(Mathf.Round((c.r - k) / raw), 0, 255);
+        byte G = (byte)Mathf.Clamp(Mathf.Round((c.g - k) / raw), 0, 255);
+        byte B = (byte)Mathf.Clamp(Mathf.Round((c.b - k) / raw), 0, 255);
+        return new Color32(R, G, B, (byte)Mathf.Round(a * 255f));
     }
 }
