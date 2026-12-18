@@ -28,7 +28,7 @@ public class StallWalk
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     const double StallSeconds = 3;
     const double GiveUpSeconds = 15;
-    static string Report => Folder + "멈춤걷기_기록.txt";
+    static string Report => Folder + "멈춤걷기_옛판_기록.txt";
     static string ShotPath => Folder + "멈춤_지나감.png";
     // 이 줄이 보이면 장난감 가게(floor1) 장면을 지나 다음 장면에 온 것이다. 그때 한 장 찍는다.
     const string ShotLine = "가기 전에 하나만";
