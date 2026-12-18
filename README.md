@@ -1,3 +1,7 @@
 # before-2026-jam
 
 씬과 프리팹 충돌 합치기: [docs/merge.md](docs/merge.md)
+기다리는 일과 값 알림: [docs/async-events.md](docs/async-events.md)
+씬 시작 스크립트로 부품 잇기: [docs/scene-bootstrap.md](docs/scene-bootstrap.md)
+코드 폴더: [docs/folders.md](docs/folders.md)
+브랜치와 합치기 규칙: [docs/branches.md](docs/branches.md)
