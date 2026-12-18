@@ -24,10 +24,10 @@ namespace BeforeJam.VN
         public const string BackgroundName = "mainmenu";
 
         /// <summary>제목.</summary>
-        public const string TitleText = "고양이 털 복복";
+        public const string TitleText = "회오리 털 복복";
 
         /// <summary>메인화면에 쓰는 제목. 두 줄이고, 줄은 글 안의 줄바꿈 문자로 나눈다(자동 줄바꿈에 기대지 않는다).</summary>
-        public const string TitleLines = "고양이\n털 복복";
+        public const string TitleLines = "회오리\n털 복복";
 
         // 제목의 글자 크기. 두 줄이 왼쪽 어두운 자리 안에서 끝나 그림의 인형 선반과 고양이를 가리지 않고,
         // 화면 위와 '처음부터' 단추(위 끝 470) 사이에 들어가는 크기.
