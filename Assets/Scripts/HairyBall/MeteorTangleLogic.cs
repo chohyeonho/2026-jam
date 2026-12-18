@@ -65,5 +65,36 @@ namespace BeforeJam.HairyBall
         {
             return Mathf.Sin(Mathf.PI * Mathf.Clamp01(t));
         }
+
+        // 털 뭉치가 튀는 곡선에서 첫 번 솟음이 차지하는 시간 몫과 다시 톡 튀는 높이의 몫.
+        const float HopFirst = 0.62f;
+        const float HopRebound = 0.3f;
+
+        /// <summary>털 뭉치가 튀는 곡선: 시간 몫 t(0~1)에서 솟는 높이의 몫 0~1. 처음 HopFirst 동안 톡 솟아(t = HopFirst/2에서 1) 내려앉고, 남은 동안 HopRebound만큼 한 번 더 작게 튀었다가 0으로 앉는다.</summary>
+        public static float HopCurve(float t)
+        {
+            t = Mathf.Clamp01(t);
+            if (t < HopFirst)
+            {
+                float s = t / HopFirst;
+                return 4f * s * (1f - s);
+            }
+            float r = (t - HopFirst) / (1f - HopFirst);
+            return HopRebound * 4f * r * (1f - r);
+        }
+
+        /// <summary>흰 고리의 반지름(닿은 자리에서 잰 각거리, 라디안): 시간 몫 t(0~1)에서 끝 크기 end의 0.2배로 떠서 처음에 빠르고 곧 느려지며 end까지 커진다.</summary>
+        public static float RingAngle(float t, float end)
+        {
+            float rest = 1f - Mathf.Clamp01(t);
+            return Mathf.Lerp(end * 0.2f, end, 1f - rest * rest);
+        }
+
+        /// <summary>흰 고리의 진하기: 시간 몫 t(0~1)에서 1로 떠서 1에서 0이 된다(1 - t^power). power가 클수록 끝 가까이까지 또렷하다가 마지막에 빨리 옅어진다.</summary>
+        public static float RingFade(float t, float power = 2f)
+        {
+            t = Mathf.Clamp01(t);
+            return 1f - Mathf.Pow(t, Mathf.Max(power, 0.01f));
+        }
     }
 }

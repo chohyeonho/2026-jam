@@ -418,6 +418,12 @@ namespace BeforeJam.Core
             }
         }
 
+        /// <summary>값 에셋의 메뉴 단추 소리(uiClickSfx)를 낸다. 비었으면 조용하다.</summary>
+        public static void PlayUiClick()
+        {
+            if (Config != null) PlaySfx(Config.uiClickSfx);
+        }
+
         /// <summary>값 에셋의 보기 효과음(없으면 삑 소리)을 낸다.</summary>
         public static void PlayPreviewSfx()
         {

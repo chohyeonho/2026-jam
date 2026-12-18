@@ -40,6 +40,7 @@ namespace BeforeJam.VN
         /// <summary>마지막 전환이 시작부터 끝까지 걸린 초(실제 시간).</summary>
         public float LastSeconds { get; private set; }
 
+        float startedAt;
         GameObject overlay;
         Texture2D shot;
         Material snapMaterial;
@@ -61,8 +62,30 @@ namespace BeforeJam.VN
                 swap?.Invoke();
                 return false;
             }
+            pendingSwap = swap;
             StartCoroutine(Run(shader, background, swap, dialogue));
             return true;
+        }
+
+        Action pendingSwap;
+
+        /// <summary>
+        /// 하는 중인 전환을 끝 상태로 건너뛴다. 아직 배경을 바꾸지 않았으면 바꾸고, 잡은 화면과 일렁임을 걷고 대사 창을 되돌린다.
+        /// 대사 창이 내려간 동안 넘김 입력이 오면 VisualNovelStage가 부른다. 하는 중이 아니면 아무것도 하지 않는다.
+        /// </summary>
+        public void Skip()
+        {
+            if (!Running) return;
+            StopAllCoroutines();
+            if (!Swapped)
+            {
+                pendingSwap?.Invoke();
+                Swapped = true;
+            }
+            Strength = 0f;
+            Cleanup();
+            LastSeconds = Time.realtimeSinceStartup - startedAt;
+            Running = false;
         }
 
         IEnumerator Run(Shader shader, Image background, Action swap, IEnumerable<CanvasGroup> dialogue)
@@ -70,7 +93,7 @@ namespace BeforeJam.VN
             Running = true;
             Swapped = false;
             Strength = 0f;
-            float startedAt = Time.realtimeSinceStartup;
+            startedAt = Time.realtimeSinceStartup;
 
             // 대사 창을 내린다. 끝나면 그 전의 투명도로 돌려놓는다.
             hidden.Clear();
@@ -164,7 +187,16 @@ namespace BeforeJam.VN
         IEnumerator Capture(Action done)
         {
             yield return new WaitForEndOfFrame();
-            shot = ScreenCapture.CaptureScreenshotAsTexture();
+            // Linear 색 공간에서 CaptureScreenshotAsTexture 는 이미 sRGB 로 바뀐 화면 값을 선형 텍스처에 담아 준다.
+            // 그대로 그리면 샘플할 때 풀리지 않고 출력 때 sRGB 로 한 번 더 바뀌어 허옇게 바랜다.
+            // 같은 값을 sRGB 텍스처(linear: false)에 옮겨, 샘플할 때 선형으로 풀리게 한다.
+            Texture2D raw = ScreenCapture.CaptureScreenshotAsTexture();
+            shot = new Texture2D(raw.width, raw.height, TextureFormat.RGBA32, false, false);
+            shot.wrapMode = raw.wrapMode;
+            shot.filterMode = raw.filterMode;
+            shot.SetPixels32(raw.GetPixels32());
+            shot.Apply(false, false);
+            Destroy(raw);
             done();
         }
 

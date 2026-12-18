@@ -83,10 +83,10 @@ namespace BeforeJam.Flow
             {
                 await ScreenFade.Instance.FadeOut();
                 SetVnShown(false);
-                // 화면이 어두운 동안 그 층의 퍼즐 곡으로 넘긴다. 비었으면 VN 배경음이 이어진다.
-                AudioClip puzzleBgm = settings.BgmFor(number);
-                if (puzzleBgm != null) SoundManager.PlayBgm(puzzleBgm);
                 PuzzleFlow.Begin(number);
+                // 화면이 어두운 동안 이번 도전 횟수의 퍼즐 곡으로 넘긴다. 비었으면 VN 배경음이 이어진다.
+                AudioClip puzzleBgm = settings.BgmForAttempt(PuzzleFlow.Attempts);
+                if (puzzleBgm != null) SoundManager.PlayBgm(puzzleBgm);
                 // 미니게임에 닿았다. 못 깬 채 나가면 메인화면의 이어하기가 미니게임 진입 직전에서 불러온다.
                 BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameReached);
 

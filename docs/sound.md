@@ -13,7 +13,7 @@ SoundManager.PlaySfx(clip);   // 효과음을 한 번 낸다
 ```
 
 - 넘기는 시간은 값 에셋의 `bgmCrossfadeSeconds`(처음 0.6초)다. DOTween으로 돌고, 시간 배율과 무관하다(일시 정지 중에도 넘어간다).
-- VNMain이 열리면 관리자가 값 에셋의 `vnDefaultBgm`을 튼다. 퍼즐 씬이 Additive로 열릴 때는 `PuzzleCommand`가 그 층의 퍼즐 곡으로 넘기고(곡이 비면 그대로 잇는다), 닫힌 뒤 기본 배경음으로 돌아간다(docs/vn.md '퍼즐 부르기'). VNMain이 다시 열려도 같은 곡이면 잇는다.
+- VNMain이 열리면 관리자가 값 에셋의 `vnDefaultBgm`을 튼다. 퍼즐 씬이 Additive로 열릴 때는 `PuzzleCommand`가 도전 횟수에 맞는 퍼즐 곡으로 넘기고(곡이 비면 그대로 잇는다), 닫힌 뒤 기본 배경음으로 돌아간다(docs/vn.md '퍼즐 부르기'). VNMain이 다시 열려도 같은 곡이면 잇는다.
 - 씬 이름은 값 에셋의 `vnSceneName`(처음 VNMain)이다.
 
 ## 값 에셋
@@ -38,5 +38,5 @@ SoundManager.PlaySfx(clip);   // 효과음을 한 번 낸다
 
 ## 소리 파일 출처
 
-- VNMain 기본 배경음(`vnDefaultBgm`)은 `Assets/Audio/Stage/VN/bgmCalmPiano.ogg`다. 막대 보기 효과음(`previewSfx`)은 비어 있어 코드로 만든 0.12초 삑 소리(`ToneClips`)가 난다. 칸이 비면 배경음도 코드로 만든 4초짜리 여덟 음 고리가 대신 난다.
+- VNMain 기본 배경음(`vnDefaultBgm`)은 `Assets/Audio/Stage/VN/bgmCalmPiano.ogg`다. 메뉴 단추 소리(`uiClickSfx`)는 대본 선택지 소리(`VnSoundSettings`의 choice)와 같은 파일이고, 메인화면·일시 정지·설정 닫기·게임 오버 단추를 누를 때(메인화면은 Enter와 Space도) `SoundManager.PlayUiClick()`으로 난다(2026-12-19 사용자 요청). 막대 보기 효과음(`previewSfx`)은 비어 있어 코드로 만든 0.12초 삑 소리(`ToneClips`)가 난다. 칸이 비면 배경음도 코드로 만든 4초짜리 여덟 음 고리가 대신 난다.
 - 진짜 곡과 효과음은 현장에서 넣는다. 넣을 때는 CC0이나 쓸 수 있는 허가의 파일만 쓰고, 출처(주소, 지은이, 허가)를 `docs/third-party.md`에 적은 뒤, 값 에셋의 `vnDefaultBgm`, `previewSfx` 칸에 끌어 넣는다.
