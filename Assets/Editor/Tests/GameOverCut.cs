@@ -43,7 +43,7 @@ public class GameOverCut
         int min = Math.Min(c.r, Math.Min(c.g, c.b));
         float raw = (255 - min) / 255f;
         a = raw <= AlphaFloor ? 0f : Mathf.Clamp01((raw - AlphaFloor) / (1f - AlphaFloor));
-        if (raw <= 0f) return new Color32(0, 0, 0, 0);
+        if (a <= 0f) return new Color32(0, 0, 0, 0);
         float k = 255f * (1f - raw);
         byte R = (byte)Mathf.Clamp(Mathf.Round((c.r - k) / raw), 0, 255);
         byte G = (byte)Mathf.Clamp(Mathf.Round((c.g - k) / raw), 0, 255);
@@ -78,6 +78,44 @@ public class GameOverCut
             if (y > 0) Seed(x, y - 1);
             if (y < h - 1) Seed(x, y + 1);
         }
+
+        // 1-2. 바깥과 이어지지 않은 옅은 곳(글씨 구멍, 머리칼 사이와 다리 밑의 갇힌 바탕). 글씨 줄 안은 다 지우고,
+        // 그 아래는 종이처럼 흰 덩어리(가장 어두운 색 평균 245 이상, 색 차이 12 이하, 300 픽셀 이상)만 지운다. 셔츠와 리본처럼 그늘진 흰색은 남는다.
+        // 지운 덩어리는 빨강, 남긴 덩어리는 초록으로 게임오버_안쪽흰곳.png 에 그린다.
+        var seen = new bool[n];
+        var mask = new Color32[n];
+        int encRemoved = 0, encKept = 0;
+        var comp = new List<int>();
+        for (int s0 = 0; s0 < n; s0++)
+        {
+            if (outside[s0] || seen[s0] || !pale(s0)) continue;
+            comp.Clear(); seen[s0] = true; q.Enqueue(s0);
+            long sumMin = 0; int maxSat = 0; bool inTitle = true;
+            while (q.Count > 0)
+            {
+                int i = q.Dequeue(); comp.Add(i); int x = i % w, y = i / w;
+                Color32 c = p[i];
+                int mn = Math.Min(c.r, Math.Min(c.g, c.b)), mx = Math.Max(c.r, Math.Max(c.g, c.b));
+                sumMin += mn; maxSat = Math.Max(maxSat, mx - mn); if (y < h - TitleRows) inTitle = false;
+                void Visit(int j) { if (!outside[j] && !seen[j] && pale(j)) { seen[j] = true; q.Enqueue(j); } }
+                if (x > 0) Visit(i - 1);
+                if (x < w - 1) Visit(i + 1);
+                if (y > 0) Visit(i - w);
+                if (y < h - 1) Visit(i + w);
+            }
+            bool paper = comp.Count >= 300 && sumMin / comp.Count >= 245 && maxSat <= 12;
+            bool remove = inTitle || paper;
+            foreach (int i in comp)
+            {
+                if (remove) outside[i] = true;
+                mask[i] = remove ? new Color32(255, 0, 0, 255) : new Color32(0, 200, 0, 255);
+            }
+            if (remove) encRemoved++; else encKept++;
+            if (comp.Count >= 100) { int i0 = comp[0]; Debug.Log($"GameOverCut enclosed {(remove ? "removed" : "kept")} at x={i0 % w} yFromTop={h - 1 - i0 / w} px={comp.Count} meanMin={sumMin / comp.Count} maxSat={maxSat}"); }
+        }
+        for (int i = 0; i < n; i++) if (mask[i].a == 0) mask[i] = outside[i] ? new Color32(255, 255, 255, 255) : new Color32((byte)(p[i].r / 3), (byte)(p[i].g / 3), (byte)(p[i].b / 3), 255);
+        Save(Dir + "게임오버_안쪽흰곳.png", mask, w, h, false);
+        Debug.Log($"GameOverCut enclosed: removed {encRemoved}, kept {encKept}");
 
         // 2. 지운 곳에서 Band 픽셀 안의 경계.
         var band = new bool[n];
