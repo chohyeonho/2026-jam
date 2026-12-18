@@ -20,11 +20,11 @@ public class ChaserSettings : ScriptableObject
     [Tooltip("닿아 있는 동안 다시 피해를 주기까지 기다리는 초. 원본 1.")]
     [SerializeField] private float damageCooldown = 1f;
 
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/DamageZone.cs:10 코드 기본값(프리팹 값은 아직 대조하지 않았다)
+    // 원본 Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:201 (코드 기본값 Scripts/Gameplay/DamageZone.cs:10도 켬)
     [Tooltip("닿아 있는 동안 쿨다운마다 거듭 피해를 줄지. 원본 켬.")]
     [SerializeField] private bool damageRepeatedly = true;
 
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/DamageZone.cs:11 코드 기본값(프리팹 값은 아직 대조하지 않았다)
+    // 원본 Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:202 (코드 기본값 Scripts/Gameplay/DamageZone.cs:11도 켬)
     [Tooltip("닿는 순간 바로 피해를 줄지. 원본 켬.")]
     [SerializeField] private bool damageImmediatelyOnEnter = true;
 
