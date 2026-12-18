@@ -1,0 +1,53 @@
+// 털난 공 씬의 시작점. 값 에셋을 받아 벡터장, 털 메시, 영점 찾기, 붓, 화면 글을 차례로 잇는다.
+// 씬에서 부를 길은 이 한 곳에 모은다. 비워 둔 칸은 자기와 자식에서 찾는다.
+using UnityEngine;
+
+namespace BeforeJam.HairyBall
+{
+    public class HairyBallBootstrap : MonoBehaviour
+    {
+        [SerializeField] HairyBallSettings settings;
+        [SerializeField] SphereField field;
+        [SerializeField] HairRenderer hair;
+        [SerializeField] ZeroFinder zeroFinder;
+        [SerializeField] HairyBallBrush brush;
+        [SerializeField] ZeroHud hud;
+        [Tooltip("붓 광선이 닿을 구의 콜라이더. 장 transform의 로컬 단위 구(반지름 1)와 겹쳐야 한다.")]
+        [SerializeField] SphereCollider sphereCollider;
+        [SerializeField] Camera viewCamera;
+
+        public SphereField Field => field;
+        public ZeroFinder ZeroFinder => zeroFinder;
+
+        void Start()
+        {
+            Build();
+        }
+
+        public void Build()
+        {
+            if (settings == null)
+            {
+                Debug.LogError("HairyBallBootstrap: settings가 비어 있다.", this);
+                return;
+            }
+            if (field == null) field = GetComponentInChildren<SphereField>();
+            if (hair == null) hair = GetComponentInChildren<HairRenderer>();
+            if (zeroFinder == null) zeroFinder = GetComponentInChildren<ZeroFinder>();
+            if (brush == null) brush = GetComponentInChildren<HairyBallBrush>();
+            if (hud == null) hud = GetComponentInChildren<ZeroHud>();
+            if (sphereCollider == null && field != null) sphereCollider = field.GetComponentInChildren<SphereCollider>();
+            if (field == null)
+            {
+                Debug.LogError("HairyBallBootstrap: SphereField를 찾지 못했다.", this);
+                return;
+            }
+
+            field.Init(settings);
+            if (hair != null) hair.Init(field, settings);
+            if (zeroFinder != null) zeroFinder.Init(field, settings);
+            if (brush != null) brush.Init(field, settings, sphereCollider, viewCamera);
+            if (hud != null) hud.Init(zeroFinder);
+        }
+    }
+}
