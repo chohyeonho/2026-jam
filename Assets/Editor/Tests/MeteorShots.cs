@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class MeteorShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별_반짝";
+    const string Tag = "별똥별_반짝2";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -189,9 +189,10 @@ public class MeteorShots
             {
                 "후보1: 떨어짐 = 코드로 그린 흰 십자 반짝이(11x11, 6프레임)와 같은 반짝이 가루 8개 | 닿음 = pixelfx pickups/collect-burst https://raw.githubusercontent.com/BaronCyrus/PixelEffects/main/Packages/com.baroncyrus.pixelfx/Effects/pickups/collect-burst.png (받은 날 2026-12-19)",
                 "후보2: 떨어짐 = 후보1과 같음 | 닿음 = pixelfx ice/snowflake-burst https://raw.githubusercontent.com/BaronCyrus/PixelEffects/main/Packages/com.baroncyrus.pixelfx/Effects/ice/snowflake-burst.png (받은 날 2026-12-19)",
-                "후보3: 떨어짐 = 후보1과 같음 | 닿음 = 코드로 그린 작은 흰 별 다섯 개가 퐁 튀고 가운데 반짝임 하나 (받은 자산 없음)",
+                "후보3: 떨어짐 = 후보1과 같음 | 닿음 = 코드로 그린 흰 별 다섯 개가 퐁 튀고 가운데 반짝임 하나, 앞 판의 1.5배 (받은 자산 없음)",
+                "후보4: 떨어짐 = 후보1과 같음 | 닿음 = pixelfx spawn/poof https://raw.githubusercontent.com/BaronCyrus/PixelEffects/main/Packages/com.baroncyrus.pixelfx/Effects/spawn/poof.png (받은 날 2026-12-19) | 칸은 후보 1, 2, 4 모두 같은 주소의 <이름>.png.meta 의 spriteSheet rect 그대로",
             };
-            for (int candidate = 1; candidate <= 3; candidate++)
+            for (int candidate = 1; candidate <= 4; candidate++)
             {
                 MeteorTangle.SparkleCandidate = candidate;
                 Append(used[candidate - 1]);
@@ -199,13 +200,13 @@ public class MeteorShots
                 float flew = Time.time;
                 int cf = Time.frameCount;
                 while (meteor.IsFlying && Time.time - flew < settings.meteorFlightSeconds * 0.8f && Time.frameCount - cf < 2000) yield return null;
-                yield return Take("후보" + candidate + "_떨어짐", "flying " + meteor.IsFlying + " since launch " + (Time.time - flew).ToString("0.000") + "s");
+                if (candidate == 1) yield return Take("떨어짐", "flying " + meteor.IsFlying + " since launch " + (Time.time - flew).ToString("0.000") + "s");
                 cf = Time.frameCount;
                 while (meteor.IsFlying && Time.frameCount - cf < 4000) yield return null;
                 float hitAt = Time.time;
                 cf = Time.frameCount;
-                while (Time.time - hitAt < 0.1f && Time.frameCount - cf < 2000) yield return null;
-                yield return Take("후보" + candidate + "_닿음", "fallen " + meteor.Fallen + " bumping " + meteor.IsBumping + " since landing " + (Time.time - hitAt).ToString("0.000") + "s progress " + (goal.Progress * 100f).ToString("0.0") + "%");
+                while (Time.time - hitAt < 0.18f && Time.frameCount - cf < 2000) yield return null;
+                yield return Take("후보" + candidate + "_닿음", "pop frame " + MeteorTangle.SparklePopFrame + " fallen " + meteor.Fallen + " bumping " + meteor.IsBumping + " since landing " + (Time.time - hitAt).ToString("0.000") + "s progress " + (goal.Progress * 100f).ToString("0.0") + "%");
                 cf = Time.frameCount;
                 while (Time.time - hitAt < 2.5f && Time.frameCount - cf < 4000) yield return null;
             }

@@ -90,7 +90,7 @@ namespace BeforeJam.HairyBall
         static Sprite[] SparkleSheet(int which)
         {
             if (sparkleSheets[which] != null && (sparkleSheets[which].Length == 0 || sparkleSheets[which][0] != null)) return sparkleSheets[which];
-            string name = which == 1 ? "collect-burst" : "snowflake-burst";
+            string name = which == 1 ? "collect-burst" : which == 2 ? "snowflake-burst" : "poof"; // 0 = 후보4 poof
             int fw = which == 1 ? 112 : 140;
             int fh = which == 1 ? 108 : 120;
             sparkleSheets[which] = new Sprite[0];
@@ -105,7 +105,7 @@ namespace BeforeJam.HairyBall
                 }
                 tex.filterMode = FilterMode.Point;
                 tex.wrapMode = TextureWrapMode.Clamp;
-                int cols = tex.width / fw;
+                if (SparkleCut(name, tex, which)) return sparkleSheets[which]; int cols = tex.width / fw;
                 int rows = tex.height / fh;
                 var list = new Sprite[cols * rows];
                 for (int r = 0; r < rows; r++)
@@ -119,6 +119,63 @@ namespace BeforeJam.HairyBall
                 SparkleNote += name + " failed: " + e.Message + "; ";
             }
             return sparkleSheets[which];
+        }
+
+        // tsparkle2 임시: 받은 그림의 칸을 pixelfx 의 .png.meta(ThirdParty/pixelfx/<이름>.png.meta.txt 로 옮겨 둔 것)의 spriteSheet rect 그대로 자른다. 칸마다 크기와 자리가 다르고 pivot 도 meta 의 것이다.
+        public static int SparklePopFrame = -1;
+        static bool SparkleCut(string name, Texture2D tex, int which)
+        {
+            string metaPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "ThirdParty", "pixelfx", name + ".png.meta.txt");
+            if (!System.IO.File.Exists(metaPath)) { SparkleNote += name + ": no meta, grid cut; "; return false; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var rects = new List<Rect>();
+            var pivots = new List<Vector2>();
+            bool inRect = false;
+            float x = 0f, y = 0f, w = 0f;
+            foreach (string raw in System.IO.File.ReadAllLines(metaPath))
+            {
+                string t = raw.Trim();
+                if (t == "rect:") { inRect = true; continue; }
+                if (inRect)
+                {
+                    if (t.StartsWith("x: ")) x = float.Parse(t.Substring(3), inv);
+                    else if (t.StartsWith("y: ")) y = float.Parse(t.Substring(3), inv);
+                    else if (t.StartsWith("width: ")) w = float.Parse(t.Substring(7), inv);
+                    else if (t.StartsWith("height: "))
+                    {
+                        rects.Add(new Rect(x, y, w, float.Parse(t.Substring(8), inv)));
+                        pivots.Add(new Vector2(0.5f, 0.5f));
+                        inRect = false;
+                    }
+                    continue;
+                }
+                if (t.StartsWith("pivot: {") && rects.Count > 0)
+                {
+                    string[] parts = t.Substring(8).TrimEnd('}').Split(',');
+                    if (parts.Length == 2)
+                        pivots[rects.Count - 1] = new Vector2(float.Parse(parts[0].Substring(parts[0].IndexOf(':') + 1).Trim(), inv), float.Parse(parts[1].Substring(parts[1].IndexOf(':') + 1).Trim(), inv));
+                }
+            }
+            float big = 1f;
+            float small = 100000f;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                big = Mathf.Max(big, Mathf.Max(rects[i].width, rects[i].height));
+                small = Mathf.Min(small, Mathf.Min(rects[i].width, rects[i].height));
+            }
+            var list = new List<Sprite>();
+            string cells = "";
+            for (int i = 0; i < rects.Count; i++)
+            {
+                Rect r = rects[i];
+                if (r.width < 1f || r.height < 1f || r.xMax > tex.width || r.yMax > tex.height) continue;
+                list.Add(Sprite.Create(tex, r, pivots[i], big));
+                if (i < 40) cells += "(" + r.x + "," + r.y + "," + r.width + "," + r.height + ")";
+            }
+            SparkleNote += "\n" + name + ".png " + tex.width + "x" + tex.height + ": meta rects " + rects.Count + ", frames used " + list.Count + ", cell side " + small + ".." + big + " px, cells x,y,w,h (y from bottom): " + cells + "; ";
+            if (list.Count == 0) return false;
+            sparkleSheets[which] = list.ToArray();
+            return true;
         }
 
         SpriteRenderer NewSparkle(string name, int order)
@@ -217,7 +274,7 @@ namespace BeforeJam.HairyBall
                 Transform dt2 = dust.transform;
                 dt2.position = trailAt[i];
                 dt2.rotation = facing;
-                dt2.localScale = Vector3.one * (headSize * Mathf.Lerp(0.55f, 0.2f, life));
+                dt2.localScale = Vector3.one * (headSize * Mathf.Lerp(0.83f, 0.3f, life));
             }
 
             if (Fallen != seenFallen)
@@ -234,11 +291,11 @@ namespace BeforeJam.HairyBall
             popTime += dt;
             Vector3 popAt = BoomWorld(bumpCenter, out float shrink);
             float unit = radius * shrink;
-            Sprite[] sheet = popKind == 1 ? SparkleSheet(1) : popKind == 2 ? SparkleSheet(2) : null;
+            Sprite[] sheet = popKind == 1 ? SparkleSheet(1) : popKind == 2 ? SparkleSheet(2) : popKind == 4 ? SparkleSheet(0) : null;
             if (sheet != null && sheet.Length > 0)
             {
                 for (int i = 1; i < sparklePops.Length; i++) sparklePops[i].enabled = false;
-                int at = (int)(popTime * 15f);
+                int at = (int)(popTime * sheet.Length / Mathf.Clamp(sheet.Length / 20f, 0.5f, 1f)); SparklePopFrame = at;
                 if (at >= sheet.Length)
                 {
                     popTime = -1f;
@@ -251,7 +308,7 @@ namespace BeforeJam.HairyBall
                 Transform st = sparklePops[0].transform;
                 st.position = popAt;
                 st.rotation = facing;
-                st.localScale = Vector3.one * (unit * 1.1f);
+                st.localScale = Vector3.one * (unit * 0.55f); // 가장 큰 칸이 공 지름의 4분의 1쯤
                 return;
             }
             float p = popTime / 0.45f;
@@ -272,7 +329,7 @@ namespace BeforeJam.HairyBall
                 if (i == 0)
                 {
                     pt.position = popAt;
-                    pt.localScale = Vector3.one * (unit * 0.34f * Mathf.Lerp(1.3f, 0.6f, p));
+                    pt.localScale = Vector3.one * (unit * 0.51f * Mathf.Lerp(1.3f, 0.6f, p));
                 }
                 else
                 {
@@ -280,7 +337,7 @@ namespace BeforeJam.HairyBall
                     float dist = unit * 0.55f * (1f - (1f - p) * (1f - p));
                     float hop = unit * 0.18f * Mathf.Sin(p * Mathf.PI);
                     pt.position = popAt + (side * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * dist + up * hop;
-                    pt.localScale = Vector3.one * (unit * 0.2f * Mathf.Lerp(1f, 0.5f, p));
+                    pt.localScale = Vector3.one * (unit * 0.3f * Mathf.Lerp(1f, 0.6f, p));
                 }
             }
         }
