@@ -1,0 +1,452 @@
+// 별똥별. 처음 빗은 뒤부터 meteorIntervalSeconds마다 공 겉의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)으로 흰 반짝이 하나가 화면 밖에서 meteorFlightSeconds 동안 날아와 닿는다.
+// 보이는 것은 모두 코드로 그린 픽셀 그림이다(받은 그림을 쓰지 않는다): 흰 십자 반짝이(11x11칸, 여섯 프레임으로 깜박인다)가 머리이고 뒤로 작은 가루가 따라온다. 칸마다 짙은 보라 한 픽셀 테두리가 있어 밝은 털 위에서도 읽힌다.
+// 닿는 순간 그 자리에 흰 네 갈래 별 하나가 뜨고 둘레로 작은 별 몇 개가 퐁 하고 튀어 meteorPopSeconds 안에 스러진다. 섬광, 고리, 화면 흔들림은 없다.
+// 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 그 자리 털이 잠깐 부풀었다 가라앉는다(HairRenderer.Bump).
+// 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
+// 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
+// 그림은 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
+// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 닿는 별은 공 전체보다 카메라 쪽에 두어 털에 묻히지 않는다.
+// 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
+using BeforeJam.HairyBall.Comb;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace BeforeJam.HairyBall
+{
+    [DefaultExecutionOrder(1000)] // 털(HairRenderer.LateUpdate)이 이번 프레임의 털을 그린 뒤에 뽈록을 얹는다
+    public class MeteorTangle : MonoBehaviour
+    {
+        const int SortingOrder = 100;
+        // 날아오는 반짝이와 닿는 별을 두는 깊이: 공 중심에서 카메라 쪽으로 공 반지름의 이만큼. 공 겉(1)과 털, 뽈록보다 앞이다.
+        const float PopLift = 1.5f;
+        // 반짝이 그림 한 변의 흰 칸 수와 팔 길이의 끝(가운데에서 잰 칸 수). 그림은 테두리 한 칸씩을 더해 13x13이다.
+        const int Texels = 11;
+        const int MaxArm = 5;
+        // 머리가 깜박이는 빠르기(초당 프레임)와 여섯 프레임의 팔 길이.
+        const float TwinkleRate = 12f;
+        // 가장 작은 프레임도 팔 4칸이라 어느 순간에 보아도 네 갈래가 또렷이 읽힌다.
+        static readonly int[] HeadArms = { 5, 5, 4, 5, 5, 4 };
+        // 닿을 때 둘레로 튀는 작은 별의 크기(공 반지름의 몫). 날아오는 반짝이의 크기(meteorSparkleSize)를 키워도 닿는 별은 그대로 둔다.
+        const float PopSmallSize = 0.31f;
+
+        HairyBallBrush brush;
+        HairyBallGoal goal;
+        SphereField field;
+        HairRenderer hair;
+        System.Random rng;
+        float sinceLast;
+        bool flying;
+        float flightTime;
+        Vector3 target = Vector3.up;
+        Vector3 startOffset;
+        float bumpTime = -1f;
+        Vector3 bumpCenter;
+        float popTime = -1f;
+        Transform root;
+        Transform meteor;
+        SpriteRenderer head;
+        SpriteRenderer[] dust;
+        Transform pop;
+        SpriteRenderer popStar;
+        SpriteRenderer[] popSmall;
+        Sprite[] stars; // 팔 길이 0(점 하나)부터 MaxArm까지
+        Color bakedFill;
+        Color bakedOutline;
+        int lookFrame = -1000;
+
+        /// <summary>지금 별똥별이 날아오는 중인지.</summary>
+        public bool IsFlying => flying;
+        /// <summary>지금 닿은 자리의 털이 부풀어 있는 중인지.</summary>
+        public bool IsBumping => bumpTime >= 0f;
+        /// <summary>지금 닿은 자리에 별이 떠 있는 중인지.</summary>
+        public bool IsPopping => popTime >= 0f;
+        /// <summary>지금까지 닿은 별똥별 수. 확인용이다.</summary>
+        public int Fallen { get; private set; }
+        /// <summary>마지막으로 겨눈 자리(공의 로컬 좌표, 단위 벡터).</summary>
+        public Vector3 Target => target;
+
+        public void Init(HairyBallBrush brush)
+        {
+            this.brush = brush;
+            goal = brush != null ? brush.GetComponent<HairyBallGoal>() : null;
+            field = brush != null ? brush.GetComponent<SphereField>() : null;
+            hair = brush != null ? brush.GetComponent<HairRenderer>() : null;
+            sinceLast = 0f;
+            flying = false;
+            bumpTime = -1f;
+            popTime = -1f;
+        }
+
+        /// <summary>랜덤의 씨앗을 준다. 같은 씨앗이면 같은 차례로 같은 자리에 떨어진다. 주지 않으면 설정의 meteorSeed(0이면 판마다 다른 씨앗)를 쓴다.</summary>
+        public void Reseed(int seed)
+        {
+            rng = new System.Random(seed);
+        }
+
+        void OnDestroy()
+        {
+            if (root != null) Destroy(root.gameObject);
+            DropStars();
+        }
+
+        void Look()
+        {
+            if ((goal != null && field != null && hair != null) || Time.frameCount - lookFrame < 30) return;
+            lookFrame = Time.frameCount;
+            if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
+            if (field == null) field = FindFirstObjectByType<SphereField>();
+            if (hair == null) hair = FindFirstObjectByType<HairRenderer>();
+        }
+
+        void Update()
+        {
+            if (brush == null) return;
+            HairyBallSettings settings = brush.Settings;
+            if (settings == null) return;
+            Look();
+            bool cleared = goal != null && goal.IsCleared;
+            bool fire = MeteorTangleLogic.Step(ref sinceLast, Time.deltaTime, settings.meteorIntervalSeconds, settings.meteorEnabled, brush.FieldChanges > 0, cleared);
+            if (fire && !flying)
+            {
+                if (rng == null) rng = new System.Random(settings.meteorSeed != 0 ? settings.meteorSeed : System.Environment.TickCount);
+                Launch(MeteorTangleLogic.RandomDirection(rng));
+            }
+        }
+
+        /// <summary>공의 로컬 방향 direction 자리로 별똥별 하나를 지금 띄운다. 주기와 상관없이 부를 수 있다(확인용 그림이 쓴다).</summary>
+        public void Launch(Vector3 direction)
+        {
+            if (brush == null || brush.Settings == null || direction.sqrMagnitude < 1e-12f) return;
+            HairyBallSettings settings = brush.Settings;
+            target = direction.normalized;
+            flying = true;
+            flightTime = 0f;
+
+            // 날아오기 시작하는 곳: 닿을 자리에서 화면 위 가장자리 바로 밖까지 올라간 높이, 옆으로 그 0.6배. 그래서 나는 동안 거의 내내 화면 안에 보인다.
+            Camera cam = CombCursor.ViewCamera(brush);
+            Vector3 end = PopWorld(target, out float shrink);
+            if (cam != null)
+            {
+                Transform view = cam.transform;
+                float depth = Mathf.Max(Vector3.Dot(end - view.position, view.forward), cam.nearClipPlane + 0.01f);
+                float height = cam.orthographic ? cam.orthographicSize * 2f : 2f * depth * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float pixels = Mathf.Max(cam.pixelHeight, 1);
+                float endY = cam.WorldToScreenPoint(end).y;
+                float rise = Mathf.Max(pixels - endY + pixels * 0.05f, pixels * 0.3f) * (height / pixels);
+                float side = rng != null && rng.NextDouble() < 0.5 ? -1f : 1f;
+                startOffset = view.up * rise + view.right * (side * rise * 0.6f);
+            }
+            else startOffset = Vector3.up * 5f;
+
+            EnsureMeteor(settings);
+            meteor.gameObject.SetActive(true);
+            PlaceMeteor(0f, settings);
+        }
+
+        void LateUpdate()
+        {
+            if (brush == null) return;
+            HairyBallSettings settings = brush.Settings;
+            if (settings == null) return;
+
+            if (popTime >= 0f)
+            {
+                popTime += Time.deltaTime;
+                if (popTime >= Mathf.Max(settings.meteorPopSeconds, 0.05f))
+                {
+                    popTime = -1f;
+                    if (pop != null) pop.gameObject.SetActive(false);
+                }
+                else PlacePop(settings);
+            }
+
+            if (flying)
+            {
+                if (goal != null && goal.IsCleared)
+                {
+                    flying = false;
+                    HideMeteor();
+                }
+                else
+                {
+                    flightTime += Time.deltaTime;
+                    float k = flightTime / Mathf.Max(settings.meteorFlightSeconds, 0.05f);
+                    if (k >= 1f) Land(settings);
+                    else PlaceMeteor(k, settings);
+                }
+            }
+
+            if (bumpTime >= 0f)
+            {
+                bumpTime += Time.deltaTime;
+                float k = bumpTime / Mathf.Max(settings.meteorBumpSeconds, 0.01f);
+                if (k >= 1f)
+                {
+                    bumpTime = -1f;
+                    if (hair != null) hair.Bump(bumpCenter, 0f, 0f); // 한 번 더 그려 제 꼴로 돌린다
+                }
+                else if (hair != null) hair.Bump(bumpCenter, settings.meteorBumpRadius > 0f ? Mathf.Min(settings.meteorBumpRadius, settings.meteorRadius) : settings.meteorRadius, settings.meteorBumpHeight * MeteorTangleLogic.BumpCurve(k)); // 뽈록은 뭉치는 둘레보다 좁게, 닿은 자리 둘레에서만 솟는다
+            }
+        }
+
+        // 닿았다: 별 퐁, 둘레 털 흐트러뜨리기, 뽈록 시작.
+        void Land(HairyBallSettings settings)
+        {
+            flying = false;
+            HideMeteor();
+            Fallen++;
+            bumpCenter = target;
+
+            EnsurePop(settings);
+            pop.gameObject.SetActive(true);
+            popTime = 0f;
+            PlacePop(settings);
+
+            if (field != null && field.IsReady)
+            {
+                float mean = field.MeanLength();
+                if (mean < 1e-4f) mean = 1f;
+                var vertices = field.Vertices;
+                var vectors = field.Vectors;
+                bool any = false;
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    Vector3 v = MeteorTangleLogic.Scrambled(vertices[i], vectors[i], target, settings.meteorRadius, settings.meteorStrength, mean, out bool changed);
+                    if (!changed) continue;
+                    field.SetVector(i, v);
+                    any = true;
+                }
+                if (any) field.NotifyChanged();
+            }
+
+            bumpTime = 0f;
+        }
+
+        // 공의 로컬 방향 direction 자리가 닿는 곳의 월드 좌표. 공이 돌면 따라 돈다.
+        // 카메라에서 보이는 면이면 화면에서 그 점과 똑같은 자리에, 깊이만 카메라 쪽으로 당겨 놓는다. 안 보이는 면이면 그 점 그대로라 공에 가려진다.
+        // 날아오는 반짝이가 닿는 곳이자 닿는 별을 놓는 곳. 보이는 면이면 화면에서 닿은 자리 그대로이고, 깊이는 공 전체보다 카메라 쪽(공 중심에서 반지름의 PopLift배 앞)이라 공이나 털에 묻히지 않는다.
+        // 가까워진 만큼 커 보이지 않게 크기에 곱할 몫(shrink)을 함께 준다. 안 보이는 면이면 그 점 그대로라 공에 가려진다.
+        Vector3 PopWorld(Vector3 direction, out float shrink)
+        {
+            shrink = 1f;
+            Vector3 center = CombCursor.BallCenter(brush);
+            Vector3 point = CombCursor.BallWorldPoint(brush, direction);
+            Camera cam = CombCursor.ViewCamera(brush);
+            if (cam == null) return point;
+            if (Vector3.Dot(point - center, cam.transform.position - center) <= 0f) return point;
+            Vector3 screen = cam.WorldToScreenPoint(point);
+            float centerDepth = cam.WorldToScreenPoint(center).z;
+            float depth = Mathf.Max(centerDepth - CombCursor.BallWorldRadius(brush) * PopLift, cam.nearClipPlane + 0.01f);
+            if (!cam.orthographic && centerDepth > 1e-4f) shrink = depth / centerDepth;
+            return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
+        }
+
+        void EnsureRoot()
+        {
+            if (root != null) return;
+            var rootGo = new GameObject("Meteors (HairyBall)");
+            if (brush.gameObject.scene.IsValid()) SceneManager.MoveGameObjectToScene(rootGo, brush.gameObject.scene);
+            root = rootGo.transform;
+        }
+
+        void DropStars()
+        {
+            if (stars == null) return;
+            for (int i = 0; i < stars.Length; i++)
+            {
+                if (stars[i] == null) continue;
+                Texture2D tex = stars[i].texture;
+                Destroy(stars[i]);
+                if (tex != null) Destroy(tex);
+            }
+            stars = null;
+        }
+
+        // 반짝이 그림들을 설정의 색으로 만든다. 색이 바뀌면 다시 만든다.
+        void EnsureStars(HairyBallSettings settings)
+        {
+            if (stars != null && stars[0] != null && bakedFill == settings.meteorSparkleColor && bakedOutline == settings.meteorOutlineColor) return;
+            DropStars();
+            bakedFill = settings.meteorSparkleColor;
+            bakedOutline = settings.meteorOutlineColor;
+            stars = new Sprite[MaxArm + 1];
+            for (int arm = 0; arm <= MaxArm; arm++) stars[arm] = BuildStar(arm, bakedFill, bakedOutline);
+        }
+
+        /// <summary>네 갈래 반짝이 한 칸을 그린다: 가운데에서 위아래와 양옆으로 arm칸씩 뻗은 십자에 가운데가 도톰한 마름모(반지름 arm/2칸), 그 둘레 한 칸의 테두리. 나머지는 투명하고 필터는 Point다. arm이 0이면 점 하나다.</summary>
+        public static Sprite BuildStar(int arm, Color fill, Color outline)
+        {
+            int side = Texels + 2;
+            int c = side / 2;
+            arm = Mathf.Clamp(arm, 0, MaxArm);
+            var tex = new Texture2D(side, side, TextureFormat.RGBA32, false)
+            {
+                name = "MeteorStar" + arm,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            var on = new bool[side * side];
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    int dx = Mathf.Abs(x - c), dy = Mathf.Abs(y - c);
+                    on[y * side + x] = (dx == 0 && dy <= arm) || (dy == 0 && dx <= arm) || dx + dy <= arm / 2;
+                }
+            }
+            var pixels = new Color32[side * side];
+            Color32 fill32 = fill;
+            Color32 outline32 = outline;
+            var clear = new Color32(outline32.r, outline32.g, outline32.b, 0);
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    int i = y * side + x;
+                    if (on[i]) { pixels[i] = fill32; continue; }
+                    bool near = (x > 0 && on[i - 1]) || (x < side - 1 && on[i + 1]) || (y > 0 && on[i - side]) || (y < side - 1 && on[i + side]);
+                    pixels[i] = near ? outline32 : clear;
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, side, side), new Vector2(0.5f, 0.5f), Texels);
+            sprite.name = tex.name;
+            return sprite;
+        }
+
+        SpriteRenderer NewPiece(Transform parent, string name, int order)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(parent, false);
+            go.layer = brush.gameObject.layer;
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.sortingOrder = order;
+            return renderer;
+        }
+
+        // 날아오는 것: 머리 반짝이 하나와 뒤따르는 가루들.
+        void EnsureMeteor(HairyBallSettings settings)
+        {
+            EnsureStars(settings);
+            int count = Mathf.Clamp(settings.meteorDustCount, 0, 24);
+            if (meteor != null && dust != null && dust.Length == count) return;
+            EnsureRoot();
+            if (meteor != null) Destroy(meteor.gameObject);
+            var go = new GameObject("Meteor");
+            go.transform.SetParent(root, false);
+            meteor = go.transform;
+            head = NewPiece(meteor, "Sparkle", SortingOrder + 1);
+            dust = new SpriteRenderer[count];
+            for (int i = 0; i < count; i++) dust[i] = NewPiece(meteor, "Dust", SortingOrder);
+        }
+
+        // 닿는 것: 네 갈래 별 하나와 둘레로 튀는 작은 별들.
+        void EnsurePop(HairyBallSettings settings)
+        {
+            EnsureStars(settings);
+            int count = Mathf.Clamp(settings.meteorPopStars, 0, 12);
+            if (pop != null && popSmall != null && popSmall.Length == count) return;
+            EnsureRoot();
+            if (pop != null) Destroy(pop.gameObject);
+            var go = new GameObject("Meteor Pop");
+            go.transform.SetParent(root, false);
+            pop = go.transform;
+            popStar = NewPiece(pop, "Star", SortingOrder + 3);
+            popSmall = new SpriteRenderer[count];
+            for (int i = 0; i < count; i++) popSmall[i] = NewPiece(pop, "Small Star", SortingOrder + 2);
+        }
+
+        void HideMeteor()
+        {
+            if (meteor != null) meteor.gameObject.SetActive(false);
+        }
+
+        // 별똥별을 길의 k(0 시작 ~ 1 닿음) 자리에 놓는다. 머리 반짝이가 앞이고 가루가 온 쪽으로 줄지어 옅어진다.
+        void PlaceMeteor(float k, HairyBallSettings settings)
+        {
+            if (meteor == null || head == null || stars == null) return;
+            Vector3 end = PopWorld(target, out float shrink);
+            Vector3 at = Vector3.Lerp(end + startOffset, end, Mathf.Clamp01(k));
+            Vector3 back = startOffset.sqrMagnitude > 1e-12f ? startOffset.normalized : Vector3.up;
+            // 날아오는 반짝이도 닿는 별과 같은 깊이(공 전체보다 카메라 쪽)에 둔다: 옆쪽에 떨어질 때 공 가운데의 털 뒤로 숨지 않는다.
+            float unit = Mathf.Max(CombCursor.BallWorldRadius(brush) * shrink * settings.meteorSparkleSize, 1e-4f);
+            Camera cam = CombCursor.ViewCamera(brush);
+            Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
+            Vector3 across = Vector3.Cross(back, facing * Vector3.forward);
+            across = across.sqrMagnitude > 1e-12f ? across.normalized : facing * Vector3.right;
+            int tick = (int)(flightTime * TwinkleRate);
+
+            head.sprite = stars[HeadArms[tick % HeadArms.Length]];
+            Transform ht = head.transform;
+            ht.position = at;
+            ht.rotation = facing;
+            ht.localScale = Vector3.one * unit;
+
+            for (int i = 0; i < dust.Length; i++)
+            {
+                int n = i + 1;
+                float f = n / (float)dust.Length;
+                float sway = ((n * 37) % 7 - 3) / 3f * 0.16f;
+                int arm = n <= 2 ? ((tick + n) % 2 == 0 ? 2 : 1) : ((tick + n) % 2 == 0 ? 1 : 0);
+                dust[i].sprite = stars[arm];
+                dust[i].color = new Color(1f, 1f, 1f, Mathf.Lerp(1f, 0.5f, f));
+                Transform t = dust[i].transform;
+                t.position = at + back * (unit * (0.5f + n * 0.42f)) + across * (unit * sway);
+                t.rotation = facing;
+                t.localScale = Vector3.one * unit;
+            }
+        }
+
+        // 닿는 별을 그린다: 가운데 별은 금세 다 펴졌다가 끝에서 오므라들고, 작은 별들은 둘레로 튀어 나가며 작아진다. 옅어지지 않고 칸이 줄어 스러진다.
+        void PlacePop(HairyBallSettings settings)
+        {
+            if (pop == null || popStar == null || stars == null) return;
+            float k = Mathf.Clamp01(popTime / Mathf.Max(settings.meteorPopSeconds, 0.05f));
+            Vector3 at = PopWorld(bumpCenter, out float shrink);
+            float radius = CombCursor.BallWorldRadius(brush) * shrink;
+            Camera cam = CombCursor.ViewCamera(brush);
+            Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
+
+            int arm = k < 0.08f ? 3 : k < 0.16f ? 4 : k < 0.7f ? 5 : k < 0.8f ? 4 : k < 0.9f ? 3 : 2;
+            popStar.sprite = stars[arm];
+            Transform st = popStar.transform;
+            st.position = at;
+            st.rotation = facing;
+            st.localScale = Vector3.one * Mathf.Max(radius * settings.meteorPopSize, 1e-4f);
+
+            float outward = 1f - (1f - k) * (1f - k);
+            int smallArm = k < 0.6f ? 2 : k < 0.82f ? 1 : 0;
+            for (int i = 0; i < popSmall.Length; i++)
+            {
+                float angle = (i + 0.5f) / popSmall.Length * Mathf.PI * 2f;
+                Vector3 dir = facing * new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                popSmall[i].sprite = stars[smallArm];
+                Transform t = popSmall[i].transform;
+                t.position = at + dir * (radius * settings.meteorPopSpread * Mathf.Lerp(0.4f, 1f, outward));
+                t.rotation = facing;
+                t.localScale = Vector3.one * Mathf.Max(radius * PopSmallSize, 1e-4f);
+            }
+        }
+    }
+
+    /// <summary>플레이가 시작되면 하나 만들어져, 빗이 있는 씬에서 meteorEnabled가 켜져 있으면 별똥별(MeteorTangle)을 붙인다. 씬 파일은 고치지 않는다.</summary>
+    public class MeteorTangleWatch : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot()
+        {
+            var go = new GameObject("MeteorTangleWatch");
+            DontDestroyOnLoad(go);
+            go.AddComponent<MeteorTangleWatch>();
+        }
+
+        void Update()
+        {
+            if (Time.frameCount % 15 != 0) return;
+            HairyBallBrush brush = FindFirstObjectByType<HairyBallBrush>();
+            if (brush == null || brush.Settings == null || !brush.Settings.meteorEnabled) return;
+            if (brush.GetComponent<MeteorTangle>() == null) brush.gameObject.AddComponent<MeteorTangle>().Init(brush);
+        }
+    }
+}
