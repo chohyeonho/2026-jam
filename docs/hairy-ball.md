@@ -31,6 +31,7 @@
 - 배경은 카메라 단색 #101325이고 스카이박스는 없다. 주변광은 낮은 남색 단색이라 오른쪽 아래가 어둡다. 빛은 왼쪽 위 앞에서 온다.
 - 방 그림 배경: `HairyBallBootstrap`이 `BallBackdrop`(판 하나, 'Ball Backdrop')을 실행 때 만든다. 그림은 `Assets/Art/HairyBallBackdrop/hairy_ball_room.jpg`, 재질은 같은 폴더의 `HairyBallBackdrop.mat`(셰이더 `BeforeJam/HairyBall/Backdrop`, 그림 칸 `_MainTex`)이다. 판은 카메라 앞 `backdropDistance`(20)에 카메라를 마주 보고 놓여 화면을 가득 덮고(그림 비율을 지켜 넘치는 쪽을 자른다. 1920x1080에서는 위아래가 15%쯤씩 잘린다), 공의 자식이 아니라 공을 돌려도 고정이다. 깊이를 쓰지 않고 가장 먼저 그려 공과 바닥 줄이 그 위에 온다. 셰이더는 그림의 밝기만 읽어 세 가지로 갈라 팔레트 색 그대로 칠한다: 방 밖(그림의 검정)은 `backdropDarkColor`(101325), 방 바닥(그림의 흰 면)은 `backdropLightColor`(1A2035), 선(그림의 회색 선)은 `backdropLineColor`(244378). 팔레트 색 그대로라 픽셀 처리 뒤에 바닥이 점무늬 없이 한 색으로 칠해지고 선이 그 위에서 읽힌다. 가르는 문턱은 밝기(선형 밝기의 제곱근 0~1)로 방 밖과 방 안 사이 0.04~0.12, 선과 바닥 사이 0.4~0.7이고, 그 사이인 안쪽 벽의 회색에는 선 색이 옅게 섞인다. 선은 둘레 여덟 곳에서 선인 정도가 가장 큰 값을 골라 `backdropLineSpread`(텍스처 1.5칸)만큼 양쪽으로 굵혀 픽셀 처리 뒤에도 1.2~1.8칸으로 남긴다. 값 에셋의 `backdropEnabled`를 끄면 예전의 단색 배경이다.
 - 바닥: `BallStageFloor`(뿌리 Stage Floor)가 공 아래 가는 수평선과 납작한 타원 그림자(검정, 알파 0.4)를 실행 때 그린다. 수평선은 값 에셋의 `stageFloorLine`이 켜져 있을 때만 보이고 기본은 끔이다(방 그림의 바닥과 어긋나서). 그림자는 늘 보인다. `HairyBallBootstrap`이 장면의 `BallStageFloor`에 값 에셋을 넘긴다. 공의 자식이 아니라 공을 돌려도 그림자는 돌지 않는다.
+- 볼 분홍과 털: 픽셀 처리(`Assets/Art/HairyBallFur/HairyBallPixelCells.shader`)는 칸마다 팔레트에서 가까운 두 색을 골라 디더로 섞는다. 볼 분홍(F28B9B)은 털 주황(F28B53)과 파랑 값만 달라 주황 칸마다 둘째로 가까운 색이 되어 털 위에 분홍 점이 흩뿌려졌다. 그래서 분홍은 칸의 색이 분홍에 아주 가까울 때만(`HAIRY_CHEEK_NEAR` 900, 파랑 30쯤 안) 후보에 든다. 볼과 빗의 볼은 그대로 분홍이고, 털 칸의 디더는 나머지 색끼리 그대로 돈다.
 - 픽셀감: Main Camera의 `RasterRendererSwitch`가 시작할 때 픽셀 렌더러(공용 RasterPixel, 가로 144칸)를 켠다. 숫자 키 전환은 끈다. 화면 뒤처리라 마우스 좌표(ScreenPointToRay)는 바뀌지 않는다.
 - 휠: 가까이, 멀리
 - F1(에디터에서만): 확인용 점(빨강, 파랑 영점 표지와 초록 꼬리 표지)을 보이고 숨긴다. 평소에는 숨어 있고, 빌드한 게임에서는 켤 수 없다. 조작 안내 줄에도 적지 않는다(`DebugMarkersToggle`, Bootstrap이 Ball에 붙인다). F2는 소리 설정 창이다.
@@ -41,11 +42,11 @@
 
 - 바탕 털: 공 몸(Body)에 `HairyBallBody.mat`(`FurBody.shader`)을 입힌다. 텍스처 없이 셰이더가 다섯 띠 색에 작은 점과 짧은 획을 찍는다. `HairRenderer.ApplyBodyMaterial`이 실행 때 입히고 씬 파일은 그대로다.
 - 털결 획: 뿌리 `hairCount`(4000)개를 구에 고르게 두고, 뿌리마다 획 `strandsPerBundle`(1)개가 벡터장 쪽으로 표면에 눕는다. 획은 마디 세 줄(사각형 둘, 정점 6개)인 아주 작은 휜 올이다. 가운데 마디가 법선 쪽으로 올 길이의 0.25(`HairStrandShape.Arch`)만큼 들려, 뿌리는 법선 쪽으로 서고 끝은 털결 쪽으로 눕는 호가 된다(뿌리와 끝의 자리는 곧은 올과 같다. 마디 줄 수는 `HairStrandShape.Rows` 3)(길이 0.075에 획마다 0.6~1.4배, 뿌리 너비 0.03, 끝 너비는 뿌리의 0.7배. 가로 240칸 격자에서 길이 두세 칸, 너비 한 칸쯤). 가닥 하나하나가 선으로 서지 않고 빽빽한 점 결로 보이며, 획의 방향이 장을 따라 털결이 은은하게 읽힌다. 획 넷에 셋은 털끝이 길이의 0.35(`TipLift`, 획마다 0.4~1.6배)만큼만 들려 표면에 눕는다. 넷에 하나(`FluffShare` 0.25, 획마다 고정된 값으로 고른 보송 획)는 길이의 0.9(`FluffLift`, 획마다 0.4~1.6배)만큼 서서, 가운데에서는 점 결에 묻히고 윤곽에서만 털 점이 한두 칸(많게는 서너 칸) 삐져나와 보송하다. 가장 어두운 띠(#653149) 안에서도 획과 몸의 점 칸 일부를 한 띠 밝은 색(#A13F50)으로 돌려(`_DarkMix`, 획 0.45, 몸 0.4, 가장 깊은 곳은 그 절반) 어두운 쪽이 한 색 면으로 뭉치지 않고 두 색 점묘가 된다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 획마다 고정된 값으로 띠를 한 단계쯤 흩어, 띠 경계가 두 색 점이 섞인 점묘가 된다. 바탕 털(`FurBody.shader`)도 같은 여섯 띠를 공에 붙은 점 칸(`_DotScale` 44)의 해시로 흩는다(`_Dither` 0.4). 솟는 지점 둘레의 획은 1.5배까지 길어지고 그 지점 쪽으로 모인다. 정점은 모두 24240개(획 4000개와 솟는 가닥 자리 40개에 6개씩)이고 메시 인덱스는 32비트다. 휘는 셈의 확인은 `Assets/Editor/Tests/HairStrandShapeTests.cs`(EditMode)다.
-- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 둘레 털보다 길고 어두운(#301F32) 가닥 `spikeStrandCount`(5)개가 한 점에서 바깥으로 벌어지는 술이 된다. 한 가닥 기본 길이는 가닥 기본 길이에 `spikeLengthScale`(1.7)을 곱한 0.1275이고(일반 털 0.075의 1.7배, 가닥마다 0.85~1.15배), 0.13(`HairSpikeLogic.MaxLength`)을 넘지 않되 가닥 기본 길이의 1.25배(`MinRatio`)보다 짧아지지 않는다(`HairSpikeLogic.SpikeLength`). 여덟 지점까지 그린다. 그 지점 둘레 `swirlRadiusDegrees` 안의 털결 획도 지점에 가까울수록 색 띠가 어두운 쪽(#A13F50, #653149)으로 밀린다: 한가운데에서 `spikeDarken`(0.3, 두 띠 반쯤), 반경 끝에서 0이다. `HairRenderer`가 그 값을 정점 UV0의 x에 넣고 `FurStrand.shader`가 `_BandShift`에 더한다. 재질의 `_BandShift`와 `_DarkMix`는 그대로다. 확인은 `Assets/Editor/Tests/HairSpikeLogicTests.cs`(EditMode)다.
+- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 둘레 털보다 긴 가닥 `spikeStrandCount`(5)개가 한 뿌리에서 나와 한쪽으로 함께 기울어 솟는다. 색은 둘레 털과 같은 셈으로 받는 주황 띠 색이고 따로 어두운 색이 없다(예전에는 뿌리 653149, 가운데 A13F50, 끝 D85D45라 털 가운데 어두운 덩어리로 보였다). 솟는 곳은 올의 꼴로만 읽히고, 뭉친 곳은 느낌표 하나가 알린다. 한 가닥 기본 길이는 가닥 기본 길이에 `spikeLengthScale`(1.7)을 곱한 0.1275이고(일반 털 0.075의 1.7배, 가닥마다 0.85~1.15배), 0.13(`HairSpikeLogic.MaxLength`)을 넘지 않되 가닥 기본 길이의 1.25배(`MinRatio`)보다 짧아지지 않는다(`HairSpikeLogic.SpikeLength`). 여덟 지점까지 그린다. 그 지점 둘레 `swirlRadiusDegrees` 안의 털결 획을 어두운 띠 쪽으로 미는 값 `spikeDarken`은 지금 0이라 밀지 않는다(0보다 크게 두면 한가운데에서 그 값만큼, 반경 끝에서 0만큼 민다. `HairRenderer`가 정점 UV0의 x에 넣고 `FurStrand.shader`가 `_BandShift`에 더한다). 재질의 `_BandShift`와 `_DarkMix`는 그대로다. 확인은 `Assets/Editor/Tests/HairSpikeLogicTests.cs`(EditMode)다.
 
 높이와 너비의 한도: 털결 가닥은 마디마다 표면에서 0.05(`HairRenderer`의 `MaxHeight`, 격자 두 칸쯤)보다 높이 나가지 않고, 보송 획만 0.09(`FluffMaxHeight`, 격자 네 칸쯤)까지 나가 공은 둥근 덩어리로 남는다. 솟는 가닥의 높이 한도는 0.12(`SpikeMaxHeight`)다. 털은 표면에 눕고, 털이 뾰족하게 솟는 지점 둘레 `swirlRadiusDegrees` 안에서만 벡터가 짧은 만큼 조금(`SwirlStand` 0.4까지) 일어선다. 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlWidthScale`)은 길이가 아니라 너비를 늘리고, 너비는 1.3배를 넘지 않는다(`MaxWidthScale`). `swirlHeightScale`은 털끝이 모이는 꼭짓점 높이에만 쓰이고 그 높이도 0.08 안이다. 벡터가 길 때 길이는 1.2배까지만 는다(`MaxLengthScale`). 아래 '서는 털' 설명과 값 표의 높이, 길이 배율 설명보다 이 문단이 지금 코드에 맞다. 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
 
-표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
+표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
 
 ## 털이 뾰족하게 솟는 지점
 
@@ -96,9 +97,9 @@
 | hairWidth | 가닥 뿌리 너비. 끝 너비는 뿌리의 0.4배다 | 0.05 |
 | bundleSpread | 다발 안 가닥 사이 간격 | 0.026 |
 | strandCurl | 가닥 끝이 옆으로 휘는 몫(가닥 길이 비율) | 0.3 |
-| spikeStrandCount | 털이 뾰족하게 솟는 지점마다 솟는, 둘레 털보다 길고 어두운 가닥 수 | 6 |
+| spikeStrandCount | 털이 뾰족하게 솟는 지점마다 솟는, 둘레 털보다 긴 가닥 수(색은 둘레 털과 같다) | 6 |
 | spikeLengthScale | 솟는 가닥 길이 배율(가닥 기본 길이에 곱한다. 0.13을 넘지 않고 기본 길이의 1.25배보다 짧아지지 않는다) | 1.7 |
-| spikeDarken | 털이 뾰족하게 솟는 지점 둘레 털의 색 띠를 어두운 쪽으로 미는 값(한가운데 기준) | 0.3 |
+| spikeDarken | 털이 뾰족하게 솟는 지점 둘레 털의 색 띠를 어두운 쪽으로 미는 값(한가운데 기준). 0이면 밀지 않는다 | 0 |
 | spikeFan | 솟는 가닥이 바깥쪽 축에서 벌어지는 몫 | 0.45 |
 | spikeWidth | 솟는 가닥 뿌리 너비 | 0.035 |
 | bodyMaterial | 몸에 실행 때 입히는 바탕 털 재질 | HairyBallBody.mat |

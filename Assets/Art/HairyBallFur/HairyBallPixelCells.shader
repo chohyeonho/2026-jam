@@ -39,6 +39,10 @@ Shader "Raster/HairyBallPixelCells"
             0x318bd1u, 0x244378u, 0xffffffu, 0xf28b9bu,
         };
 
+        // How near a cell must lie to the cheek pink, in the weighted squared byte distance of the palette
+        // choice, for the pink to be a candidate at all: 30 bytes of blue. The fur orange lies 72 away.
+        static const float HAIRY_CHEEK_NEAR = 900.0;
+
         // The 4 x 4 Bayer matrix, by cell.
         static const float HAIRY_BAYER[16] =
         {
@@ -80,6 +84,10 @@ Shader "Raster/HairyBallPixelCells"
                     float3 color = RasterHex(HAIRY_PALETTE[i]);
                     float3 d = bytes - color;
                     float distance = dot(d * d, weight);
+                    // The cheek pink (the last colour) lies near the fur orange F28B53, differing in blue alone,
+                    // so it was the second nearest colour of most orange cells and the dither sowed pink dots
+                    // over the fur. It is a candidate only for a cell that is nearly the cheek pink itself.
+                    if (i == 13 && distance > HAIRY_CHEEK_NEAR) distance = 3.402823466e+38;
                     if (distance < best)
                     {
                         next = best;
