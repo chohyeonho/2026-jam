@@ -15,10 +15,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class BackdropShotTests
+public class BackdropShotBTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "배경A";
+    const string Tag = "배경B";
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const int DragCap = 600;
     const float DragHalfDegrees = 15f;
