@@ -29,6 +29,22 @@ namespace BeforeJam.HairyBall
             return !cleared && Remaining(limitSeconds, elapsed) <= 0f;
         }
 
+        /// <summary>남은 시간을 알릴 때인지: 처음 빗은 뒤이고 정리가 끝나지 않았고, 남은 시간이 0보다 크고 warnSeconds 이하일 때.</summary>
+        public static bool IsWarning(float remaining, float warnSeconds, bool started, bool cleared)
+        {
+            return started && !cleared && warnSeconds > 0f && remaining > 0f && remaining <= warnSeconds;
+        }
+
+        /// <summary>알리는 동안 깜빡임의 자리 0~1. 알리기 시작한 순간이 0이고, 한 바퀴가 깜빡임 한 번이다.
+        /// 남은 시간이 fastSeconds 이하면 fastHz로, 아니면 hz로 돈다. 빠른 쪽은 fastSeconds가 남은 순간부터 다시 센다.</summary>
+        public static float WarnPhase(float remaining, float warnSeconds, float hz, float fastSeconds, float fastHz)
+        {
+            float slowFor = Mathf.Max(0f, warnSeconds - Mathf.Max(fastSeconds, remaining));
+            float fastFor = Mathf.Max(0f, Mathf.Min(fastSeconds, warnSeconds) - remaining);
+            float cycles = slowFor * Mathf.Max(0f, hz) + fastFor * Mathf.Max(0f, fastHz);
+            return cycles - Mathf.Floor(cycles);
+        }
+
         /// <summary>남은 몫 0~1(total 가운데 left).</summary>
         public static float Fraction(float total, float left)
         {

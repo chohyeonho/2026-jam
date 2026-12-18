@@ -199,11 +199,14 @@ namespace BeforeJam.VN
         // 대사 창에서 화면에 보이는 짙은 바탕 그림의 칸. 대사 창 안의 켜진 그림 가운데 가장 넓은 것이다(이름표와 얼굴 칸, 넘김 단추는 그보다 작다).
         RectTransform dialogueBackground;
 
-        RectTransform FindDialogueBackground()
+        // 선택지 창(Yarn의 OptionsPresenter)에서 화면에 보이는 짙은 바탕 그림의 칸. 고르는 법은 대사 창과 같다.
+        RectTransform optionsBackground;
+
+        static RectTransform FindDialogueBackground(RectTransform box)
         {
             RectTransform best = null;
             float bestArea = 0f;
-            foreach (Image image in dialogueBox.GetComponentsInChildren<Image>(false))
+            foreach (Image image in box.GetComponentsInChildren<Image>(false))
             {
                 if (!image.enabled || image.color.a <= 0.001f) continue;
                 Rect rect = image.rectTransform.rect;
@@ -246,11 +249,50 @@ namespace BeforeJam.VN
 
         void FindDialogueBox()
         {
-            LinePresenter presenter = runner != null ? runner.GetComponentInChildren<LinePresenter>(true) : null;
-            if (presenter == null) presenter = FindAnyObjectByType<LinePresenter>(FindObjectsInactive.Include);
-            if (presenter == null) return;
-            dialogueGroup = presenter.canvasGroup;
-            dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
+            if (dialogueBox == null)
+            {
+                LinePresenter presenter = runner != null ? runner.GetComponentInChildren<LinePresenter>(true) : null;
+                if (presenter == null) presenter = FindAnyObjectByType<LinePresenter>(FindObjectsInactive.Include);
+                if (presenter != null)
+                {
+                    dialogueGroup = presenter.canvasGroup;
+                    dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
+                }
+            }
+            if (optionsBox == null && !optionsBoxSearched)
+            {
+                // 선택지 창은 씬에 없을 수도 있으므로 한 번만 찾는다.
+                optionsBoxSearched = true;
+                OptionsPresenter options = runner != null ? runner.GetComponentInChildren<OptionsPresenter>(true) : null;
+                if (options == null) options = FindAnyObjectByType<OptionsPresenter>(FindObjectsInactive.Include);
+                if (options != null)
+                {
+                    // OptionsPresenter의 canvasGroup은 밖에서 읽을 수 없어, 그 오브젝트나 그 아래의 CanvasGroup을 쓴다.
+                    optionsGroup = options.GetComponentInChildren<CanvasGroup>(true);
+                    optionsBox = (optionsGroup != null ? optionsGroup.transform : options.transform) as RectTransform;
+                }
+            }
+        }
+
+        // 선택지 창. 선택지가 뜨면 대사 창 대신 이 창이 보이고, 선택지 줄만큼 위로 더 크다.
+        RectTransform optionsBox;
+        CanvasGroup optionsGroup;
+        bool optionsBoxSearched;
+
+        static bool BoxShown(RectTransform box, CanvasGroup group)
+        {
+            return box != null && box.gameObject.activeInHierarchy && (group == null || group.alpha > 0.001f);
+        }
+
+        // 창의 바탕 그림의 위 끝에서 조금 내린 선의 높이(맨 위 캔버스의 단위).
+        float BoxCutTop(RectTransform box, ref RectTransform background, Transform root, bool forceLayout)
+        {
+            if (forceLayout) LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            if (background == null || !background.gameObject.activeInHierarchy)
+                background = FindDialogueBackground(box);
+            // 이름표가 아니라 화면에 보이는 짙은 바탕 그림의 지금 위 끝에 맞춘다.
+            (background != null ? background : box).GetWorldCorners(clipCorners);
+            return root.InverseTransformPoint(clipCorners[1]).y - BackgroundTopInset(background);
         }
 
         // 대사 창 바탕 그림(DialoguePanel.png)의 둘레에 깔린 흐린 빛의 너비(그림의 픽셀, tools/gen_dialogue_box.py의 MARGIN).
@@ -265,7 +307,7 @@ namespace BeforeJam.VN
 
         // 대사 창 바탕 그림의 칸의 위 끝에서, 화면에 보이는 짙은 바탕 뒤로 조금 들어간 곳까지의 길이(맨 위 캔버스의 단위).
         // 바탕 그림이 9-slice가 아니면(둘레 빛이 없는 그림) 0.
-        float DialogueBackgroundTopInset()
+        float BackgroundTopInset(RectTransform dialogueBackground)
         {
             if (dialogueBackground == null) return 0f;
             Image image = dialogueBackground.GetComponent<Image>();
@@ -280,32 +322,32 @@ namespace BeforeJam.VN
         }
 
         // 대사 창의 높이는 대사가 한 줄인지 두 줄인지에 따라 바뀌므로, 자르는 선을 매 프레임 대사 창의 지금 위 끝에 맞춘다.
-        // 대사 창이 떠 있지 않으면(선택지, 끝 화면 등) 자르지 않는다.
+        // 선택지가 떠 있으면 선택지 창의 위 끝에 맞춘다. 두 창이 다 꺼져 있으면(끝 화면 등) 자르지 않는다.
         // forceLayout이면 대사 창의 레이아웃을 그 자리에서 다시 셈한 뒤 잰다(글이 두 줄이 되어 커진 높이가 같은 프레임에 잡힌다).
         // 자르는 여백이 바뀌었으면 true.
         bool UpdatePortraitClip(bool forceLayout)
         {
             if (portraitClip == null) return false;
-            if (dialogueBox == null && portrait != null && portrait.enabled && Time.unscaledTime >= nextDialogueBoxSearch)
+            if ((dialogueBox == null || (optionsBox == null && !optionsBoxSearched))
+                && portrait != null && portrait.enabled && Time.unscaledTime >= nextDialogueBoxSearch)
             {
                 nextDialogueBoxSearch = Time.unscaledTime + 1f;
                 FindDialogueBox();
             }
 
             float cut = 0f;
-            bool boxShown = dialogueBox != null && dialogueBox.gameObject.activeInHierarchy
-                && (dialogueGroup == null || dialogueGroup.alpha > 0.001f);
-            if (boxShown)
+            bool boxShown = BoxShown(dialogueBox, dialogueGroup);
+            bool optionsShown = BoxShown(optionsBox, optionsGroup);
+            if (boxShown || optionsShown)
             {
                 // RectMask2D의 여백은 맨 위 캔버스의 단위로 센다.
                 Canvas canvas = portrait.canvas;
                 Transform root = canvas != null ? canvas.rootCanvas.transform : portraitClipRect;
-                if (forceLayout) LayoutRebuilder.ForceRebuildLayoutImmediate(dialogueBox);
-                if (dialogueBackground == null || !dialogueBackground.gameObject.activeInHierarchy)
-                    dialogueBackground = FindDialogueBackground();
-                // 이름표가 아니라 화면에 보이는 짙은 바탕 그림의 지금 위 끝에 맞춘다.
-                (dialogueBackground != null ? dialogueBackground : dialogueBox).GetWorldCorners(clipCorners);
-                float boxTop = root.InverseTransformPoint(clipCorners[1]).y - DialogueBackgroundTopInset();
+                // 대사 창과 선택지 창 가운데 지금 보이는 것의 위 끝. 둘 다 보이면 더 높은 쪽이다.
+                float boxTop = float.NegativeInfinity;
+                if (boxShown) boxTop = BoxCutTop(dialogueBox, ref dialogueBackground, root, forceLayout);
+                if (optionsShown)
+                    boxTop = Mathf.Max(boxTop, BoxCutTop(optionsBox, ref optionsBackground, root, forceLayout));
                 portraitClipRect.GetWorldCorners(clipCorners);
                 float clipBottom = root.InverseTransformPoint(clipCorners[0]).y;
                 cut = Mathf.Max(0f, boxTop - clipBottom);
