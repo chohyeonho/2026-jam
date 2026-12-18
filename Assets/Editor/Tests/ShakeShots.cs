@@ -59,7 +59,7 @@ public class ShakeShots
         return false;
     }
 
-    static void Look(string when, VisualNovelStage stage, Image portrait, float since)
+    static void Look(string when, BeforeJam.VN.VisualNovelStage stage, Image portrait, float since)
     {
         string line = when + " since shake " + since.ToString("0.000") + " offset " + stage.ShakeOffsetX.ToString("0.##");
         if (portrait != null)
@@ -103,14 +103,14 @@ public class ShakeShots
         yield return Wait(2);
 
         DialogueRunner runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
-        VisualNovelStage stage = UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>();
+        BeforeJam.VN.VisualNovelStage stage = UnityEngine.Object.FindFirstObjectByType<BeforeJam.VN.VisualNovelStage>();
         Append("runner=" + (runner != null) + " stage=" + (stage != null));
         if (runner != null && stage != null)
         {
             const string target = "가족만 아니었어도";
             BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-            FieldInfo rectField = typeof(VisualNovelStage).GetField("shakeRect", hidden);
-            Image portrait = typeof(VisualNovelStage).GetField("portrait", hidden).GetValue(stage) as Image;
+            FieldInfo rectField = typeof(BeforeJam.VN.VisualNovelStage).GetField("shakeRect", hidden);
+            Image portrait = typeof(BeforeJam.VN.VisualNovelStage).GetField("portrait", hidden).GetValue(stage) as Image;
             runner.Stop();
             for (int i = 0; i < 300 && runner.IsDialogueRunning; i++) yield return null;
             yield return Wait(0.5);
