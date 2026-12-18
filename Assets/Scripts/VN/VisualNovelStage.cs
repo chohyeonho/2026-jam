@@ -64,6 +64,8 @@ namespace BeforeJam.VN
         [SerializeField] RectTransform shakeFallback;
         [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로이고, 화면 너비를 넘으면 넘지 않는 데까지만 커진다")]
         [SerializeField] float dialogueScale = 1.2f;
+        [Tooltip("대사 창 바탕의 화면 좌우 너비를 키우기 전 너비의 몇 배로 둘지. 1이면 키우기 전 너비 그대로다. 높이와 글씨, 이름표, 넘김 표시는 dialogueScale을 따른다. 화면 너비를 넘지 않는다")]
+        [SerializeField] float dialogueWidthScale = 1f;
         [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
         [SerializeField] float portraitScale = 1.25f;
 
@@ -298,6 +300,7 @@ namespace BeforeJam.VN
         // 대사 창을 dialogueScale배로 키운다. 창 안의 이름표, 테두리, 넘김 표시, 글씨가 함께 같은 비율로 커지고,
         // 줄바꿈은 창 안의 너비로 셈하므로 그대로다. 화면에 보이는 바탕 그림의 아래 끝 가운데는 제자리에 두어 위와 좌우로 자란다.
         // 키운 바탕이 화면(맨 위 캔버스) 너비를 넘으면 넘지 않는 데까지만 키운다.
+        // 키운 뒤 창의 좌우 너비만 키우기 전 너비의 dialogueWidthScale배로 되돌린다(FitDialogueWidth). 글씨 칸의 너비도 그만큼 줄어 줄바꿈은 줄어든 너비로 셈한다.
         void ScaleDialogueBox(LinePresenter presenter)
         {
             if (dialogueScale <= 0f || Mathf.Approximately(dialogueScale, 1f)) return;
@@ -312,20 +315,44 @@ namespace BeforeJam.VN
             float scale = dialogueScale;
             Canvas canvas = box.GetComponentInParent<Canvas>(true);
             var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
-            if (root != null)
-            {
-                measure.GetWorldCorners(clipCorners);
-                float width = root.InverseTransformPoint(clipCorners[3]).x - root.InverseTransformPoint(clipCorners[0]).x;
-                if (width > 0f) scale = Mathf.Min(scale, root.rect.width / width);
-            }
+            float width = root != null ? RootWidth(measure, root) : 0f;
+            if (width > 0f) scale = Mathf.Min(scale, root.rect.width / width);
             if (scale <= 1f) return;
 
             Vector3 before = BottomCenter(measure, parent);
             Vector3 was = box.localScale;
             box.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            if (width > 0f && dialogueWidthScale > 0f) FitDialogueWidth(box, measure, root, Mathf.Min(width * dialogueWidthScale, root.rect.width));
             Vector3 after = BottomCenter(measure, parent);
             box.anchoredPosition += (Vector2)(before - after);
             DialogueScaleApplied = scale;
+        }
+
+        // 칸의 화면(맨 위 캔버스) 위 좌우 너비.
+        float RootWidth(RectTransform rect, RectTransform root)
+        {
+            rect.GetWorldCorners(clipCorners);
+            return root.InverseTransformPoint(clipCorners[3]).x - root.InverseTransformPoint(clipCorners[0]).x;
+        }
+
+        // 키운 대사 창의 바탕이 화면에서 target 너비(맨 위 캔버스 기준)가 되도록 창 칸의 가로 길이만 줄인다(target이 크면 늘린다).
+        // 배율은 그대로라 글씨, 이름표, 넘김 표시의 크기와 창의 높이는 키운 그대로이고, 창에 맞춰 붙은 바탕과 글씨 칸의 너비만 바뀐다.
+        // 바탕이 창 칸에 맞춰 늘지 않는 칸이면 바탕 칸의 가로 길이를 같은 법으로 맞춘다.
+        void FitDialogueWidth(RectTransform box, RectTransform measure, RectTransform root, float target)
+        {
+            ResizeWidth(box, measure, root, target);
+            if (measure != box && Mathf.Abs(RootWidth(measure, root) - target) > 0.5f) ResizeWidth(measure, measure, root, target);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+        }
+
+        void ResizeWidth(RectTransform rect, RectTransform measure, RectTransform root, float target)
+        {
+            float local = rect.rect.width;
+            if (local <= 0f) return;
+            float unit = RootWidth(rect, root) / local;
+            if (unit <= 0f) return;
+            float less = (RootWidth(measure, root) - target) / unit;
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(1f, local - less));
         }
 
         /// <summary>대사 창에 실제로 건 배율. 화면 너비에 막혀 dialogueScale보다 작을 수 있다. 키우지 않았으면 1.</summary>
