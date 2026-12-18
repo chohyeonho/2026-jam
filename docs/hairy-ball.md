@@ -184,7 +184,22 @@
 
 ## 퍼즐로 쓰는 법
 
-VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
+VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%) 바로 닫히지 않는다. 플레이어가 꼬리를 끝까지 뽑은 뒤(아래 '클리어 뒤 꼬리 당기기') 1초(`TailPullLayer.FinishDelaySeconds`) 뒤에 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 꼬리 당기기가 꺼져 있거나(`tailPullEnabled`) 꼬리가 없는 씬에서는 예전처럼 정리가 끝나고 꼬리가 다 자란 뒤(늦어도 1.5초 뒤) 닫힌다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
+
+## 클리어 뒤 꼬리 당기기
+
+달성도가 100%에 닿으면(`HairyBallGoal.IsCleared`) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기가 된다(`Assets/Scripts/HairyBall/Cat/TailPullLayer.cs`, 셈은 `TailPullLogic.cs`). 공은 스스로 돌지 않는다. 꼬리는 얼굴 반대편에 있으니 플레이어가 오른쪽 끌기로 공을 돌려 꼬리를 찾는다. 오른쪽 끌기와 휠은 클리어 뒤에도 그대로다.
+
+- 잡기: 화면에 보이는 꼬리의 가운데 선(뿌리에서 끝)에서 꼬리 굵기의 `tailPullGrabScale`(1.5)배 안을 왼쪽 단추로 누르면 잡힌다. 꼬리 뿌리가 공 뒤쪽이면 공의 화면 원 안은 가려진 곳이라 잡히지 않는다. 꼬리가 카메라를 똑바로 보거나 등져 화면에서 길이가 2픽셀보다 짧을 때도 잡히지 않는다.
+- 당기기: 잡은 채 꼬리가 뻗은 쪽(잡은 때의 화면 방향)으로 끈 거리만 센다. 직각으로 끈 것은 세지 않고 반대로 끌면 0이다. 화면 높이의 `tailPullDistance`(0.25)를 끌면 당긴 양이 1이다. 당긴 만큼 꼬리 길이가 1배에서 `tailPullStretch`(1.4)배로 늘어난다(`BallCatParts.TailStretch`).
+- 뽑힘: 당긴 양이 1에 닿으면 꼬리가 뽑힌다(한 번만, `TailPullLayer.PulledOut`). 꼬리 뿌리에서 효과가 한 번 크게 터지고 `HairyBallGoal.FinishAfterPull`이 불려 1초 뒤 미니게임이 끝난다. 뽑힌 꼬리는 늘어난 채로 있다.
+- 놓기: 뽑기 전에 놓으면 `tailPullReturnSeconds`(0.25초)에 걸쳐 제 길이로 되돌아간다. 되돌아가는 중에 다시 잡으면 그 길이에서 이어진다.
+- 꼬리가 아닌 곳을 왼쪽으로 끌면 예전처럼 털이 빗긴다. 클리어는 되돌아가지 않는다. 빗질 입력은 꼬리를 잡고 있는 동안만 막는다(`HairyBallBrush.InputBlocked`).
+- 알림 효과: 클리어 뒤 뽑힐 때까지 꼬리의 가운데와 끝 사이에서 픽셀 효과 `collect-burst`(`Assets/ScriptableObjects/Effects/TopDown/`)가 작게(`tailPullHintSize` 1.1), 느리게(`tailPullHintSpeed` 0.7), 0.5초씩 쉬며(`tailPullHintPause`) 되풀이된다. 꼬리와 함께 움직인다. 다 뽑는 순간에는 같은 효과가 꼬리 뿌리에서 크게(`tailPullBurstSize` 2.6) 한 번 터진다. 둘 다 월드에 놓인 스프라이트라 픽셀 처리 앞에 그려진다. `tailPullEffect`를 끄면 둘 다 나오지 않는다.
+- 조작 안내 글: 클리어 뒤 맨 아래 줄(`ControlsLabel`)이 '왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기 / 휠: 가깝게'로 바뀐다.
+- 붙이기: 씬에 두지 않는다. `BallCatBootstrap`이 꼬리(`BallCatParts`)를 붙이는 공에 함께 붙인다. 1층과 2층이 같은 코드를 쓴다.
+- 입력 대신 부르기: `TailPullLayer.Begin(화면 자리)`, `Drag(화면 자리)`, `End()`. 값은 `IsActive`, `IsGrabbing`, `Pulled`, `IsOut`으로 읽는다. 셈의 확인은 `Assets/Editor/Tests/TailPullLogicTests.cs`(EditMode)다.
+- 값은 `HairyBallSettings` 맨 끝 '꼬리 당기기' 덩어리에 있다.
 
 1. 퍼즐 1번은 이제 이 씬이 아니라 `BallCatSandbox`를 연다(`PuzzleFlowSettings`의 floor1Scene, 아래 '1층과 2층 고양이'). 이 씬은 빌드 목록에 남아 있고 샌드박스로 혼자 열 수 있다. floor1Scene을 `HairyBallSandbox`로 되돌리면 다시 이 씬이 열린다.
 2. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
