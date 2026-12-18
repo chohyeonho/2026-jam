@@ -168,6 +168,43 @@ namespace BeforeJam.HairyBall
             return new Vector2(middle.x, middle.y - markHeight * 0.5f);
         }
 
+        /// <summary>위 띠의 높이: 화면 맨 위의 꼬리 % 글과 시간 막대가 차지하는 높이(기준 높이 1080 픽셀에서의 픽셀). 끌어들인 느낌표는 이 띠에 들어가지 않는다.</summary>
+        public const float TopBandAt1080 = 96f;
+        /// <summary>아래 띠의 높이: 화면 맨 아래의 조작 안내 글이 차지하는 높이(기준 높이 1080 픽셀에서의 픽셀). 끌어들인 느낌표는 이 띠에 들어가지 않는다.</summary>
+        public const float BottomBandAt1080 = 72f;
+        /// <summary>띠의 높이를 재는 기준 화면 높이.</summary>
+        public const float BandReferenceHeight = 1080f;
+
+        /// <summary>기준 높이 1080에서의 띠 높이 at1080을 지금 화면 높이 screenHeight의 픽셀로 바꾼다.</summary>
+        public static float BandPixels(float at1080, float screenHeight)
+        {
+            return Mathf.Max(0f, at1080) * Mathf.Max(0f, screenHeight) / BandReferenceHeight;
+        }
+
+        /// <summary>뒤쪽일 때 테두리 밖 자리가 화면 밖이면 그림 전체가 화면 안에 들어오게 끌어들인 자리를 낸다. 화면 안에 다 들어와 있으면 foot 그대로다.
+        /// foot은 그림의 아래 가운데, size는 그림의 너비와 높이, screen은 화면의 너비와 높이(모두 픽셀)다. 그림이 있을 수 있는 곳은 가로 0..너비, 세로 bottomBand..높이-topBand다(위 띠와 아래 띠는 피한다).
+        /// 공 가운데의 화면 자리 center에서 그림 가운데로 가는 방향을 지킨 채, 그림이 그 안에 다 들어올 때까지 center 쪽으로 당긴다. 공에 겹쳐도 된다.
+        /// center가 그 안에 없어 방향을 지킬 수 없으면 가장 가까운 안쪽 자리로 옮긴다.</summary>
+        public static Vector2 PullIntoScreen(Vector2 foot, Vector2 size, Vector2 screen, float topBand, float bottomBand, Vector2 center)
+        {
+            float w = Mathf.Max(0f, size.x), h = Mathf.Max(0f, size.y);
+            float minX = w * 0.5f, maxX = screen.x - w * 0.5f;
+            float minY = Mathf.Max(0f, bottomBand) + h * 0.5f, maxY = screen.y - Mathf.Max(0f, topBand) - h * 0.5f;
+            if (maxX < minX || maxY < minY) return foot; // 그림이 들어갈 자리가 없다
+            Vector2 middle = new Vector2(foot.x, foot.y + h * 0.5f);
+            if (middle.x >= minX && middle.x <= maxX && middle.y >= minY && middle.y <= maxY) return foot;
+            Vector2 d = middle - center;
+            float t = 1f;
+            if (middle.x > maxX) t = Mathf.Min(t, (maxX - center.x) / d.x);
+            if (middle.x < minX) t = Mathf.Min(t, (minX - center.x) / d.x);
+            if (middle.y > maxY) t = Mathf.Min(t, (maxY - center.y) / d.y);
+            if (middle.y < minY) t = Mathf.Min(t, (minY - center.y) / d.y);
+            Vector2 pulled = center + d * Mathf.Max(0f, t);
+            pulled.x = Mathf.Clamp(pulled.x, minX, maxX);
+            pulled.y = Mathf.Clamp(pulled.y, minY, maxY);
+            return new Vector2(pulled.x, pulled.y - h * 0.5f);
+        }
+
         /// <summary>느낌표 한 칸이 화면 몇 픽셀인지. 화면의 픽셀 격자(가로 gridWidth칸)를 알면 그 한 칸(screenWidth / gridWidth, 반올림)에 맞추고, 모르면(0 이하) 빗 배율 combScale의 절반(올림)으로 한다. 1보다 작아지지 않는다.</summary>
         public static int MarkScale(int combScale, float screenWidth, float gridWidth)
         {
