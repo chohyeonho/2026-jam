@@ -1,7 +1,7 @@
 // 별똥별. 처음 빗은 뒤부터 meteorIntervalSeconds마다 공 겉의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)으로 흰 반짝이 하나가 화면 밖에서 meteorFlightSeconds 동안 날아와 닿는다.
 // 보이는 것은 모두 코드로 그린 픽셀 그림이다(받은 그림을 쓰지 않는다): 흰 십자 반짝이(11x11칸, 여섯 프레임으로 깜박인다)가 머리이고 뒤로 작은 가루가 따라온다. 칸마다 짙은 보라 한 픽셀 테두리가 있어 밝은 털 위에서도 읽힌다.
 // 닿는 순간 닿은 자리에서 '팡' 하고 터진다: 가운데에 흰 동그란 퐁 하나가 meteorPopFlashSeconds 동안 커졌다 꺼지고, 작은 별과 반짝이 조각 meteorPopStars개(흰색, 아주 연한 노랑, 연한 분홍)가 고리 안쪽으로 톡 튀어(처음에 빠르고 곧 느려진다) meteorPopSeconds 안에 작아지며 스러진다.
-// 같은 순간 공 겉에 붙은 얇은 흰 픽셀 고리(흰 점 meteorRingDots개, 짙은 보라 테두리)가 닿은 자리에서 meteorRingSeconds 동안 meteorRingRadius(뭉치는 반지름을 넘지 않는다)까지 커지며 옅어져 사라진다. 화면 흔들림과 화면 번쩍임은 없다.
+// 같은 순간 털 끝 높이에 이어진 흰 픽셀 띠 고리(마디 meteorRingDots개, 굵기 두 칸)가 닿은 자리에서 meteorRingSeconds 동안 meteorRingRadius(뭉치는 반지름을 넘지 않는다)까지 커지며 옅어져 사라진다. 화면 흔들림과 화면 번쩍임은 없다.
 // 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 같은 순간 그 자리 털 뭉치가 톡 솟았다 내려앉고 한 번 더 작게 튀었다 앉는다(HairRenderer.Bump, MeteorTangleLogic.HopCurve). 보이는 움직임만이다.
 // 뭉친 자리의 털은 빗어 풀기 전까지 엉킨 결(소용돌이로 돌고 엇갈리며 다발 둘에 하나가 삐죽 서고 한 띠 어두운 결)로 그려져 둘레의 가지런한 털과 다르게 보인다(HairRenderer.SetTangles). 그리는 법만 바꾸고 진행률 셈에는 들지 않는다.
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
@@ -9,6 +9,7 @@
 // 그림은 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
 // 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 것은 공 전체보다 카메라 쪽에 두어 털에 묻히지 않고, 프레임마다 그 점을 다시 찾아 놓으므로 공이 돌면 같이 돈다.
 // 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
+using BeforeJam.Core;
 using BeforeJam.HairyBall.Comb;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -30,6 +31,14 @@ namespace BeforeJam.HairyBall
         static readonly int[] HeadArms = { 5, 5, 4, 5, 5, 4 };
         // 닿을 때 둘레로 튀는 작은 별과 조각의 크기(공 반지름의 몫). 날아오는 반짝이의 크기(meteorSparkleSize)를 키워도 튀는 것은 그대로 둔다.
         const float PopSmallSize = 0.31f;
+        // 흰 고리 띠를 두는 높이: 공 겉(1)에서 털결 가닥이 나갈 수 있는 높이(HairRenderer.MaxHeight 0.05)만큼 바깥, 곧 털 끝이다.
+        const float RingHeight = 0.05f;
+        // 띠는 털 끝 자리와 같은 화면 자리에 두되, 깊이는 날아오는 반짝이와 같은 PopLift 깊이(공 전체와 솟은 털 뭉치보다 카메라 쪽)에 둔다.
+        // 털 끝에서 조금만 당기면, 닿은 자리가 정면에서 비껴 있을 때 카메라 선에서 먼 쪽 반 둘레가 닿은 자리에서 솟은 털 뭉치 뒤에 묻혀 안 보였다.
+        // 띠 굵기(픽셀 처리의 칸). 칸 평균을 내는 픽셀 처리에서도 띠를 가로지르는 칸 하나는 꼭 흰 띠로만 찬다. 두 칸을 넘기지 않는다.
+        const float RingCells = 2f;
+        // 픽셀 처리(HairyBallPixel.mat의 _GridWidth)가 화면 가로를 나누는 칸 수. 띠 굵기를 칸으로 맞추는 데 쓴다.
+        const float RingGridWidth = 240f;
         // 가운데 동그란 퐁의 두 프레임 반지름(칸). 작은 것이 먼저, 큰 것이 다음이다.
         static readonly int[] PuffRadii = { 2, 4 };
 
@@ -58,6 +67,7 @@ namespace BeforeJam.HairyBall
         SpriteRenderer[] popSmall;
         Sprite[] stars; // 팔 길이 0(점 하나)부터 MaxArm까지
         Sprite[] puffs; // 가운데 동그란 퐁의 두 프레임
+        Sprite ringBand; // 흰 고리 띠의 한 마디: 한 칸짜리 흰 그림을 마디 길이와 띠 굵기로 늘인다
         Color bakedFill;
         Color bakedOutline;
         int lookFrame = -1000;
@@ -172,6 +182,9 @@ namespace BeforeJam.HairyBall
             EnsureMeteor(settings);
             meteor.gameObject.SetActive(true);
             PlaceMeteor(0f, settings);
+
+            MeteorSoundSettings sound = MeteorSoundSettings.Current;
+            SoundManager.PlaySfx(sound.FlyClip, sound.FlyVolume);
         }
 
         void LateUpdate()
@@ -238,6 +251,9 @@ namespace BeforeJam.HairyBall
             HideMeteor();
             Fallen++;
             bumpCenter = target;
+
+            MeteorSoundSettings sound = MeteorSoundSettings.Current;
+            SoundManager.PlaySfx(sound.LandClip, sound.LandVolume);
 
             EnsurePop(settings);
             pop.gameObject.SetActive(true);
@@ -352,8 +368,10 @@ namespace BeforeJam.HairyBall
         {
             DropSprites(stars);
             DropSprites(puffs);
+            DropSprites(ringBand != null ? new[] { ringBand } : null);
             stars = null;
             puffs = null;
+            ringBand = null;
         }
 
         static void DropSprites(Sprite[] sprites)
@@ -371,7 +389,7 @@ namespace BeforeJam.HairyBall
         // 반짝이 그림들을 설정의 색으로 만든다. 색이 바뀌면 다시 만든다.
         void EnsureStars(HairyBallSettings settings)
         {
-            if (stars != null && stars[0] != null && puffs != null && bakedFill == settings.meteorSparkleColor && bakedOutline == settings.meteorOutlineColor) return;
+            if (stars != null && stars[0] != null && puffs != null && ringBand != null && bakedFill == settings.meteorSparkleColor && bakedOutline == settings.meteorOutlineColor) return;
             DropStars();
             bakedFill = settings.meteorSparkleColor;
             bakedOutline = settings.meteorOutlineColor;
@@ -379,6 +397,23 @@ namespace BeforeJam.HairyBall
             for (int arm = 0; arm <= MaxArm; arm++) stars[arm] = BuildStar(arm, bakedFill, bakedOutline);
             puffs = new Sprite[PuffRadii.Length];
             for (int i = 0; i < puffs.Length; i++) puffs[i] = BuildPuff(PuffRadii[i], bakedFill, bakedOutline);
+            ringBand = BuildBand(bakedFill);
+        }
+
+        /// <summary>흰 고리 띠의 한 마디 그림: 한 칸짜리 꽉 찬 fill 색 그림이다(한 변이 1). 필터는 Point다.</summary>
+        public static Sprite BuildBand(Color fill)
+        {
+            var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+            {
+                name = "MeteorRingBand",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            tex.SetPixels32(new[] { (Color32)fill });
+            tex.Apply(false, false);
+            Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
+            sprite.name = tex.name;
+            return sprite;
         }
 
         /// <summary>네 갈래 반짝이 한 칸을 그린다: 가운데에서 위아래와 양옆으로 arm칸씩 뻗은 십자에 가운데가 도톰한 마름모(반지름 arm/2칸), 그 둘레 한 칸의 테두리. 나머지는 투명하고 필터는 Point다. arm이 0이면 점 하나다.</summary>
@@ -478,7 +513,7 @@ namespace BeforeJam.HairyBall
             for (int i = 0; i < count; i++) popSmall[i] = NewPiece(pop, "Small Star", SortingOrder + 2);
         }
 
-        // 흰 고리: 공 겉에 붙어 커지는 흰 점들. 점마다 한 칸 흰색에 짙은 보라 테두리(팔 길이 0의 반짝이 그림)다.
+        // 흰 고리: 털 끝 높이에서 커지는 이어진 흰 픽셀 띠. 마디 meteorRingDots개를 이어 둥근 띠 하나로 그린다.
         void EnsureRing(HairyBallSettings settings)
         {
             EnsureStars(settings);
@@ -493,35 +528,83 @@ namespace BeforeJam.HairyBall
             for (int i = 0; i < count; i++) ringDots[i] = NewPiece(ring, "Ring Dot", SortingOrder + 1);
         }
 
-        // 흰 고리를 그린다. 닿은 점(bumpCenter)에서 공 겉으로 잰 각거리 RingAngle의 둘레에 흰 점을 고르게 놓는다: 공 겉에 붙은 동그라미라 비스듬한 자리에서는 납작하게 보이고, 공 뒤로 넘어간 점은 공에 가려진다.
-        // 끝 크기는 meteorRingRadius이되 뭉치는 반지름(meteorRadius)을 넘지 않는다. 커지는 동안 RingFade만큼 옅어지고, 끝 쪽 40%에서는 점 둘에 하나를 빼어 픽셀로 성기게 스러진다.
+        // 흰 고리를 그린다. 닿은 점(bumpCenter)에서 공 겉으로 잰 각거리 RingAngle의 둘레를 털 끝 높이(공 겉에서 RingHeight 바깥)에서 따라가며
+        // 마디 meteorRingDots개를 이어 끊김 없는 흰 띠로 놓는다. 마디는 카메라를 보는 납작한 띠 조각이라 화면에서 굵기가 늘 RingCells칸이고,
+        // 둘레는 공 겉을 따르므로 비스듬한 자리에서는 납작한 고리로 보인다. 마디는 털 끝 자리의 화면 자리 그대로 PopLift 깊이에 두어 솟은 털 뭉치에 묻히지 않고,
+        // 털 끝 자리가 카메라에서 공 뒤쪽을 보면 그 마디는 그리지 않는다(공 뒤로 넘어간 부분은 가려진다).
+        // 끝 크기는 meteorRingRadius이되 뭉치는 반지름(meteorRadius)을 넘지 않는다. 커지는 동안 RingFade(1 - k^meteorRingFadePower)만큼 옅어지고, k가 meteorRingThinFrom을 넘으면 마디 둘에 하나를 빼어 픽셀로 성기게 스러진다.
         void PlaceRing(HairyBallSettings settings)
         {
-            if (ring == null || ringDots == null || stars == null) return;
+            if (ring == null || ringDots == null || ringBand == null) return;
             float k = Mathf.Clamp01(ringTime / Mathf.Max(settings.meteorRingSeconds, 0.05f));
             float angle = MeteorTangleLogic.RingAngle(k, Mathf.Min(settings.meteorRingRadius, settings.meteorRadius));
             Vector3 c = bumpCenter.sqrMagnitude > 1e-12f ? bumpCenter.normalized : Vector3.up;
             Vector3 u = Vector3.Cross(c, Mathf.Abs(c.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
             Vector3 v = Vector3.Cross(c, u);
             float ballRadius = CombCursor.BallWorldRadius(brush);
+            Vector3 center = CombCursor.BallCenter(brush);
             Camera cam = CombCursor.ViewCamera(brush);
             Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
-            var color = new Color(1f, 1f, 1f, MeteorTangleLogic.RingFade(k));
+            Vector3 forward = facing * Vector3.forward;
+            Vector3 eye = cam != null ? cam.transform.position : center;
+            float front = cam != null ? Mathf.Max(Vector3.Dot(center - eye, forward) - ballRadius * PopLift, 1e-3f) : 0f;
+            float width = Mathf.Max(RingCellWorld(cam, front, ballRadius) * RingCells, 1e-4f);
+            var color = new Color(1f, 1f, 1f, MeteorTangleLogic.RingFade(k, settings.meteorRingFadePower));
+            float thinFrom = settings.meteorRingThinFrom;
             float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
-            for (int i = 0; i < ringDots.Length; i++)
+            int n = ringDots.Length;
+            Vector3 first = RingPoint(c, u, v, cos, sin, 0f, center, cam, forward, front, out bool firstSeen);
+            Vector3 a = first;
+            bool aSeen = firstSeen;
+            for (int i = 0; i < n; i++)
             {
-                float phi = i / (float)ringDots.Length * Mathf.PI * 2f;
-                Vector3 dir = c * cos + (u * Mathf.Cos(phi) + v * Mathf.Sin(phi)) * sin;
-                Vector3 at = PopWorld(dir, out float shrink);
-                SpriteRenderer dot = ringDots[i];
-                dot.enabled = k < 0.6f || i % 2 == 0;
-                dot.sprite = stars[0];
-                dot.color = color;
-                Transform t = dot.transform;
-                t.position = at;
-                t.rotation = facing;
-                t.localScale = Vector3.one * Mathf.Max(ballRadius * shrink * PopSmallSize, 1e-4f);
+                bool bSeen = firstSeen;
+                Vector3 b = first;
+                if (i + 1 < n) b = RingPoint(c, u, v, cos, sin, (i + 1) / (float)n * Mathf.PI * 2f, center, cam, forward, front, out bSeen);
+                SpriteRenderer piece = ringDots[i];
+                Vector3 chord = b - a;
+                Vector3 across = chord - forward * Vector3.Dot(chord, forward);
+                float length = across.magnitude;
+                piece.enabled = aSeen && bSeen && length > 1e-6f && (k < thinFrom || i % 2 == 0);
+                piece.sprite = ringBand;
+                piece.color = color;
+                if (length > 1e-6f)
+                {
+                    Transform t = piece.transform;
+                    t.position = (a + b) * 0.5f;
+                    // 띠 조각의 가로(x)가 화면에서 마디를 따라가고 앞(z)이 카메라를 본다. 끝마다 굵기 반만큼 더 늘여 이음매가 비지 않는다.
+                    t.rotation = Quaternion.LookRotation(forward, Vector3.Cross(forward, across / length));
+                    t.localScale = new Vector3(length + width, width, 1f);
+                }
+                a = b;
+                aSeen = bSeen;
             }
+        }
+
+        // 고리 둘레 phi 자리의 털 끝 점이 화면에 놓이는 자리를, 카메라에서 앞으로 front 깊이(PopLift 깊이)에 옮긴 월드 좌표.
+        // 화면 자리는 털 끝 그대로이고 깊이만 공과 털 뭉치보다 앞이다. seen은 그 털 끝 자리가 카메라를 보는 면에 있는가다.
+        Vector3 RingPoint(Vector3 c, Vector3 u, Vector3 v, float cos, float sin, float phi, Vector3 center, Camera cam, Vector3 forward, float front, out bool seen)
+        {
+            Vector3 dir = c * cos + (u * Mathf.Cos(phi) + v * Mathf.Sin(phi)) * sin;
+            Vector3 surface = CombCursor.BallWorldPoint(brush, dir);
+            Vector3 tip = center + (surface - center) * (1f + RingHeight);
+            if (cam == null) { seen = true; return tip; }
+            Vector3 eye = cam.transform.position;
+            Vector3 toEye = cam.orthographic ? -forward : (eye - tip).normalized;
+            seen = Vector3.Dot(surface - center, toEye) > 0f;
+            float depth = Vector3.Dot(tip - eye, forward);
+            if (cam.orthographic) return tip + forward * (front - depth);
+            return eye + (tip - eye) * (front / Mathf.Max(depth, 1e-3f));
+        }
+
+        // 카메라에서 앞으로 depth 깊이에서 픽셀 처리의 한 칸이 월드로 얼마인가. 카메라가 없으면 공 반지름의 0.025(털결 높이 0.05가 두 칸쯤)로 본다.
+        static float RingCellWorld(Camera cam, float depth, float ballRadius)
+        {
+            if (cam == null) return ballRadius * 0.025f;
+            float height = cam.orthographic
+                ? cam.orthographicSize * 2f
+                : 2f * Mathf.Max(depth, 1e-3f) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            return height * Mathf.Max(cam.aspect, 1e-3f) / RingGridWidth;
         }
 
         void HideMeteor()

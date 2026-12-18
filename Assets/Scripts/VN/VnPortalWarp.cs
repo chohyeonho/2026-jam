@@ -40,6 +40,7 @@ namespace BeforeJam.VN
         /// <summary>마지막 전환이 시작부터 끝까지 걸린 초(실제 시간).</summary>
         public float LastSeconds { get; private set; }
 
+        float startedAt;
         GameObject overlay;
         Texture2D shot;
         Material snapMaterial;
@@ -61,8 +62,30 @@ namespace BeforeJam.VN
                 swap?.Invoke();
                 return false;
             }
+            pendingSwap = swap;
             StartCoroutine(Run(shader, background, swap, dialogue));
             return true;
+        }
+
+        Action pendingSwap;
+
+        /// <summary>
+        /// 하는 중인 전환을 끝 상태로 건너뛴다. 아직 배경을 바꾸지 않았으면 바꾸고, 잡은 화면과 일렁임을 걷고 대사 창을 되돌린다.
+        /// 대사 창이 내려간 동안 넘김 입력이 오면 VisualNovelStage가 부른다. 하는 중이 아니면 아무것도 하지 않는다.
+        /// </summary>
+        public void Skip()
+        {
+            if (!Running) return;
+            StopAllCoroutines();
+            if (!Swapped)
+            {
+                pendingSwap?.Invoke();
+                Swapped = true;
+            }
+            Strength = 0f;
+            Cleanup();
+            LastSeconds = Time.realtimeSinceStartup - startedAt;
+            Running = false;
         }
 
         IEnumerator Run(Shader shader, Image background, Action swap, IEnumerable<CanvasGroup> dialogue)
@@ -70,7 +93,7 @@ namespace BeforeJam.VN
             Running = true;
             Swapped = false;
             Strength = 0f;
-            float startedAt = Time.realtimeSinceStartup;
+            startedAt = Time.realtimeSinceStartup;
 
             // 대사 창을 내린다. 끝나면 그 전의 투명도로 돌려놓는다.
             hidden.Clear();

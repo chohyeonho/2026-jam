@@ -267,7 +267,20 @@ SOFTWARE.
   - 원본: 「Trotting Along」, 지은이 code_box, https://freesound.org/people/code_box/sounds/614726/
   - 받은 파일: `614726_10962806-hq.mp3`(미리듣기), 828,245바이트, SHA-256 fcec1c2c31f14a3c52c2dc05f84adc297525e0a5db67df4450aacd4997bd13a3
   - 가공: 1.7 dB 줄임.
-- 세 번째 도전부터 `Assets/Audio/Stage/VN/bgmPuzzleTry3.ogg`
+- 세 번째 도전 `Assets/Audio/Stage/VN/bgmPuzzleTry3.ogg`
   - 원본: 「Rabbit Bop」, 지은이 code_box, https://freesound.org/people/code_box/sounds/575759/
   - 받은 파일: `575759_10962806-hq.mp3`(미리듣기), 919,483바이트, SHA-256 6745d58d67b08e45d7cab77c259f1ce78ad71008a9906bb76a42598d6663aec4
   - 가공: 0.5 dB 줄임.
+
+## Freesound 별똥별 소리
+
+2026-12-19 Freesound에서 받았다. 라이선스는 둘 다 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 `MeteorSoundSettings`(별똥별이 날아올 때와 닿을 때)다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다. 가공(ffmpeg 8.1.1)한 뒤 가장 큰 소리를 맞추고(날아오는 소리 -6 dB, 닿는 소리 -1 dB) Ogg Vorbis(품질 6)로 담았으며 태그를 뗐다. 가져오기 설정은 `timeWarnTick.ogg.meta`를 따랐다.
+
+- `Assets/Audio/Stage/HairyBall/meteorFly.ogg`
+  - 원본: 「Shooting Star 4」, 지은이 plasterbrain, https://freesound.org/people/plasterbrain/sounds/351810/
+  - 받은 파일: `351810_4284968-hq.mp3`(미리듣기), 47,798바이트, SHA-256 cdb921c78ba8e19c278154631057d714fda69d67da258d3dc5bdd46190ab107d
+  - 가공: 앞 1.15초만 남기고 0.75초부터 0.4초 동안 줄여 껐다. 1.7 dB 키움.
+- `Assets/Audio/Stage/HairyBall/meteorLand.ogg`
+  - 원본: 「Cartoon Boink」, 지은이 Qvantor, https://freesound.org/people/Qvantor/sounds/882275/
+  - 받은 파일: `882275_19512113-hq.mp3`(미리듣기), 16,512바이트, SHA-256 7b3ee998541df5622937ba2dda04b9faa29cebf1f33471b6a27dd72e47edf165
+  - 가공: 끝 0.1초(0.55초부터)를 줄여 껐다. 14 dB 키우고 리미터(alimiter, 한계 -1 dB, attack 1 ms, release 30 ms)로 봉우리를 눌렀다.
