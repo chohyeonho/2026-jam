@@ -1,5 +1,8 @@
 // temp: 주문 208 봇 탐침. Player의 높이와 자리를 bool로 내보이기만 하고 입력과 이동은 건드리지 않는다. 끝에 치운다.
+using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -21,13 +24,15 @@ public class Probe208 : MonoBehaviour
     bool wasOnLedge;
     float next;
     CharacterController cc;
+    MonoBehaviour spc;
+    MethodInfo isGroundedMethod;
 
     // 플레이는 디스크의 씬을 다시 읽으므로, 씬을 저장하지 않고 플레이가 씬을 읽은 뒤에 붙인다.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Attach()
     {
         if (SceneManager.GetActiveScene().name != "ThirdPerson3D") return;
-        var found = Object.FindFirstObjectByType<CharacterController>();
+        var found = UnityEngine.Object.FindFirstObjectByType<CharacterController>();
         if (found == null)
         {
             File.WriteAllText(Trace, "no CharacterController in the scene\n");
@@ -45,8 +50,14 @@ public class Probe208 : MonoBehaviour
     void LateUpdate()
     {
         Vector3 p = transform.position;
-        Grounded = cc.isGrounded;
-        Airborne = !cc.isGrounded;
+        // 샘플 SimplePlayerController는 땅에서 아래 속도를 0으로 두고 Move하므로 cc.isGrounded가 서 있어도 false다. 샘플 자신의 IsGrounded()를 읽는다.
+        if (spc == null)
+        {
+            spc = GetComponents<MonoBehaviour>().FirstOrDefault(m => m != null && m.GetType().Name == "SimplePlayerController");
+            if (spc != null) isGroundedMethod = spc.GetType().GetMethod("IsGrounded", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+        }
+        Grounded = isGroundedMethod != null ? (bool)isGroundedMethod.Invoke(spc, null) : cc.isGrounded;
+        Airborne = !Grounded;
         WalkedForward = p.z > -5f;
         AtRampX = p.x < -5.7f;
         OnLedge = p.y > 1.4f;
@@ -61,7 +72,7 @@ public class Probe208 : MonoBehaviour
             next = Time.time + 0.25f;
             Camera cam = Camera.main;
             string fwd = cam != null ? cam.transform.forward.ToString("F2") : "none";
-            File.AppendAllText(Trace, Time.time.ToString("F2") + " pos " + p.ToString("F2") + " grounded " + cc.isGrounded + " camfwd " + fwd + "\n");
+            File.AppendAllText(Trace, Time.time.ToString("F2") + " pos " + p.ToString("F2") + " grounded " + Grounded + " cc " + cc.isGrounded + " spc " + (isGroundedMethod != null) + " camfwd " + fwd + "\n");
         }
     }
 }
