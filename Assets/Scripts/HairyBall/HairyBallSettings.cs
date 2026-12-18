@@ -171,5 +171,9 @@ namespace BeforeJam.HairyBall
         public Color backdropLineColor = new Color(0.1412f, 0.2627f, 0.4706f, 1f);
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
         public bool stageFloorLine = false;
+
+        [Header("느낌표가 가리키는 구역")]
+        [Tooltip("다음에 빗을 구역(느낌표가 뜨는 곳)은 아직 빗지 않은 구역 가운데 가장 헝클어진(꼬리 쪽을 향한 털의 비율이 가장 낮은) 구역이다. 비율이 가장 낮은 값에서 이 폭 안인 구역들은 비슷하게 헝클어진 것으로 보고, 그 가운데 꼬리 자리에서 가장 먼 구역을 고른다. 너무 느슨 0.6(헝클어진 정도를 안 보고 늘 꼬리에서 먼 곳만 가리킨다), 너무 빡빡 0(털 한 올 차이로 느낌표가 이리저리 옮겨 다닌다), 중간 0.1.")]
+        [Range(0f, 1f)] public float gatherTangleTie = 0.1f;
     }
 }
