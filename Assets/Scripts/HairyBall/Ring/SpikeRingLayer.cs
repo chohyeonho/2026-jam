@@ -131,8 +131,8 @@ namespace BeforeJam.HairyBall
             float radius = ball.lossyScale.x;
             Transform view = cam.transform;
             // 털을 모을 곳은 공의 로컬 방향 하나다. 솟는 지점이 어디에 있든 자리는 그대로다.
-            // 털난 공에서 정리가 끝난 뒤(진행률 100%, 꼬리 당기기가 켜진 뒤)에는 동그라미를 숨겨 꼬리 밑동을 가리지 않는다. 2층 고양이(surface)는 그대로 둔다.
-            if (goal != null && !(goal.IsCleared && surface == null))
+            // 정리가 끝난 뒤(진행률 100%)에는 동그라미를 숨겨 꼬리 밑동을 가리지 않는다. 털난 공도 2층 고양이(surface)도 같다.
+            if (goal != null && !goal.IsCleared)
                 SpikeRingLogic.Visible(goal.TailDirection, ball.position, ball.rotation, radius, view.position, view.forward, cam.orthographic, rings);
             else
                 rings.Clear();
