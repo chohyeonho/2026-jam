@@ -39,6 +39,9 @@ namespace BeforeJam.HairyBall
         /// <summary>이 판의 값 에셋. Init 전에는 null. 꼬리 흔들림 값(BallCatParts)이 여기서 읽는다.</summary>
         public HairyBallSettings Settings => settings;
 
+        /// <summary>판정이 쓰는 꼬리 목표 반경(도). 지수가 0이 아닌 영점이 모두 꼬리에서 이 각도 안이면 정리 끝이다. 값 에셋이 없으면 0.</summary>
+        public float GoalRadiusDegrees => settings != null ? settings.goalRadiusDegrees : 0f;
+
         /// <summary>진척이 바뀔 때. 0~1.</summary>
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>

@@ -241,11 +241,17 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 - 씬(`BallCatBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 있고 그 씬(아니면 활성 씬)의 이름이 'BallCat'으로 시작하면 그 공에 `BallCatParts`를 붙인다. 이름이 그렇지 않은 털난 공 씬(HairyBallSandbox)에는 귀를 끈 본보기 `BallCatLook.Ball`로 붙여 꼬리만 두고, 형 이름이 `HairSurface`인 컴포넌트가 있는 씬(HairyCatSandbox)에는 붙이지 않는다. 두 번 붙이지 않는다. 이름 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default다.
 - 확인: `Assets/Editor/Tests/BallCatLogicTests.cs`(EditMode).
 
-## 솟는 지점이 새로 보일 때의 느낌표
+## 털을 더 빗어야 하는 곳의 느낌표
 
-- 언제: 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)이 앞에서 새로 보이게 된 순간이다. 전에는 없던 자리에 생겼거나, 공 뒤쪽에 있다가 공을 돌려 앞쪽에 나타난 때다. 씬이 열릴 때 이미 보이는 지점에는 띄우지 않는다(시작 0.5초 뒤부터). 한 번에 하나만 뜨고, 정리가 끝난 뒤와 빗의 반응 그림(`CombReactions`)이 떠 있는 동안에는 뜨지 않는다. 같은 지점에는 3초 안에 다시 뜨지 않는다.
-- 셈(`Reactions/SpikeExclaimLogic.cs`, 순수 함수): `NewlySeen`이 전과 이번의 '앞에서 보이는 지점 목록'(공 로컬 자리)을 받아, 전 목록의 어느 지점과도 15도 안에 있지 않은 지점을 돌려준다. 공 로컬 자리로 견주니 끌려 조금씩 옮겨 가는 지점은 같은 지점이고, 뒤에서 앞으로 온 지점은 새것이다. 앞인지는 동그라미와 같은 판정(`SpikeRingLogic.Faces`, 가장자리 여유 5도)이다. 영점 찾기가 한두 프레임 지점을 놓쳐도 다시 뜨지 않게, 0.3초 안에 보였던 지점은 전 목록에 남긴다.
-- 그림(`Reactions/SpikeExclaim.cs`): 흰 몸(3x7칸)에 어두운 테두리(#301F32)를 두른 5x9칸 픽셀 느낌표다. Point 필터, 빗과 같은 픽셀 배율(`CombCursor.ScaleFor`)로 ScreenSpaceOverlay에 띄운다. 지점의 동그라미 바로 위 화면 자리에 0.8초 떠 있고, 처음 0.25초에 3칸 튀어 올랐다 내려온다.
+느낌표는 털을 더 빗어야 하는 곳 위에 계속 떠 있는 표시다. 그곳이 다 빗어지면 사라진다. 잠깐 떴다 사라지는 표시가 아니다.
+
+- 어디에: 목표 판정(`HairyBallGoal`)이 모자라다고 보는 곳이다. 판정은 '털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)이 모두 꼬리 자리에서 목표 반경(`goalRadiusDegrees`) 안에 들었는가' 하나만 보니, 더 빗어야 하는 곳은 꼬리 자리 둘레 밖에 남은 솟는 지점이다. 꼬리 자리는 `HairyBallGoal.TailDirection`, 반경은 `HairyBallGoal.GoalRadiusDegrees`에서 읽는다.
+- 안 뜨는 곳: 꼬리 방향에서 `SpikeExclaimLogic.InsideDegrees` 안의 지점. 목표 반경(15도)과 꼬리 자리 동그라미 속의 각반지름(asin(`SpikeRingLogic.HoleDiameterPerBall`), 약 12.0도) 가운데 큰 쪽이라 지금은 15도다. 판정이 닿았다고 보는 지점에도, 동그라미 속에 든 지점에도 뜨지 않는다.
+- 몇 개: 꼬리 자리에서 먼 지점부터 `SpikeExclaimLogic.MaxMarks`(3)개까지다. 너무 느슨 6, 너무 빡빡 1, 중간 3. 서로 15도 안에 붙은 지점은 하나로 센다.
+- 떠 있는 동안: 그 지점이 꼬리 자리 안으로 들어올 때까지 계속 떠 있고, 지점이 움직이면 프레임마다 따라간다. 지점이 공 뒤쪽으로 돌아가면 숨고 앞으로 오면 다시 보인다. 정리가 끝나면(`IsCleared`) 하나도 없다. 빗의 반응 그림(`CombReactions`)이 떠 있어도 그대로 떠 있다. 빗의 느낌표(지점이 새로 생기거나 20도 넘게 옮겨 갔을 때 1초)는 지점 자리에서 오른쪽 위로 빗 픽셀 (4, 6)만큼 비킨 곳에 따로 뜨고, 이 느낌표는 지점에서 공 밖 쪽으로 나간 곳에 뜬다. 지점이 공 가운데의 오른쪽 위에 있을 때는 그 1초 동안 둘이 가까이 놓일 수 있다.
+- 셈(`Reactions/SpikeExclaimLogic.cs`, 순수 함수): `NeedsComb`이 영점 목록과 꼬리 방향을 받아 더 빗어야 하는 곳(공 로컬 자리)을 먼 것부터 돌려준다. `Track`이 느낌표 칸(`SpikeExclaimMark`, `MaxMarks`개)을 그 목록에 맞춘다: 칸에서 15도(`SameDegrees`) 안의 지점은 그 칸이 따라가고, 맞는 칸이 없는 지점은 빈 칸에 새로 나타난다. 영점 찾기가 한두 프레임 지점을 놓쳐도 깜빡이지 않게, 지점이 잡히지 않아도 0.3초(`HoldSeconds`)는 칸을 남긴다. 앞인지는 `InFront`가 동그라미와 같은 판정(`SpikeRingLogic.Faces`, 가장자리 여유 5도)으로 가린다.
+- 그림(`Reactions/SpikeExclaim.cs`): 가는 세로 막대와 그 아래 점으로 된 3x8칸 픽셀 느낌표다. 흰 몸은 폭 1칸(높이 4칸 막대, 1칸 띄고, 1칸 점)이고 어두운 테두리(#301F32) 1칸을 두른다. Point 필터로 ScreenSpaceOverlay에 띄운다. 한 칸은 화면의 픽셀 격자 한 칸에 맞춘다(`SpikeExclaimLogic.MarkScale`: 화면 너비 / 카메라의 `RasterRendererSwitch`가 든 픽셀 재질의 `_GridWidth`, 1920 너비에 240칸이면 8픽셀). 격자를 알 수 없으면 빗 배율(`CombCursor.ScaleFor`)의 절반(올림, 최소 1)이다. 그림 오브젝트는 `MaxMarks`개를 미리 만들어 두고 켜고 끄기만 한다. 처음 나타날 때 한 번만 0.25초에 3칸 튀어 올랐다 내려온다(뒤쪽에 숨었다 다시 보일 때는 튀지 않는다).
+- 자리(`SpikeExclaimLogic.MarkCenter`, 순수 함수): 느낌표 가운데는 솟는 지점의 화면 자리에서, 공 가운데의 화면 자리에서 그 지점으로 가는 방향(공 밖 쪽)으로 공 화면 지름의 0.06 + 느낌표 높이의 절반만큼 나간 곳이다. 곧 지점 바로 곁, 공 밖 쪽이다. 지점이 공 한복판(지름의 0.05 안)이면 위쪽으로 나간다. 왼쪽 아래 모서리를 칸의 배수 자리에 맞춰 화면의 픽셀 격자와 줄이 맞는다.
 - 붙이기(`SpikeExclaimBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공이 있으면 스스로 붙는다. 고양이용 `HairSurface`가 있는 씬에는 붙지 않는다. 씬 파일은 그대로다.
 - 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`(EditMode).
 
