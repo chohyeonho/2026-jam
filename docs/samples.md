@@ -6,7 +6,7 @@
 
 ### 여는 법
 
-- 씬: `Assets/Scenes/Samples/PixelFxShowcase.unity` (2단계에서 만든다).
+- 씬: `Assets/Scenes/DoNotBuild/Samples/PixelFxShowcase.unity` (2단계에서 만든다).
 - Play를 누르고 Tab으로 장르(횡스크롤, 탑다운, 비주얼노벨)를 바꾸고, 1~4로 그 장르의 효과를 재생한다. Space는 마지막 효과를 다시, H는 히트스톱을 켜고 끈다.
 - 코드: `Assets/Scripts/Core/Effects/` 의 PixelFxPlayer(재생), PixelFxAsset(효과 하나의 프레임과 맞는 순간), PixelFxSettings(기본값 에셋, `Assets/ScriptableObjects/Effects/PixelFxSettings.asset`).
 
@@ -33,7 +33,7 @@
 
 ## RasterRenderers: 화면 그림체 바꾸기
 
-`Assets/Scenes/Samples/RasterRenderers.unity`를 열고 플레이한다. 색 스프라이트 몇 개와 대사 한 줄이 있다.
+`Assets/Scenes/DoNotBuild/Samples/RasterRenderers.unity`를 열고 플레이한다. 색 스프라이트 몇 개와 대사 한 줄이 있다.
 
 - `1` 디더, `2` 픽셀, `3` 클레이 아스키. 켜진 것의 번호를 다시 누르거나 `0`을 누르면 모두 꺼진다. 한 번에 하나만 켜진다.
 - 대사 글자(TMP)는 Screen Space - Overlay 캔버스에 있어 효과를 받지 않는다. 효과를 받지 않을 글자는 이 캔버스 모드로 둔다.

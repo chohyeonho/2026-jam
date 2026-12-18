@@ -4,11 +4,11 @@
 
 | 씬 | 쓰임 | 넘기는 버튼 |
 | --- | --- | --- |
-| `Assets/Scenes/Title.unity` | 처음 화면. 제목과 시작 | 시작 -> Game |
-| `Assets/Scenes/Game.unity` | 실제 게임 | 끝내기 -> Result |
-| `Assets/Scenes/Result.unity` | 끝난 뒤 점수를 보인다 | 다시 -> Title |
+| `Assets/Scenes/DoNotBuild/Title.unity` | 처음 화면. 제목과 시작 | 시작 -> Game |
+| `Assets/Scenes/DoNotBuild/Game.unity` | 실제 게임 | 끝내기 -> Result |
+| `Assets/Scenes/DoNotBuild/Result.unity` | 끝난 뒤 점수를 보인다 | 다시 -> Title |
 
-빌드 목록(File > Build Profiles의 씬 목록)은 Title, Game, Result 차례다. 게임을 켜면 맨 위의 Title이 먼저 열린다. `SampleScene`은 지우지 않고 그 뒤에 남겨 두었다.
+이 씬들은 모두 `Assets/Scenes/DoNotBuild/`로 옮겨 빌드 목록(File > Build Profiles의 씬 목록)에서 뺐다(주문 219). 그래서 실제 빌드에서는 Title -> Game -> Result 넘기기가 돌지 않으며, 이는 의도한 것이다.
 
 ## 씬마다 맡는 사람
 
