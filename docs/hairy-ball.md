@@ -29,7 +29,7 @@
 털은 세 층이다. 색은 털 팔레트 여섯 색(#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149)이고 빛은 화면 왼쪽 위에서 온다고 두어 왼쪽 위가 밝고 오른쪽 아래가 어둡다. 굵은 외곽선은 없다.
 
 - 바탕 털: 공 몸(Body)에 `HairyBallBody.mat`(`FurBody.shader`)을 입힌다. 텍스처 없이 셰이더가 다섯 띠 색에 작은 점과 짧은 획을 찍는다. `HairRenderer.ApplyBodyMaterial`이 실행 때 입히고 씬 파일은 그대로다.
-- 털결 다발: 뿌리 `hairCount`(1500)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(4)개가 나란히 벡터장 쪽으로 눕는다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휘고 끝으로 갈수록 가늘다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
+- 털결 다발: 뿌리 `hairCount`(800)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(3)개가 나란히 벡터장 쪽으로 눕는다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휘고 끝으로 갈수록 가늘다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
 - 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 어두운(#301F32) 긴 가닥 `spikeStrandCount`(6)개가 한 점에서 바깥으로 벌어지며 솟는다. 여덟 지점까지 그린다.
 
 표의 기본값은 `HairyBallSettings.cs`의 처음 값이다.
@@ -61,10 +61,10 @@
 
 | 칸 | 뜻 | 기본값 |
 |---|---|---|
-| hairCount | 털 다발 수(뿌리 수) | 1500 |
-| strandsPerBundle | 다발 하나의 가닥 수 | 4 |
-| hairLength | 가닥 기본 길이 | 0.16 |
-| hairWidth | 가닥 뿌리 너비. 끝으로 갈수록 가늘다 | 0.022 |
+| hairCount | 털 다발 수(뿌리 수) | 800 |
+| strandsPerBundle | 다발 하나의 가닥 수 | 3 |
+| hairLength | 가닥 기본 길이 | 0.38 |
+| hairWidth | 가닥 뿌리 너비. 끝 너비는 뿌리의 0.4배다 | 0.05 |
 | bundleSpread | 다발 안 가닥 사이 간격 | 0.026 |
 | strandCurl | 가닥 끝이 옆으로 휘는 몫(가닥 길이 비율) | 0.3 |
 | spikeStrandCount | 털이 뾰족하게 솟는 지점마다 솟는 어두운 긴 가닥 수 | 6 |
