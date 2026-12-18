@@ -18,7 +18,8 @@ using UnityEngine.TestTools;
 public class OrderShotTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "shot1";
+    const string Tag = "shot2";
+    const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const string ScenePath = "Assets/Scenes/HairyBallSandbox.unity";
     const int Passes = 6;
     const int PassFrames = 30;
@@ -78,6 +79,7 @@ public class OrderShotTests
             for (int i = 0; i < 4; i++) yield return null;
 
             Append("before: " + mess());
+            LookStage("before");
             ScreenCapture.CaptureScreenshot(Shot("before"));
             for (int i = 0; i < 300 && !File.Exists(Shot("before")); i++) yield return null;
             Append("shot before: exists " + File.Exists(Shot("before")) + " frame " + Time.frameCount);
@@ -119,7 +121,8 @@ public class OrderShotTests
                 do { yield return null; } while (Time.frameCount == frame && EditorApplication.timeSinceStartup - waitFrom < 2);
             }
             if (draggingField != null) draggingField.SetValue(brush, false);
-            brush.EndStroke();
+            MethodInfo endStroke = typeof(HairyBallBrush).GetMethod("EndStroke", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (endStroke != null) endStroke.Invoke(brush, null);
             brush.enabled = true;
             cursor.PinnedScreenPosition = rest;
             Append("half comb end: hits " + hits + " misses " + misses + " " + mess());
@@ -128,6 +131,7 @@ public class OrderShotTests
             while (EditorApplication.timeSinceStartup - t1 < 0.5) yield return null;
             for (int i = 0; i < 4; i++) yield return null;
             Append("half: " + mess() + " hits " + hits + " misses " + misses);
+            LookStage("half");
             ScreenCapture.CaptureScreenshot(Shot("half"));
             for (int i = 0; i < 300 && !File.Exists(Shot("half")); i++) yield return null;
             Append("shot half: exists " + File.Exists(Shot("half")) + " frame " + Time.frameCount);
@@ -139,6 +143,7 @@ public class OrderShotTests
             while (EditorApplication.timeSinceStartup - t2 < 0.5) yield return null;
             for (int i = 0; i < 4; i++) yield return null;
             Append("done: " + mess());
+            LookStage("done");
             LookAround();
             ScreenCapture.CaptureScreenshot(Shot("done"));
             for (int i = 0; i < 300 && !File.Exists(Shot("done")); i++) yield return null;
@@ -158,6 +163,71 @@ public class OrderShotTests
         }
         if (missing.Length > 0) Assert.Fail("no picture:" + missing + " (log " + Report + ")");
         Assert.Pass("three pictures at " + Folder + Tag + "_*.png");
+    }
+
+    // 주문 289: BallCatSandbox 의 손대지 않은 처음 화면 한 장.
+    [UnityTest]
+    public IEnumerator CatShots()
+    {
+        if (!EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Append("cat begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            EditorSceneManager.OpenScene(CatScenePath, OpenSceneMode.Single);
+            Append("cat opened " + SceneManager.GetActiveScene().path);
+        }
+        yield return new EnterPlayMode();
+        Append("cat in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name);
+        double t0 = EditorApplication.timeSinceStartup;
+        int f0 = Time.frameCount;
+        while (EditorApplication.timeSinceStartup - t0 < 1 || Time.frameCount - f0 < 15)
+        {
+            if (EditorApplication.timeSinceStartup - t0 > 60) { Append("cat frames do not advance: " + (Time.frameCount - f0)); break; }
+            yield return null;
+        }
+        Append("cat waited " + (EditorApplication.timeSinceStartup - t0).ToString("0.00") + "s frames " + (Time.frameCount - f0) + " Screen " + Screen.width + "x" + Screen.height);
+        // 빗은 공 밖 오른쪽 위에 세워 둔다.
+        CombCursor cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
+        if (cursor != null) cursor.PlaceForCheck(new Vector2(Screen.width * 0.88f, Screen.height * 0.82f), Vector2.zero);
+        for (int i = 0; i < 4; i++) yield return null;
+        LookStage("cat");
+        LookAround();
+        ScreenCapture.CaptureScreenshot(Shot("cat"));
+        for (int i = 0; i < 300 && !File.Exists(Shot("cat")); i++) yield return null;
+        Append("shot cat: exists " + File.Exists(Shot("cat")) + " frame " + Time.frameCount);
+        for (int i = 0; i < 10; i++) yield return null;
+        yield return new ExitPlayMode();
+        Append("cat back in edit mode: isPlaying=" + EditorApplication.isPlaying);
+        if (!File.Exists(Shot("cat"))) Assert.Fail("no picture: " + Shot("cat") + " (log " + Report + ")");
+        Append("cat file " + new FileInfo(Shot("cat")).Length + " bytes");
+        Assert.Pass("cat picture at " + Shot("cat"));
+    }
+
+    // 찍을 때의 달성도와 배경 판(Ball Backdrop)의 있음, 켜짐, 재질 셰이더, 셰이더 지원을 한 줄씩 적는다.
+    static void LookStage(string when)
+    {
+        try
+        {
+            HairyBallGoal[] goals = UnityEngine.Object.FindObjectsByType<HairyBallGoal>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (goals.Length == 0) Append(when + " goal: none");
+            foreach (HairyBallGoal g in goals)
+                Append(when + " goal on " + g.gameObject.name + ": Achievement " + g.Achievement.ToString("0.000") + " Progress " + g.Progress.ToString("0.000") + " IsCleared " + g.IsCleared + " FarthestDegrees " + g.FarthestDegrees.ToString("0.0") + " TailShown " + g.TailShown.ToString("0.000"));
+            BallBackdrop[] backs = UnityEngine.Object.FindObjectsByType<BallBackdrop>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (backs.Length == 0) Append(when + " Ball Backdrop: none");
+            foreach (BallBackdrop b in backs)
+            {
+                var r = b.GetComponent<MeshRenderer>();
+                Material m = r != null ? r.sharedMaterial : null;
+                Shader s = m != null ? m.shader : null;
+                Texture tex = m != null && m.HasProperty(BallBackdrop.TextureProperty) ? m.GetTexture(BallBackdrop.TextureProperty) : null;
+                Append(when + " Ball Backdrop: object " + b.gameObject.name + " active " + b.gameObject.activeInHierarchy + " component enabled " + b.enabled + " renderer enabled " + (r != null && r.enabled)
+                    + " position " + b.transform.position + " scale " + b.transform.lossyScale);
+                Append(when + " Ball Backdrop material: " + (m != null ? m.name : "none") + " shader " + (s != null ? s.name : "none") + " isSupported " + (s != null && s.isSupported)
+                    + " texture " + (tex != null ? tex.name + " " + tex.width + "x" + tex.height : "none"));
+            }
+            foreach (Camera cam in Camera.allCameras)
+                Append(when + " camera " + cam.name + " clearFlags " + cam.clearFlags + " background " + cam.backgroundColor + " far " + cam.farClipPlane + " cullingMask " + cam.cullingMask);
+        }
+        catch (Exception e) { Append(when + " look stage exception: " + e.Message); }
     }
 
     // 동그라미(SpikeRingLayer), 꼬리(BallCatParts), 느낌표, HUD 글(ZeroHud)을 형 이름으로 찾아 적는다. 게임 코드의 칸 이름에 기대지 않는다.
