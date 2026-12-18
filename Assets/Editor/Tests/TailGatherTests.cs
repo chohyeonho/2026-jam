@@ -248,8 +248,17 @@ public class TailGatherTests
         Vector3 tail = BallFaceLogic.TailDirection;
         Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
         BallFaceLogic.Zone(0f, out Vector3 faceCenter, out float faceRadius);
-        bool[] face = HairyBallGoal.FaceRegions(centers, faceCenter, faceRadius);
+        bool[] face = HairyBallGoal.FaceRegions(centers, faceCenter, faceRadius + HairyBallGoal.FaceMarkMarginDegrees);
         Assert.AreEqual(centers.Length, face.Length);
+        // 눈과 볼이 든 구역(그 부분 방향에 가장 가까운 구역)은 모두 미루는 구역이다.
+        for (int part = 0; part < BallFaceLogic.PartCount; part++)
+        {
+            Vector3 at = BallFaceLogic.BaseLocal((BallFacePart)part);
+            int nearest = 0;
+            for (int r = 1; r < centers.Length; r++)
+                if (Vector3.Dot(centers[r], at) > Vector3.Dot(centers[nearest], at)) nearest = r;
+            Assert.IsTrue(face[nearest], (BallFacePart)part + " 이 든 구역 " + nearest + " 이 얼굴 구역이 아니다");
+        }
         int count = 0, far = 0;
         for (int r = 0; r < centers.Length; r++)
         {

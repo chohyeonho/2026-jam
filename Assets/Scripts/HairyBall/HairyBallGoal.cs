@@ -39,6 +39,9 @@ namespace BeforeJam.HairyBall
         public const float DefaultPoleDegrees = 12f;
         public const float DefaultMinLength = 0.1f;
         public const float DefaultTangleTie = 0.1f;
+        /// <summary>얼굴 구역의 각반경에 더하는 여유(도). 구역 가운데가 얼굴 바로 곁이면 느낌표가 눈이나 볼에 붙어 뜨므로 그 구역도 맨 나중으로 미룬다.
+        /// 너무 느슨 0(눈 바로 곁 구역에 처음부터 뜬다), 너무 빡빡 15(앞면 구역 대부분이 미뤄진다), 중간 6. 24구역에서 6이면 두 구역이 미뤄진다.</summary>
+        public const float FaceMarkMarginDegrees = 6f;
         /// <summary>빗어지지 않은 구역이 하나라도 있을 때 달성도가 넘지 않는 값. 100%와 정리 끝이 같은 때가 되게 한다.</summary>
         public const float AlmostFull = 0.999f;
 
@@ -394,7 +397,7 @@ namespace BeforeJam.HairyBall
                 if (settings == null || settings.tailOppositeFace)
                 {
                     BallFaceLogic.Zone(0f, out Vector3 faceCenter, out float faceRadius);
-                    regionLast = FaceRegions(regionCenters, faceCenter, faceRadius);
+                    regionLast = FaceRegions(regionCenters, faceCenter, faceRadius + FaceMarkMarginDegrees);
                 }
                 regionsTail = tail;
                 regionsPole = pole;
