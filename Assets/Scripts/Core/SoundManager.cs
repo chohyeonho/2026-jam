@@ -35,6 +35,7 @@ namespace BeforeJam.Core
         AudioMixer mixer;
         readonly AudioSource[] bgmSources = new AudioSource[2];
         readonly float[] bgmFade = new float[2];
+        float bgmDuck = 1f;
         readonly Tween[] bgmTweens = new Tween[2];
         int currentBgm;
         AudioSource sfxSource;
@@ -265,6 +266,25 @@ namespace BeforeJam.Core
             }
         }
 
+        /// <summary>배경음 크기에 곱하는 배율(0~1, 기본 1). 설정의 볼륨과 따로 둔다. 저장하지 않는다.</summary>
+        public static float BgmDuck
+        {
+            get
+            {
+                var m = Instance;
+                return m != null ? m.bgmDuck : 1f;
+            }
+            set
+            {
+                var m = Instance;
+                if (m != null)
+                {
+                    m.bgmDuck = Mathf.Clamp01(value);
+                    m.ApplyVolumes();
+                }
+            }
+        }
+
         /// <summary>지금 도는 배경음 곡. 없으면 null.</summary>
         public static AudioClip CurrentBgm
         {
@@ -444,7 +464,7 @@ namespace BeforeJam.Core
                 {
                     if (bgmSources[i] != null)
                     {
-                        bgmSources[i].volume = bgmFade[i];
+                        bgmSources[i].volume = bgmFade[i] * bgmDuck;
                     }
                 }
 
@@ -460,7 +480,7 @@ namespace BeforeJam.Core
             {
                 if (bgmSources[i] != null)
                 {
-                    bgmSources[i].volume = bgmFade[i] * bgmVolume * masterVolume;
+                    bgmSources[i].volume = bgmFade[i] * bgmDuck * bgmVolume * masterVolume;
                 }
             }
 
