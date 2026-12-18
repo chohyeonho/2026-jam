@@ -506,10 +506,11 @@ MonoBehaviour:
   - tripo_part_9
   tailDirection: {x: 0, y: 0, z: 0}
   radiusScale: 1
-  hairScale: 1
+  hairScale: 1.7
   surfaceLift: 0.01
   normalRound: 0.35
   rasterPixel: 1
+  pixelMaterial: {fileID: 2100000, guid: 9e4b2d7f1a6c4c38b5f0a3d81c6e7a24, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -62,6 +62,13 @@ namespace Core
         /// <summary>This camera's own pixel material for the cells feature, or null for the renderer asset's.</summary>
         public Material PixelOverride => pixelOverride;
 
+        /// <summary>Sets this camera's own pixel material (null for the renderer asset's) and applies the renderer on now again.</summary>
+        public void SetPixelOverride(Material material)
+        {
+            pixelOverride = material;
+            Apply(current);
+        }
+
         /// <summary>
         /// Whether the cell-by-cell feature draws (true) or the old Full Screen Pass features do
         /// (false), so the two can be compared on the same frame; the renderer on stays on.
