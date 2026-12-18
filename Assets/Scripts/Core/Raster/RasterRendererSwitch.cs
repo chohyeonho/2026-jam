@@ -99,7 +99,7 @@ namespace Core
 
         void OnDisable()
         {
-            // The features belong to the renderer asset; leave them off as the asset keeps them.
+            // The old features go off as the asset keeps them; the cells feature goes to Mode None.
             Apply(RasterMode.None);
         }
 
@@ -151,10 +151,12 @@ namespace Core
                 RasterCellsRendererFeature feature = features[i];
                 if (feature == null)
                     continue;
+                // Off is Mode None, which AddRenderPasses skips, never SetActive(false): turning the
+                // feature off with SetActive left the picture gone until it was set active again (428f).
                 bool on = cells && mode != RasterMode.None;
-                if (on)
-                    feature.Mode = mode;
-                feature.SetActive(on);
+                feature.Mode = on ? mode : RasterMode.None;
+                if (on && !feature.isActive)
+                    feature.SetActive(true);
             }
         }
 
