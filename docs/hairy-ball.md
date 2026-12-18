@@ -232,18 +232,20 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
-## 공간의 왜곡과 체력
+## 공간의 왜곡과 시간 제한
 
-털난 공 화면에서 지는 길은 하나다. 공간의 왜곡이 플레이어 체력을 깎고, 체력이 다 떨어지면 게임오버다. 시간이 정해진 타임어택이 아니고, 줄어드는 빠르기가 털을 얼마나 정돈했느냐로 정해진다.
+털난 공 화면에서 지는 길은 하나다. 시간 제한 1분(`timeLimitSeconds` 60초)이다. 처음 공을 빗은 순간(왼쪽 끌기 빗질이 공에 닿은 때)부터 시간이 흐르고, 60초가 다 되면 게임오버다. 클리어하면 시간이 멈춘다. 공간의 왜곡은 배경을 일그러뜨릴 뿐 시간을 깎지 않는다(예전에는 왜곡이 체력을 깎았다).
 
 - 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.05, 0.95~1)이 안전 구역이라 정확히 0, 0.05와 0.95에서 계단, 평평한 단(0.05~0.3, 0.7~0.95) 0.45, 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려오는 언덕이다. 좌우가 대칭이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 가면(0.95부터) 0이다. 곡선은 Unity에서 바꿀 수 있고, 키를 모두 지우면 처음 곡선으로 돌아간다.
-- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 체력이 줄지 않고 배경도 전혀 휘지 않는다.
-- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 그래서 배경이 휘는 세기와 체력이 줄어드는 빠르기가 늘 같은 값이다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
+- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 배경이 전혀 휘지 않는다.
+- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
 - 털을 한 번도 건드리지 않았으면 왜곡은 0이다. 빗질이 장을 바꾼 뒤(`SphereField.Changed`)부터 곡선 값을 쓴다. 정리가 끝나면 0으로 풀린다.
 - 읽는 길: `HairyBallBootstrap.Warp.Level`(부드럽게 따라간 값, `warpFollowSeconds` 0.2초)과 `Warp.Raw`(그 전의 값). 씬에서 찾을 때는 `FindFirstObjectByType<WarpLevel>()`.
-- 체력(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`): 매 프레임 '왜곡 정도 x `warpDrainPerSecond` x 지난 시간'만큼 준다. 총량은 `playerHealthTotal`(100), 빠르기는 초당 2.5(꼭대기에 계속 머물면 40초)다. 둘 다 아직 재지 않고 둔 처음 값이다.
-- 체력이 0이 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 정리가 끝난 뒤에는 줄지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
-- 화면: 오른쪽 위에 '체력' 글자와 막대. 화면 글의 캔버스에 실행 때 만든다.
+- 시간 제한(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`. 클래스 이름은 체력이던 때의 것 그대로다): 처음 빗은 뒤(`WarpLevel.Touched`: 빗질 `HairyBallBrush.Stroke`가 공에 닿아 장의 신호 `SphereField.Changed`가 울린 때. 오른쪽 끌기 돌리기나 씬이 열릴 때 장이 만들어지는 것으로는 시작하지 않는다)부터 지난 시간이 쌓인다(`Elapsed`). 빗기 전에는 흐르지 않는다. 남은 시간은 `Health`(= `timeLimitSeconds` - 흐른 시간), 그 몫은 `Fraction`이다. 한도는 값 에셋의 `timeLimitSeconds`(60초, 두 값 에셋이 같다)다.
+- 60초가 다 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 클리어하면(`HairyBallGoal.IsCleared`) 시간이 멈추고 실패도 부르지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
+- 이제 쓰지 않는 값: `playerHealthTotal`과 `warpDrainPerSecond`. 왜곡에 따라 체력이 줄던 때의 값이고 지금은 어디서도 읽지 않는다.
+- 화면: 오른쪽 위에 '시간' 글자와 막대(남은 시간의 몫). 화면 글의 캔버스에 실행 때 만든다.
+- 확인: `Assets/Editor/Tests/OneMinuteLimitTests.cs`와 `WarpHealthTests.cs`(EditMode).
 - 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
 
 ## 1층과 2층 고양이
@@ -345,7 +347,7 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 1층 고양이(`BallCatSandbox`, 값 에셋 `BallCatSettings`)에서만 켠다. 2층(`HairyBallSettings`)은 꺼져 있어 그대로다.
 
 - 무엇이 커지나: 고양이뿐이다. 공, 털, 얼굴, 귀, 꼬리, 꼬리 효과, 바닥 그림자, 느낌표. 고양이는 그대로이고 카메라가 다가가는 느낌이다.
-- 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 체력 막대, 빗 그림(마우스 포인터).
+- 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 시간 막대, 빗 그림(마우스 포인터).
 - 곡선(`CatGrowLogic.Scale`, 순수 함수): 배율 = 1 + (`catGrowFullScale` - 1) x 보이는 진행률^`catGrowSteepness`. 값은 1.58과 6이다. 0%에서 1.000배, 50%에서 1.009배, 90%에서 1.308배, 100%에서 1.580배(공이 화면 높이를 거의 채운다). 진행률은 화면에 보이는 값(`HairyBallGoal.Achievement`)이다. 진행률이 내려가면 같은 곡선으로 작아지고, 정리가 끝난 뒤(꼬리 당기기 동안)에는 100%의 크기에 머문다.
 - 길(`OrbitCamera`): 고양이 오브젝트는 키우지 않고, 카메라가 휠로 정한 거리를 배율로 나눈 거리에 선다(`CatGrowLogic.Distance`, `OrbitCamera.GrowScale`). 휠 줌은 그 위에 전처럼 곱해진다. 털 획, 얼굴, 귀, 꼬리가 다가간 만큼 크게 보이고 픽셀 칸의 화면 크기는 그대로다. 배경 판(`BallBackdrop`)은 카메라 앞에 화면을 덮게 놓이므로 다가가도 확대되지 않는다.
 - 빗 그림(`CombCursor.ScaleFor`): 빗 너비는 공의 화면 지름의 40%로 정하는데, 그 지름을 배율로 나눠 커지기 전의 지름으로 셈한다. 그래서 진행률이 올라도 빗 그림은 화면에서 같은 크기다(휠 줌에는 전처럼 따라간다).
