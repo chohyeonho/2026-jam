@@ -66,6 +66,8 @@ namespace BeforeJam.VN
         RectTransform shakeRect;
         float shakeHomeX;
         float shakeStartedAt;
+        // 인물이 스며 오르는 중에 불린 떨림. 그 움직임이 끝난 직후에 시작한다.
+        bool shakeWaitsForPortrait;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
@@ -76,6 +78,8 @@ namespace BeforeJam.VN
         // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
         string drawnWho;
         Sequence portraitTween;
+        // 가운데 인물이 스며 오르는 중인가. 그 움직임이 끝나거나 다른 것으로 바뀌면 false.
+        bool portraitRising;
         RectTransform portraitRect;
         Vector2 portraitHome;
 
@@ -106,6 +110,14 @@ namespace BeforeJam.VN
                 portraitHome = portraitRect.anchoredPosition;
             }
             ApplyPortrait(false);
+
+            // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
+            // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
+            if (runner != null && runner.autoStart)
+            {
+                runner.autoStart = false;
+                gameObject.AddComponent<VnMainMenu>().Init(runner);
+            }
         }
 
         void OnDestroy()
@@ -125,7 +137,7 @@ namespace BeforeJam.VN
 
         /// <summary>
         /// 부들부들 떨림. 가운데 인물 그림(내려가 없으면 대사 창)이 shakeDuration초 동안 좌우로 잘게 떨리고 제자리로 돌아온다.
-        /// 기다리지 않는다. 다음 대사가 뜨는 것과 함께 떨린다.
+        /// 인물 그림이 스며 오르는 중이면 그것이 끝난 직후에 떨리기 시작한다. 명령은 기다리지 않는다.
         /// </summary>
         public void Shake()
         {
@@ -137,6 +149,7 @@ namespace BeforeJam.VN
             // 인물이 나오는 움직임은 세로로만 움직이므로, 인물 그림의 가로 제자리는 늘 portraitHome.x다.
             shakeHomeX = portraitShown ? portraitHome.x : target.anchoredPosition.x;
             shakeStartedAt = Time.time;
+            shakeWaitsForPortrait = portraitShown && portraitRising;
         }
 
         /// <summary>지금 떨림이 낸 가로 어긋남(픽셀). 떨리지 않으면 0.</summary>
@@ -153,6 +166,12 @@ namespace BeforeJam.VN
         void LateUpdate()
         {
             if (shakeRect == null) return;
+            if (shakeWaitsForPortrait)
+            {
+                if (portraitRising) return;
+                shakeWaitsForPortrait = false;
+                shakeStartedAt = Time.time;
+            }
             float elapsed = Time.time - shakeStartedAt;
             if (elapsed >= shakeDuration)
             {
@@ -208,6 +227,9 @@ namespace BeforeJam.VN
         {
             string placeholder = endingSettings != null ? endingSettings.PlaceholderText : "끝";
             await ShowEndScreen(name, placeholder);
+
+            // 엔딩을 끝까지 봤다. 메인화면의 이어하기가 갈래 직전에서 불러오게 적어 둔다.
+            VnContinue.Save(VnContinue.EndingSeen);
 
             string path = SceneUtility.GetScenePathByBuildIndex(0);
             string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
@@ -532,6 +554,7 @@ namespace BeforeJam.VN
 
             portraitTween?.Kill();
             portraitTween = null;
+            portraitRising = false;
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
@@ -547,7 +570,9 @@ namespace BeforeJam.VN
                     .Join(DOTween.To(() => portrait.color.a, SetPortraitAlpha, 1f, portraitSettings.FadeIn))
                     .Join(DOTween.To(() => portraitRect.anchoredPosition, v => portraitRect.anchoredPosition = v,
                         portraitHome, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
+                    .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                portraitRising = true;
                 return;
             }
 

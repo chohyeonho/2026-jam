@@ -317,5 +317,9 @@ namespace BeforeJam.HairyBall
         [Range(0.2f, 8f)] public float meteorBoomSize = 1.6f;
         [Tooltip("랜덤의 씨앗. 0이면 판마다 다른 자리에 떨어지고, 0이 아니면 늘 같은 차례로 같은 자리에 떨어진다(확인용).")]
         public int meteorSeed = 0;
+
+        [Header("느낌표 (화면 끝에서 잘리는 몫)")]
+        [Tooltip("느낌표가 공 뒤쪽을 가리켜 테두리 밖에 뜰 때, 그 자리가 화면 밖이면 그림이 화면 끝 밖으로 잘려도 되는 몫. 그림의 너비(옆 끝)와 높이(위아래 끝)에 대한 비율이다. 같은 방향을 지킨 채 이 몫만 잘리는 자리까지 끌어들이고, 그보다 더 밖으로는 가지 않는다. 너무 느슨 0.8(거의 다 잘려 안 보인다), 너무 빡빡 0(그림 전체가 화면 안에 든다), 중간 0.33(3분의 1이 잘리고 3분의 2가 보인다).")]
+        [Range(0f, 1f)] public float exclaimCutShare = 0.33f;
     }
 }

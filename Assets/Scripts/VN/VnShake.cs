@@ -9,7 +9,7 @@ namespace BeforeJam.VN
     public static class VnShake
     {
         /// <summary>떨림의 길이(초).</summary>
-        public const float DefaultDuration = 0.6f;
+        public const float DefaultDuration = 0.8f;
         /// <summary>좌우 진폭. 캔버스 기준(1920x1080)의 픽셀.</summary>
         public const int DefaultAmplitude = 6;
         /// <summary>1초에 좌우를 바꾸는 횟수.</summary>
