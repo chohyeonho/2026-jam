@@ -1,5 +1,5 @@
-// order 278 temp check, branch tspot3 only, never merged.
-// Rewritten from origin/tspot2 (7ca6d02) Assets/Editor/Tests/MarkSpotShots.cs of this repository.
+// order 278 temp check, branch tspot4 only, never merged.
+// Rewritten from origin/tspot3 (0c04ca5) Assets/Editor/Tests/MarkSpotShots.cs of this repository: the cut share per side instead of the bands.
 // The ball IS turned (OrbitCamera.SetTurn) so the mark's spot is on the far side, low (shot 1) and high (shot 2).
 // call: unity-test <worktree> EditMode MarkSpotShots TestName
 using System;
@@ -19,7 +19,7 @@ using UnityEngine.UI;
 public class MarkSpotShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "느낌표화면안";
+    const string Tag = "느낌표3분의1";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -148,9 +148,7 @@ public class MarkSpotShots
             FieldInfo f = typeof(HairyBallBrush).GetField("field", Any);
             Component sphere = f != null ? f.GetValue(brush) as Component : null;
             Transform fieldTransform = sphere != null ? sphere.transform : brush.transform;
-            float top = SpikeExclaimLogic.BandPixels(SpikeExclaimLogic.TopBandAt1080, Screen.height);
-            float bottom = SpikeExclaimLogic.BandPixels(SpikeExclaimLogic.BottomBandAt1080, Screen.height);
-            Append("settings: hairLength " + settings.hairLength.ToString("0.000") + " exclaimRimGap " + settings.exclaimRimGap.ToString("0.00") + " | top band px " + top.ToString("0.0") + " (y above " + (Screen.height - top).ToString("0.0") + ") bottom band px " + bottom.ToString("0.0"));
+            Append("settings: hairLength " + settings.hairLength.ToString("0.000") + " exclaimRimGap " + settings.exclaimRimGap.ToString("0.00") + " exclaimCutShare " + settings.exclaimCutShare.ToString("0.00"));
 
             string[] names = { "아래", "위" };
             float[] values = { 0.9f, 0.93f };
@@ -207,8 +205,10 @@ public class MarkSpotShots
                         line += " | spot outside the rim (before pulling): bottom center px " + was.ToString("0") + " corners x " + (was.x - size.x * 0.5f).ToString("0") + ".." + (was.x + size.x * 0.5f).ToString("0") + " y " + was.y.ToString("0") + ".." + (was.y + size.y).ToString("0");
                         float x0 = foot.x - size.x * 0.5f, x1 = foot.x + size.x * 0.5f, y0 = foot.y, y1 = foot.y + size.y;
                         line += " | shown image size " + size.ToString("0") + " corners px (" + x0.ToString("0") + "," + y0.ToString("0") + ") (" + x1.ToString("0") + "," + y0.ToString("0") + ") (" + x0.ToString("0") + "," + y1.ToString("0") + ") (" + x1.ToString("0") + "," + y1.ToString("0") + ")";
-                        bool inside = x0 >= 0f && x1 <= Screen.width && y0 >= 0f && y1 <= Screen.height;
-                        line += " | whole image inside the screen " + inside + " | overlaps top band " + (y1 > Screen.height - top + 0.01f) + " overlaps bottom band " + (y0 < bottom - 0.01f);
+                        float cutLeft = Mathf.Clamp01(-x0 / size.x), cutRight = Mathf.Clamp01((x1 - Screen.width) / size.x), cutBottom = Mathf.Clamp01(-y0 / size.y), cutTop = Mathf.Clamp01((y1 - Screen.height) / size.y);
+                        line += " | image rect px x " + x0.ToString("0.0") + ".." + x1.ToString("0.0") + " y " + y0.ToString("0.0") + ".." + y1.ToString("0.0")
+                            + " | cut off outside the screen: left " + cutLeft.ToString("0.000") + " right " + cutRight.ToString("0.000") + " bottom " + cutBottom.ToString("0.000") + " top " + cutTop.ToString("0.000")
+                            + " | seen: width " + (1f - cutLeft - cutRight).ToString("0.000") + " height " + (1f - cutBottom - cutTop).ToString("0.000");
                         Vector2 before = was + new Vector2(0f, size.y * 0.5f) - c;
                         Vector2 after = foot + new Vector2(0f, size.y * 0.5f) - c;
                         line += " | direction from the ball center: before " + (Mathf.Atan2(before.y, before.x) * Mathf.Rad2Deg).ToString("0.0") + " deg, shown " + (Mathf.Atan2(after.y, after.x) * Mathf.Rad2Deg).ToString("0.0") + " deg, apart " + Vector2.Angle(before, after).ToString("0.0") + " deg"
