@@ -178,6 +178,17 @@ namespace BeforeJam.HairyBall
         /// 화면 글(ZeroHud의 '꼬리 N%')과 정리 끝 판정(IsClearAt)이 둘 다 이 값 하나를 쓴다.</summary>
         public static int ShownPercent(float visible) => Mathf.RoundToInt(Mathf.Clamp01(visible) * 100f);
 
+        /// <summary>설정이 없을 때의 progressWeightPower.</summary>
+        public const float DefaultWeightPower = 1.75f;
+
+        /// <summary>진행률 가중치: 가중치 앞 값 value(0~1)의 power 제곱. 0은 0, 1은 1이고 늘 오르기만 하며, power가 1보다 크면 낮은 쪽이 납작하고 1 가까이에서 가파른 볼록한 꼴이다.
+        /// 빗기 시작하면 값이 빨리 오르고 뒤로 갈수록 느려지는 것을 펴서, 빗은 양에 대해 보이는 진행률이 거의 곧은 선으로 오르게 한다. power가 1이면 그대로다.</summary>
+        public static float ProgressWeight(float value, float power) => Mathf.Pow(Mathf.Clamp01(value), Mathf.Max(0.01f, power));
+
+        /// <summary>보이는 진행률 0~1: 가중치 앞 값 visible(VisibleAchievement가 낸 값)에 가중치(ProgressWeight)를 씌운 값.
+        /// 가중치 앞 값이 이미 100으로 보일 값(IsClearAt)이면 1이다: 정리가 끝나는 때가 가중치를 씌우기 전과 같다.</summary>
+        public static float ShownAchievement(float visible, float power) => IsClearAt(visible) ? 1f : ProgressWeight(visible, power);
+
         /// <summary>보이는 진행률 visible로 정리가 끝났는지: 화면에 보일 숫자(ShownPercent)가 100이 되는 때다. 구역마다의 기준은 보지 않는다.</summary>
         public static bool IsClearAt(float visible) => ShownPercent(visible) >= 100;
 
@@ -457,7 +468,9 @@ namespace BeforeJam.HairyBall
             if (field == null || !field.IsReady || IsCleared) return;
             float raw = Measure();
             RawAchievement = FromStart(raw, startRaw);
-            float progress = VisibleAchievement(RawAchievement, settings != null ? settings.clearAtAchievement : DefaultClearAt);
+            // 보이는 진행률은 여기 한 곳에서 가중치를 씌운다: 화면 글, 정리 끝, 꼬리 길이, 배경 일그러짐과 색 변환이 모두 이 값을 따라간다.
+            float progress = ShownAchievement(VisibleAchievement(RawAchievement, settings != null ? settings.clearAtAchievement : DefaultClearAt),
+                settings != null ? settings.progressWeightPower : DefaultWeightPower);
             if (!Mathf.Approximately(progress, Progress))
             {
                 Progress = progress;

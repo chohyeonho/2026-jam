@@ -533,7 +533,8 @@ public class TailGatherTests
             Assert.IsFalse(goal.IsCleared);
             Assert.Greater(goal.RawAchievement, 0f);
             Assert.Less(goal.RawAchievement, settings.clearAtAchievement);
-            Assert.AreEqual(goal.RawAchievement / settings.clearAtAchievement, goal.Achievement, 0.0001f);
+            // 보이는 값은 날것 / clearAt 에 진행률 가중치(progressWeightPower 제곱)를 씌운 값이다.
+            Assert.AreEqual(Mathf.Pow(goal.RawAchievement / settings.clearAtAchievement, settings.progressWeightPower), goal.Achievement, 0.0001f);
             Assert.AreEqual(goal.Achievement, goal.Progress, 0.0001f);
         }
         finally
