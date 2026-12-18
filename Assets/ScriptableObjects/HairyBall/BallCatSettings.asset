@@ -102,3 +102,19 @@ MonoBehaviour:
   tailPullHintSpeed: 0.7
   tailPullHintPause: 0.5
   tailPullBurstSize: 2.6
+  meteorEnabled: 1
+  meteorIntervalSeconds: 8
+  meteorFlightSeconds: 1
+  meteorRadius: 0.8
+  meteorStrength: 0.9
+  meteorBumpHeight: 0.5
+  meteorBumpSeconds: 0.6
+  meteorBumpRadius: 0.45
+  meteorEffect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
+  meteorBoomEffect: {fileID: 11400000, guid: 54bfa8e085dc5fd4faf86b3a64e0d473, type: 2}
+  meteorSize: 0.9
+  meteorBoomSize: 1.8
+  meteorBoomIntensity: 3
+  meteorBoomColor: {r: 0.93, g: 0.88, b: 1, a: 1}
+  meteorBoomSeconds: 0.8
+  meteorSeed: 0
