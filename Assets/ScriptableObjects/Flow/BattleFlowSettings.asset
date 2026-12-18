@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efc032c38d0569245809e337099a1155, type: 3}
+  m_Name: BattleFlowSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.BattleFlowSettings
+  floor1Scene: BattleStub
+  floor2Scene: BattleStub
+  floor3Scene: BattleStub
