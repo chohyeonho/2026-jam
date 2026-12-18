@@ -145,7 +145,8 @@ namespace BeforeJam.HairyBall
             {
                 // 정점 색: r 뿌리 0 ~ 끝 1, g 가닥마다 다른 값(셰이더가 띠를 흔든다), b 솟는 털이면 1.
                 float kind = s >= bundleStrands ? 1f : 0f;
-                float jitter = Hash01(s * 3 + 1);
+                // 다발의 가닥은 같은 값을 받아 다발 하나가 한 색 줄이 되고, 옆 다발과 밝고 어두운 줄이 번갈아 보인다.
+                float jitter = s < bundleStrands ? Hash01((s / strandsPerBundle) * 3 + 1) : Hash01(s * 3 + 1);
                 int v = s * VertsPerStrand;
                 for (int r = 0; r < Rows; r++)
                 {
