@@ -150,6 +150,9 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 
 ## 2층 고양이
 
+2층 고양이는 이제 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다.
+Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새의 본보기로만 남긴다. 아래 글은 그 본보기 씬의 설명이다.
+
 `Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.
 
 - 뿌리 CatHairBall: SphereCollider(반지름 1), SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairSurface. 구 메시는 두지 않아 구는 보이지 않는다. HairyBallBootstrap 대신 `HairSurface`가 같은 차례로 잇고, HairyBallGoal과 TailFluff, 공용 RasterRendererSwitch(Pixel)를 실행 때 붙인다.
