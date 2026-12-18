@@ -143,7 +143,7 @@ public class TailGatherTests
             // 꼬리 자리에 가까운 쪽부터 털을 꼬리 쪽으로 빗어 간다: 달성도가 내려가지 않고 오른다.
             IReadOnlyList<Vector3> vertices = field.Vertices;
             float last = goal.Achievement;
-            float[] reach = { 60f, 100f, 130f };
+            float[] reach = { 30f, 50f, 70f };
             foreach (float degrees in reach)
             {
                 for (int i = 0; i < vertices.Count; i++)
@@ -153,6 +153,8 @@ public class TailGatherTests
                 last = goal.Achievement;
             }
             Assert.Greater(last, 0f);
+            Assert.Less(last, 1f, "share " + goal.Gathered);
+            Assert.IsFalse(goal.IsCleared);
 
             // 모두 빗으면 100%이고 그때 정리가 끝난다. 꼬리도 끝까지 자란다.
             int cleared = 0, popped = 0;
