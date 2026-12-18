@@ -207,3 +207,11 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 - 씬(`BallCatBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 있고 그 씬(아니면 활성 씬)의 이름이 'BallCat'으로 시작하면 그 공에 `BallCatParts`를 붙인다. 두 번 붙이지 않는다. 이름 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default다.
 - 확인: `Assets/Editor/Tests/BallCatLogicTests.cs`(EditMode).
 
+## 솟는 지점이 새로 보일 때의 느낌표
+
+- 언제: 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)이 앞에서 새로 보이게 된 순간이다. 전에는 없던 자리에 생겼거나, 공 뒤쪽에 있다가 공을 돌려 앞쪽에 나타난 때다. 씬이 열릴 때 이미 보이는 지점에는 띄우지 않는다(시작 0.5초 뒤부터). 한 번에 하나만 뜨고, 정리가 끝난 뒤와 빗의 반응 그림(`CombReactions`)이 떠 있는 동안에는 뜨지 않는다. 같은 지점에는 3초 안에 다시 뜨지 않는다.
+- 셈(`Reactions/SpikeExclaimLogic.cs`, 순수 함수): `NewlySeen`이 전과 이번의 '앞에서 보이는 지점 목록'(공 로컬 자리)을 받아, 전 목록의 어느 지점과도 15도 안에 있지 않은 지점을 돌려준다. 공 로컬 자리로 견주니 끌려 조금씩 옮겨 가는 지점은 같은 지점이고, 뒤에서 앞으로 온 지점은 새것이다. 앞인지는 동그라미와 같은 판정(`SpikeRingLogic.Faces`, 가장자리 여유 5도)이다. 영점 찾기가 한두 프레임 지점을 놓쳐도 다시 뜨지 않게, 0.3초 안에 보였던 지점은 전 목록에 남긴다.
+- 그림(`Reactions/SpikeExclaim.cs`): 흰 몸(3x7칸)에 어두운 테두리(#301F32)를 두른 5x9칸 픽셀 느낌표다. Point 필터, 빗과 같은 픽셀 배율(`CombCursor.ScaleFor`)로 ScreenSpaceOverlay에 띄운다. 지점의 동그라미 바로 위 화면 자리에 0.8초 떠 있고, 처음 0.25초에 3칸 튀어 올랐다 내려온다.
+- 붙이기(`SpikeExclaimBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공이 있으면 스스로 붙는다. 고양이용 `HairSurface`가 있는 씬에는 붙지 않는다. 씬 파일은 그대로다.
+- 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`(EditMode).
+
