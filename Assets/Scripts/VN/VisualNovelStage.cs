@@ -1097,6 +1097,18 @@ namespace BeforeJam.VN
             }
         }
 
+        /// <summary>
+        /// 대본의 화자 이름에서 괄호 앞 이름만 떼어 낸다. '이정(독백)'은 '이정'이 된다. 괄호가 없으면 그대로 돌려준다.
+        /// 대사창 이름표와 초상을 고르는 곳(OnSpeaker)이 이 이름을 같이 쓴다. 대본의 화자 글자는 그대로 둔다.
+        /// </summary>
+        public static string SpeakerBaseName(string speaker)
+        {
+            if (string.IsNullOrEmpty(speaker)) return speaker;
+            int cut = speaker.IndexOfAny(new[] { '(', '（' });
+            if (cut <= 0) return speaker.Trim();
+            return speaker.Substring(0, cut).Trim();
+        }
+
         // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다
         // (이정과 점장의 초상은 내려 둔다).
         bool catSpeaking;
