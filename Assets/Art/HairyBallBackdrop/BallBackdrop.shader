@@ -46,7 +46,7 @@ Shader "BeforeJam/HairyBall/Backdrop"
             #define WARP_RIM_COUNT 24
             #define WARP_PINCH_COUNT 2
             #define WARP_HAIR_SWING 1.3
-            float4 _WarpBall;      // xy 공의 화면 중심(칸), z 공의 화면 반지름(칸), w 세기 0~1 (0이면 밀지 않는다)
+            float4 _WarpBall;      // xy 공의 화면 중심(칸), z 공의 화면 반지름(칸), w 세기 0~1 (왜곡 값의 제곱근. 0이면 밀지 않는다)
             float4 _WarpParams;    // x 털 변위 칸 수, y 닿는 거리 안쪽(반지름 배), z 바깥, w 잡음 간격(칸)
             float4 _WarpUvToCell;  // 칸 = 판의 uv * xy + zw
             float4 _WarpRim[WARP_RIM_COUNT];          // xy 둘레 표본의 화면에 투영한 털 방향(길이 0~1). 표본 i는 화면 각도 i/24 바퀴

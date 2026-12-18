@@ -38,6 +38,12 @@ namespace BeforeJam.HairyBall
         /// <summary>털 방향 쪽 밀기의 흔들림 폭: 덩어리 값(평균 0)에 이 배를 곱한 만큼 털 방향 앞뒤로 민다. 셰이더의 WARP_HAIR_SWING과 같다.</summary>
         public const float HairSwing = 1.3f;
 
+        /// <summary>
+        /// 왜곡 값(0~1)에서 미는 세기(0~1): 제곱근이다. 왜곡 값 0.45(평평한 단)에서 0.67, 1(꼭대기)에서 1이라 꼭대기가 평평한 단의 1.5배쯤이다.
+        /// 왜곡 값에 그대로 비례하면 꼭대기가 2.2배라, 평평한 단을 알맞게 맞추면 꼭대기에서 가구가 뭉개진다. 배경 재질에 넘기는 세기와 Offset의 level이 이 값이다.
+        /// </summary>
+        public static float Strength(float level) => Mathf.Sqrt(Mathf.Clamp01(level));
+
         /// <summary>평평한 구간의 세기.</summary>
         public const float FlatLevel = 0.45f;
 
