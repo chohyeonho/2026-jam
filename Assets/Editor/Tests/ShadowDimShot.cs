@@ -48,7 +48,7 @@ public class ShadowDimShot
             + " dim=" + (backdrop != null ? backdrop.Dim.ToString("0.00") : "-"));
         foreach (Image i in UnityEngine.Object.FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (!i.name.StartsWith("Portrait Shadow") && !i.name.StartsWith("Background ")) continue;
+            if (!i.name.StartsWith("Portrait Shadow") && !i.name.StartsWith("Background ") && !i.name.StartsWith("Speaker ")) continue;
             Append(when + " " + i.name + " enabled=" + i.enabled + " active=" + i.gameObject.activeInHierarchy + " color=" + i.color
                 + " sprite=" + (i.sprite != null ? i.sprite.name : "none") + " pos=" + i.rectTransform.anchoredPosition + " scale=" + i.rectTransform.localScale);
         }
@@ -95,18 +95,31 @@ public class ShadowDimShot
             yield return Wait(0.5);
             runner.StartDialogue("Floor1");
             yield return Wait(3);
-            bool found = LineHas(target);
+            var stage = UnityEngine.Object.FindFirstObjectByType<BeforeJam.VN.VisualNovelStage>();
             MethodInfo next = runner.GetType().GetMethod("RequestNextLine", Type.EmptyTypes);
-            for (int a = 0; a < 12 && !found && next != null; a++)
+            bool leeDone = false, catDone = false;
+            for (int a = 0; a < 40 && !(leeDone && catDone) && runner.IsDialogueRunning; a++)
             {
+                string who = stage != null ? stage.CurrentPortrait : "";
+                if (!leeDone && LineHas(target))
+                {
+                    yield return Wait(1.5);
+                    LookState("lee");
+                    yield return Snap("초상_그림자2_이정.png");
+                    leeDone = true;
+                }
+                else if (!catDone && who.StartsWith("고양이"))
+                {
+                    yield return Wait(1.5);
+                    LookState("cat");
+                    yield return Snap("초상_그림자2_고양이.png");
+                    catDone = true;
+                }
+                if (next == null) break;
                 next.Invoke(runner, null);
                 yield return Wait(2.5);
-                found = LineHas(target);
             }
-            Append("found=" + found);
-            yield return Wait(1.5);
-            LookState("shot");
-            yield return Snap("초상_그림자.png");
+            Append("lee=" + leeDone + " cat=" + catDone);
             for (int w = 0; w < 4; w++) yield return null;
         }
         yield return new ExitPlayMode();
