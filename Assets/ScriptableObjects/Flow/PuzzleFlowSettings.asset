@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: efc032c38d0569245809e337099a1155, type: 3}
-  m_Name: BattleFlowSettings
-  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.BattleFlowSettings
-  floor1Scene: BattleStub
-  floor2Scene: BattleStub
-  floor3Scene: BattleStub
+  m_Name: PuzzleFlowSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.PuzzleFlowSettings
+  floor1Scene: PuzzleStub
+  floor2Scene: PuzzleStub
+  floor3Scene: PuzzleStub

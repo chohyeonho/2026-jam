@@ -1,15 +1,15 @@
 # 비주얼 노벨(VN)
 
-VN 쪽의 시작점과 전투로 넘어가는 이음새를 적는다.
+VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 노벨은 최진서님이 맡는다.
 
 ## 여는 씬
 
 - `Assets/Scenes/VN/VNMain.unity`를 열고 Play를 누른다. `Start` 노드부터 대화가 저절로 시작한다.
-- 전투 자리 씬은 `Assets/Scenes/VN/BattleStub.unity`다. 이기기와 지기 단추로 전투를 끝낸다.
-- 빌드 목록(File > Build Profiles의 Scene List, `ProjectSettings/EditorBuildSettings.asset`)에 `VNMain`(0번)과 `BattleStub`이 들어 있다. 이름으로 여는 씬은 이 목록에 없으면 열리지 않는다.
-- 층마다 여는 씬 이름은 `Assets/ScriptableObjects/Flow/BattleFlowSettings.asset`에 있고, VNMain의 Battle Command가 이 에셋을 쓴다.
+- 퍼즐 자리 씬은 `Assets/Scenes/VN/PuzzleStub.unity`다. 성공과 실패 단추로 퍼즐을 끝낸다.
+- 빌드 목록(File > Build Profiles의 Scene List, `ProjectSettings/EditorBuildSettings.asset`)에는 `VNMain`(0번)과 `PuzzleStub` 둘이 있다. 이름으로 여는 씬은 이 목록에 없으면 열리지 않는다.
+- 퍼즐 번호마다 여는 씬 이름은 `Assets/ScriptableObjects/Flow/PuzzleFlowSettings.asset`에 있고, VNMain의 Puzzle Command가 이 에셋을 쓴다.
 - 선택지 단추는 Yarn의 Option Item 프리팹을 Neo둥근모로 바꾼 변형 `Assets/Prefabs/VN/Option Item NeoDunggeunmo.prefab`에서 만들어진다.
-- 씬에는 Yarn Spinner의 Dialogue Runner, 대사 창(Line Presenter), 선택지(Options Presenter), `BeforeJam.Flow.BattleCommand`, `BeforeJam.VN.VisualNovelStage`가 놓인다.
+- 씬에는 Yarn Spinner의 Dialogue Runner, 대사 창(Line Presenter), 선택지(Options Presenter), `BeforeJam.Flow.PuzzleCommand`, `BeforeJam.VN.VisualNovelStage`가 놓인다.
 - 입력은 새 Input System으로 읽는다(EventSystem에는 Input System UI Input Module). UI 글은 TextMeshPro다. 대사와 일반 글은 Galmuri11, 이름표와 단추는 Neo둥근모를 쓴다.
 
 ## 대본 쓰는 자리
@@ -18,37 +18,37 @@ VN 쪽의 시작점과 전투로 넘어가는 이음새를 적는다.
 - 시작 노드는 `Start`(`Assets/Dialogue/VNMain.yarn`)다.
 - 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다.
 
-## 전투 부르기
+## 퍼즐 부르기
 
-- 대본에서 `<<battle 층>>`을 쓴다. 층은 1, 2, 3이다.
-- 전투 씬이 VN 씬 위에 더해 열리고(Additive), 그동안 VN의 캔버스와 카메라는 꺼진다.
-- 전투가 끝나면 그 씬만 닫히고, 대화는 `<<battle>>` 다음 줄에서 잇는다.
-- 결과는 bool 변수 `$battle_won`에 들어간다. 노드 앞에서 `<<declare $battle_won = false>>`로 둔다.
+- 대본에서 `<<puzzle 번호>>`를 쓴다. 번호는 1, 2, 3이다.
+- 퍼즐 씬이 VN 씬 위에 더해 열리고(Additive), 그동안 VN의 캔버스와 카메라는 꺼진다.
+- 퍼즐이 끝나면 그 씬만 닫히고, 대화는 `<<puzzle>>` 다음 줄에서 잇는다.
+- 결과는 bool 변수 `$puzzle_cleared`에 들어간다. 노드 앞에서 `<<declare $puzzle_cleared = false>>`로 둔다.
 
 ```
-<<battle 1>>
-<<if $battle_won>>
-    안내자: 이겼다.
+<<puzzle 1>>
+<<if $puzzle_cleared>>
+    주인공: 됐다.
 <<else>>
-    안내자: 졌다.
+    주인공: 다시 해야겠다.
 <<endif>>
 ```
 
-## 전투 쪽이 할 일
+## 퍼즐 쪽이 할 일
 
-- 전투가 끝날 때 한 줄만 부른다: `BeforeJam.Flow.BattleFlow.Finish(won);` (이겼으면 true)
-- 지금 층은 `BattleFlow.Floor`에서 읽는다(Awake나 Start에서).
-- 층마다 여는 씬 이름은 `BattleFlowSettings` 에셋(Create > BeforeJam > Battle Flow Settings)에서 바꾼다. 기본은 모두 `BattleStub`이다.
-- 전투 씬은 EditorBuildSettings에 넣어야 열린다. 전투 씬에는 제 카메라를 두고, EventSystem은 VNMain의 것을 쓴다.
+- 퍼즐 쪽(털난 공, `Assets/Scenes/HairyBallSandbox.unity`)이 끝날 때 `BeforeJam.Flow.PuzzleFlow.Finish(true)`(성공) 또는 `PuzzleFlow.Finish(false)`(실패)를 한 줄 부르면 VN으로 돌아온다.
+- 지금 퍼즐 번호는 `PuzzleFlow.Number`에서 읽는다(Awake나 Start에서).
+- 퍼즐 번호마다 여는 씬 이름은 `PuzzleFlowSettings` 에셋(Create > BeforeJam > Puzzle Flow Settings)에서 바꾼다. 기본은 모두 `PuzzleStub`이다.
+- 퍼즐 씬은 EditorBuildSettings에 넣어야 열린다. 퍼즐 씬에는 제 카메라를 두고, EventSystem은 VNMain의 것을 쓴다.
 
 ## 자기 폴더
 
 - `Assets/Scenes/VN`, `Assets/Scripts/VN`, `Assets/Dialogue`, `Assets/Prefabs/VN`, `Assets/ScriptableObjects/Flow`
-- 이음새 코드는 `Assets/Scripts/Flow`(BattleFlow, BattleFlowSettings, BattleCommand, BattleStub)에 있다.
+- 이음새 코드는 `Assets/Scripts/Flow`(PuzzleFlow, PuzzleFlowSettings, PuzzleCommand, PuzzleStub)에 있다.
 
 ## 건드리지 말 것
 
-- 전투 폴더(`Assets/Scripts/HairyBall` 등)는 고치지 않는다.
+- 퍼즐 폴더(`Assets/Scripts/HairyBall` 등)는 고치지 않는다.
 - 같은 씬을 둘이 함께 고치지 않는다.
 - `ProjectSettings`와 `Packages/manifest.json`을 고칠 때는 미리 말한다.
 
