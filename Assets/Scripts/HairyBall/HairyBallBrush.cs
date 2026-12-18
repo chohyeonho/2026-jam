@@ -1,0 +1,105 @@
+// 왼쪽 단추를 누른 채 끌면 구의 털을 빗는다. 닿은 점 사이를 붓 반지름 절반 간격으로 이어
+// 붓 둘레 정점 벡터를 빗질 쪽으로 부드럽게 섞는다. 길이는 정규화하지 않아 반대로 빗으면 0에 가까워진다.
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BeforeJam.HairyBall
+{
+    public class HairyBallBrush : MonoBehaviour
+    {
+        [SerializeField] SphereField field;
+        [SerializeField] HairyBallSettings settings;
+        [SerializeField] SphereCollider sphereCollider;
+        [SerializeField] Camera viewCamera;
+        [SerializeField] float maxRayDistance = 100f;
+
+        bool dragging;
+        Vector3 lastLocal;
+
+        public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
+        {
+            this.field = field;
+            this.settings = settings;
+            if (sphereCollider != null) this.sphereCollider = sphereCollider;
+            if (viewCamera != null) this.viewCamera = viewCamera;
+            dragging = false;
+        }
+
+        void Update()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null || field == null || settings == null || !field.IsReady) return;
+            if (!mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
+            {
+                dragging = false;
+                return;
+            }
+            if (!dragging)
+            {
+                dragging = true;
+                lastLocal = local;
+                return;
+            }
+
+            float angle = Vector3.Angle(lastLocal, local) * Mathf.Deg2Rad;
+            if (angle < 1e-5f) return;
+            float step = Mathf.Max(settings.brushRadius * 0.5f, 1e-3f);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(angle / step));
+            Vector3 previous = lastLocal;
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector3 current = Vector3.Slerp(lastLocal, local, i / (float)steps).normalized;
+                Stroke(previous, current);
+                previous = current;
+            }
+            lastLocal = local;
+        }
+
+        bool TryHit(Vector2 screenPoint, out Vector3 local)
+        {
+            local = Vector3.zero;
+            Camera cam = viewCamera != null ? viewCamera : Camera.main;
+            if (cam == null) return false;
+            Ray ray = cam.ScreenPointToRay(screenPoint);
+            if (!Physics.Raycast(ray, out RaycastHit hit, maxRayDistance)) return false;
+            if (sphereCollider != null && hit.collider != sphereCollider) return false;
+            Vector3 p = field.transform.InverseTransformPoint(hit.point);
+            if (p.sqrMagnitude < 1e-12f) return false;
+            local = p.normalized;
+            return true;
+        }
+
+        /// <summary>로컬 단위 구 위 두 점 사이 한 번의 빗질. 붓 중심은 to다.</summary>
+        public void Stroke(Vector3 from, Vector3 to)
+        {
+            if (field == null || settings == null || !field.IsReady) return;
+            Vector3 d = to - from;
+            if (d.sqrMagnitude < 1e-12f) return;
+            Vector3 center = to.normalized;
+            float radius = Mathf.Max(settings.brushRadius, 1e-4f);
+            float mean = field.MeanLength();
+            if (mean < 1e-4f) mean = 1f;
+
+            var vertices = field.Vertices;
+            var vectors = field.Vectors;
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 n = vertices[i];
+                float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(n, center), -1f, 1f));
+                if (distance >= radius) continue;
+                Vector3 projected = Vector3.ProjectOnPlane(d, n);
+                if (projected.sqrMagnitude < 1e-12f) continue;
+                float weight = settings.brushStrength * (1f - SmoothStep01(distance / radius));
+                field.SetVector(i, Vector3.Lerp(vectors[i], projected.normalized * mean, weight));
+            }
+            field.NotifyChanged();
+        }
+
+        // Mathf.SmoothStep은 보간 함수라 GLSL smoothstep(0, 1, t)과 다르다. 그래서 따로 둔다.
+        static float SmoothStep01(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
+        }
+    }
+}
