@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f8a2c61d03b4e7fa9c5b8e1d6a27f41, type: 3}
   m_Name: HairyBallSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
-  hairCount: 800
+  hairCount: 4000
   strandsPerBundle: 1
-  hairLength: 0.28
-  hairWidth: 0.075
+  hairLength: 0.075
+  hairWidth: 0.03
   bundleSpread: 0.03
-  strandCurl: 0.2
-  spikeStrandCount: 4
-  spikeLengthScale: 0.6
+  strandCurl: 0.1
+  spikeStrandCount: 5
+  spikeLengthScale: 0.8
   spikeFan: 0.45
-  spikeWidth: 0.06
+  spikeWidth: 0.03
   bodyMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f63, type: 2}
   furMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f64, type: 2}
   standUpLength: 0.4
