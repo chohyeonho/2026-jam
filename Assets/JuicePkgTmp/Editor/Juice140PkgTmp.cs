@@ -13,7 +13,7 @@ using UnityEditor.PackageManager;
 static class Juice140PkgTmp
 {
     const string OutFile = "C:/Users/robor/Documents/GitHub/DJ/tmp/juice_pkg_140.txt";
-    const string RunMark = "run 140c-1";
+    const string RunMark = "run 140c-2";
 
     static Juice140PkgTmp()
     {
@@ -36,7 +36,10 @@ static class Juice140PkgTmp
             sb.AppendLine("  Scripts/Runtime exists " + Directory.Exists(runtime));
             if (Directory.Exists(runtime))
                 foreach (var f in Directory.GetFiles(runtime, "*.asmdef"))
+                {
                     sb.AppendLine("  runtime asmdef " + f);
+                    sb.AppendLine(File.ReadAllText(f));
+                }
         }
         var editorAssemblies = CompilationPipeline.GetAssemblies(AssembliesType.Editor);
         foreach (var a in editorAssemblies)
