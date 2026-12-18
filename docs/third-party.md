@@ -160,7 +160,7 @@ SOFTWARE.
 
 | 우리 파일 | 원본 파일 | 바꾼 것 |
 | --- | --- | --- |
-| `Assets/Scripts/Player/TopDownPlayerController.cs` | `Scripts/Player/TopDownPlayerController.cs` | 빠르기를 PlayerMoveSettings에서 읽음 |
+| `Assets/Scripts/Player/TopDownPlayerController.cs` | `Scripts/Player/TopDownPlayerController.cs` | 빠르기를 TopDownMoveSettings에서 읽음 |
 | `Assets/Scripts/Player/PlayerDeathHandler.cs` | `Scripts/Player/PlayerDeathHandler.cs` | Health.Died C# event 구독 |
 | `Assets/Scripts/Player/PauseInput.cs` | `Scripts/Player/PauseInput.cs` | 튜토리얼 검사(:29-30) 뺌 |
 | `Assets/Scripts/Enemy/ChaserEnemy.cs` | `Scripts/Gameplay/ChaserEnemy.cs` | 값을 ChaserSettings에서 읽음 |
@@ -188,8 +188,8 @@ SOFTWARE.
 
 | 칸 | 원본 값 | 원본 파일:줄 |
 | --- | --- | --- |
-| PlayerMoveSettings.MoveSpeed | 5 | `Prefabs/Player/Player.prefab:218` |
-| PlayerMoveSettings.MaxHealth | 3 | `Prefabs/Player/Player.prefab:232` |
+| TopDownMoveSettings.MoveSpeed | 5 | `Prefabs/Player/Player.prefab:218` |
+| TopDownMoveSettings.MaxHealth | 3 | `Prefabs/Player/Player.prefab:232` |
 | ChaserSettings.MoveSpeed | 2 | `Prefabs/Gameplay/ChaserEnemy.prefab:185` |
 | ChaserSettings.StoppingDistance | 0.1 | `Prefabs/Gameplay/ChaserEnemy.prefab:186` |
 | ChaserSettings.DamageAmount | 1 | `Prefabs/Gameplay/ChaserEnemy.prefab:199` |

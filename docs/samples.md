@@ -102,7 +102,7 @@ UnityEvent(버튼의 On Click 등)에서 부를 메서드: `ShowDither()`, `Show
 
 | 고칠 것 | 값 에셋 클래스 | 칸 |
 | --- | --- | --- |
-| 플레이어 이동 속도, 최대 체력 | `Assets/Scripts/Player/PlayerMoveSettings.cs` | Move Speed, Max Health |
+| 플레이어 이동 속도, 최대 체력 | `Assets/Scripts/Player/TopDownMoveSettings.cs` | Move Speed, Max Health |
 | 적이 다가오는 속도, 멈추는 거리 | `Assets/Scripts/Enemy/ChaserSettings.cs` | Move Speed, Stopping Distance |
 | 적이 닿으면 깎는 체력, 다시 깎기까지 기다리는 시간 | `Assets/Scripts/Enemy/ChaserSettings.cs` | Damage Amount, Damage Cooldown |
 | 아이템이 채우는 체력 | `Assets/Scripts/Item/PickupSettings.cs` | Heal Amount |
@@ -115,7 +115,7 @@ UnityEvent(버튼의 On Click 등)에서 부를 메서드: `ShowDither()`, `Show
 
 ### 짜임
 
-- 코드: `Assets/Scripts/Player`(TopDownPlayerController, PlayerDeathHandler, PauseInput, PlayerMoveSettings), `Enemy`(ChaserEnemy, DamageZone, ChaserSettings), `Item`(HealthPickup, CoinPickup, PickupSettings), `Core`(Health, GameTimer, GameManager, AudioManager, ScoreManager, CollectAllObjective, CoreSettings), `UI`(HealthDisplay, ScoreDisplay, TimerDisplay, GameOverUI, VictoryUI, PauseMenuButton), `Bootstrap`(TopDownBootstrap).
+- 코드: `Assets/Scripts/Player`(TopDownPlayerController, PlayerDeathHandler, PauseInput, TopDownMoveSettings), `Enemy`(ChaserEnemy, DamageZone, ChaserSettings), `Item`(HealthPickup, CoinPickup, PickupSettings), `Core`(Health, GameTimer, GameManager, AudioManager, ScoreManager, CollectAllObjective, CoreSettings), `UI`(HealthDisplay, ScoreDisplay, TimerDisplay, GameOverUI, VictoryUI, PauseMenuButton), `Bootstrap`(TopDownBootstrap).
 - 씬의 TopDownBootstrap이 원본 Bootstrapper처럼 Core 프리팹(GameManager, AudioManager, ScoreManager)이 없으면 만들고 판 상태를 정한 뒤, 부품마다 값 에셋을 Init으로 넘긴다. 새 부품은 그 칸에 끌어 넣고 Awake에 Init 한 줄을 더한다.
 - Player, Enemy, Item 코드는 UI를 부르지 않는다. Health(HealthChanged, Died), GameTimer(TimeChanged, Finished), GameManager(StateChanged), ScoreManager(ScoreChanged)가 C# event로 알리고 UI가 받는다.
 - GameOverUI, VictoryUI의 다시 하기와 메인 메뉴 단추는 SceneLoader를 아직 베끼지 않아 비어 있다.
