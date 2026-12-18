@@ -30,6 +30,9 @@ namespace BeforeJam.HairyBall
         /// <summary>꼬리 방향(장의 로컬 단위 구 위).</summary>
         public Vector3 TailDirection => TailOf(settings);
 
+        /// <summary>판정이 쓰는 꼬리 목표 반경(도). 지수가 0이 아닌 영점이 모두 꼬리에서 이 각도 안이면 정리 끝이다. 값 에셋이 없으면 0.</summary>
+        public float GoalRadiusDegrees => settings != null ? settings.goalRadiusDegrees : 0f;
+
         /// <summary>진척이 바뀔 때. 0~1.</summary>
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>

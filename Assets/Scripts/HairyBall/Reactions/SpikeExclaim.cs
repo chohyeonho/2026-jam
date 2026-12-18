@@ -1,6 +1,7 @@
-// 털이 뾰족하게 솟는 지점이 앞에서 새로 보이게 된 순간(전에는 없었거나 공 뒤쪽이었다가 앞쪽에 나타난 순간), 그 지점 바로 곁 공 밖 쪽 화면 자리에 작은 픽셀 느낌표(가는 막대와 점)를 0.8초 띄운다. 살짝 튀어 오르며 나타난다.
-// 씬이 열릴 때 이미 보이는 지점에는 띄우지 않는다(시작 0.5초 뒤부터). 한 번에 하나만 띄운다. 정리가 끝난 뒤에는 띄우지 않는다.
-// 새로 보였는지는 SpikeExclaimLogic이 가린다. 씬 파일은 고치지 않는다: SpikeExclaimBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공에 붙인다(고양이용 HairSurface가 있는 씬은 뺀다).
+// 털을 더 빗어야 하는 곳 위에 작은 픽셀 느낌표(가는 막대와 점)를 계속 띄운다. 그곳이 다 빗어지면 사라진다.
+// 더 빗어야 하는 곳은 목표 판정(HairyBallGoal)이 모자라다고 보는 곳이다: 털이 뾰족하게 솟는 지점 가운데 꼬리 자리 둘레 밖에 남은 것. 꼬리 자리에서 먼 것부터 SpikeExclaimLogic.MaxMarks개까지다.
+// 느낌표는 그 지점 바로 곁 공 밖 쪽 화면 자리에 놓이고 프레임마다 지점을 따라간다. 지점이 공 뒤쪽으로 돌아가면 숨고 앞으로 오면 다시 보인다. 처음 나타날 때 한 번만 살짝 튀어 오른다. 정리가 끝나면 하나도 없다.
+// 어디에 띄울지는 SpikeExclaimLogic이 가린다. 씬 파일은 고치지 않는다: SpikeExclaimBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공에 붙인다(고양이용 HairSurface가 있는 씬은 뺀다).
 using System.Collections.Generic;
 using BeforeJam.HairyBall.Comb;
 using UnityEngine;
@@ -12,13 +13,6 @@ namespace BeforeJam.HairyBall
     [DefaultExecutionOrder(1000)] // ZeroFinder가 LateUpdate에서 영점을 다시 센 뒤에 따라간다
     public class SpikeExclaim : MonoBehaviour
     {
-        public const float ShowSeconds = 0.8f;
-        /// <summary>씬이 열린 뒤 이만큼은 보이는 지점을 기억만 하고 띄우지 않는다.</summary>
-        public const float StartDelaySeconds = 0.5f;
-        /// <summary>지점이 이만큼 안 보였다가 다시 보이면 새로 보인 것으로 센다. 영점 찾기가 한두 프레임 지점을 놓쳐도 다시 띄우지 않게 한다.</summary>
-        const float ForgetSeconds = 0.3f;
-        /// <summary>같은 지점에 다시 띄우기까지 두는 틈. 공 가장자리에서 보였다 안 보였다 하는 지점에 연달아 뜨지 않게 한다.</summary>
-        const float RepeatSeconds = 3f;
         const float HopSeconds = 0.25f;
         const int HopPixels = 3;
         public const int ArtWidth = 3;
@@ -44,24 +38,22 @@ namespace BeforeJam.HairyBall
         HairyBallBrush brush;
         ZeroFinder finder;
         HairyBallGoal goal;
-        CombReactions combReactions;
         int lookFrame = -1000;
-        RectTransform markRect;
-        Image markImage;
-        float startedAt;
-        bool showing;
-        Vector3 shownLocal;
-        float shownAt = -1000f;
-        readonly List<Vector3> seen = new List<Vector3>();
-        readonly List<Vector3> fresh = new List<Vector3>();
-        // 요즘(ForgetSeconds 안) 앞에서 보인 지점과 마지막으로 보인 때.
-        readonly List<Vector3> known = new List<Vector3>();
-        readonly List<float> knownAt = new List<float>();
+        // 느낌표 그림은 MaxMarks개를 미리 만들어 두고 켜고 끄기만 한다.
+        readonly RectTransform[] markRects = new RectTransform[SpikeExclaimLogic.MaxMarks];
+        readonly Image[] markImages = new Image[SpikeExclaimLogic.MaxMarks];
+        readonly SpikeExclaimMark[] marks = new SpikeExclaimMark[SpikeExclaimLogic.MaxMarks];
+        readonly List<Vector3> spots = new List<Vector3>(SpikeExclaimLogic.MaxMarks);
+        bool ready;
 
         public HairyBallBrush Brush => brush;
-        /// <summary>지금까지 띄운 횟수. 확인용이다.</summary>
+        /// <summary>지금까지 느낌표가 새로 나타난 횟수. 확인용이다.</summary>
         public int Shown { get; private set; }
-        public bool Showing => showing;
+        /// <summary>지금 켜진 느낌표의 수(공 뒤쪽이라 숨은 것도 센다). 확인용이다.</summary>
+        public int ActiveMarks => SpikeExclaimLogic.ActiveCount(marks);
+        /// <summary>지금 화면에 보이는 느낌표의 수. 확인용이다.</summary>
+        public int VisibleMarks { get; private set; }
+        public bool Showing => VisibleMarks > 0;
 
         /// <summary>흰 몸(가는 세로 막대와 그 아래 점)에 어두운(#301F32) 테두리의 3x8 픽셀 느낌표. 필터는 Point다.</summary>
         public static Sprite Art
@@ -96,124 +88,111 @@ namespace BeforeJam.HairyBall
             this.brush = brush;
             finder = brush.GetComponent<ZeroFinder>();
             if (finder == null) finder = FindFirstObjectByType<ZeroFinder>();
-            startedAt = Time.unscaledTime;
+            goal = brush.GetComponent<HairyBallGoal>();
 
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 40;
-            var go = new GameObject("Exclaim", typeof(RectTransform), typeof(Image));
-            markRect = (RectTransform)go.transform;
-            markRect.SetParent(transform, false);
-            markRect.anchorMin = Vector2.zero;
-            markRect.anchorMax = Vector2.zero;
-            markRect.pivot = Vector2.zero;
-            markImage = go.GetComponent<Image>();
-            markImage.sprite = Art;
-            markImage.raycastTarget = false;
-            markImage.enabled = false;
+            for (int i = 0; i < markRects.Length; i++)
+            {
+                var go = new GameObject("Exclaim " + i, typeof(RectTransform), typeof(Image));
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.zero;
+                rect.pivot = Vector2.zero;
+                var image = go.GetComponent<Image>();
+                image.sprite = Art;
+                image.raycastTarget = false;
+                image.enabled = false;
+                markRects[i] = rect;
+                markImages[i] = image;
+            }
+            ready = true;
         }
 
         void LateUpdate()
         {
-            if (markRect == null) return;
+            if (!ready) return;
             if (brush == null)
             {
                 Destroy(gameObject); // 공이 사라졌다
                 return;
             }
-            if (Time.frameCount - lookFrame >= 30)
+            if (goal == null && Time.frameCount - lookFrame >= 30)
             {
                 lookFrame = Time.frameCount;
-                if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
-                if (combReactions == null) combReactions = FindFirstObjectByType<CombReactions>();
+                goal = FindFirstObjectByType<HairyBallGoal>();
             }
             Camera cam = CombCursor.ViewCamera(brush);
             float now = Time.unscaledTime;
-            if (cam != null && finder != null) Watch(cam, now);
+            Watch(now);
             Place(cam, now);
         }
 
-        void Watch(Camera cam, float now)
+        // 더 빗어야 하는 곳을 다시 골라 느낌표 칸을 맞춘다. 판정(HairyBallGoal)이 없으면 모자란 곳도 알 수 없으니 하나도 띄우지 않는다.
+        void Watch(float now)
         {
-            Transform ball = finder.transform;
-            float radius = ball.lossyScale.x;
-            Transform view = cam.transform;
-            seen.Clear();
-            IReadOnlyList<Zero> zeros = finder.Zeros;
-            for (int i = 0; i < zeros.Count; i++)
+            if (finder == null || goal == null || goal.IsCleared)
             {
-                if (zeros[i].index == 0 || zeros[i].position.sqrMagnitude < 1e-12f) continue;
-                Vector3 local = zeros[i].position.normalized;
-                Vector3 normal = ball.rotation * local;
-                if (SpikeRingLogic.Faces(normal, ball.position + normal * radius, view.position, view.forward, cam.orthographic))
-                    seen.Add(local);
+                SpikeExclaimLogic.ClearAll(marks);
+                return;
             }
-
-            // 오래 안 보인 지점은 잊는다.
-            for (int i = known.Count - 1; i >= 0; i--)
-            {
-                if (now - knownAt[i] <= ForgetSeconds) continue;
-                known.RemoveAt(i);
-                knownAt.RemoveAt(i);
-            }
-            SpikeExclaimLogic.NewlySeen(known, seen, fresh);
-            for (int i = 0; i < seen.Count; i++)
-            {
-                int at = SpikeExclaimLogic.IndexNear(known, seen[i]);
-                if (at >= 0)
-                {
-                    known[at] = seen[i];
-                    knownAt[at] = now;
-                }
-                else
-                {
-                    known.Add(seen[i]);
-                    knownAt.Add(now);
-                }
-            }
-
-            if (fresh.Count == 0 || showing || now - startedAt < StartDelaySeconds) return;
-            if (goal != null && goal.IsCleared) return;
-            // 빗의 반응 그림(느낌표, 반짝이)이 떠 있는 동안에는 겹쳐 띄우지 않는다.
-            if (combReactions != null && combReactions.ActiveMarks > 0) return;
-            Vector3 spot = fresh[0];
-            if (now - shownAt < RepeatSeconds && Vector3.Angle(shownLocal, spot) <= SpikeExclaimLogic.SameDegrees) return;
-            showing = true;
-            shownLocal = spot;
-            shownAt = now;
-            Shown++;
+            SpikeExclaimLogic.NeedsComb(finder.Zeros, goal.TailDirection,
+                SpikeExclaimLogic.InsideDegrees(goal.GoalRadiusDegrees), false, spots);
+            int before = 0;
+            for (int i = 0; i < marks.Length; i++)
+                if (marks[i].active && marks[i].bornAt == now) before++;
+            SpikeExclaimLogic.Track(marks, spots, now);
+            for (int i = 0; i < marks.Length; i++)
+                if (marks[i].active && marks[i].bornAt == now) Shown++;
+            Shown -= before;
         }
 
         void Place(Camera cam, float now)
         {
-            if (showing && (now - shownAt >= ShowSeconds || cam == null || finder == null)) showing = false;
-            if (!showing)
+            VisibleMarks = 0;
+            if (cam == null || finder == null)
             {
-                markImage.enabled = false;
+                for (int i = 0; i < markImages.Length; i++) markImages[i].enabled = false;
                 return;
             }
             Transform ball = finder.transform;
             float radius = ball.lossyScale.x;
-            Vector3 world = ball.position + (ball.rotation * shownLocal) * (radius * (1f + SpikeRingLogic.Lift));
-            Vector3 screen = cam.WorldToScreenPoint(world);
-            if (screen.z <= 0f)
-            {
-                markImage.enabled = false;
-                return;
-            }
-            // 한 칸을 화면의 픽셀 격자 한 칸에 맞춘다(격자를 모르면 빗 배율의 절반). 솟는 지점 바로 곁, 공 밖 쪽에 놓는다.
+            Transform view = cam.transform;
+            // 한 칸을 화면의 픽셀 격자 한 칸에 맞춘다(격자를 모르면 빗 배율의 절반).
             int scale = SpikeExclaimLogic.MarkScale(CombCursor.ScaleFor(brush), Screen.width, GridWidth(cam));
             Vector2 size = new Vector2(ArtWidth, ArtHeight) * scale;
             float ballPixels = Mathf.Max(0f, CombCursor.BallScreenDiameter(brush));
-            Vector2 center = SpikeExclaimLogic.MarkCenter(screen, cam.WorldToScreenPoint(ball.position), ballPixels, size.y);
-            // 나타날 때 한 번 살짝 튀어 오른다(픽셀 칸 단위).
-            float t = Mathf.Clamp01((now - shownAt) / HopSeconds);
-            float hop = Mathf.Round(Mathf.Sin(t * Mathf.PI) * HopPixels) * scale;
-            // 왼쪽 아래 모서리를 칸의 배수 자리에 두어 화면의 픽셀 격자와 줄이 맞게 한다.
-            Vector2 corner = center - size * 0.5f;
-            markRect.sizeDelta = size;
-            markRect.anchoredPosition = new Vector2(Mathf.Round(corner.x / scale) * scale, Mathf.Round(corner.y / scale) * scale + hop);
-            markImage.enabled = true;
+            Vector2 ballScreen = cam.WorldToScreenPoint(ball.position);
+            for (int i = 0; i < marks.Length; i++)
+            {
+                // 공 뒤쪽으로 돌아간 지점의 느낌표는 숨긴다. 칸은 켜진 채라 앞으로 오면 튀지 않고 다시 보인다.
+                if (!marks[i].active || !SpikeExclaimLogic.InFront(marks[i].local, ball.position, ball.rotation, radius,
+                        view.position, view.forward, cam.orthographic))
+                {
+                    markImages[i].enabled = false;
+                    continue;
+                }
+                Vector3 world = ball.position + (ball.rotation * marks[i].local) * (radius * (1f + SpikeRingLogic.Lift));
+                Vector3 screen = cam.WorldToScreenPoint(world);
+                if (screen.z <= 0f)
+                {
+                    markImages[i].enabled = false;
+                    continue;
+                }
+                // 솟는 지점 바로 곁, 공 밖 쪽에 놓는다.
+                Vector2 center = SpikeExclaimLogic.MarkCenter(screen, ballScreen, ballPixels, size.y);
+                // 처음 나타날 때 한 번만 살짝 튀어 오른다(픽셀 칸 단위).
+                float t = Mathf.Clamp01((now - marks[i].bornAt) / HopSeconds);
+                float hop = Mathf.Round(Mathf.Sin(t * Mathf.PI) * HopPixels) * scale;
+                // 왼쪽 아래 모서리를 칸의 배수 자리에 두어 화면의 픽셀 격자와 줄이 맞게 한다.
+                Vector2 corner = center - size * 0.5f;
+                markRects[i].sizeDelta = size;
+                markRects[i].anchoredPosition = new Vector2(Mathf.Round(corner.x / scale) * scale, Mathf.Round(corner.y / scale) * scale + hop);
+                markImages[i].enabled = true;
+                VisibleMarks++;
+            }
         }
 
         /// <summary>이 카메라에 걸린 픽셀화 격자의 가로 칸 수. 픽셀화가 꺼져 있거나 카메라만의 재질이 없어 알 수 없으면 0.</summary>
