@@ -6,7 +6,19 @@
 
 - `1` 디더, `2` 픽셀, `3` 클레이 아스키. 켜진 것의 번호를 다시 누르거나 `0`을 누르면 모두 꺼진다. 한 번에 하나만 켜진다.
 - 대사 글자(TMP)는 Screen Space - Overlay 캔버스에 있어 효과를 받지 않는다. 효과를 받지 않을 글자는 이 캔버스 모드로 둔다.
-- 대사는 한글이다. 한글 글꼴은 `Assets/Art/Core/Fonts/NanumGothic-Regular SDF.asset`이고, 한글을 쓸 TMP 글자의 Font Asset 칸에 이것을 넣는다. Dynamic 에셋이라 쓰인 한글 음절이 실행 중 아틀라스에 채워진다(나눔고딕, docs/third-party.md).
+- 대사는 한글이다. 안내 글자는 `Assets/Art/Core/Fonts/Galmuri11 Raster.asset`으로 36pt다.
+
+### 한글 글꼴
+
+픽셀 글꼴 둘을 쓴다(docs/third-party.md). 둘 다 Dynamic 에셋이라 쓰인 한글 음절이 실행 중 아틀라스에 채워진다. TMP 설정의 기본 글꼴은 Galmuri11 Raster다.
+
+| 쓰임 | 글꼴 에셋 | 글자 크기 |
+| --- | --- | --- |
+| 대사, 일반 UI | `Assets/Art/Core/Fonts/Galmuri11 Raster.asset` (12pt로 만듦) | 24 또는 36 (두 배, 세 배) |
+| 제목, 창 제목줄, 버튼 | `Assets/Art/Core/Fonts/NeoDunggeunmo Raster.asset` (16pt로 만듦) | 32 또는 48 (두 배, 세 배) |
+
+- 글자 크기는 만든 크기의 정수배로만 쓴다. 정수배가 아니면 글자 화소가 고르지 않게 늘어 흐려 보인다.
+- 두 에셋은 RASTER_HINTED, Point 필터로 만들었다. 캔버스가 화면을 키우거나 줄이면(Canvas Scaler) 정수배가 깨지므로, 1920x1080 기준 해상도에서 맞춘다.
 - 세 렌더러는 [raster-game-skill](https://github.com/hyun2xyz/raster-game-skill)의 `src/renderers.js`를 옮긴 것이다(docs/third-party.md).
 
 ### 다른 씬에서 쓰기
