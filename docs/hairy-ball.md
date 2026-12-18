@@ -183,3 +183,26 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 - 차례: UI/Default 셰이더에 깊이 판정을 꺼 털 위에 그린다. renderQueue는 2990이라 동그라미(3020)와 화살표보다 아래에 온다.
 - 붙이기(`BallFaceBootstrap`): 씬이 열릴 때 `HairyBallBrush`(없으면 `ZeroFinder`)가 있고 형 이름이 `HairSurface`인 컴포넌트가 없으면 'Ball Face' 오브젝트를 만들어 붙인다. 같은 공에 두 번 붙이지 않는다.
 
+## 공 모양 고양이
+
+고양이는 털난 공 그대로에 귀 둘과 꼬리를 코드로 붙여 만든다. 뽑은 3D 모델은 쓰지 않고 본보기로만 본다. 털과 빗질은 털난 공의 것을 그대로 쓴다.
+
+- 생김새 값(`Cat/BallCatLook.cs`): 길이는 공 반지름을 1로 본 값이다. 본보기 셋은 부를 때마다 새 묶음을 준다. `tint`(무늬 색)는 자리만 있고 아직 쓰지 않는다.
+
+| 값 | 뜻 | Default | Chubby | Slim |
+| --- | --- | --- | --- | --- |
+| `bodyScale` | 몸 크기 배율 | 1 | 1.15 | 0.9 |
+| `earHeight` | 귀 높이 | 0.42 | 0.32 | 0.56 |
+| `earRadius` | 귀 밑면 반지름 | 0.26 | 0.24 | 0.22 |
+| `earSpreadDegrees` | 두 귀가 꼭대기에서 좌우로 벌어진 각 | 32 | 38 | 26 |
+| `earTiltDegrees` | 귀가 앞(-z)으로 기운 각 | 8 | 6 | 10 |
+| `tailLength` | 꼬리 길이 | 0.9 | 0.6 | 1.25 |
+| `tailRadius` | 꼬리 뿌리 반지름 | 0.16 | 0.22 | 0.11 |
+| `tailCurl` | 꼬리 끝이 위로 말리는 정도 | 0.5 | 0.35 | 0.7 |
+
+- 셈(`Cat/BallCatLogic.cs`, 순수 함수): 귀 방향은 꼭대기(+y)에서 좌우로 벌리고 앞으로 기울인 단위 벡터다. 귀는 원뿔이다: 밑면 둘레 12각, 끝 아래(높이의 82%)에 작은 고리 하나, 꼭짓점 하나라 귀 하나에 정점 25개, 두 귀 한 메시에 50개다. 밑면 가운데는 구 겉에서 0.08 안에 묻힌다. 꼬리는 마디 8개, 둘레 8각의 대롱이다(정점 73개). 꼬리 방향으로 뻗다 끝이 위(+y 쪽)로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 오므린다. 뿌리는 구 겉에서 0.1 안에 묻힌다.
+- 꼬리가 나오기: 꼬리는 처음에 배율 0으로 숨어 있다. 정리가 끝나면(`HairyBallGoal.Cleared`, 늦게 붙었으면 `IsCleared`) 꼬리 방향(`HairyBallGoal.TailDirection`)의 뿌리에서 0.35초 동안 배율이 0에서 1로 커지는데, 중간에 1.1쯤까지 넘겼다 돌아온다(`BallCatLogic.TailPop`).
+- 붙이기(`Cat/BallCatParts.cs`): 공(Ball)의 자식으로 'Cat Ears'와 'Cat Tail'을 만들고 몸(Body)의 재질을 그대로 쓴다. 자식이라 공을 돌리면 같이 돈다. `look`을 바꾸고 `Rebuild()`를 부르면 다시 만든다. `bodyScale`은 공 transform의 처음 크기에 곱한다(`scaleBall`을 끄면 곱하지 않는다). 붓은 맞은 점을 공 로컬로 바꿔 쓰고 얼굴은 공 크기를 읽으니 공이 커져도 따라온다. 카메라 거리는 그대로라 화면에서 공이 그만큼 크거나 작게 보인다. 확인용으로 `ShowTailForCheck()`가 꼬리를 바로 내보낸다.
+- 씬(`BallCatBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 있고 그 씬(아니면 활성 씬)의 이름이 'BallCat'으로 시작하면 그 공에 `BallCatParts`를 붙인다. 두 번 붙이지 않는다. 이름 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default다.
+- 확인: `Assets/Editor/Tests/BallCatLogicTests.cs`(EditMode).
+
