@@ -72,7 +72,6 @@ title: Floor1_Battle
     <<jump Floor1_After>>
 <<else>>
     <<detour LoseLife>>
-    <<jump Floor1_Battle>>
 <<endif>>
 ===
 
