@@ -14,7 +14,7 @@ static class Temp208
 {
     const string Report = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/208d_run.txt";
     const string BotResult = "C:/Users/robor/Documents/GitHub/DJ/tmp/orders/nst-3f57ea23d5a1/208d_bot.txt";
-    const string Mark = "run e1";
+    const string Mark = "run e2"; // e1은 FellFromLedge 뒤 플레이 중 도메인 다시 읽기로 봇이 끊겨 결과가 없었다
     const string ScenePath = "Assets/Scenes/Samples/ThirdPerson3D.unity";
     const string BotPath = "Assets/Editor/Temp208/ThirdPerson3D_Temp208.asset";
     static readonly StringBuilder sb = new StringBuilder();
