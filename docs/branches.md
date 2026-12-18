@@ -4,7 +4,7 @@
 
 - 기능마다 `develop`에서 가지를 딴다.
 - 가지 이름은 `종류/설명`으로 쓴다.
-  - 종류: `feature`, `bugfix`, `hotfix`, `release`, `chore`
+  - 종류: `feature`, `bugfix`, `chore`
   - 설명: 소문자 영어, 숫자, 하이픈만 쓴다. 예: `feature/player-jump`
-- `develop`과 `main`에는 바로 push하지 않는다.
+- `develop`에는 바로 push하지 않는다.
 - 작업이 끝나면 `develop`으로 PR을 열고, 승인을 받은 뒤 합친다.
