@@ -13,6 +13,7 @@
 
 - Shared Assets/Prefabs/Player.prefab, Animated Cameron.prefab
 - Shared Assets/Scripts/SimplePlayerController.cs, SimplePlayerAnimator.cs, SimplePlayerAimController.cs, AimCameraRig.cs, CursorLockManager.cs
+- Shared Assets/Scripts/Teleporter.cs: SimplePlayerController.cs가 구현하는 ITeleportable이 이 파일에 있어 컴파일에 필요하다
 - Shared Assets/Cameron/Model/Cameron_Model.fbx, CameronSimpleController.controller
 - Shared Assets/Cameron/Animations/Cameron@Idle, Walk, Run, Jump, StrafeLeft, StrafeRight.fbx
 - Shared Assets/Materials/Cameron_Material.mat
