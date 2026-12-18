@@ -79,7 +79,7 @@ public class FlowCheckShots
     }
 
     static DialogueRunner Runner() { return UnityEngine.Object.FindFirstObjectByType<DialogueRunner>(); }
-    static VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(); }
+    static BeforeJam.VN.VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<BeforeJam.VN.VisualNovelStage>(); }
 
     static string CurrentNode()
     {
@@ -153,7 +153,12 @@ public class FlowCheckShots
             yield return Wait(0.4);
             if (done()) { ok = true; break; }
             string now = LineText();
-            if (now != last) { last = now; lines++; }
+            if (now != last)
+            {
+                last = now; lines++;
+                BeforeJam.VN.VisualNovelStage st = Stage();
+                Append("   line [" + CurrentNode() + "] bg=" + (st != null ? st.CurrentBackground : "(no stage)") + " | " + now);
+            }
             Next();
         }
         Append(label + ": reached=" + ok + " line changes=" + lines + " last line=" + last + " node=" + CurrentNode()
@@ -177,7 +182,7 @@ public class FlowCheckShots
 
     static string BackgroundInfo()
     {
-        VisualNovelStage stage = Stage();
+        BeforeJam.VN.VisualNovelStage stage = Stage();
         Image bg = Get(stage, "background") as Image;
         string rect = "";
         if (bg != null)
@@ -244,7 +249,7 @@ public class FlowCheckShots
 
     static bool RibbonOptionsShown()
     {
-        return CurrentNode() == "RibbonChoice" && OptionTexts().Contains("풀어 주지");
+        return CurrentNode() == "Floor1_Ribbon" && OptionTexts().Contains("풀어 줄게");
     }
 
     [UnityTest]
@@ -278,7 +283,7 @@ public class FlowCheckShots
         menu.StartNew();
         yield return Wait(4);
         Append("2 new game: node=" + CurrentNode() + " first line=" + LineText());
-        yield return AdvanceUntil(() => LineText().Contains("여긴 어디지"), 200, "2 lines to the trapped line");
+        yield return AdvanceUntil(() => LineText().Contains("갇힌 것 같은데"), 200, "2 lines to the trapped line");
         yield return Wait(2);
         Append("2 trapped line: node=" + CurrentNode() + " line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
         yield return Shot("갇힘_대사.png");
@@ -299,7 +304,7 @@ public class FlowCheckShots
         yield return Shot("리본_선택지.png");
 
         // 5. path one: release
-        Want = "풀어 준다";
+        Want = "풀어 줄게";
         Next();
         yield return AdvanceUntil(() => LineText().Contains("출근 안 해도") || GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the last line");
         yield return Wait(1);
@@ -330,7 +335,7 @@ public class FlowCheckShots
             Append("6 node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
 
             // 7. path two: do not release, the old Ending node to its end screen
-            Want = "풀어 주지";
+            Want = "내 담당이 아니야";
             yield return AdvanceUntil(RibbonOptionsShown, 60, "7 lines to the ribbon options again");
             yield return Wait(1);
             Append("7 ribbon options again: node=" + CurrentNode() + " options=" + OptionTexts());
@@ -430,7 +435,7 @@ public class FlowCheckShots
         if (leave != null) { leave.onClick.Invoke(); Append("5 pressed the button 메인화면으로"); }
         else
         {
-            VisualNovelStage st = Stage();
+            BeforeJam.VN.VisualNovelStage st = Stage();
             MethodInfo lg = st != null ? st.GetType().GetMethod("LeaveGameOver", Any, null, Type.EmptyTypes, null) : null;
             Append("5 no button found; LeaveGameOver by reflection found=" + (lg != null));
             if (lg != null) { try { lg.Invoke(st, null); } catch (Exception e) { Append("   " + e.Message); } }
