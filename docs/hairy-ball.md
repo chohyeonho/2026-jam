@@ -46,6 +46,18 @@
 - 붙이기: 씬 파일에는 두지 않는다. `SpikeRingBootstrap`이 씬이 열릴 때(AfterSceneLoad와 `SceneManager.sceneLoaded`) `ZeroFinder`를 찾아 'Spike Rings' 오브젝트를 만들어 붙이고, 같은 `ZeroFinder`에 두 번 붙이지 않는다.
 - 확인: `Assets/Scripts/HairyBall/Ring/Editor/SpikeRingLogicTests.cs`(EditMode)가 지점 수만큼 뜨는지, 지점을 따라가는지, 뒤쪽 지점이 빠지는지, 정리 끝에 없어지는지를 본다.
 
+## 빗과 감정 반응
+
+레퍼런스 영상(pin_gin_e 릴스 '털 난 공은 절대 못 빗는다')처럼 마우스 자리에 얼굴 달린 파란 빗이 뜨고, 작은 감정 반응을 낸다. 파일은 `Assets/Scripts/HairyBall/Comb/` 아래 넷이고, 그림은 실행 때 코드로 그린다.
+
+- 붙이기: `CombBootstrap`이 처음 씬이 열린 뒤와 씬이 열릴 때마다 `HairyBallBrush`를 찾아, 빗이 없는 브러시에만 화면 위 캔버스 하나를 브러시의 씬에 만든다. 퍼즐 씬이 VNMain에 덧붙어 열려도 붙고, 그 씬이 닫히면 함께 사라진다.
+- 빗: `CombArt`가 320x180 기준 40x18 픽셀로 그린다. 위 10줄이 몸, 아래 8줄이 빗살이다. 색은 #74D9F5(밝은 면), #318BD1(몸), #244378(테두리, 눈, 입, 빗살)이다. 얼굴은 보통, 당황(동그랗게 뜬 눈), 웃음(^ ^ 눈) 셋이다. 필터는 Point다.
+- 커서: `CombCursor`가 마우스 자리에 빗을 둔다. 너비는 화면의 털공 지름의 약 40%가 되는 정수 배율이라 픽셀이 또렷하다. 빗이 있는 동안 시스템 커서를 숨기고, 빗이 사라지면 되돌린다. 왼쪽 단추로 빗는 동안 살짝 기울고 끄는 쪽으로 흔들린다. 털결 정돈은 `HairyBallBrush`가 하던 대로다.
+- 느낌표(3x7, #FFF2CE): 영점 찾기가 다시 셀 때, 지수가 0이 아닌 털이 뾰족하게 솟는 지점이 새로 생기거나 20도 넘게 옮겨 갔으면 그 곁에 1초 뜬다. 공 뒤쪽이면 뜨지 않고, 한 번에 셋까지다.
+- 땀방울(3x5)과 당황 얼굴: 지점에서 `grabRadius`의 2.5배 안에서 빗질을 시작했는데 잡지 못했거나, 잡은 지점을 꼬리 목표 반경 밖에서 놓쳤을 때 0.8초.
+- 십자 반짝이(5x5, #FFF2CE)와 웃는 얼굴: `HairyBallGoal.Cleared` 때 지점 자리와 빗 둘레에 4~5개를 1.2초 띄우고, 그 뒤로 빗은 웃는다.
+- 파티클과 화면 흔들림은 쓰지 않는다. 확인용으로 `CombReactions.ShowExclamation`, `ShowSweat`, `ShowSparkle`와 `CombCursor.PinnedScreenPosition`을 부를 수 있다.
+
 ## 값 에셋
 
 `Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset`. 길이와 붓 반지름은 구 반지름 1 기준이다. 화면은 1920x1080 기준이다.
