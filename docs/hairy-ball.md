@@ -9,6 +9,7 @@
 - 털이 뾰족하게 솟는 지점을 궁둥이 쪽 '모을 곳'(값 에셋의 `tailDirection`, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
+- 퍼즐로 열렸으면 정리 끝에서 바로 닫지 않는다. `TailPopped`가 울린 뒤에, 안 울려도 정리 끝에서 1.5초(`HairyBallGoal.FinishWaitSeconds`) 뒤에는 `PuzzleFlow.Finish(true)`를 부른다. 꼬리 메시가 없는 씬에서도 같다.
 - 화면 글은 '꼬리 P%'(모을수록 0에서 100으로 오른다)이고, 화살표의 뜻(털이 아직 모을 곳을 향하지 않은 자리)은 그대로다.
 
 ## 무엇을 만들었나
