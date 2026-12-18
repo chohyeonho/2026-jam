@@ -72,5 +72,31 @@ namespace BeforeJam.HairyBall
             }
             return points;
         }
+
+        // 화살표 그림의 방향 수. 화면에서 45도마다 한 장이다.
+        public const int DirectionCount = 8;
+
+        /// <summary>화면에서 본 방향(x 오른쪽, y 위)에 가장 가까운 8방향 번호. 0 오른쪽, 1 오른쪽 위, 2 위, ... 7 오른쪽 아래(반시계로 45도씩). 길이가 0이면 0.</summary>
+        public static int ScreenDirectionIndex(Vector2 screenDirection)
+        {
+            if (screenDirection.sqrMagnitude < 1e-12f) return 0;
+            float degrees = Mathf.Atan2(screenDirection.y, screenDirection.x) * Mathf.Rad2Deg;
+            int index = Mathf.RoundToInt(degrees / 45f) % DirectionCount;
+            return index < 0 ? index + DirectionCount : index;
+        }
+
+        /// <summary>자리 법선 normal이 카메라 쪽 방향 toCamera에서 maxDegrees 안으로 벌어졌는지. 그보다 벌어진 가장자리 자리와 뒤쪽 자리는 false.</summary>
+        public static bool FacesCamera(Vector3 normal, Vector3 toCamera, float maxDegrees)
+        {
+            if (normal.sqrMagnitude < 1e-12f || toCamera.sqrMagnitude < 1e-12f) return false;
+            return Vector3.Angle(normal, toCamera) <= maxDegrees;
+        }
+
+        /// <summary>화면 좌표 pixel을 한 변이 cellPixels인 격자에서 그 좌표가 든 칸의 한가운데로 맞춘다.</summary>
+        public static float SnapToCellCenter(float pixel, float cellPixels)
+        {
+            if (cellPixels <= 0f) return pixel;
+            return (Mathf.Floor(pixel / cellPixels) + 0.5f) * cellPixels;
+        }
     }
 }
