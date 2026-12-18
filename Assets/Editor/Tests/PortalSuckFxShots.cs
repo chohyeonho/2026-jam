@@ -99,18 +99,20 @@ public class PortalSuckFxShots
         yield return Wait(0.6);
         yield return Shoot("차원문효과_게임_2");
 
-        if (stage != null)
+        if (fx != null)
         {
-            var background = (Image)typeof(VisualNovelStage).GetField("background", Any).GetValue(stage);
-            var list = (List<VisualNovelStage.NamedSprite>)typeof(VisualNovelStage).GetField("backgrounds", Any).GetValue(stage);
+            var background = fx.transform.parent.GetComponent<Image>();
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             tex.LoadImage(File.ReadAllBytes(Attachment));
             int x0 = Mathf.RoundToInt(tex.width * 706f / 2421f), x1 = Mathf.RoundToInt(tex.width * 1714f / 2421f);
             Sprite real = Sprite.Create(tex, new Rect(x0, 0, x1 - x0, tex.height), new Vector2(0.5f, 0.5f), 100f);
             real.name = "Bg_CatPortalEnter_real";
-            list.Add(new VisualNovelStage.NamedSprite { name = "tportal_real", sprite = real });
-            stage.ShowBackground("tportal_real");
-            Append("real art " + tex.width + "x" + tex.height + " crop " + x0 + ".." + x1 + " current " + stage.CurrentBackground);
+            // 무대를 못 찾아 ShowBackground 가 하는 일을 그대로 한다: 그림을 바꾸고, 비율을 맞추고, 효과를 맞춘다.
+            background.sprite = real;
+            var fit = background.GetComponent<AspectRatioFitter>();
+            if (fit != null) fit.aspectRatio = real.rect.width / real.rect.height;
+            PortalSuckFx.Sync(background, real);
+            Append("real art " + tex.width + "x" + tex.height + " crop " + x0 + ".." + x1 + " fitter " + (fit != null));
             yield return Wait(1.2);
             // 게임이 지금 띄우는 방식(화면을 꽉 채우고 넘치는 쪽을 자른다)
             yield return Shoot("차원문효과_채움_1");
