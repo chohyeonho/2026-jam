@@ -26,6 +26,9 @@ namespace BeforeJam.HairyBall
         static readonly int PinchShapeId = Shader.PropertyToID("_WarpPinchShape");
         static readonly int ExtraId = Shader.PropertyToID("_WarpExtra");
         static readonly int ShiftId = Shader.PropertyToID("_WarpShift");
+        /// <summary>픽셀 처리 셰이더가 읽는 전역 값: 배경뿐인 칸에서 팔레트로 맞춘 색을 섞는 몫 0~1.</summary>
+        public const string TintProperty = "_HairyBackdropTint";
+        static readonly int TintId = Shader.PropertyToID(TintProperty);
 
         BallBackdrop backdrop;
         SphereField field;
@@ -77,6 +80,9 @@ namespace BeforeJam.HairyBall
             return BackdropWarpLogic.LevelFor(true, goal != null ? goal.Achievement : 0f);
         }
 
+        // 이 판이 사라지면 다른 화면의 배경 색이 물들지 않게 값을 0으로 돌린다.
+        void OnDisable() => Shader.SetGlobalFloat(TintId, 0f);
+
         void LateUpdate() => Push(Time.deltaTime);
 
         /// <summary>둘레 표본과 집는 점을 다시 읽어 배경 재질에 넘긴다. LateUpdate가 부른다.</summary>
@@ -88,6 +94,9 @@ namespace BeforeJam.HairyBall
             // 왜곡 층의 값은 이미 부드럽다. 여기서 한 번 더 따라가면 두 번 늦어지니 그대로 쓴다. 옛 셈일 때만 따라간다.
             float wanted = WantedLevel();
             Level = ReadsWarpLevel ? wanted : BackdropWarpLogic.Follow(Level, wanted, deltaSeconds);
+            // 배경 색이 팔레트 쪽으로 넘어가는 몫: 일그러짐과 같은 값(Level)을 따라 함께 세지고 함께 풀린다. 픽셀 처리(HairyBallPixelCells)가 읽는다.
+            bool tints = settings != null && settings.backdropTintByWarp && settings.backdropKeepsColor;
+            Shader.SetGlobalFloat(TintId, tints ? Mathf.Clamp01(Level) * Mathf.Clamp01(settings.backdropTintMax) : 0f);
             if (Level < 0.001f || field == null || !field.IsReady || cam == null)
             {
                 material.SetVector(BallId, Vector4.zero);

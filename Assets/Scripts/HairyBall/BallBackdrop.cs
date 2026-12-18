@@ -1,6 +1,6 @@
 // 털난 공 무대의 배경 판: 방 그림 한 장을 자기 재질로 그리는 사각형 하나.
 // 공의 자식이 아니고 카메라 앞 먼 곳에 카메라를 마주 보게 놓여, 공을 돌려도 화면에 고정되어 있다.
-// 판은 화면을 꼭 덮고, 그림은 늘이지 않고 그 안에 다 들어오게 놓인다(화면이 그림보다 넓으면 그림의 세로가 화면 세로를 채운다).
+// 판은 화면을 꼭 덮고, 그림은 늘이지 않고 놓인다: 화면 안에 다 들어오는 크기의 backdropZoom배로 키워 16:9 화면에 꽉 차게 하고, 세로 자리는 backdropOffsetY로 옮긴다.
 // 그림 밖으로 남는 곳은 셰이더가 backdropDarkColor로 채운다. 카메라가 그리기 바로 전에 자리와 크기를 다시 맞춘다.
 // 재질은 값 에셋의 backdropMaterial을 복사해 쓰고, 그림은 재질의 _MainTex 칸에 넣는다. 그 재질의 셰이더만 바꾸면 그림을 휘게 할 수 있다.
 using UnityEngine;
@@ -113,7 +113,7 @@ namespace BeforeJam.HairyBall
             float viewWidth = viewHeight * viewCamera.aspect;
             Texture texture = settings.backdropTexture;
             float pictureAspect = (float)texture.width / Mathf.Max(1, texture.height);
-            Vector4 st = PictureUv(viewWidth / Mathf.Max(viewHeight, 0.0001f), pictureAspect, settings.backdropAnchor);
+            Vector4 st = PictureUv(viewWidth / Mathf.Max(viewHeight, 0.0001f), pictureAspect, settings.backdropAnchor, settings.backdropZoom, settings.backdropOffsetY);
             if (material != null)
             {
                 material.SetTextureScale(MainTexId, new Vector2(st.x, st.y));
@@ -140,6 +140,25 @@ namespace BeforeJam.HairyBall
                 scaleY,
                 Mathf.Clamp01(anchor.x) * (1f - scaleX),
                 Mathf.Clamp01(anchor.y) * (1f - scaleY));
+        }
+
+        /// <summary>
+        /// PictureUv에 키우는 배율과 세로 자리를 더한 것. zoom은 '화면 안에 다 들어오는 크기'의 몇 배로 키울지(1이면 위와 같다. 비율은 지킨다)이고,
+        /// offsetY는 화면 가운데에 오는 그림의 세로 자리를 그림 높이의 몫으로 옮긴다(양수면 그림의 더 위쪽이 보인다).
+        /// 키워서 그림이 화면보다 커진 쪽은 화면이 그림 밖을 보지 않게 자리를 그림 안으로 묶는다.
+        /// </summary>
+        public static Vector4 PictureUv(float viewAspect, float pictureAspect, Vector2 anchor, float zoom, float offsetY)
+        {
+            Vector4 fit = PictureUv(viewAspect, pictureAspect, anchor);
+            if (viewAspect <= 0f || pictureAspect <= 0f) return fit;
+            float z = Mathf.Max(zoom, 0.01f);
+            float scaleX = fit.x / z;
+            float scaleY = fit.y / z;
+            float x = Mathf.Clamp01(anchor.x) * (1f - scaleX);
+            float y = Mathf.Clamp01(anchor.y) * (1f - scaleY) + offsetY;
+            if (scaleX <= 1f) x = Mathf.Clamp(x, 0f, 1f - scaleX);
+            if (scaleY <= 1f) y = Mathf.Clamp(y, 0f, 1f - scaleY);
+            return new Vector4(scaleX, scaleY, x, y);
         }
 
         static Mesh QuadMesh()

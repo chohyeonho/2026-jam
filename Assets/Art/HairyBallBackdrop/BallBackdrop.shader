@@ -162,8 +162,11 @@ Shader "BeforeJam/HairyBall/Backdrop"
                     uv += WarpOffset(cell) * perCell;
                 }
                 // 민 좌표로 그림을 읽어 그 색을 그대로 낸다. 그림 밖(좌표가 0~1을 벗어난 곳)은 _DarkColor다.
-                half3 picture = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
-                float inside = (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) ? 1.0 : 0.0;
+                // 밀려서 그림 밖을 읽게 된 자리는 거울처럼 접어 그림 안을 읽는다: 일그러져도 화면 가장자리에 빈 곳이 새로 생기지 않는다.
+                // 밀기 전부터 그림 밖인 자리(그림을 키우지 않아 남는 곳)만 _DarkColor다.
+                float2 folded = 1.0 - abs(frac(uv * 0.5) * 2.0 - 1.0);
+                half3 picture = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, folded, 0).rgb;
+                float inside = (i.uv.x >= 0.0 && i.uv.x <= 1.0 && i.uv.y >= 0.0 && i.uv.y <= 1.0) ? 1.0 : 0.0;
                 half3 c = lerp(_DarkColor.rgb, picture, inside * saturate(_Strength));
                 return half4(c, _KeepColor > 0.5 ? 0.0 : 1.0);
             }
