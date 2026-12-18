@@ -44,8 +44,10 @@ public sealed class VisualNovelStage : MonoBehaviour
 
     void Awake()
     {
-        runner.AddCommandHandler<string>("background", ShowBackground);
-        runner.AddCommandHandler<string, string>("portrait", ShowPortrait);
+        // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는 명령으로 만들어,
+        // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
+        runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
+        runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
         ApplyPortrait();
     }
 
