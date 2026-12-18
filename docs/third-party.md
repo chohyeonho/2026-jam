@@ -149,10 +149,11 @@ SOFTWARE.
   - 받은 파일: `372086__mr_keybored__distant-explosion.wav`, 773,036바이트, SHA-256 a5ee35f2c29f86ceea70c2b51c713923fd79bb338476104b26140ae862a6ed7b
   - 가공: 전화 너머로 들리게, 모노로 합치고 300~3400 Hz만 남기고(`highpass`, `lowpass`), 거칠게 하고(`acrusher=bits=10:mode=log:aa=1:mix=0.25`), 18.5 dB 키워 0.7로 눌렀고(`alimiter`), 끝 0.45초를 줄였다. 4.4초, -16.9 LUFS.
 
-## VN 임시 배경
+## VN 임시 배경과 엔딩
 
 - `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
 - `Assets/Art/Stage/VN/Bg_OpeningSketch.jpg`: 팀 에셋 담당이 그린 오프닝(첫 장면) 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 오프닝 화면.jpg」 그대로이고 7768x6195다. 간판에 실제 백화점 이름(La Samaritaine)이 적혀 있다.
+- `Assets/Art/Stage/VN/End_MainSketch.jpg`: 팀 에셋 담당이 그린 엔딩 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 엔딩 화면.jpg」 그대로이고 7768x6195다. 엔딩 목록에 `main`으로 둔다.
 - `Assets/Art/Stage/VN/Bg_Floor2Temp.png`: Claude가 ffmpeg로 만든 1920x1080 단색(#5a7d9a). 2층에서 배경이 바뀌는지 보려고 둔 자리 채움이다.
 - 시안 그림이 오면 VNMain의 VisualNovelStage 배경 목록에서 그림을 바꾼다.
 
