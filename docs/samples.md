@@ -54,13 +54,20 @@
 위의 `VisualNovelSample.yarn`은 빈 틀이다. 앨리스 예시 씬은 같은 규칙으로 앨리스 기획의 첫 장면 공터를 대사, 선택지, 그림, 렌더러까지 붙여 실제 게임처럼 돌린다. 잼에서 한 장면을 만들 때 이 씬을 보고 따라 만든다.
 
 - 대본: `Assets/ScriptableObjects/Stage/Alice/Alice_Scene01_Clearing.yarn`
-- 장면: `Assets/Scenes/Samples/VisualNovelAlice.unity` (아직 없음, 2단계에서 만든 뒤 이 줄을 고친다)
+- 장면: `Assets/Scenes/Samples/VisualNovelAlice.unity`
 - 그림: `Assets/Art/Stage/Alice/` (`Alice_normal.png`, `WhiteRabbit_normal.png`, `Bg_clearing.png`)
 
 ### 여는 법
 
-1. `VisualNovelAlice.unity`를 열고 플레이한다. `AliceSampleBootstrap`이 노드 `Alice_001_A`부터 시작한다.
+1. Project 창에서 `Assets/Scenes/Samples/VisualNovelAlice.unity`를 두 번 눌러 열고 플레이한다. Dialogue Runner의 자동 시작은 꺼져 있고, `AliceSampleBootstrap`이 노드 `Alice_001_A`부터 시작한다.
 2. 클릭이나 스페이스로 줄을 넘긴다. 선택지는 단추가 아니라 과녁이다. 마우스로 조준선을 움직이고, 오른쪽 단추를 누르는 동안 숨을 참아 느려지고 손 떨림이 멈추며, 왼쪽 단추로 쏜다. A에서는 떨어지는 물건 하나를 받고, C에서는 대화창 안에서 움직이는 선택지 하나를 맞힌다.
+3. 1, 2, 3 키로 그림체(렌더러)를 바꾸고, 0이나 같은 번호로 끈다. Main Camera의 `RasterRendererSwitch`가 받는다. 대화창과 과녁은 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
+
+### 바꾸는 자리
+
+- 과녁의 빠르기, 흔들림, 숨, 제한 시간: `Assets/ScriptableObjects/Stage/Alice/AliceClearingAim.asset`. 씬의 `AimChoicePresenter` Settings 칸이 이 에셋을 가리킨다. 칸은 아래 [값 에셋 자리](#값-에셋-자리)에 있다.
+- 대화창 색: 씬의 Line Presenter 바탕 Image의 Color 칸. 지금은 기획 덱의 짙은 자주 `#2A0A26`이 바탕이고 분홍 `#E5168F`가 강조다(아래 출처).
+- 대사와 선택지: 대본 `Alice_Scene01_Clearing.yarn`. 그림: `Assets/Art/Stage/Alice/`와 `VisualNovelStage`의 그림 목록.
 
 ### 꼴: 브랜치와 병목
 
@@ -88,7 +95,7 @@
 
 ### 값 에셋 자리
 
-- 만들기: Project 창에서 Create > Before Jam > Aim Choice Settings. 앨리스 공터의 것은 `Assets/ScriptableObjects/Stage/Alice/AliceClearingAim.asset`에 둔다(2단계에서 만든다).
+- 만들기: Project 창에서 Create > Before Jam > Aim Choice Settings. 앨리스 공터의 것은 `Assets/ScriptableObjects/Stage/Alice/AliceClearingAim.asset`에 있다.
 - 칸: 조준 속도, 흔들림 폭(기본, 최대)과 빠르기, 째깍 박자와 출렁임, 숨 길이, 숨 회복, 과호흡 초와 배율, 숨 참을 때 시간 배율, 떨어지는 속도와 판마다 빨라지는 양, 선택지 제한 시간과 오가는 폭과 빠르기. 칸마다 인스펙터에 풀이가 뜬다.
 - 숨을 참아 느려지는 것은 모듈 안 배율이다. `Time.timeScale`은 건드리지 않는다.
 - 1, 2, 3 키로 그림체(렌더러)를 바꾸고 0이나 같은 번호로 끈다. 대화창과 글자는 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
