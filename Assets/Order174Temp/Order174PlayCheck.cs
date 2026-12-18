@@ -63,7 +63,7 @@ public class Order174PlayCheck
             }
             bool hasAll = t.font.HasCharacters(t.text, out var miss, false, true);
             var scale = t.transform.lossyScale.x;
-            Log($"  {PathOf(t.transform)} '{t.text}': 부품 {t.GetType().Name}, 글꼴 {t.font.name}, 재질 {t.fontSharedMaterial?.name}, 크기 {t.fontSize}, lossyScale {scale}, 화면 위 크기 {t.fontSize * scale}, 빠진 글자 {missing}, 대체 글꼴로 그린 글자 {fallback}, 글꼴에 없는 글자 {(miss == null ? 0 : miss.Count)}, 정점 {info.meshInfo[0].vertexCount}; {per}");
+            Log($"  {PathOf(t.transform)} '{t.text}': 부품 {t.GetType().Name}, 글꼴 {t.font.name}, 재질 {t.fontSharedMaterial?.name}, 크기 {t.fontSize}, lossyScale {scale}, 화면 위 크기 {t.fontSize * scale}, 빠진 글자 {missing}, 대체 글꼴로 그린 글자 {fallback}, 글꼴에 없는 글자 {(miss == null ? 0 : miss.Length)}, 정점 {info.meshInfo[0].vertexCount}; {per}");
             bool title = t.name == "SceneTitle" || t.transform.parent?.GetComponent<Button>() != null;
             var want = title ? "NeoDunggeunmo Raster" : "Galmuri11 Raster";
             if (t.font.name != want) { problems++; Log($"    글꼴이 {want}가 아님"); }
