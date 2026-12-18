@@ -267,7 +267,7 @@ SOFTWARE.
   - 원본: 「Trotting Along」, 지은이 code_box, https://freesound.org/people/code_box/sounds/614726/
   - 받은 파일: `614726_10962806-hq.mp3`(미리듣기), 828,245바이트, SHA-256 fcec1c2c31f14a3c52c2dc05f84adc297525e0a5db67df4450aacd4997bd13a3
   - 가공: 1.7 dB 줄임.
-- 세 번째 도전부터 `Assets/Audio/Stage/VN/bgmPuzzleTry3.ogg`
+- 세 번째 도전 `Assets/Audio/Stage/VN/bgmPuzzleTry3.ogg`
   - 원본: 「Rabbit Bop」, 지은이 code_box, https://freesound.org/people/code_box/sounds/575759/
   - 받은 파일: `575759_10962806-hq.mp3`(미리듣기), 919,483바이트, SHA-256 6745d58d67b08e45d7cab77c259f1ce78ad71008a9906bb76a42598d6663aec4
   - 가공: 0.5 dB 줄임.
