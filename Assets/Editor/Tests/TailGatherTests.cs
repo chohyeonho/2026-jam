@@ -368,7 +368,6 @@ public class TailGatherTests
         Vector3 tail = goal.TailDirection;
         Vector3 a = OnBall(tail, Mathf.Clamp(thetaFrom, 2f, 178f), phi);
         Vector3 b = OnBall(tail, Mathf.Clamp(thetaTo, 2f, 178f), phi);
-        brush.BeginStroke(a);
         float angle = Vector3.Angle(a, b) * Mathf.Deg2Rad;
         int steps = Mathf.Max(1, Mathf.CeilToInt(angle / Mathf.Max(settings.brushRadius * 0.5f, 1e-3f)));
         Vector3 previous = a;
@@ -378,7 +377,6 @@ public class TailGatherTests
             brush.Stroke(previous, current);
             previous = current;
         }
-        brush.EndStroke();
         goal.Recount();
         return steps;
     }
