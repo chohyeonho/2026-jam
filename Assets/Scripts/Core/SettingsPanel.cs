@@ -20,7 +20,7 @@ namespace BeforeJam.Core
         const int SortingOrder = 20100; // 메인화면(20000) 위
 
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
-        static readonly Color BoardColor = new Color(0.05f, 0.03f, 0.12f, 0.94f);
+        static readonly Color BoardColor = new Color(0.13f, 0.11f, 0.2f, 1f); // 불투명: 뒤의 제목과 단추가 비치지 않게
         static readonly Color SelectedFill = new Color(0.3f, 0.22f, 0.5f, 0.97f);
         static readonly Color TrackColor = new Color(0.2f, 0.16f, 0.34f, 1f);
         static readonly Color FillColor = new Color(0.62f, 0.5f, 0.9f, 1f);
@@ -134,7 +134,7 @@ namespace BeforeJam.Core
             boardGo.transform.SetParent(transform, false);
             var board = (RectTransform)boardGo.transform;
             TopLeft(board, new Vector2(100f, -100f), new Vector2(800f, 880f));
-            boardGo.AddComponent<Image>().color = WithAlpha(CreamColor, 0.45f);
+            boardGo.AddComponent<Image>().color = Color.Lerp(BoardColor, CreamColor, 0.6f);
             var innerGo = new GameObject("Inner", typeof(RectTransform));
             innerGo.transform.SetParent(board, false);
             var inner = (RectTransform)innerGo.transform;
