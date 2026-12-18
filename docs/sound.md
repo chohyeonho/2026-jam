@@ -13,7 +13,7 @@ SoundManager.PlaySfx(clip);   // 효과음을 한 번 낸다
 ```
 
 - 넘기는 시간은 값 에셋의 `bgmCrossfadeSeconds`(처음 0.6초)다. DOTween으로 돌고, 시간 배율과 무관하다(일시 정지 중에도 넘어간다).
-- VNMain이 열리면 관리자가 값 에셋의 `vnDefaultBgm`을 튼다. 퍼즐 씬이 Additive로 열리고 닫혀도 아무것도 하지 않으므로 배경음은 끊기지 않는다. VNMain이 다시 열려도 같은 곡이면 잇는다.
+- VNMain이 열리면 관리자가 값 에셋의 `vnDefaultBgm`을 튼다. 퍼즐 씬이 Additive로 열릴 때는 `PuzzleCommand`가 그 층의 퍼즐 곡으로 넘기고(곡이 비면 그대로 잇는다), 닫힌 뒤 기본 배경음으로 돌아간다(docs/vn.md '퍼즐 부르기'). VNMain이 다시 열려도 같은 곡이면 잇는다.
 - 씬 이름은 값 에셋의 `vnSceneName`(처음 VNMain)이다.
 
 ## 값 에셋
