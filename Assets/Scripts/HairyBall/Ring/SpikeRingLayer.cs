@@ -31,6 +31,7 @@ namespace BeforeJam.HairyBall
         SphereField field;
         System.Func<Vector3, Vector3> readField;
         readonly List<float> gathering = new List<float>();
+        readonly List<float> facing = new List<float>();
         bool hasPicked;
         Vector3 pickedLocal;
         int pickedZero = -1;
@@ -159,7 +160,9 @@ namespace BeforeJam.HairyBall
             int grabbed = brush != null ? SpikeRingLogic.GrabbedIndex(finder.Zeros, brush.IsGrabbing, brush.GrabbedZero) : -1;
             // 지점마다 모인 정도를 재어 가장 모인 한 곳을 고른다. 고른 자리를 기억해 근소한 차이로는 옮기지 않는다.
             SpikeRingLogic.Gathering(finder.Zeros, readField, gathering);
-            pickedZero = SpikeRingLogic.Pick(finder.Zeros, gathering, hasPicked, pickedLocal);
+            // 모인 정도가 비기면 앞에서 보이는 지점을 고르게, 지점마다 카메라 쪽을 보는 정도도 잰다.
+            SpikeRingLogic.Facing(finder.Zeros, ball.position, ball.rotation, radius, view.position, view.forward, cam.orthographic, facing);
+            pickedZero = SpikeRingLogic.Pick(finder.Zeros, gathering, hasPicked, pickedLocal, facing);
             hasPicked = pickedZero >= 0;
             if (hasPicked) pickedLocal = finder.Zeros[pickedZero].position;
             SpikeRingLogic.Visible(finder.Zeros, ball.position, ball.rotation, radius, view.position, view.forward,
