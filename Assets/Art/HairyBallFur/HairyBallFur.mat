@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BandShift: 0.14
-    - _Jitter: 0.5
+    - _Jitter: 1
     - _TipLight: 0.18
     m_Colors:
     - _SpikeColor: {r: 0.188, g: 0.122, b: 0.196, a: 1}
