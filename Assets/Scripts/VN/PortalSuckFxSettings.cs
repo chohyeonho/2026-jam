@@ -24,11 +24,11 @@ namespace BeforeJam.VN
 
         [Header("타원 거울의 자리(배경 그림에 대한 비율)")]
         [Tooltip("타원의 가운데. 그림의 왼쪽 아래가 (0,0), 오른쪽 위가 (1,1)")]
-        public Vector2 center = new Vector2(0.502f, 0.474f);
+        public Vector2 center = new Vector2(0.5f, 0.486f);
         [Tooltip("타원의 반지름. x 는 그림 너비에 대한, y 는 그림 높이에 대한 비율")]
-        public Vector2 radius = new Vector2(0.295f, 0.296f);
+        public Vector2 radius = new Vector2(0.305f, 0.278f);
         [Tooltip("타원이 기운 각도, 도. 시계 반대 방향이 +")]
-        public float tiltDegrees = -2f;
+        public float tiltDegrees = 0f;
         [Tooltip("둘레 가까이에서 효과가 흐려지는 폭. 0에 가까우면 칼같이 잘리고, 크면 둘레에서 일찍 흐려진다")]
         [Range(0.001f, 1f)] public float feather = 0.15f;
 

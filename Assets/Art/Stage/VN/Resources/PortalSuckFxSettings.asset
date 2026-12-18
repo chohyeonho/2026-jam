@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   portalSprites: []
   spriteNameContains: CatPortal
-  center: {x: 0.502, y: 0.474}
-  radius: {x: 0.295, y: 0.296}
-  tiltDegrees: -2
+  center: {x: 0.5, y: 0.486}
+  radius: {x: 0.305, y: 0.278}
+  tiltDegrees: 0
   feather: 0.15
   effect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
   shader: {fileID: 4800000, guid: 7b2c9d14e6a84f03b5d1c08e9a3f6247, type: 3}
