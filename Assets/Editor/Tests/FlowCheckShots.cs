@@ -261,7 +261,7 @@ public class FlowCheckShots
         CanvasGroup group = Get(presenter, "canvasGroup") as CanvasGroup;
         var box = (group != null ? group.transform : presenter.transform) as RectTransform;
         RectTransform panel = null;
-        MethodInfo find = typeof(VisualNovelStage).GetMethod("FindDialogueBackground", Any);
+        MethodInfo find = stage.GetType().GetMethod("FindDialogueBackground", Any);
         if (find != null && box != null) { try { panel = find.Invoke(stage, new object[] { box }) as RectTransform; } catch (Exception) { } }
         Canvas canvas = box != null ? box.GetComponentInParent<Canvas>(true) : null;
         var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
@@ -270,7 +270,7 @@ public class FlowCheckShots
         float rootScale = root != null ? root.lossyScale.y : 1f;
         RectTransform measure = panel != null ? panel : box;
         string s = "screen " + Screen.width + "x" + Screen.height + " root " + (root != null ? root.rect.width + "x" + root.rect.height : "?")
-            + " DialogueScaleApplied=" + stage.DialogueScaleApplied.ToString("0.0000")
+            + " DialogueScaleApplied=" + (Get(stage, "DialogueScaleApplied") is float applied ? applied.ToString("0.0000") : "(none)") + " type=" + stage.GetType().AssemblyQualifiedName
             + " box.localScale=" + (box != null ? box.localScale.ToString("0.0000") : "?")
             + " panel found=" + (panel != null) + "\n   " + Box("panel", measure, root)
             + "\n   " + Box("box", box, root)
