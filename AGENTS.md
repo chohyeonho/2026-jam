@@ -24,7 +24,7 @@ This file is a summary of the rules this repository has decided and a guide to t
 - There are no assembly definitions (`.asmdef`) now; code is split by folders only. Change this line when that is decided. pending: chore/tests
 - EditMode tests go in `Assets/Tests/Editor/`. Behaviour that needs frames to pass is checked with the play bot. pending: chore/tests, chore/play-bot
 - The code editor is VS Code with the extensions in `.vscode/extensions.json`. pending: chore/editor-guide
-- A PR merges into `develop` as soon as Unity compiles with no errors; bot and PlayMode tests do not block it, and code review runs after the merge, in parallel. See `docs/branches.md`.
+- A PR merges into `develop` as soon as Unity compiles with no errors; bot and PlayMode tests do not block it. During the jam, no Codex review is opened; work is checked by the compile, by the bot playing the scene, and by 현호님 looking at the screen. See `docs/branches.md`.
 
 ## Required reading by task
 
