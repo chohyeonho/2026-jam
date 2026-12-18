@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderStpCombStopCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "stp3";
+    const string Tag = "stp4";
     const string StateKey = "Order" + Tag + "Comb.State";
     const int MoveFrames = 40;
     const int HoldFrames = 300;
@@ -158,7 +158,7 @@ static class OrderStpCombStopCheck
                 case 2:
                     // 찍힌 뒤 오른쪽으로 끈다. PinnedScreenPosition만 옮겨 CombCursor의 LateUpdate가 실제로 각도를 돌리게 한다.
                     if (frames < 4) return;
-                    DragThenStop(new Vector2(center.x - 200f, center.y + diameter * 0.25f), new Vector2(20f, 0f), "right", 4);
+                    DragThenStop(new Vector2(center.x - 200f, center.y + diameter * 0.25f), new Vector2(3f, 0f), "right", 4);
                     return;
                 case 3:
                     if (frames < 3) return;
@@ -167,7 +167,7 @@ static class OrderStpCombStopCheck
                     return;
                 case 4:
                     if (frames < 4) return;
-                    DragThenStop(new Vector2(center.x + 200f, center.y - 100f), new Vector2(-14f, 14f), "upleft", 6);
+                    DragThenStop(new Vector2(center.x + 200f, center.y - 100f), new Vector2(-2.2f, 2.2f), "upleft", 6);
                     return;
                 case 5:
                     if (frames < 3) return;
@@ -205,7 +205,7 @@ static class OrderStpCombStopCheck
         Next(nextPhase);
     }
 
-    const int StopMoveFrames = 20;
+    const int StopMoveFrames = 5;
     static float stoppedAt;
 
     // phase에 든 뒤 4프레임째부터 StopMoveFrames 동안 step씩 옮기고 멈춘다. 멈춘 뒤 1초와 90프레임이 지날 때까지 프레임마다 각도를 적는다.
@@ -222,6 +222,8 @@ static class OrderStpCombStopCheck
         }
         int n = i - StopMoveFrames;
         float t = Time.unscaledTime - stoppedAt;
+        // n이 1인 틱은 마지막 이동이 LateUpdate에서 반영된 바로 뒤다: 마우스가 멈춘 프레임의 각도.
+        if (n == 1) Append(name + " stop frame angle=" + cursor.AngleDegrees.ToString("0.00") + " screen=" + Screen.width + "x" + Screen.height + " degreesPerPixel=" + CombAngle.DegreesPerPixelFor(Screen.height).ToString("0.00"));
         Append(name + " stopped frame " + n + " t=" + t.ToString("0.000") + " angle=" + cursor.AngleDegrees.ToString("0.00"));
         if ((n >= 90 && t >= 1f) || n >= 3000)
         {
