@@ -1,4 +1,4 @@
-// 주문 279의 temp 확인. 가지 tstk2에만 둔다. develop에 합치지 않는다.
+// 주문 279의 temp 확인. 가지 tstk4에만 둔다. develop에 합치지 않는다.
 // HairyBallSandbox를 Play로 열고 방향 획을 빗기 전, 오른쪽 절반만 빗은 뒤, 모두 빗은 뒤 세 장을 화면 최종 그림으로 찍는다.
 using System;
 using System.IO;
@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderStkStrokeCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "stk2";
+    const string Tag = "stk4";
     const string StateKey = "Order" + Tag + "Stroke.State";
     const int Passes = 6;
     const int PassFrames = 30;
