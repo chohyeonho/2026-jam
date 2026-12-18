@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: PuzzleFlowSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.Flow.PuzzleFlowSettings
   floor1Scene: HairyBallSandbox
-  floor2Scene: HairyCatSandbox
+  floor2Scene: BallCatSandbox
   floor3Scene: PuzzleStub
