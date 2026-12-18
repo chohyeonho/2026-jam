@@ -11,11 +11,11 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class Order258aLookCheck
+static class OrderSty1LookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "scn2";
-    const string StateKey = "Orderscn2Look.State";
+    const string Tag = "sty1";
+    const string StateKey = "Order" + Tag + "Look.State";
     const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
     const float StepDegrees = 2f;
     const double DragSeconds = 40;
@@ -39,7 +39,7 @@ static class Order258aLookCheck
     static HairyBallSettings settings;
     static Vector3 tail;
 
-    static Order258aLookCheck()
+    static OrderSty1LookCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
@@ -143,10 +143,10 @@ static class Order258aLookCheck
         {
             if (phase == 0)
             {
-                if (now - startAt < 2) return;
+                if (now - startAt < 1) return; if (!pixelOn) { pixelOn = true; PixelOn(); } if (now - startAt < 2) return;
                 Setup();
                 if (cam == null || finder == null) { Stop("missing camera or finder"); return; }
-                Shot("before");
+                LogRaster("at shot"); Shot("before"); ScreenCapture.CaptureScreenshot(Folder + Tag + "_before_screen.png"); Append("screen capture asked, Screen " + Screen.width + "x" + Screen.height);
                 PixelShot();
                 if (brush == null || settings == null) { Stop("missing brush or settings"); return; }
                 if (Farthest(out Vector3 far))
@@ -262,6 +262,74 @@ static class Order258aLookCheck
                 foreach (var msg in ShaderUtil.GetShaderMessages(m.shader))
                     Append("  shader message " + msg.severity + ": " + msg.message + " at " + msg.file + ":" + msg.line);
         }
+    }
+
+    static bool pixelOn;
+
+    static object Member(object target, Type t, string name)
+    {
+        BindingFlags f = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            PropertyInfo p = t.GetProperty(name, f);
+            if (p != null) return p.GetValue(target);
+            FieldInfo fi = t.GetField(name, f);
+            if (fi != null) return fi.GetValue(target);
+        }
+        catch (Exception e) { return "error " + e.GetType().Name; }
+        return "no member " + name;
+    }
+
+    // RasterCellsRendererFeature.Loaded의 수와 각 Mode를 적는다.
+    static void LogRaster(string when)
+    {
+        try
+        {
+            Type ft = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type[] types;
+                try { types = asm.GetTypes(); } catch (Exception) { continue; }
+                foreach (Type t in types) if (t.Name == "RasterCellsRendererFeature") { ft = t; break; }
+                if (ft != null) break;
+            }
+            if (ft == null) { Append("raster " + when + ": no RasterCellsRendererFeature type"); return; }
+            object loaded = Member(null, ft, "Loaded");
+            int count = 0;
+            if (loaded is System.Collections.IEnumerable list)
+                foreach (object item in list)
+                {
+                    count++;
+                    Append("raster " + when + ": feature " + item + " Mode=" + (item != null ? Member(item, item.GetType(), "Mode") : "null") + " isActive=" + (item != null ? Member(item, item.GetType(), "isActive") : "null"));
+                }
+            else Append("raster " + when + ": Loaded is " + (loaded == null ? "null" : loaded.ToString()));
+            Append("raster " + when + ": Loaded.Count=" + count);
+        }
+        catch (Exception e) { Append("raster log exception: " + e); }
+    }
+
+    // 카메라의 RasterRendererSwitch에 ShowPixel()을 다시 부른다.
+    static void PixelOn()
+    {
+        try
+        {
+            LogRaster("before ShowPixel");
+            Camera c = Camera.main;
+            if (c == null) { Append("pixel on: no main camera"); return; }
+            bool found = false;
+            foreach (MonoBehaviour mb in c.GetComponents<MonoBehaviour>())
+            {
+                if (mb == null || mb.GetType().Name != "RasterRendererSwitch") continue;
+                found = true;
+                MethodInfo m = mb.GetType().GetMethod("ShowPixel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+                if (m == null) { Append("pixel on: no ShowPixel method"); continue; }
+                m.Invoke(mb, null);
+                Append("pixel on: ShowPixel called, enabled=" + mb.enabled);
+            }
+            if (!found) Append("pixel on: no RasterRendererSwitch on " + c.name);
+            LogRaster("after ShowPixel");
+        }
+        catch (Exception e) { Append("pixel on exception: " + e); }
     }
 
     static void Dump(Component c, Type t)
