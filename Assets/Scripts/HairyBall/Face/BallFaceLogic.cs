@@ -1,6 +1,7 @@
 // 털난 공 앞면의 픽셀 얼굴(눈 둘, 입, 볼 둘)의 자리 셈. 씬도 카메라도 만지지 않는 순수 함수다.
 // 공의 중심과 돌림과 반지름, 꼬리 방향, 카메라 자리를 받아 부분마다 자리와 보이는지를 돌려준다. 그리기는 BallFaceLayer가 한다.
 // 얼굴은 공에 붙어 있다: 부분마다 공 로컬의 방향이 상수이고, 공을 돌리면 같이 돈다. 처음에는 카메라 쪽(로컬 -z)을 본다.
+// 부분의 사각형도 공에 붙어 있다: 가로와 세로가 모두 얼굴의 한 틀(Frame)을 따르니 자리와 함께 방향도 돌아, 얼굴이 한 덩어리로 돈다.
 using UnityEngine;
 
 namespace BeforeJam.HairyBall
@@ -19,7 +20,7 @@ namespace BeforeJam.HairyBall
         public BallFacePart part;
         public Vector3 local;  // 공 로컬 단위 구 위 방향(꼬리를 피해 올린 뒤)
         public Vector3 world;  // 사각형 중심(털 끝보다 살짝 바깥)
-        public bool visible;   // 법선이 카메라 쪽에서 HideDegrees 안에 있는지
+        public bool visible;   // 얼굴 앞 방향이 카메라 쪽에서 HideDegrees 안에 있는지(다섯 부분이 늘 같은 값이다)
     }
 
     public static class BallFaceLogic
@@ -152,6 +153,9 @@ namespace BeforeJam.HairyBall
         {
             if (spots == null) return;
             float raise = RaiseDegrees(tailLocal);
+            // 보이는지는 조각마다 따로가 아니라 얼굴 한 장으로 정한다: 얼굴 앞 방향이 카메라에서 HideDegrees 넘게 벌어지면 다섯 조각이 함께 사라진다.
+            Frame(rotation, raise, out _, out _, out Vector3 front);
+            bool visible = Faces(front, center + front * (radius * (1f + Lift)), cameraPosition, cameraForward, orthographic);
             for (int i = 0; i < PartCount && i < spots.Length; i++)
             {
                 var part = (BallFacePart)i;
@@ -163,9 +167,38 @@ namespace BeforeJam.HairyBall
                     part = part,
                     local = local,
                     world = world,
-                    visible = Faces(normal, world, cameraPosition, cameraForward, orthographic),
+                    visible = visible,
                 };
             }
+        }
+
+        /// <summary>얼굴의 틀(월드 단위 벡터 셋): 얼굴의 오른쪽, 위쪽, 앞(공 바깥) 방향. 공의 돌림을 그대로 따른다.
+        /// 눈, 입, 볼의 사각형이 모두 이 한 틀의 오른쪽과 위쪽으로 놓이니, 공을 어떻게 돌려도 조각들이 서로에 대해 돌지 않는 한 덩어리다.
+        /// 돌리지 않은 공(돌림 없음, 올림 0)에서는 오른쪽 +x, 위쪽 +y, 앞 -z다.</summary>
+        public static void Frame(Quaternion rotation, float raiseDegrees, out Vector3 right, out Vector3 up, out Vector3 front)
+        {
+            Quaternion q = rotation * Quaternion.AngleAxis(raiseDegrees, Vector3.right);
+            right = q * Vector3.right;
+            up = q * Vector3.up;
+            front = q * Vector3.back;
+        }
+
+        /// <summary>부분의 사각형 네 모서리(월드)를 corners(길이 4)에 채운다. 차례는 왼쪽 아래, 왼쪽 위, 오른쪽 위, 오른쪽 아래(얼굴의 왼쪽과 아래)다.
+        /// 가운데는 Place와 같은 자리(공 겉에서 Lift만큼 띄운 곳)이고, 가로와 세로는 Frame의 오른쪽과 위쪽이다. 카메라는 받지 않는다:
+        /// 사각형은 화면을 향해 서지 않고 얼굴의 면에 누워 있어, 얼굴이 옆으로 가면 함께 눕혀 보인다.</summary>
+        public static void Quad(BallFacePart part, Vector3 center, Quaternion rotation, float radius, float raiseDegrees, Vector3[] corners)
+        {
+            if (corners == null || corners.Length < 4) return;
+            Frame(rotation, raiseDegrees, out Vector3 right, out Vector3 up, out _);
+            Vector3 c = center + rotation * Local(part, raiseDegrees) * (radius * (1f + Lift));
+            RectInt cells = Cells(part);
+            float texel = radius * TexelPerRadius;
+            Vector3 hx = right * (cells.width * texel * 0.5f);
+            Vector3 hy = up * (cells.height * texel * 0.5f);
+            corners[0] = c - hx - hy;
+            corners[1] = c - hx + hy;
+            corners[2] = c + hx + hy;
+            corners[3] = c + hx - hy;
         }
 
         /// <summary>법선 normal이 카메라 쪽에서 HideDegrees 안에 있는지.</summary>

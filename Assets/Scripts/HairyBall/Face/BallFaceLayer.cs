@@ -1,4 +1,4 @@
-// 털난 공 앞면에 픽셀 얼굴(눈 둘, 입, 볼 둘)을 띄운다. 자리는 BallFaceLogic이 세고, 여기서는 카메라를 보는 작은 사각형을 한 메시로 매 프레임 다시 놓는다.
+// 털난 공 앞면에 픽셀 얼굴(눈 둘, 입, 볼 둘)을 띄운다. 자리는 BallFaceLogic이 세고, 여기서는 얼굴의 면에 누운 작은 사각형을 한 메시로 매 프레임 다시 놓는다(화면을 향해 따로 서지 않는다).
 // 그림은 코드로 만든 Texture2D(Point 필터)이고, 깊이 판정을 꺼 털 위에 그린다. 동그라미와 화살표보다는 먼저 그려 그 아래에 온다.
 // 씬 파일은 고치지 않는다. BallFaceBootstrap이 씬이 열릴 때 털난 공을 찾아 붙인다. 고양이 씬(HairSurface가 있는 씬)에는 붙이지 않는다.
 using System.Collections.Generic;
@@ -23,6 +23,7 @@ namespace BeforeJam.HairyBall
         Material material;
         Texture2D texture;
         readonly BallFaceSpot[] spots = new BallFaceSpot[BallFaceLogic.PartCount];
+        readonly Vector3[] corners = new Vector3[4];
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<Color32> colors = new List<Color32>();
@@ -138,22 +139,21 @@ namespace BeforeJam.HairyBall
             uvs.Clear();
             colors.Clear();
             triangles.Clear();
-            float texel = radius * BallFaceLogic.TexelPerRadius;
-            Vector3 right = view.right, up = view.up;
+            // 사각형은 카메라가 아니라 얼굴의 틀을 따른다(BallFaceLogic.Quad). 카메라의 오른쪽과 위쪽으로 세우면 자리만 공을 따라 돌고
+            // 조각은 화면에 똑바로 선 채라, 공을 돌렸을 때 눈, 입, 볼이 따로 놀아 보인다.
+            float raise = BallFaceLogic.RaiseDegrees(tail);
             for (int i = 0; i < spots.Length; i++)
             {
                 if (!spots[i].visible) continue;
                 RectInt cells = BallFaceLogic.Cells(spots[i].part);
-                Vector3 c = spots[i].world;
-                Vector3 hx = right * (cells.width * texel * 0.5f);
-                Vector3 hy = up * (cells.height * texel * 0.5f);
+                BallFaceLogic.Quad(spots[i].part, ball.position, ball.rotation, radius, raise, corners);
                 float u0 = (float)cells.xMin / BallFaceLogic.AtlasWidth, u1 = (float)cells.xMax / BallFaceLogic.AtlasWidth;
                 float v0 = (float)cells.yMin / BallFaceLogic.AtlasHeight, v1 = (float)cells.yMax / BallFaceLogic.AtlasHeight;
                 int start = vertices.Count;
-                vertices.Add(c - hx - hy);
-                vertices.Add(c - hx + hy);
-                vertices.Add(c + hx + hy);
-                vertices.Add(c + hx - hy);
+                vertices.Add(corners[0]);
+                vertices.Add(corners[1]);
+                vertices.Add(corners[2]);
+                vertices.Add(corners[3]);
                 uvs.Add(new Vector2(u0, v0));
                 uvs.Add(new Vector2(u0, v1));
                 uvs.Add(new Vector2(u1, v1));

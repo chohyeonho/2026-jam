@@ -5,7 +5,7 @@
 ## 흐름: 꼬리는 달성도만큼 자란다
 
 - 처음엔 꼬리가 없고 털이 뒤섞여 있다. 시작 때 꼬리 모양으로 그려지는 것은 없다.
-- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 아래 '진척 셈'의 값을 0~1로 자른 것이고 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
+- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 보이는 진행률이다: 아래 '진척 셈'의 날것 진행률(`RawAchievement`)을 `clearAtAchievement`(0.9)로 나눠 0~1로 자른 값이고(날것 0.45면 0.5, 0.9 이상이면 1) 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
 - 털이 뾰족하게 솟는 지점을 얼굴의 정반대편 '모을 곳'(`HairyBallGoal.TailOf`가 내는 방향, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
@@ -24,6 +24,9 @@
 
 - 왼쪽 끌기: 빗기
 - 오른쪽 끌기: 공 돌리기. 카메라는 공 정면(8도 내려다봄, 거리 3.9)에 고정이고 공과 털, 영점 표시, 꼬리 목표가 함께 돈다. 붓과 판정은 공의 로컬 좌표라 그대로 맞는다
+  - 돌리기는 두 값뿐이다(`BallTurnLogic`, 순수 함수): 좌우로 끌면 세계 세로축 둘레로 돌고(yaw, 한없이 돈다), 위아래로 끌면 끄덕인다(pitch, 위아래 `OrbitCamera.maxNodDegrees` 60도에서 멈춘다). 공의 돌림은 이 두 값에서 매번 새로 만든다(`BallTurnLogic.Rotation`). 그래서 끌기를 아무리 섞어도 얼굴이 옆으로 눕지 않고(두 눈을 잇는 선이 늘 수평), 좌우로 반 바퀴 돌리면 꼬리 쪽이 바로 선 채 보인다. 처음 놓인 모습은 그대로다.
+  - 예전에는 끌 때마다 화면의 세로축과 가로축 둘레의 작은 돌림을 공의 돌림에 곱해 쌓았다. 두 축의 돌림은 차례에 따라 결과가 달라, 좌우와 위아래를 섞어 끌면(오른쪽, 위, 왼쪽처럼) 화면을 향한 축 둘레의 기울음이 쌓여 얼굴이 옆으로 누웠다.
+  - 봇과 시험은 `OrbitCamera.Turn(픽셀)`(끈 것과 같다)이나 `SetTurn(yaw, pitch)`로 돌린다. 다른 코드가 공의 돌림을 직접 바꿨으면 다음 끌기는 그 돌림에서 두 값을 읽어(`BallTurnLogic.FromRotation`, 기울음은 버린다) 이어 돌린다. 확인은 `Assets/Editor/Tests/BallTurnLogicTests.cs`(EditMode)다.
 
 ## 장면
 
@@ -33,6 +36,7 @@
 - 바닥: `BallStageFloor`(뿌리 Stage Floor)가 공 아래 가는 수평선과 납작한 타원 그림자(검정, 알파 0.4)를 실행 때 그린다. 수평선은 값 에셋의 `stageFloorLine`이 켜져 있을 때만 보이고 기본은 끔이다(방 그림의 바닥과 어긋나서). 그림자는 늘 보인다. `HairyBallBootstrap`이 장면의 `BallStageFloor`에 값 에셋을 넘긴다. 공의 자식이 아니라 공을 돌려도 그림자는 돌지 않는다. 그림자는 `Assets/Resources/BallStageShadow.shader`(`BeforeJam/HairyBall/StageShadow`)로 그린다: 아래 그림에 곱해 어둡게만 하고 알파를 쓰지 않아(ColorMask RGB), 그림자가 덮은 칸도 아래 '배경 색 지키기'의 배경 칸으로 남아 점무늬가 아니라 바닥보다 어두운 부드러운 타원으로 보인다.
 - 배경 색 지키기(`backdropKeepsColor`, 기본 켬): 켜면 배경 판이 알파 0을 남기고, 털난 공의 픽셀 처리(`HairyBallPixelCells.shader`)가 알파 0뿐인 칸은 팔레트 맞춤을 건너뛰어 칸 평균색을 그대로 낸다. 방 그림은 240칸으로 픽셀화만 되고 색은 그대로다. 배경과 그 위에 그린 것(공, 털)이 한 칸에 섞이면 두 쪽을 평균하지 않고 픽셀이 많은 쪽의 평균만 그 칸의 색으로 쓴다(공 윤곽에 방의 분홍이 섞인 점이 생기지 않는다). 알파가 픽셀 처리까지 가야 해서 켜 둔 동안 이 카메라만 HDR을 끈다(`BallBackdrop.Apply`). HDR을 끈 채와 켠 채의 털 색은 같다(2026-12-19 그림 `배경C_0.png`과 `배경C_0_hdr.png`으로 견줌). 끄면 배경도 14색 팔레트와 디더로 떨어진다.
 - 배경 일그러짐(`backdropWarpEnabled`, 기본 켬): 방 그림을 읽는 좌표를 화면 칸마다 민다(`BallBackdrop.shader`의 `WarpOffset`, 같은 식이 `BackdropWarpLogic`). 세기는 공간의 왜곡 값(0~1)이다: 달성도 0~5%와 95~100%는 0이라 전혀 안 휘고, 평평한 단 0.45에서 조금, 50%쯤(1.0)에서 가장 세다. 민 양(칸) = 세기 × 닿는 몫 × `backdropWarpHairCells`(24) × (잡음 덩어리로 튼 털 방향 × 잡음 덩어리로 늘이고 줄인 양 + 잡음 덩어리 × `backdropWarpNoiseShare`(0.5)) + 집는 점 둘의 밀기와 조임. 닿는 몫은 공 반지름의 `backdropWarpReachInner`(1.15)배까지 1, `backdropWarpReachOuter`(2.6)배에서 `backdropWarpFarShare`(0.45)로 줄어 방 전체에 미친다. 잡음 덩어리는 `backdropWarpNoiseCells`(16칸) 간격의 잔 덩어리에 2.7배 간격의 큰 덩어리를 더한 것이고, 미는 방향을 `backdropWarpTurnDegrees`(50도)까지 틀어 줄이 고르게 휘지 않고 꺾이고 접힌다. `backdropWarpWobble`(기본 켬)이 켜져 있으면 잡음이 초당 간격의 `backdropWarpWobbleSpeed`(0.05)배로 흘러 아주 느리게 꿈틀거린다. 집는 점(털이 솟는 지점 쪽 윤곽 바깥 둘)은 털 방향으로 30칸과 22칸을 밀고 둘레 그림을 그 점으로 조인다(`backdropWarpPinchScale` 1). 공, 빗, 표시, 글자는 일그러지지 않는다. 이 문서의 다른 곳에 적힌 예전 일그러짐 값(6칸, 1.25~2.4배)보다 이 문단이 지금 코드에 맞다.
+- 볼 분홍과 털: 픽셀 처리(`Assets/Art/HairyBallFur/HairyBallPixelCells.shader`)는 칸마다 팔레트에서 가까운 두 색을 골라 디더로 섞는다. 볼 분홍(F28B9B)은 털 주황(F28B53)과 파랑 값만 달라 주황 칸마다 둘째로 가까운 색이 되어 털 위에 분홍 점이 흩뿌려졌다. 그래서 분홍은 칸의 색이 분홍에 아주 가까울 때만(`HAIRY_CHEEK_NEAR` 900, 파랑 30쯤 안) 후보에 든다. 볼과 빗의 볼은 그대로 분홍이고, 털 칸의 디더는 나머지 색끼리 그대로 돈다. 배경만 있는 칸은 팔레트 맞춤을 건너뛰므로 이 후보 고르기는 공과 털, 빗이 든 칸에만 쓰인다.
 - 픽셀감: Main Camera의 `RasterRendererSwitch`가 시작할 때 픽셀 렌더러(공용 RasterPixel, 가로 144칸)를 켠다. 숫자 키 전환은 끈다. 화면 뒤처리라 마우스 좌표(ScreenPointToRay)는 바뀌지 않는다.
 - 휠: 가까이, 멀리
 - F1(에디터에서만): 확인용 점(빨강, 파랑 영점 표지와 초록 꼬리 표지)을 보이고 숨긴다. 평소에는 숨어 있고, 빌드한 게임에서는 켤 수 없다. 조작 안내 줄에도 적지 않는다(`DebugMarkersToggle`, Bootstrap이 Ball에 붙인다). F2는 소리 설정 창이다.
@@ -43,11 +47,11 @@
 
 - 바탕 털: 공 몸(Body)에 `HairyBallBody.mat`(`FurBody.shader`)을 입힌다. 텍스처 없이 셰이더가 다섯 띠 색에 작은 점과 짧은 획을 찍는다. `HairRenderer.ApplyBodyMaterial`이 실행 때 입히고 씬 파일은 그대로다.
 - 털결 획: 뿌리 `hairCount`(4000)개를 구에 고르게 두고, 뿌리마다 획 `strandsPerBundle`(1)개가 벡터장 쪽으로 표면에 눕는다. 획은 마디 세 줄(사각형 둘, 정점 6개)인 아주 작은 휜 올이다. 가운데 마디가 법선 쪽으로 올 길이의 0.25(`HairStrandShape.Arch`)만큼 들려, 뿌리는 법선 쪽으로 서고 끝은 털결 쪽으로 눕는 호가 된다(뿌리와 끝의 자리는 곧은 올과 같다. 마디 줄 수는 `HairStrandShape.Rows` 3)(길이 0.075에 획마다 0.6~1.4배, 뿌리 너비 0.03, 끝 너비는 뿌리의 0.7배. 가로 240칸 격자에서 길이 두세 칸, 너비 한 칸쯤). 가닥 하나하나가 선으로 서지 않고 빽빽한 점 결로 보이며, 획의 방향이 장을 따라 털결이 은은하게 읽힌다. 획 넷에 셋은 털끝이 길이의 0.35(`TipLift`, 획마다 0.4~1.6배)만큼만 들려 표면에 눕는다. 넷에 하나(`FluffShare` 0.25, 획마다 고정된 값으로 고른 보송 획)는 길이의 0.9(`FluffLift`, 획마다 0.4~1.6배)만큼 서서, 가운데에서는 점 결에 묻히고 윤곽에서만 털 점이 한두 칸(많게는 서너 칸) 삐져나와 보송하다. 가장 어두운 띠(#653149) 안에서도 획과 몸의 점 칸 일부를 한 띠 밝은 색(#A13F50)으로 돌려(`_DarkMix`, 획 0.45, 몸 0.4, 가장 깊은 곳은 그 절반) 어두운 쪽이 한 색 면으로 뭉치지 않고 두 색 점묘가 된다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 획마다 고정된 값으로 띠를 한 단계쯤 흩어, 띠 경계가 두 색 점이 섞인 점묘가 된다. 바탕 털(`FurBody.shader`)도 같은 여섯 띠를 공에 붙은 점 칸(`_DotScale` 44)의 해시로 흩는다(`_Dither` 0.4). 솟는 지점 둘레의 획은 1.5배까지 길어지고 그 지점 쪽으로 모인다. 정점은 모두 24240개(획 4000개와 솟는 가닥 자리 40개에 6개씩)이고 메시 인덱스는 32비트다. 휘는 셈의 확인은 `Assets/Editor/Tests/HairStrandShapeTests.cs`(EditMode)다.
-- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 둘레 털보다 길고 어두운(#301F32) 가닥 `spikeStrandCount`(5)개가 한 점에서 바깥으로 벌어지는 술이 된다. 한 가닥 기본 길이는 가닥 기본 길이에 `spikeLengthScale`(1.7)을 곱한 0.1275이고(일반 털 0.075의 1.7배, 가닥마다 0.85~1.15배), 0.13(`HairSpikeLogic.MaxLength`)을 넘지 않되 가닥 기본 길이의 1.25배(`MinRatio`)보다 짧아지지 않는다(`HairSpikeLogic.SpikeLength`). 여덟 지점까지 그린다. 그 지점 둘레 `swirlRadiusDegrees` 안의 털결 획도 지점에 가까울수록 색 띠가 어두운 쪽(#A13F50, #653149)으로 밀린다: 한가운데에서 `spikeDarken`(0.3, 두 띠 반쯤), 반경 끝에서 0이다. `HairRenderer`가 그 값을 정점 UV0의 x에 넣고 `FurStrand.shader`가 `_BandShift`에 더한다. 재질의 `_BandShift`와 `_DarkMix`는 그대로다. 확인은 `Assets/Editor/Tests/HairSpikeLogicTests.cs`(EditMode)다.
+- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 둘레 털보다 긴 가닥 `spikeStrandCount`(5)개가 한 뿌리에서 나와 한쪽으로 함께 기울어 솟는다. 색은 둘레 털과 같은 셈으로 받는 주황 띠 색이고 따로 어두운 색이 없다(예전에는 뿌리 653149, 가운데 A13F50, 끝 D85D45라 털 가운데 어두운 덩어리로 보였다). 솟는 곳은 올의 꼴로만 읽히고, 뭉친 곳은 느낌표 하나가 알린다. 한 가닥 기본 길이는 가닥 기본 길이에 `spikeLengthScale`(1.7)을 곱한 0.1275이고(일반 털 0.075의 1.7배, 가닥마다 0.85~1.15배), 0.13(`HairSpikeLogic.MaxLength`)을 넘지 않되 가닥 기본 길이의 1.25배(`MinRatio`)보다 짧아지지 않는다(`HairSpikeLogic.SpikeLength`). 여덟 지점까지 그린다. 그 지점 둘레 `swirlRadiusDegrees` 안의 털결 획을 어두운 띠 쪽으로 미는 값 `spikeDarken`은 지금 0이라 밀지 않는다(0보다 크게 두면 한가운데에서 그 값만큼, 반경 끝에서 0만큼 민다. `HairRenderer`가 정점 UV0의 x에 넣고 `FurStrand.shader`가 `_BandShift`에 더한다). 재질의 `_BandShift`와 `_DarkMix`는 그대로다. 확인은 `Assets/Editor/Tests/HairSpikeLogicTests.cs`(EditMode)다.
 
 높이와 너비의 한도: 털결 가닥은 마디마다 표면에서 0.05(`HairRenderer`의 `MaxHeight`, 격자 두 칸쯤)보다 높이 나가지 않고, 보송 획만 0.09(`FluffMaxHeight`, 격자 네 칸쯤)까지 나가 공은 둥근 덩어리로 남는다. 솟는 가닥의 높이 한도는 0.12(`SpikeMaxHeight`)다. 털은 표면에 눕고, 털이 뾰족하게 솟는 지점 둘레 `swirlRadiusDegrees` 안에서만 벡터가 짧은 만큼 조금(`SwirlStand` 0.4까지) 일어선다. 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlWidthScale`)은 길이가 아니라 너비를 늘리고, 너비는 1.3배를 넘지 않는다(`MaxWidthScale`). `swirlHeightScale`은 털끝이 모이는 꼭짓점 높이에만 쓰이고 그 높이도 0.08 안이다. 벡터가 길 때 길이는 1.2배까지만 는다(`MaxLengthScale`). 아래 '서는 털' 설명과 값 표의 높이, 길이 배율 설명보다 이 문단이 지금 코드에 맞다. 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
 
-표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
+표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 4000, strandsPerBundle 1, hairLength 0.075, hairWidth 0.03, bundleSpread 0.03, strandCurl 0.1, spikeStrandCount 5, spikeLengthScale 1.7, spikeWidth 0.03, spikeDarken 0, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 0.4다(획마다 색 띠가 한 단계쯤 어긋나 띠 경계가 점묘로 넘어간다).
 
 ## 빗질 효과
 
@@ -102,9 +106,9 @@
 | hairWidth | 가닥 뿌리 너비. 끝 너비는 뿌리의 0.4배다 | 0.05 |
 | bundleSpread | 다발 안 가닥 사이 간격 | 0.026 |
 | strandCurl | 가닥 끝이 옆으로 휘는 몫(가닥 길이 비율) | 0.3 |
-| spikeStrandCount | 털이 뾰족하게 솟는 지점마다 솟는, 둘레 털보다 길고 어두운 가닥 수 | 6 |
+| spikeStrandCount | 털이 뾰족하게 솟는 지점마다 솟는, 둘레 털보다 긴 가닥 수(색은 둘레 털과 같다) | 6 |
 | spikeLengthScale | 솟는 가닥 길이 배율(가닥 기본 길이에 곱한다. 0.13을 넘지 않고 기본 길이의 1.25배보다 짧아지지 않는다) | 1.7 |
-| spikeDarken | 털이 뾰족하게 솟는 지점 둘레 털의 색 띠를 어두운 쪽으로 미는 값(한가운데 기준) | 0.3 |
+| spikeDarken | 털이 뾰족하게 솟는 지점 둘레 털의 색 띠를 어두운 쪽으로 미는 값(한가운데 기준). 0이면 밀지 않는다 | 0 |
 | spikeFan | 솟는 가닥이 바깥쪽 축에서 벌어지는 몫 | 0.45 |
 | spikeWidth | 솟는 가닥 뿌리 너비 | 0.035 |
 | bodyMaterial | 몸에 실행 때 입히는 바탕 털 재질 | HairyBallBody.mat |
@@ -129,6 +133,7 @@
 | gatherPoleDegrees | 꼬리 자리와 정반대 점 둘레 이 각도(도) 안은 세지 않는다 | 12 |
 | gatherMinLength | 털이 누워 있다고 보는 가장 짧은 길이(장 평균 길이에 대한 비율) | 0.1 |
 | gatherTangleTie | 다음에 빗을 구역을 고를 때, 비율이 가장 낮은 값에서 이 폭 안인 구역들은 비슷하게 헝클어진 것으로 본다 | 0.1 |
+| clearAtAchievement | 날것 진행률이 이 값에 닿으면 100%로 보이고 정리가 끝난다. 보이는 진행률은 날것을 이 값으로 나눠 자른 값이다 | 0.9 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
@@ -141,8 +146,9 @@
 
 - 맞는 털: 장의 정점(표본)마다 털 방향이 그 점에서 꼬리 자리로 가는 겉면 위 방향과 `gatherAngleDegrees`(45도) 안이면 맞는 털이다(`IsTowardTail`). 털이 누워 있지 않은 점(길이가 장 평균 길이의 `gatherMinLength`(0.1)배 이하, 털이 솟는 곳)은 맞지 않는 털이다.
 - 구역: 공 겉에 고르게 놓은 방향 `gatherRegionCount`(24)개(피보나치 나선, 공의 로컬 좌표)에 가장 가까운 표본끼리 묶는다(`BuildRegionCenters`, `AssignRegions`). 넓이가 비슷하다. 꼬리 자리와 그 정반대 점에서 `gatherPoleDegrees`(12도) 안의 표본은 어느 구역에도 세지 않는다.
-- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 모든 구역이 빗어지면 정리가 끝난다. 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다.
-- 달성도: 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`). 100%와 정리 끝은 같은 때다.
+- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 이 기준은 날것 진행률의 셈과 다음에 빗을 구역을 고르는 데에만 쓰고, 정리 끝을 막지 않는다.
+- 날것 진행률(`RawAchievement`): 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 기준을 넘은 구역의 수가 아니라 구역마다 찬 정도의 평균이다. 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`).
+- 보이는 진행률(`Achievement`, `Progress`)과 정리 끝: 보이는 값은 날것을 `clearAtAchievement`(기본 0.9)로 나눠 0~1로 자른 값이다(`VisibleAchievement`, 날것에 10/9를 곱해 100%에서 자른 것). 화면의 '꼬리 N%', 꼬리 길이, 왜곡과 체력 곡선, 배경 일그러짐이 모두 이 값을 쓴다. 정리 끝은 이 값이 1에 닿는 때, 곧 날것이 0.9에 닿는 때다(`IsClearAt`). 기준을 못 넘은 구역이 남아 있어도 끝난다. 빗질 번짐을 켠 채로는 모든 구역을 기준 위로 올리기가 어려워 이렇게 낮췄다. '꼬리 100%'는 정리가 끝났을 때만 보이고(끝나기 전에는 반올림으로도 99%까지), 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다. 끝난 뒤에는 다음에 빗을 구역이 없다(느낌표가 뜨지 않는다).
 - 다음에 빗을 구역(`NextRegion`, 셈은 `NextRegionOf`): 아직 빗어지지 않은 구역 가운데 가장 헝클어진 구역, 곧 맞는 털 비율(`RegionShare`)이 가장 낮은 구역이다. 비율이 가장 낮은 값에서 `gatherTangleTie`(0.1) 안인 구역이 여럿이면 비슷하게 헝클어진 것으로 보고 그 가운데 꼬리 자리에서 각거리가 가장 먼 구역을 고른다. 모든 구역이 기준을 넘으면 없다(-1). 느낌표가 제일 뭉친 한 곳을 가리키게 하는 데 쓴다. 예전에는 헝클어진 정도를 보지 않고 꼬리에서 가장 먼 안 빗은 구역이었다.
 
 ## 방향 획
@@ -183,7 +189,7 @@
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
 - `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
-- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 모든 구역이 빗어져 1이 되면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 보이는 진행률(날것 / `clearAtAchievement` 0.9) 하나를 읽고, 그 값이 1이 되면(날것 0.9) 정리가 끝난다. 날것은 `RawAchievement`로 읽는다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
 - 구역 값: `HairyBallGoal.RegionCount`(구역 수), `RegionCenter(i)`(구역 가운데 방향, 공의 로컬 좌표), `RegionShare(i)`(꼬리 쪽을 향한 털의 비율 0~1), `IsRegionCombed(i)`(빗어졌는지), `NextRegion`(다음에 빗을 구역의 번호, 없으면 -1)과 `TryGetNextRegion(out 방향)`, `RegionsChanged`(다시 센 뒤 알림). 다음에 빗을 구역은 아직 빗어지지 않은 구역 가운데 가장 헝클어진(비율이 가장 낮은) 구역이고, 비슷한 구역이 여럿이면 그 가운데 꼬리 자리에서 가장 먼 구역이다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
@@ -245,8 +251,9 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 
 - 자리(`Face/BallFaceLogic.cs`, 순수 함수): 부분마다 공 로컬의 방향이 상수라 공을 돌리면 얼굴도 같이 돈다. 처음에는 카메라 쪽(로컬 -z)을 본다. 눈은 (±0.24, -0.02), 입은 (0, -0.17), 볼은 (±0.30, -0.165)이고 z는 단위 구가 되게 채운다. 왼볼 바깥 끝에서 오른볼 바깥 끝까지가 화면에 보이는 공 지름의 절반쯤(0.49, `FaceWidthPerDiameter`)이다.
 - 얼굴이 먼저, 꼬리가 그 반대: 얼굴 자리는 꼬리 값에 기대지 않는다. 얼굴의 가운데 방향 `BallFaceLogic.FaceDirection`의 정반대가 털을 모을 곳(`BallFaceLogic.TailDirection`)이다. 예전에는 꼬리가 입 아래 3.8도에 있어 얼굴을 8.2도 올렸지만, 지금은 꼬리가 공 반대편이라 올리지 않는다(`RaiseDegrees`가 0). 얼굴은 기준 그림의 자리(앞면 가운데)에 그대로 있다. 꼬리를 얼굴 12도 안에 따로 줄 때 올리는 순수 함수(`RaiseDegrees`, 위 끝 15도)는 남아 있다.
-- 보이는지: 부분의 법선이 카메라 쪽에서 80도 넘게 벌어지면 그 부분은 그리지 않는다.
-- 그리기(`Face/BallFaceLayer.cs`): 부분마다 카메라를 보는 작은 사각형을 공 겉에서 0.14 띄워 한 메시로 매 프레임 놓는다. 그림은 코드로 만든 22x9칸 Texture2D(Point 필터)다. 눈 7x9칸(모서리를 깎은 어두운 `#1A2035` 점에 흰 반짝이 2x2칸), 입 8x3칸(양 끝이 올라간 선), 볼 5x4칸(모서리를 깎은 분홍 `#F28B9B` 점). 한 칸은 공 반지름의 0.0245배로 화면 1.2칸쯤이다. 표정이 공에서 드러나게 조각을 처음(눈 4x5칸, 입 4x1칸, 볼 3x2칸, 한 칸 0.027배)의 1.8배쯤으로 키운 값이다.
+- 한 덩어리(`BallFaceLogic.Frame`, `BallFaceLogic.Quad`, 순수 함수): 눈 둘(반짝이까지), 입, 볼 둘의 사각형은 모두 얼굴의 한 틀을 따른다. 틀은 공의 돌림 그대로의 오른쪽(로컬 +x), 위쪽(로컬 +y), 앞(로컬 -z)이다. 그래서 공을 어떻게 돌려도 두 눈을 잇는 줄과 입의 가로가 나란하고, 볼은 늘 눈의 아래 바깥에, 반짝이는 두 눈의 같은 구석(얼굴의 왼쪽 위)에 있다. 얼굴이 옆으로 가면 사각형들이 함께 눕혀 보여 가로가 좁아진다. 예전에는 사각형을 카메라의 오른쪽과 위쪽으로 세워(화면을 보는 사각형), 공을 돌리면 조각의 자리만 따라 돌고 조각 자체는 화면에 똑바로 선 채라 눈, 입, 볼이 따로 놀아 보였다. 처음 모습(얼굴이 앞)은 전과 같다(카메라가 8도 내려다보는 만큼 조각의 세로가 1%쯤 줄지만 한 칸에 못 미친다).
+- 보이는지: 조각마다 따로가 아니라 얼굴 한 장으로 정한다. 얼굴의 앞 방향이 카메라 쪽에서 80도 넘게 벌어지면 다섯 조각을 함께 그리지 않는다(`BallFaceLogic.Place`가 주는 `visible`은 다섯 부분에서 같은 값이다).
+- 그리기(`Face/BallFaceLayer.cs`): 부분마다 `BallFaceLogic.Quad`가 준 사각형(얼굴의 면에 누운 사각형)을 공 겉에서 0.14 띄워 한 메시로 매 프레임 놓는다. 그림은 코드로 만든 22x9칸 Texture2D(Point 필터)다. 눈 7x9칸(모서리를 깎은 어두운 `#1A2035` 점에 흰 반짝이 2x2칸), 입 8x3칸(양 끝이 올라간 선), 볼 5x4칸(모서리를 깎은 분홍 `#F28B9B` 점). 한 칸은 공 반지름의 0.0245배로 화면 1.2칸쯤이다. 표정이 공에서 드러나게 조각을 처음(눈 4x5칸, 입 4x1칸, 볼 3x2칸, 한 칸 0.027배)의 1.8배쯤으로 키운 값이다.
 - 차례: UI/Default 셰이더에 깊이 판정을 꺼 털 위에 그린다. renderQueue는 2990이라 털, 방향 획, 솟는 털(모두 깊이 판정을 하는 불투명 차례 2000)보다 뒤에 그려 그 위에 오고, 동그라미(3020)와 화살표보다는 아래에 온다.
 - 붙이기(`BallFaceBootstrap`): 씬이 열릴 때 `HairyBallBrush`(없으면 `ZeroFinder`)가 있고 형 이름이 `HairSurface`인 컴포넌트가 없으면 'Ball Face' 오브젝트를 만들어 붙인다. 같은 공에 두 번 붙이지 않는다.
 
@@ -288,6 +295,9 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 느낌표는 '다음에 빗을 구역' 하나 위에 계속 떠 있는 표시다. 하나뿐이고, 아직 밀지 않은 곳으로 계속 이끈다. 잠깐 떴다 사라지는 표시가 아니다.
 
 - 어디에: 목표 판정(`HairyBallGoal`)이 주는 다음에 빗을 구역(`HairyBallGoal.TryGetNextRegion`, 번호는 `NextRegion`) 위다. 아직 빗지 않은 구역 가운데 가장 헝클어진 구역(꼬리 쪽을 향한 털의 비율이 가장 낮은 구역)이라, 제일 뭉친 한 곳을 가리킨다. 비율이 비슷한(가장 낮은 값에서 `gatherTangleTie` 0.1 안) 구역이 여럿이면 그 가운데 꼬리 자리에서 가장 먼 구역이다. 아무것도 빗지 않은 처음에도 가장 헝클어진 구역 위에 하나 떠 있다.
+- 얼굴 구역은 맨 나중: 얼굴과 겹치는 구역(가운데 방향이 얼굴 구역 `BallFaceLogic.Zone`의 각반경 + `HairyBallGoal.FaceMarkMarginDegrees` 6도 안에 든 구역, `HairyBallGoal.FaceRegions`. 24구역에서는 둘: 얼굴 한가운데의 15번과 오른쪽 눈이 든 10번)은 다른 구역이 다 빗어진 뒤에야 다음 구역이 된다(`NextRegionOf`의 `last`). 달성도와 정리 끝의 셈은 바꾸지 않았다. 느낌표가 가리키는 차례만 바뀐다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`다.
+  - 까닭 하나(처음부터 얼굴 곁에 뜬 것): 꼬리 자리가 얼굴의 정반대라 '비슷하게 헝클어졌으면 꼬리에서 가장 먼 구역'은 곧 '얼굴에 가장 가까운 구역'이다. 처음 장에서는 비율이 0인 구역이 여럿이고, 그 가운데 얼굴에 가장 가까운 10번(오른쪽 눈 바로 곁)이 뽑혀 느낌표가 눈 곁에 떴다.
+  - 까닭 둘(얼굴에서 떠나지 않는 것): 얼굴 한가운데의 15번은 꼬리 정반대 점을 둘러싸고 있어 '꼬리 쪽'이 구역 안에서 사방으로(얼굴 가운데에서 바깥으로) 갈라진다. 털을 어느 한 방향으로 다 눕혀도 맞는 털의 비율은 0.52까지만 오르고(기준 0.6), 얼굴 가운데에서 바깥으로 여러 방향으로 빗어야 찬다. 그래서 다른 구역이 풀릴수록 이 구역이 가장 헝클어진 곳으로 남아 느낌표가 얼굴 위에 머문다. 지금은 맨 마지막에만 그렇다.
 - 안 뜨는 곳: 털이 솟는 지점이나 빙 도는 지점에는 띄우지 않는다. 영점 목록은 읽지 않는다. 정리가 끝났거나(`IsCleared`) 다음 구역이 없으면(`NextRegion`이 -1) 없다.
 - 몇 개: 언제나 하나를 넘지 않는다. 예전에는 빗의 반응(`CombReactions`)이 털이 솟는 지점이 새로 생기거나 옮겨 갈 때 그 곁에 작은 느낌표를 1초씩(한 번에 셋까지) 따로 띄워 느낌표가 둘 넘게 보일 수 있었다. 그 반응은 없앴다.
 - 공 뒤쪽일 때: 다음 구역이 카메라에서 안 보이는 쪽이면 숨기지 않고, 화면에서 그 구역 쪽에 가장 가까운 공 테두리 곁에 띄워 공을 돌리라고 알린다. 공을 돌려 구역이 앞으로 오면 느낌표가 테두리에서 구역 위로 끊김 없이 따라 들어온다.
