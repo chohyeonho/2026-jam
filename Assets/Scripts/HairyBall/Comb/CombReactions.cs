@@ -61,7 +61,7 @@ namespace BeforeJam.HairyBall.Comb
             if (finder != null)
             {
                 finder.Found += OnFound;
-                Remember(finder.Zeros);
+                Remember(finder.Spikes);
             }
             if (goal != null) goal.Cleared += OnCleared;
 
@@ -90,7 +90,8 @@ namespace BeforeJam.HairyBall.Comb
         void OnFound()
         {
             if (finder == null) return;
-            IReadOnlyList<Zero> zeros = finder.Zeros;
+            // 느낌표는 솟는 곳에만 띄운다. 털이 빙 돌기만 하는 지점은 빠진다.
+            IReadOnlyList<Zero> zeros = finder.Spikes;
             if (!IsCleared)
             {
                 int shown = 0;

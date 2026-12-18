@@ -205,6 +205,85 @@ namespace BeforeJam.HairyBall
             return data;
         }
 
+        /// <summary>꼬리 사슬의 쉬는 자세: 마디 자리를 points에 채운다(뿌리를 원점으로 한 공 로컬, points[0]은 원점). 마디 수는 points.Length - 1이다.
+        /// TailMesh의 등뼈와 같은 모양(꼬리 방향으로 뻗다 끝이 위로 말림)이고, 마디 사이 길이는 모두 TailLength(look, grow)를 마디 수로 나눈 값이다.</summary>
+        public static void TailRestPoints(BallCatLook look, Vector3 tailDirection, float grow, Vector3[] points)
+        {
+            if (points == null || points.Length == 0) return;
+            grow = Mathf.Clamp01(grow);
+            Vector3 tail = SafeTail(tailDirection);
+            Vector3 up = TailCurlUp(tail);
+            int links = points.Length - 1;
+            float curl = Mathf.Max(look.tailCurl, 0f) * 1.6f * grow;
+            float step = links > 0 ? Mathf.Max(TailLength(look, grow), 1e-3f) / links : 0f;
+            points[0] = Vector3.zero;
+            for (int i = 1; i <= links; i++)
+                points[i] = points[i - 1] + SpineDirection(tail, up, curl, (i - 0.5f) / links) * step;
+        }
+
+        /// <summary>꼬리 메시의 삼각형 번호. 정점 수와 차례는 TailMesh와 같아, 마디 자리가 바뀌어도 그대로 쓴다.</summary>
+        public static int[] TailTriangles() => TailMesh(BallCatLook.Default, Vector3.back).triangles;
+
+        /// <summary>마디 자리 points(뿌리를 원점으로 한 공 로컬, 뿌리 포함)를 따라 꼬리 대롱의 정점과 법선을 data에 다시 쓴다. data의 두 배열 길이는 TailVertexCount여야 한다.
+        /// 마디 사이를 부드러운 곡선(Catmull-Rom)으로 이어 고리 TailSegments + 1개를 놓는다. 굵기와 끝 오므림은 TailMesh와 같다.</summary>
+        public static void WriteTailAlong(BallCatLook look, Vector3 tailDirection, Vector3[] points, float grow, BallCatMeshData data)
+        {
+            Vector3 tail = SafeTail(tailDirection);
+            Vector3 side = Vector3.Cross(tail, TailCurlUp(tail)).normalized;
+            float radius = Mathf.Max(look.tailRadius * TailThickness(grow), 1e-3f);
+            Vector3 center = Vector3.zero;
+            Vector3 direction = tail;
+            float lastRadius = radius;
+            for (int k = 0; k <= TailSegments; k++)
+            {
+                float s = k / (float)TailSegments;
+                SpineAlong(points, s, out center, out Vector3 tangent);
+                if (tangent.sqrMagnitude > 1e-10f) direction = tangent.normalized;
+                // 둘레의 기준 축을 앞 고리에서 이어받아 방향에 수직으로 다시 세운다. 꼬리가 휘어도 대롱이 꼬이지 않는다.
+                Vector3 carried = side - direction * Vector3.Dot(side, direction);
+                if (carried.sqrMagnitude < 1e-8f) Basis(direction, out carried, out _);
+                side = carried.normalized;
+                Vector3 v = Vector3.Cross(direction, side).normalized;
+                float ringRadius = radius * (1f - 0.25f * s);
+                if (k == TailSegments) ringRadius *= 0.6f;
+                lastRadius = ringRadius;
+                for (int i = 0; i < TailSides; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / TailSides;
+                    Vector3 radial = side * Mathf.Cos(angle) + v * Mathf.Sin(angle);
+                    int index = k * TailSides + i;
+                    data.vertices[index] = center + radial * ringRadius;
+                    data.normals[index] = k == TailSegments ? (radial + direction).normalized : radial;
+                }
+            }
+            int tip = TailVertexCount - 1;
+            data.vertices[tip] = center + direction * (lastRadius * 0.8f);
+            data.normals[tip] = direction;
+        }
+
+        // 마디 자리를 잇는 곡선(Catmull-Rom)의 s(0~1) 자리와 그 자리의 접선. 두 끝 밖의 마디는 끝 마디를 건너 비춘 점으로 둔다.
+        static void SpineAlong(Vector3[] points, float s, out Vector3 position, out Vector3 tangent)
+        {
+            int links = points.Length - 1;
+            if (links < 1)
+            {
+                position = points.Length > 0 ? points[0] : Vector3.zero;
+                tangent = Vector3.zero;
+                return;
+            }
+            float f = Mathf.Clamp01(s) * links;
+            int i = Mathf.Min(Mathf.FloorToInt(f), links - 1);
+            float t = f - i;
+            Vector3 p1 = points[i], p2 = points[i + 1];
+            Vector3 p0 = i > 0 ? points[i - 1] : p1 * 2f - p2;
+            Vector3 p3 = i + 2 <= links ? points[i + 2] : p2 * 2f - p1;
+            Vector3 a = p2 - p0;
+            Vector3 b = p0 * 2f - p1 * 5f + p2 * 4f - p3;
+            Vector3 c = p1 * 3f - p0 - p2 * 3f + p3;
+            position = 0.5f * (p1 * 2f + a * t + b * (t * t) + c * (t * t * t));
+            tangent = 0.5f * (a + b * (2f * t) + c * (3f * t * t));
+        }
+
         // 등뼈의 s(0~1) 자리에서의 방향. 뿌리에서는 꼬리 방향이고 끝으로 갈수록 위로 선다.
         static Vector3 SpineDirection(Vector3 tail, Vector3 up, float curl, float s)
         {

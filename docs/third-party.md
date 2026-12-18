@@ -158,6 +158,15 @@ SOFTWARE.
   - 받은 파일: `150950__outroelison__teleport.mp3`, 20,479바이트, SHA-256 532d520fc26b2ca625766c10092e57b5e9fbe7fe198ddc38b85ac2d1f5594d58
   - 가공하지 않고 이름만 바꿔 옮겼다. ID3 태그는 처음부터 없었다. 1.2초, 스테레오, -16.0 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
 
+## Freesound 빗질 소리
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 털난 공 퍼즐의 빗질 소리(`CombSound`, `CombSoundSettings`)다.
+
+- 빗질 소리 `Assets/Audio/Stage/HairyBall/combBrush.ogg`
+  - 원본: 「hair brush」, 지은이 sangtao, https://freesound.org/people/sangtao/sounds/189677/
+  - 받은 파일: `189677__sangtao__hair-brush.wav`, 755,760바이트, SHA-256 2c591faa04c679ab05a1fc288c55ba9d5275df1b14f41362835aa2be09c51e50
+  - 가공: ffmpeg 8.1.1로 되풀이해 틀기 좋게 앞뒤 조용한 데를 잘라 0.2~4.15초만 남기고, 이음새가 튀지 않게 앞뒤 0.03초를 페이드하고, 8.0 dB 키웠다. 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 3.95초, 스테레오, -20.0 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
+
 ## VN 임시 배경과 엔딩
 
 - `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.

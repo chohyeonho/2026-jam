@@ -1,5 +1,5 @@
 // 털난 공(Ball)에 귀 둘과 꼬리를 붙여 공 모양 고양이로 만든다. 모양은 BallCatLogic이 세고, 여기서는 공의 자식 'Cat Ears'와 'Cat Tail'에 메시를 얹는다.
-// 자식이라 공을 돌리면 같이 돈다. 재질은 몸(Body)의 것을 그대로 쓴다. 꼬리는 처음에 없다가 달성도(HairyBallGoal.Achievement)만큼 꼬리 자리에서 밖으로 자라고, 달성도가 줄면 다시 들어간다.
+// 자식이라 공을 돌리면 같이 돈다. 꼬리는 마디 사슬(TailChainLogic)이라 뿌리는 공에 붙어 돌고 끝은 늦게 따라오며 흔들린다. 재질은 몸(Body)의 것을 그대로 쓴다. 꼬리는 처음에 없다가 달성도(HairyBallGoal.Achievement)만큼 꼬리 자리에서 밖으로 자라고, 달성도가 줄면 다시 들어간다.
 // 씬 파일은 고치지 않는다. BallCatBootstrap이 이름이 'BallCat'으로 시작하는 씬에서 털난 공을 찾아 붙인다.
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,6 +30,11 @@ namespace BeforeJam.HairyBall
         float shown; // 보이는 길이 몫 0~1
         float drawn = -1f; // 메시에 지금 그려진 길이 몫
         Vector3 tailDirection = Vector3.back;
+        // 꼬리 사슬: 쉬는 자세의 마디 자리(꼬리 로컬), 마디마다의 쉬는 방향(월드), 조립한 마디 자리(월드), 메시에 쓸 마디 자리(꼬리 로컬), 방향과 각속도 상태.
+        Vector3[] restLocal, restDirections, chainWorld, chainLocal;
+        TailChainState chainState;
+        bool chainReady;
+        BallCatMeshData tailData;
 
         /// <summary>귀 오브젝트. 아직 만들지 않았으면 null.</summary>
         public GameObject Ears => ears;
@@ -74,7 +79,8 @@ namespace BeforeJam.HairyBall
             tail = MakePart(TailName, tailMesh, material);
             tail.transform.localPosition = BallCatLogic.TailRoot(tailDirection);
             drawn = -1f;
-            DrawTail(shown);
+            chainReady = false;
+            DrawTail(shown, 0f);
             built = true;
         }
 
@@ -92,27 +98,78 @@ namespace BeforeJam.HairyBall
             // 보이는 길이: 목표가 있으면 목표가 달성도를 따라가게 한 값(HairyBallGoal.TailShown)을 그대로 읽고, 확인용으로 켰으면 여기서 1로 따라간다.
             if (tailForced) shown = BallCatLogic.TailFollow(shown, 1f, Time.deltaTime);
             else shown = goal != null ? goal.TailShown : 0f;
-            if (tail != null && !Mathf.Approximately(shown, drawn)) DrawTail(shown);
         }
 
-        // 꼬리 메시를 길이 몫 grow로 다시 그린다. 0이면 그리지 않는다.
-        void DrawTail(float grow)
+        // 공이 이번 프레임에 돈 뒤(다른 스크립트의 Update 뒤)에 꼬리 사슬을 셈해 메시를 다시 놓는다.
+        void LateUpdate()
+        {
+            if (!built || tail == null) return;
+            DrawTail(shown, Time.deltaTime);
+        }
+
+        // 꼬리를 길이 몫 grow로 그린다. 0이면 그리지 않는다. 마디 사슬(TailChainLogic)을 deltaSeconds만큼 나아가게 하고 그 마디 자리를 따라 대롱의 정점을 다시 놓는다.
+        // 사슬은 월드 좌표에서 셈한다: 뿌리와 쉬는 자세는 공과 함께 돌고, 마디는 늦게 따라와 흔들린다. deltaSeconds가 0이면 쉬는 자세 그대로다.
+        void DrawTail(float grow, float deltaSeconds)
         {
             if (tail == null || tailMesh == null) return;
             var tailRenderer = tail.GetComponent<MeshRenderer>();
             bool wasVisible = drawn > 0f;
             drawn = grow;
             if (tailRenderer != null) tailRenderer.enabled = grow > 0f;
-            if (grow <= 0f) return;
+            if (grow <= 0f)
+            {
+                chainReady = false;
+                return;
+            }
             if (!wasVisible && tailRenderer != null)
             {
-                // 몸 재질이 붙인 뒤에 바뀌었을 수 있으니(HairRenderer가 실행 때 입힌다) 나오는 순간 다시 맞춘다.
+                // 몸 재질이 붙인 뒤에 바뀌었을 수 있으니(HairRenderer가 실행 때 입힌다) 나오는 순간 다시 맞춘다. 색과 픽셀화가 공의 몸과 같다.
                 Material material = BodyMaterial();
                 if (material != null) tailRenderer.sharedMaterial = material;
             }
-            BallCatMeshData data = BallCatLogic.TailMesh(look, tailDirection, grow);
-            tailMesh.vertices = data.vertices;
-            tailMesh.normals = data.normals;
+
+            TailChainTuning tuning = TailChainTuning.From(goal != null ? goal.Settings : null);
+            int nodes = Mathf.Clamp(tuning.nodes, 2, 16);
+            int points = nodes + 1;
+            if (restLocal == null || restLocal.Length != points || chainState == null)
+            {
+                restLocal = new Vector3[points];
+                restDirections = new Vector3[nodes];
+                chainWorld = new Vector3[points];
+                chainLocal = new Vector3[points];
+                chainState = new TailChainState(nodes);
+                chainReady = false;
+            }
+            if (tailData.vertices == null || tailData.vertices.Length != BallCatLogic.TailVertexCount)
+            {
+                tailData.vertices = new Vector3[BallCatLogic.TailVertexCount];
+                tailData.normals = new Vector3[BallCatLogic.TailVertexCount];
+            }
+
+            Transform root = tail.transform;
+            BallCatLogic.TailRestPoints(look, tailDirection, grow, restLocal);
+            for (int i = 0; i < points; i++) chainWorld[i] = root.TransformPoint(restLocal[i]);
+            TailChainLogic.RestDirections(chainWorld, restDirections);
+            Vector3 rootWorld = chainWorld[0];
+            float segmentLength = (chainWorld[1] - chainWorld[0]).magnitude;
+            // 첫 마디는 꼬리 자리의 바깥 방향(공 겉 법선)에 고정이다. 공은 로컬 반지름 1이다.
+            Vector3 normal = transform.TransformDirection(tailDirection).normalized;
+            if (!chainReady || deltaSeconds <= 0f)
+            {
+                // 길이 0에서 자라기 시작할 때(와 다시 만들 때): 방향은 쉬는 꼴, 각속도는 0.
+                TailChainLogic.Reset(chainState, normal, restDirections);
+                chainReady = true;
+            }
+            else
+            {
+                TailChainLogic.Step(chainState, normal, restDirections, rootWorld, segmentLength, transform.position, Mathf.Abs(transform.lossyScale.x), tuning, deltaSeconds);
+            }
+            TailChainLogic.Assemble(chainState, rootWorld, segmentLength, chainWorld);
+            for (int i = 0; i < points; i++) chainLocal[i] = root.InverseTransformPoint(chainWorld[i]);
+
+            BallCatLogic.WriteTailAlong(look, tailDirection, chainLocal, grow, tailData);
+            tailMesh.vertices = tailData.vertices;
+            tailMesh.normals = tailData.normals;
             tailMesh.RecalculateBounds();
         }
 
@@ -234,6 +291,8 @@ namespace BeforeJam.HairyBall
                 if (HasCatSurface()) return null;
                 look = BallCatLook.Ball;
             }
+            // 퍼즐로 열렸으면 층 번호로 본보기를 바꾼다(2층은 Slim). 샌드박스로 혼자 열었으면 그대로다.
+            look = BallCatLook.ForFloor(look, BeforeJam.Flow.PuzzleFlow.IsRunning ? BeforeJam.Flow.PuzzleFlow.Number : 0);
             BallCatParts parts = brush.GetComponent<BallCatParts>();
             if (parts != null) return parts;
             parts = brush.gameObject.AddComponent<BallCatParts>();

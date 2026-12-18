@@ -1,4 +1,5 @@
-// 구 벡터장의 영점(털이 소용돌이치거나 서는 자리)을 감김수로 찾고 지수에 따라 색 구 표지를 둔다.
+// 구 벡터장의 영점(벡터가 0인 자리)을 감김수로 찾는다. 찾은 영점은 종류로 나눠 튀어나온 곳(Spikes)과 털 다발을 그릴 곳(Tufts)으로도 내준다.
+// 확인용 색 구슬은 영점마다 종류를 가리지 않고 두지만 평소에는 보이지 않는다(DebugMarkersToggle이 숨기고 F1로만 켠다).
 // 삼각형 둘레의 감김수가 0이 아니거나 아주 짧은 벡터가 있으면 네 조각으로 나눠 좁히고, 같은 자리 후보는 둘레 원으로 다시 재어 하나로 합친다.
 using System;
 using System.Collections.Generic;
@@ -36,6 +37,8 @@ namespace BeforeJam.HairyBall
         SphereField field;
         HairyBallSettings settings;
         readonly List<Zero> zeros = new List<Zero>();
+        readonly List<Zero> spikes = new List<Zero>();
+        readonly List<Zero> tufts = new List<Zero>();
         readonly List<Candidate> candidates = new List<Candidate>();
         readonly List<Vector3> samples = new List<Vector3>();
         readonly List<GameObject> markers = new List<GameObject>();
@@ -44,6 +47,11 @@ namespace BeforeJam.HairyBall
         bool dirty;
 
         public IReadOnlyList<Zero> Zeros => zeros;
+        /// <summary>튀어나온 곳: 지수가 0이 아닌 영점 가운데 털이 밖으로 퍼지거나 안으로 모여 솟는 지점만(SpikeKindLogic). 털이 빙 돌기만 하는 지점은 빠진다.
+        /// 표시(둘레 어둡게 하기, 느낌표)는 이 목록만 읽는다. 판정(HairyBallGoal)과 끌기는 Zeros를 그대로 읽는다.</summary>
+        public IReadOnlyList<Zero> Spikes => spikes;
+        /// <summary>털 다발을 그릴 지점: Spikes에, 털이 빙 돌기만 하지만 판정이 아직 꼬리 쪽으로 보내야 한다고 세는 지점(꼬리에서 goalRadiusDegrees 밖)을 더한 것.</summary>
+        public IReadOnlyList<Zero> Tufts => tufts;
         public int IndexSum { get; private set; }
         public int ZeroCount => zeros.Count;
         /// <summary>영점 표지 재질. 꼬리 목표 표지도 같은 재질을 쓴다. 비어 있으면 null.</summary>
@@ -126,8 +134,25 @@ namespace BeforeJam.HairyBall
             int sum = 0;
             for (int i = 0; i < zeros.Count; i++) sum += zeros[i].index;
             IndexSum = sum;
+            SortKinds();
             UpdateMarkers();
             Found?.Invoke();
+        }
+
+        // 영점을 종류로 나눈다: 솟는 곳(Spikes)과 털 다발을 그릴 곳(Tufts). 영점 목록(Zeros)은 그대로다.
+        void SortKinds()
+        {
+            spikes.Clear();
+            tufts.Clear();
+            if (field == null || !field.IsReady || settings == null) return;
+            Vector3 tail = HairyBallGoal.TailOf(settings);
+            for (int i = 0; i < zeros.Count; i++)
+            {
+                if (zeros[i].index == 0 || zeros[i].position.sqrMagnitude < 1e-12f) continue;
+                bool whorl = SpikeKindLogic.IsWhorl(field.Evaluate, zeros[i].position, zeros[i].index);
+                if (!whorl) spikes.Add(zeros[i]);
+                if (SpikeKindLogic.DrawsTuft(whorl, Vector3.Angle(zeros[i].position, tail), settings.goalRadiusDegrees)) tufts.Add(zeros[i]);
+            }
         }
 
         bool Refine(int tri, Vector3 a, Vector3 b, Vector3 c, int depth, float tinyLength)

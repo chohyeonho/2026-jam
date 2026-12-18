@@ -6,7 +6,7 @@
 
 - 처음엔 꼬리가 없고 털이 뒤섞여 있다. 시작 때 꼬리 모양으로 그려지는 것은 없다.
 - 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 아래 '진척 셈'의 값을 0~1로 자른 것이고 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
-- 털이 뾰족하게 솟는 지점을 궁둥이 쪽 '모을 곳'(값 에셋의 `tailDirection`, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
+- 털이 뾰족하게 솟는 지점을 얼굴의 정반대편 '모을 곳'(`HairyBallGoal.TailOf`가 내는 방향, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
 - 퍼즐로 열렸으면 정리 끝에서 바로 닫지 않는다. `TailPopped`가 울린 뒤에, 안 울려도 정리 끝에서 1.5초(`HairyBallGoal.FinishWaitSeconds`) 뒤에는 `PuzzleFlow.Finish(true)`를 부른다. 꼬리 메시가 없는 씬에서도 같다.
@@ -18,7 +18,7 @@
 - 빗질: `HairyBallBrush`가 붓 반지름 안의 벡터를 끈 쪽으로 돌린다.
 - 영점과 지수: `ZeroFinder`가 삼각형 둘레의 감김수로 영점을 찾고, 지수에 따라 색 구 표지를 둔다(+1 빨강, -1 파랑). 지수 합은 늘 +2다. 처음 장은 기울인 축 a에 대해 Cross(a, n)이고, 영점 둘이 축 두 끝에 지수 +1씩 나온다.
 - 꼬리 목표: `HairyBallGoal`이 꼬리 자리에 초록 표지를 두고, 영점이 바뀔 때마다 꼬리까지의 각거리를 잰다. 지수가 0이 아닌 영점이 모두 목표 반경 안에 들면 정리 끝이다. 진척이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다.
-- 화면 글: `ZeroHud`가 '영점 N개, 지수 합 +S'와 그 아래 '꼬리 P%'를 보인다(달성도. 예전 글은 '모을 곳까지 P%'). 샌드박스로 혼자 열어 정리가 끝나면 '정리 끝'을 더한다. 이 두 줄은 화면 왼쪽 위에 있다. 조작 안내 줄(씬의 ControlsLabel)은 `ZeroHud`가 시작할 때(Awake) 화면 왼쪽 아래 구석으로 옮긴다(앵커와 피벗 왼쪽 아래, 1920x1080 기준 왼쪽과 아래 여백 24픽셀, 왼쪽 아래 맞춤). 바닥 선 아래라 공과 겹치지 않는다. 씬 파일은 그대로다.
+- 화면 글: `ZeroHud`가 화면 왼쪽 위에 달성도 줄 '꼬리 P%'를 보인다(달성도. 예전 글은 '모을 곳까지 P%'). 샌드박스로 혼자 열어 정리가 끝나면 '정리 끝'을 더한다. 수학 값 줄 '영점 N개, 지수 합 +S'는 값 에셋의 `showMathHud`가 켜졌을 때만 달성도 줄 위에 나오고, 기본은 끔이다(두 값 에셋 모두 끔). 달성도 줄과 조작 안내 줄은 이 칸과 상관없이 늘 보인다. 어떤 줄을 넣을지는 `ZeroHud.Compose`(순수 함수)가 정하고, 확인은 `Assets/Editor/Tests/ZeroHudMathLineTests.cs`(EditMode)다. 조작 안내 줄(씬의 ControlsLabel)은 `ZeroHud`가 시작할 때(Awake) 화면 왼쪽 아래 구석으로 옮긴다(앵커와 피벗 왼쪽 아래, 1920x1080 기준 왼쪽과 아래 여백 24픽셀, 왼쪽 아래 맞춤). 바닥 선 아래라 공과 겹치지 않는다. 씬 파일은 그대로다.
 
 ## 조작
 
@@ -29,8 +29,8 @@
 
 - 레퍼런스 영상처럼 정면 고정 시점이다. 1920x1080에서 공 몸통이 화면 너비의 약 41%, 털까지 약 42%다.
 - 배경은 카메라 단색 #101325이고 스카이박스는 없다. 주변광은 낮은 남색 단색이라 오른쪽 아래가 어둡다. 빛은 왼쪽 위 앞에서 온다.
-- 방 그림 배경: `HairyBallBootstrap`이 `BallBackdrop`(판 하나, 'Ball Backdrop')을 실행 때 만든다. 그림은 `Assets/Art/HairyBallBackdrop/hairy_ball_room.jpg`, 재질은 같은 폴더의 `HairyBallBackdrop.mat`(셰이더 `BeforeJam/HairyBall/Backdrop`, 그림 칸 `_MainTex`)이다. 판은 카메라 앞 `backdropDistance`(20)에 카메라를 마주 보고 놓여 화면을 가득 덮고(그림 비율을 지켜 넘치는 쪽을 자른다. 1920x1080에서는 위아래가 15%쯤씩 잘린다), 공의 자식이 아니라 공을 돌려도 고정이다. 깊이를 쓰지 않고 가장 먼저 그려 공과 바닥 줄이 그 위에 온다. 셰이더는 그림의 밝기만 읽어 어두운 곳을 `backdropDarkColor`(101325), 밝은 곳을 `backdropLightColor`(2A3350)로 옮기고, 가는 선은 `backdropLineSpread`(텍스처 3칸)만큼 굵혀 픽셀 처리 뒤에도 한 칸 남짓으로 남긴다. 값 에셋의 `backdropEnabled`를 끄면 예전의 단색 배경이다.
-- 바닥: `BallStageFloor`(뿌리 Stage Floor)가 공 아래 가는 수평선과 납작한 타원 그림자(검정, 알파 0.4)를 실행 때 그린다. 공의 자식이 아니라 공을 돌려도 그림자는 돌지 않는다.
+- 방 그림 배경: `HairyBallBootstrap`이 `BallBackdrop`(판 하나, 'Ball Backdrop')을 실행 때 만든다. 그림은 `Assets/Art/HairyBallBackdrop/hairy_ball_room.jpg`, 재질은 같은 폴더의 `HairyBallBackdrop.mat`(셰이더 `BeforeJam/HairyBall/Backdrop`, 그림 칸 `_MainTex`)이다. 판은 카메라 앞 `backdropDistance`(20)에 카메라를 마주 보고 놓여 화면을 가득 덮고(그림 비율을 지켜 넘치는 쪽을 자른다. 1920x1080에서는 위아래가 15%쯤씩 잘린다), 공의 자식이 아니라 공을 돌려도 고정이다. 깊이를 쓰지 않고 가장 먼저 그려 공과 바닥 줄이 그 위에 온다. 셰이더는 그림의 밝기만 읽어 세 가지로 갈라 팔레트 색 그대로 칠한다: 방 밖(그림의 검정)은 `backdropDarkColor`(101325), 방 바닥(그림의 흰 면)은 `backdropLightColor`(1A2035), 선(그림의 회색 선)은 `backdropLineColor`(244378). 팔레트 색 그대로라 픽셀 처리 뒤에 바닥이 점무늬 없이 한 색으로 칠해지고 선이 그 위에서 읽힌다. 가르는 문턱은 밝기(선형 밝기의 제곱근 0~1)로 방 밖과 방 안 사이 0.04~0.12, 선과 바닥 사이 0.4~0.7이고, 그 사이인 안쪽 벽의 회색에는 선 색이 옅게 섞인다. 선은 둘레 여덟 곳에서 선인 정도가 가장 큰 값을 골라 `backdropLineSpread`(텍스처 1.5칸)만큼 양쪽으로 굵혀 픽셀 처리 뒤에도 1.2~1.8칸으로 남긴다. 값 에셋의 `backdropEnabled`를 끄면 예전의 단색 배경이다.
+- 바닥: `BallStageFloor`(뿌리 Stage Floor)가 공 아래 가는 수평선과 납작한 타원 그림자(검정, 알파 0.4)를 실행 때 그린다. 수평선은 값 에셋의 `stageFloorLine`이 켜져 있을 때만 보이고 기본은 끔이다(방 그림의 바닥과 어긋나서). 그림자는 늘 보인다. `HairyBallBootstrap`이 장면의 `BallStageFloor`에 값 에셋을 넘긴다. 공의 자식이 아니라 공을 돌려도 그림자는 돌지 않는다.
 - 픽셀감: Main Camera의 `RasterRendererSwitch`가 시작할 때 픽셀 렌더러(공용 RasterPixel, 가로 144칸)를 켠다. 숫자 키 전환은 끈다. 화면 뒤처리라 마우스 좌표(ScreenPointToRay)는 바뀌지 않는다.
 - 휠: 가까이, 멀리
 - F1: 확인용 점(빨강, 파랑 영점 표지와 초록 꼬리 표지)을 보이고 숨긴다. 평소에는 숨어 있다(`DebugMarkersToggle`, Bootstrap이 Ball에 붙인다). F2는 소리 설정 창이다.
@@ -60,6 +60,8 @@
 
 픽셀 동그라미 하나가 털을 모을 곳(꼬리 자리, `HairyBallGoal.TailDirection`)에 고정되어 뜬다. 털이 뾰족하게 솟는 지점을 따라다니지 않는다. 공 겉에 붙어 공과 함께 돌고, 처음부터 끝까지(정리가 끝난 뒤에도) 떠 있는다. 플레이어가 솟는 지점을 어디로 모아야 하는지 한눈에 알게 하는 표시이고, 꼬리가 이 동그라미 속에서 나온다. F1로 켜고 끄는 확인용 점과는 따로다.
 
+털을 모을 곳은 얼굴의 정반대편이다. 얼굴의 가운데 방향은 `BallFaceLogic.FaceDirection`(올리지 않은 얼굴 다섯 부분 방향의 평균, 지금 값으로 공 로컬 (0, -0.084, -0.996))이 먼저 정하고, 모을 곳은 그 반대인 `BallFaceLogic.TailDirection`(지금 값 (0, 0.084, 0.996))이다. `HairyBallGoal.TailOf(settings)`가 이 값을 내고 동그라미, 꼬리(`BallCatParts`), 끝 판정, 화살표, 붓의 꼬리 붙잡기, 꼬리 둘레 털이 모두 이 함수를 거친다. 두 씬(HairyBallSandbox, BallCatSandbox)이 같다. 값 에셋의 `tailOppositeFace`(기본 켜짐)가 켜져 있으면 `tailDirection` 칸은 쓰이지 않는다. 얼굴 겹이 없는 고양이 씬만 `HairSurface`가 값 복사본에서 `tailOppositeFace`를 끄고 제 꼬리 방향을 쓴다. 시작할 때는 얼굴이 카메라를 보니 동그라미는 공 뒤쪽이라 보이지 않고, 공을 돌려야(오른쪽 끌기) 보인다. 처음 장의 솟는 지점 둘(`fieldAxis` 두 끝)은 모을 곳에서 74도와 106도쯤 떨어져 있어 처음부터 끝난 것으로 보이지 않는다. 확인은 `Assets/Editor/Tests/TailOppositeFaceTests.cs`(EditMode)다.
+
 - 자리 셈: `Assets/Scripts/HairyBall/Ring/SpikeRingLogic.cs`의 `Visible`이 털을 모을 곳의 방향(공의 로컬), 공의 중심과 돌림과 반지름, 카메라 자리를 받아 보이는 동그라미 목록(0개 또는 1개)을 돌려준다. 그 자리가 카메라에서 보아 공 뒤쪽이면(법선과 카메라 쪽 방향의 각이 85도 이상, 가장자리 여유 5도) 동그라미를 띄우지 않는다. 공을 돌려 앞쪽으로 오면 다시 뜬다.
 - 그리기: `SpikeRingLayer`가 매 프레임 `HairyBallGoal.TailDirection`을 읽어 동그라미를 카메라를 보는 사각형으로 한 메시에 다시 놓는다. 중심은 공 겉의 그 자리다(`Lift` 0, 꼬리 뿌리가 공 겉에 있어 띄우지 않는다). 곡면에 눕지 않는다. 목표(`HairyBallGoal`)가 없는 씬에서는 뜨지 않는다.
 - 그림: 코드로 만든 21x21 픽셀 Texture2D다(필터 Point). 고리 바깥 지름 19픽셀에 흰 선 한 줄(`LinePixels` 1)뿐이고 외곽선은 없으며 속은 투명하다. 그림 한 픽셀이 화면 픽셀 격자(가로 240칸, 공 지름 81칸쯤) 한 칸쯤이라 가는 선으로 보인다. 끊겨 보이면 `LinePixels`를 2까지 올린다.
@@ -79,6 +81,7 @@
 - 느낌표(3x7, #FFF2CE): 영점 찾기가 다시 셀 때, 지수가 0이 아닌 털이 뾰족하게 솟는 지점이 새로 생기거나 20도 넘게 옮겨 갔으면 그 곁에 1초 뜬다. 공 뒤쪽이면 뜨지 않고, 한 번에 셋까지다.
 - 땀방울(3x5)과 당황 얼굴: 지점을 손으로 잡는 조작을 없애 이제 스스로 뜨지 않는다. `CombReactions.ShowSweat`를 부르면 0.8초 뜬다.
 - 십자 반짝이(5x5, #FFF2CE)와 웃는 얼굴: `HairyBallGoal.Cleared` 때 지점 자리와 빗 둘레에 4~5개를 1.2초 띄우고, 그 뒤로 빗은 웃는다.
+- 빗질 소리: `CombSound`가 공을 빗는 동안(`HairyBallBrush.IsCombing`이고 마우스가 움직이는 동안) `Assets/Audio/Stage/HairyBall/combBrush.ogg`를 되풀이해 튼다. 멈추거나 손을 떼면 짧게 줄여 끄고, 다시 빗으면 끊긴 자리부터 잇는다. 일시 정지(시간 배율 0)에는 바로 멈춘다. 크기는 설정 화면의 효과음 볼륨을 따른다. 소리, 크기, 켜고 끄는 시간, 멈춤으로 치기까지의 시간은 `Assets/Resources/HairyBall/CombSoundSettings.asset`(Create > BeforeJam > Comb Sound Settings)에서 바꾼다. 빗이 실행 때 만들어져 인스펙터로 에셋을 받을 자리가 없어 Resources에서 읽는다.
 - 파티클과 화면 흔들림은 쓰지 않는다. 확인용으로 `CombReactions.ShowExclamation`, `ShowSweat`, `ShowSparkle`와 `CombCursor.PinnedScreenPosition`, `CombCursor.PlaceForCheck(자리, 움직임)`을 부를 수 있다.
 
 ## 값 에셋
@@ -117,6 +120,7 @@
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
+| showMathHud | 수학 값과 확인용 글자('영점 N개, 지수 합 +S' 줄)를 화면에 보일지 | 끔 |
 
 기본 꼬리 방향은 처음 영점 두 자리(fieldAxis 두 끝)에서 약 117도와 63도 떨어져 있다.
 
@@ -161,6 +165,7 @@
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
 - `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
+- 달성도는 털이 꼬리 자리로 모인 정도다: 장의 정점마다 털 방향과 그 점에서 꼬리 자리로 가는 겉면 위 방향의 내적(0 아래는 0)을 평균한 몫(`HairyBallGoal.GatheredShare`, `Gathered`)을 `gatherZeroShare`(0.4, 처음 장의 몫이 더 낮으면 그 값)에서 0, `gatherFullShare`(0.75)에서 1로 곧게 이은 값이다(`AchievementFor`). 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 1에 닿으면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
 
@@ -168,7 +173,7 @@
 
 VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
 
-1. 지금 퍼즐 1번이 이 씬을 연다(`PuzzleFlowSettings`의 floor1Scene, 빌드 목록에 들어 있다).
+1. 퍼즐 1번은 이제 이 씬이 아니라 `BallCatSandbox`를 연다(`PuzzleFlowSettings`의 floor1Scene, 아래 '1층과 2층 고양이'). 이 씬은 빌드 목록에 남아 있고 샌드박스로 혼자 열 수 있다. floor1Scene을 `HairyBallSandbox`로 되돌리면 다시 이 씬이 열린다.
 2. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
 
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
@@ -178,7 +183,9 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 
 털난 공 화면에서 지는 길은 하나다. 공간의 왜곡이 플레이어 체력을 깎고, 체력이 다 떨어지면 게임오버다. 시간이 정해진 타임어택이 아니고, 줄어드는 빠르기가 털을 얼마나 정돈했느냐로 정해진다.
 
-- 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.18, 0.77~1)이 낮은 바닥 0.1, 0.18과 0.77에서 계단, 평평한 단(0.18~0.28, 0.66~0.77) 0.45, 가운데 0.5에서 꼭대기 1인 둥근 언덕이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 갈수록 약하다.
+- 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.05, 0.95~1)이 안전 구역이라 정확히 0, 0.05와 0.95에서 계단, 평평한 단(0.05~0.3, 0.7~0.95) 0.45, 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려오는 언덕이다. 좌우가 대칭이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 가면(0.95부터) 0이다. 곡선은 Unity에서 바꿀 수 있고, 키를 모두 지우면 처음 곡선으로 돌아간다.
+- 안전 구역(진행도 0~0.05, 0.95~1): 왜곡이 0이라 체력이 줄지 않고 배경도 전혀 휘지 않는다.
+- 배경 일그러짐과 같은 값: 방 그림 배경이 일그러지는 세기(`BallBackdropWarp.WantedLevel`)는 `WarpLevel.Level`을 그대로 쓴다. 그래서 배경이 휘는 세기와 체력이 줄어드는 빠르기가 늘 같은 값이다. 배경은 그 값을 한 번 더 늦추지 않는다. 왜곡 층이 없거나 `warpHealthEnabled`가 꺼져 있으면 배경은 옛 셈(`BackdropWarpLogic.LevelFor`, 같은 꼴을 식으로 쓴 것)으로 진행도에서 따로 센다. `backdropWarpEnabled`를 끄면 어느 쪽이든 배경은 휘지 않는다.
 - 털을 한 번도 건드리지 않았으면 왜곡은 0이다. 빗질이 장을 바꾼 뒤(`SphereField.Changed`)부터 곡선 값을 쓴다. 정리가 끝나면 0으로 풀린다.
 - 읽는 길: `HairyBallBootstrap.Warp.Level`(부드럽게 따라간 값, `warpFollowSeconds` 0.2초)과 `Warp.Raw`(그 전의 값). 씬에서 찾을 때는 `FindFirstObjectByType<WarpLevel>()`.
 - 체력(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`): 매 프레임 '왜곡 정도 x `warpDrainPerSecond` x 지난 시간'만큼 준다. 총량은 `playerHealthTotal`(100), 빠르기는 초당 2.5(꼭대기에 계속 머물면 40초)다. 둘 다 아직 재지 않고 둔 처음 값이다.
@@ -186,9 +193,11 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 - 화면: 오른쪽 위에 '체력' 글자와 막대. 화면 글의 캔버스에 실행 때 만든다.
 - 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
 
-## 2층 고양이
+## 1층과 2층 고양이
 
-2층 고양이는 이제 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다.
+1층과 2층 고양이는 둘 다 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor1Scene과 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다. 빗질, 목표 판정, 느낌표, 동그라미, 꼬리 자라기는 털난 공과 같은 코드로 돈다.
+생김새는 층 번호로 갈린다(`BallCatLook.ForFloor`, `BallCatParts`의 `BallCatBootstrap.Attach`가 `PuzzleFlow.Number`를 읽는다): 1층은 기본 고양이(Default), 2층은 날씬한 고양이(Slim: 몸이 조금 작고 귀가 길고 꼬리가 길고 가늘다). 퍼즐로 열지 않고 씬을 혼자 열면 Default다.
+털난 공만 고친 것(`HairyBallSandbox.unity`, `HairyBallSettings.asset`)은 1층에 나오지 않으니 `BallCatSandbox.unity`와 `BallCatSettings.asset`에도 같이 넣는다.
 Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새의 본보기로만 남긴다. 아래 글은 그 본보기 씬의 설명이다.
 
 `Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.
@@ -216,7 +225,7 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 털난 공(HairyBallSandbox)의 공 앞면에 픽셀 얼굴이 있다. 눈 둘, 입, 볼 둘이다. 고양이 씬에는 붙지 않는다(고양이는 제 얼굴이 있다).
 
 - 자리(`Face/BallFaceLogic.cs`, 순수 함수): 부분마다 공 로컬의 방향이 상수라 공을 돌리면 얼굴도 같이 돈다. 처음에는 카메라 쪽(로컬 -z)을 본다. 눈은 (±0.22, -0.03), 입은 (0, -0.13), 볼은 (±0.27, -0.11)이고 z는 단위 구가 되게 채운다.
-- 꼬리 피하기: 꼬리 방향(`tailDirection`)이 얼굴의 어느 부분에서 12도 안에 있으면 얼굴을 통째로 위로 돌린다(위 끝 15도). 지금 값에서는 꼬리가 입 아래 3.8도라 8.2도 올린다.
+- 얼굴이 먼저, 꼬리가 그 반대: 얼굴 자리는 꼬리 값에 기대지 않는다. 얼굴의 가운데 방향 `BallFaceLogic.FaceDirection`의 정반대가 털을 모을 곳(`BallFaceLogic.TailDirection`)이다. 예전에는 꼬리가 입 아래 3.8도에 있어 얼굴을 8.2도 올렸지만, 지금은 꼬리가 공 반대편이라 올리지 않는다(`RaiseDegrees`가 0). 얼굴은 기준 그림의 자리(앞면 가운데)에 그대로 있다. 꼬리를 얼굴 12도 안에 따로 줄 때 올리는 순수 함수(`RaiseDegrees`, 위 끝 15도)는 남아 있다.
 - 보이는지: 부분의 법선이 카메라 쪽에서 80도 넘게 벌어지면 그 부분은 그리지 않는다.
 - 그리기(`Face/BallFaceLayer.cs`): 부분마다 카메라를 보는 작은 사각형을 공 겉에서 0.14 띄워 한 메시로 매 프레임 놓는다. 그림은 코드로 만든 13x5칸 Texture2D(Point 필터)다. 눈 4x5칸(어두운 `#1A2035` 네모에 흰 점), 입 4x1칸, 볼 3x2칸(분홍 `#F28B9B`). 한 칸은 공 반지름의 0.027배다.
 - 차례: UI/Default 셰이더에 깊이 판정을 꺼 털 위에 그린다. renderQueue는 2990이라 동그라미(3020)와 화살표보다 아래에 온다.
@@ -240,16 +249,24 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 | `tailCurl` | 꼬리 끝이 위로 말리는 정도 | 0.5 | 0.35 | 0.7 |
 
 - 셈(`Cat/BallCatLogic.cs`, 순수 함수): 귀 방향은 꼭대기(+y)에서 좌우로 벌리고 앞으로 기울인 단위 벡터다. 귀는 원뿔이다: 밑면 둘레 12각, 끝 아래(높이의 82%)에 작은 고리 하나, 꼭짓점 하나라 귀 하나에 정점 25개, 두 귀 한 메시에 50개다. 밑면 가운데는 구 겉에서 0.08 안에 묻힌다. 꼬리는 마디 8개, 둘레 8각의 대롱이다(정점 73개). 꼬리 방향으로 뻗다 끝이 위(+y 쪽)로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 오므린다. 뿌리는 구 겉에서 0.1 안에 묻힌다.
-- 꼬리가 자라기: 꼬리는 처음에 없다. `BallCatParts`가 매 프레임 `HairyBallGoal.TailShown`(보이는 길이 몫 0~1)을 읽어, 꼬리 방향(`HairyBallGoal.TailDirection`)의 뿌리에서 그 몫만큼의 길이로 대롱 메시의 정점을 다시 놓는다(`BallCatLogic.TailMesh(look, 방향, 몫)`). 굵기는 그대로이되 아주 짧을 때만 가늘다(`TailThickness`: 몫 0에서 0.6배, 0.3부터 제 굵기). 끝이 말리는 각도 몫에 비례해 짧을 때는 곧다. 한 번에 튀어나오던 연출(TailPop)은 없앴다.
+- 꼬리가 자라기: 꼬리는 처음에 없다. `BallCatParts`가 매 프레임 `HairyBallGoal.TailShown`(보이는 길이 몫 0~1)을 읽어, 꼬리 방향(`HairyBallGoal.TailDirection`)의 뿌리에서 그 몫만큼의 길이로 대롱 메시의 정점을 다시 놓는다(쉬는 모양은 `BallCatLogic.TailMesh(look, 방향, 몫)`과 같다). 굵기는 그대로이되 아주 짧을 때만 가늘다(`TailThickness`: 몫 0에서 0.6배, 0.3부터 제 굵기). 끝이 말리는 각도 몫에 비례해 짧을 때는 곧다. 한 번에 튀어나오던 연출(TailPop)은 없앴다.
+- 꼬리가 흔들리기(`Cat/TailChainLogic.cs`, 순수 함수): 꼬리는 길이가 고정된 마디 7개의 사슬이다. 로프가 아니라 탄성 있는 가는 막대에 가깝다. 물리 엔진 관절이 아니라 스크립트 셈이고 중력은 없다. 상태는 마디마다 단위 방향과 각속도뿐이고(`TailChainState`), 마디 자리는 뿌리에서부터 방향 x 마디 길이(자란 길이를 마디 수로 나눈 값)를 차례로 더해 조립하니 길이는 늘 고정이다. 첫 마디는 꼬리 자리의 바깥 방향(공 겉 법선)에 고정이라 공과 함께 바로 돈다. 나머지 마디는 월드 좌표에 방향을 기억했다가, 부모 마디를 따라 도는 쉬는 꼴(`BallCatLogic.TailRestPoints`의 이웃 마디 사이 꺾임: 끝이 말리는 자세)로 당기는 스프링 댐퍼로 따라온다. 진동수와 감쇠비는 뿌리 쪽 값에서 끝 값으로 마디를 따라 고르게 바뀐다. 이웃 마디 사이 각도가 제한을 넘으면 방향을 제한 안으로 되돌리고 그쪽으로 나가던 각속도를 죽인다. 마디 끝이 공 안이면 방향에서 공 쪽 몫을 빼 마디가 공을 파고들지 않게 한다(각도 제한과 다투면 이쪽이 이긴다). 셈은 고정 걸음 1/120초로만 하고 남는 시간은 다음 프레임으로 넘긴다. 한 프레임에 여덟 걸음까지만 밟고 그보다 밀린 시간은 버린다. 쉬는 꼴과의 각도 차가 0.001라디안, 각속도가 초당 0.03라디안 아래면 쉬는 꼴에 놓고 재운다(잔떨림 없음). 꼬리가 길이 0에서 자라기 시작할 때는 방향을 쉬는 꼴로, 각속도를 0으로 초기화한다. `BallCatParts`가 `LateUpdate`에서 월드 좌표로 셈하고, 마디 자리를 부드러운 곡선으로 이어 대롱의 정점을 매 프레임 다시 놓는다(`BallCatLogic.WriteTailAlong`). 꼬리의 재질은 몸(Body)의 것이라 색과 픽셀화가 공과 같다.
+- 흔들림 값(`HairyBallSettings`의 '꼬리 흔들림' 칸. `HairyBallSettings.asset`과 `BallCatSettings.asset`이 같은 값이고, 에셋이 없으면 `TailChainTuning.Default`): 마디 수 `tailSwayNodes` 7, 뿌리 쪽 진동수 `tailSwayRootHz` 6.5 Hz, 끝 진동수 `tailSwayTipHz` 3.5 Hz, 뿌리 쪽 감쇠비 `tailSwayRootDamping` 0.75, 끝 감쇠비 `tailSwayTipDamping` 0.55, 뿌리 쪽 각도 제한 `tailSwayRootLimitDegrees` 18도, 끝 쪽 각도 제한 `tailSwayTipLimitDegrees` 32도, 초당 걸음 수 `tailSwayStepsPerSecond` 120, 프레임당 걸음 한도 `tailSwayMaxSteps` 8. 너무 흐물거리면 진동수를 올리고 각도 제한을 줄인다. 여러 번 출렁이면 감쇠비를 올린다. 값은 웹 검색 답의 시작값이고 화면에서 맞춘 값이 아니다. 꼬리 길이(`BallCatLook.tailLength`)는 공 반지름의 0.9배 그대로다. 확인은 `Assets/Editor/Tests/TailChainLogicTests.cs`(EditMode): 마디 길이가 늘 지켜지는지, 첫 마디가 법선에서 벗어나지 않는지, 이웃 각도가 제한을 넘지 않는지, 공을 급히 돌리고 멈추면 끝이 0.5초 안에 쉬는 꼴을 한 번 넘어갔다가 1초 안에 가라앉아 자는지, 어떤 마디도 공 안으로 들어가지 않는지, 길이 0에서 자랄 때 쉬는 꼴과 각속도 0인지, 프레임이 0.2초여도 값이 온전한지를 본다.
 - 붙이기(`Cat/BallCatParts.cs`): 공(Ball)의 자식으로 'Cat Ears'와 'Cat Tail'을 만들고 몸(Body)의 재질을 그대로 쓴다. 자식이라 공을 돌리면 같이 돈다. `look`을 바꾸고 `Rebuild()`를 부르면 다시 만든다. `bodyScale`은 공 transform의 처음 크기에 곱한다(`scaleBall`을 끄면 곱하지 않는다). 붓은 맞은 점을 공 로컬로 바꿔 쓰고 얼굴은 공 크기를 읽으니 공이 커져도 따라온다. 카메라 거리는 그대로라 화면에서 공이 그만큼 크거나 작게 보인다. 확인용으로 `ShowTailForCheck()`가 달성도와 상관없이 꼬리를 끝까지 자라게 한다.
 - 씬(`BallCatBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 있고 그 씬(아니면 활성 씬)의 이름이 'BallCat'으로 시작하면 그 공에 `BallCatParts`를 붙인다. 이름이 그렇지 않은 털난 공 씬(HairyBallSandbox)에는 귀를 끈 본보기 `BallCatLook.Ball`로 붙여 꼬리만 두고, 형 이름이 `HairSurface`인 컴포넌트가 있는 씬(HairyCatSandbox)에는 붙이지 않는다. 두 번 붙이지 않는다. 이름 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default다.
 - 확인: `Assets/Editor/Tests/BallCatLogicTests.cs`(EditMode).
 
-## 솟는 지점이 새로 보일 때의 느낌표
+## 털을 더 빗어야 하는 곳의 느낌표
 
-- 언제: 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)이 앞에서 새로 보이게 된 순간이다. 전에는 없던 자리에 생겼거나, 공 뒤쪽에 있다가 공을 돌려 앞쪽에 나타난 때다. 씬이 열릴 때 이미 보이는 지점에는 띄우지 않는다(시작 0.5초 뒤부터). 한 번에 하나만 뜨고, 정리가 끝난 뒤와 빗의 반응 그림(`CombReactions`)이 떠 있는 동안에는 뜨지 않는다. 같은 지점에는 3초 안에 다시 뜨지 않는다.
-- 셈(`Reactions/SpikeExclaimLogic.cs`, 순수 함수): `NewlySeen`이 전과 이번의 '앞에서 보이는 지점 목록'(공 로컬 자리)을 받아, 전 목록의 어느 지점과도 15도 안에 있지 않은 지점을 돌려준다. 공 로컬 자리로 견주니 끌려 조금씩 옮겨 가는 지점은 같은 지점이고, 뒤에서 앞으로 온 지점은 새것이다. 앞인지는 동그라미와 같은 판정(`SpikeRingLogic.Faces`, 가장자리 여유 5도)이다. 영점 찾기가 한두 프레임 지점을 놓쳐도 다시 뜨지 않게, 0.3초 안에 보였던 지점은 전 목록에 남긴다.
-- 그림(`Reactions/SpikeExclaim.cs`): 흰 몸(3x7칸)에 어두운 테두리(#301F32)를 두른 5x9칸 픽셀 느낌표다. Point 필터, 빗과 같은 픽셀 배율(`CombCursor.ScaleFor`)로 ScreenSpaceOverlay에 띄운다. 지점의 동그라미 바로 위 화면 자리에 0.8초 떠 있고, 처음 0.25초에 3칸 튀어 올랐다 내려온다.
+느낌표는 털을 더 빗어야 하는 곳 위에 계속 떠 있는 표시다. 그곳이 다 빗어지면 사라진다. 잠깐 떴다 사라지는 표시가 아니다.
+
+- 어디에: 목표 판정(`HairyBallGoal`)이 모자라다고 보는 곳이다. 판정은 '털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)이 모두 꼬리 자리에서 목표 반경(`goalRadiusDegrees`) 안에 들었는가' 하나만 보니, 더 빗어야 하는 곳은 꼬리 자리 둘레 밖에 남은 솟는 지점이다. 꼬리 자리는 `HairyBallGoal.TailDirection`, 반경은 `HairyBallGoal.GoalRadiusDegrees`에서 읽는다.
+- 안 뜨는 곳: 꼬리 방향에서 `SpikeExclaimLogic.InsideDegrees` 안의 지점. 목표 반경(15도)과 꼬리 자리 동그라미 속의 각반지름(asin(`SpikeRingLogic.HoleDiameterPerBall`), 약 12.0도) 가운데 큰 쪽이라 지금은 15도다. 판정이 닿았다고 보는 지점에도, 동그라미 속에 든 지점에도 뜨지 않는다.
+- 몇 개: 꼬리 자리에서 먼 지점부터 `SpikeExclaimLogic.MaxMarks`(3)개까지다. 너무 느슨 6, 너무 빡빡 1, 중간 3. 서로 15도 안에 붙은 지점은 하나로 센다.
+- 떠 있는 동안: 그 지점이 꼬리 자리 안으로 들어올 때까지 계속 떠 있고, 지점이 움직이면 프레임마다 따라간다. 지점이 공 뒤쪽으로 돌아가면 숨고 앞으로 오면 다시 보인다. 정리가 끝나면(`IsCleared`) 하나도 없다. 빗의 반응 그림(`CombReactions`)이 떠 있어도 그대로 떠 있다. 빗의 느낌표(지점이 새로 생기거나 20도 넘게 옮겨 갔을 때 1초)는 지점 자리에서 오른쪽 위로 빗 픽셀 (4, 6)만큼 비킨 곳에 따로 뜨고, 이 느낌표는 지점에서 공 밖 쪽으로 나간 곳에 뜬다. 지점이 공 가운데의 오른쪽 위에 있을 때는 그 1초 동안 둘이 가까이 놓일 수 있다.
+- 셈(`Reactions/SpikeExclaimLogic.cs`, 순수 함수): `NeedsComb`이 영점 목록과 꼬리 방향을 받아 더 빗어야 하는 곳(공 로컬 자리)을 먼 것부터 돌려준다. `Track`이 느낌표 칸(`SpikeExclaimMark`, `MaxMarks`개)을 그 목록에 맞춘다: 칸에서 15도(`SameDegrees`) 안의 지점은 그 칸이 따라가고, 맞는 칸이 없는 지점은 빈 칸에 새로 나타난다. 영점 찾기가 한두 프레임 지점을 놓쳐도 깜빡이지 않게, 지점이 잡히지 않아도 0.3초(`HoldSeconds`)는 칸을 남긴다. 앞인지는 `InFront`가 동그라미와 같은 판정(`SpikeRingLogic.Faces`, 가장자리 여유 5도)으로 가린다.
+- 그림(`Reactions/SpikeExclaim.cs`): 가는 세로 막대와 그 아래 점으로 된 3x8칸 픽셀 느낌표다. 흰 몸은 폭 1칸(높이 4칸 막대, 1칸 띄고, 1칸 점)이고 어두운 테두리(#301F32) 1칸을 두른다. Point 필터로 ScreenSpaceOverlay에 띄운다. 한 칸은 화면의 픽셀 격자 한 칸에 맞춘다(`SpikeExclaimLogic.MarkScale`: 화면 너비 / 카메라의 `RasterRendererSwitch`가 든 픽셀 재질의 `_GridWidth`, 1920 너비에 240칸이면 8픽셀). 격자를 알 수 없으면 빗 배율(`CombCursor.ScaleFor`)의 절반(올림, 최소 1)이다. 그림 오브젝트는 `MaxMarks`개를 미리 만들어 두고 켜고 끄기만 한다. 처음 나타날 때 한 번만 0.25초에 3칸 튀어 올랐다 내려온다(뒤쪽에 숨었다 다시 보일 때는 튀지 않는다).
+- 자리(`SpikeExclaimLogic.MarkCenter`, 순수 함수): 느낌표 가운데는 솟는 지점의 화면 자리에서, 공 가운데의 화면 자리에서 그 지점으로 가는 방향(공 밖 쪽)으로 공 화면 지름의 0.06 + 느낌표 높이의 절반만큼 나간 곳이다. 곧 지점 바로 곁, 공 밖 쪽이다. 지점이 공 한복판(지름의 0.05 안)이면 위쪽으로 나간다. 왼쪽 아래 모서리를 칸의 배수 자리에 맞춰 화면의 픽셀 격자와 줄이 맞는다.
 - 붙이기(`SpikeExclaimBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공이 있으면 스스로 붙는다. 고양이용 `HairSurface`가 있는 씬에는 붙지 않는다. 씬 파일은 그대로다.
 - 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`(EditMode).
 

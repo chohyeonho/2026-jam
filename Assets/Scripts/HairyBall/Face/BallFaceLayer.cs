@@ -19,8 +19,6 @@ namespace BeforeJam.HairyBall
         static readonly Color32 Clear = new Color32(0x1A, 0x20, 0x35, 0);
 
         Transform ball;
-        HairyBallGoal goal;
-        int goalLookFrame = -1000;
         Mesh mesh;
         Material material;
         Texture2D texture;
@@ -44,8 +42,8 @@ namespace BeforeJam.HairyBall
             worldCenter = Vector3.zero;
             radiusDegrees = 0f;
             if (ball == null) return false;
-            Vector3 tail = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
-            BallFaceLogic.Zone(tail, out Vector3 local, out radiusDegrees);
+            // 얼굴이 먼저다: 꼬리 자리는 얼굴의 정반대(BallFaceLogic.TailDirection)라 얼굴을 올리지 않는다.
+            BallFaceLogic.Zone(BallFaceLogic.TailDirection, out Vector3 local, out radiusDegrees);
             worldCenter = ball.rotation * local;
             return true;
         }
@@ -53,8 +51,6 @@ namespace BeforeJam.HairyBall
         public void Init(Transform ball)
         {
             this.ball = ball;
-            goal = null;
-            goalLookFrame = -1000;
             Build();
         }
 
@@ -119,12 +115,6 @@ namespace BeforeJam.HairyBall
                 Destroy(gameObject); // 공이 사라졌다
                 return;
             }
-            if (goal == null && Time.frameCount - goalLookFrame >= 30)
-            {
-                goalLookFrame = Time.frameCount;
-                goal = ball.GetComponent<HairyBallGoal>();
-                if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
-            }
             Camera cam = ViewCamera();
             if (cam == null)
             {
@@ -140,8 +130,8 @@ namespace BeforeJam.HairyBall
             if (mesh == null || ball == null || cam == null) return;
             float radius = ball.lossyScale.x;
             Transform view = cam.transform;
-            // 꼬리 방향은 읽기만 한다. 목표가 아직 없으면 HairyBallGoal.TailOf(null)의 기본값(로컬 -z)이다.
-            Vector3 tail = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
+            // 얼굴 자리는 꼬리 값에 기대지 않는다. 꼬리 자리가 얼굴의 정반대(BallFaceLogic.TailDirection)로 정해진다.
+            Vector3 tail = BallFaceLogic.TailDirection;
             BallFaceLogic.Place(ball.position, ball.rotation, radius, tail, view.position, view.forward, cam.orthographic, spots);
 
             vertices.Clear();

@@ -75,5 +75,13 @@ namespace BeforeJam.HairyBall
             if (sceneName.EndsWith("Slim", System.StringComparison.Ordinal)) return Slim;
             return Default;
         }
+
+        /// <summary>퍼즐 층 번호로 본보기를 바꾼다. 1층과 2층이 같은 씬(BallCatSandbox)을 열어도 달라 보이게, 2층에서 기본 고양이(Default)는 날씬한 고양이(Slim)가 된다.
+        /// 그 밖의 층, 퍼즐로 열리지 않은 때(floor 0), 씬 이름으로 이미 고른 Chubby와 Slim, 귀 없는 Ball은 그대로 돌려준다.</summary>
+        public static BallCatLook ForFloor(BallCatLook look, int floor)
+        {
+            if (look == null || floor != 2 || look.name != "Default") return look;
+            return Slim;
+        }
     }
 }

@@ -1,5 +1,6 @@
 // 공간의 왜곡 정도(WarpLevelLogic, WarpLevel)와 플레이어 체력(PlayerHealthLogic, PlayerHealth)을 확인한다:
-// 털을 건드리기 전에는 왜곡이 0이고 체력이 줄지 않는다, 곡선은 가운데가 가장 높고 양 끝이 낮고 그 사이에 평평한 단이 있다,
+// 털을 건드리기 전에는 왜곡이 0이고 체력이 줄지 않는다, 곡선은 가운데가 가장 높고 양 끝(안전 구역)이 정확히 0이고 그 사이에 평평한 단이 있다,
+// 안전 구역에서는 체력이 줄지 않는다, 배경 일그러짐이 왜곡 층의 값을 읽는다,
 // 왜곡이 클수록 체력이 빨리 준다, 체력은 0에서 멈추고 실패는 한 번만 난다, 정리가 끝나면 줄지 않는다, 빈 곡선이면 처음 곡선을 쓴다.
 using BeforeJam.Flow;
 using BeforeJam.HairyBall;
@@ -17,13 +18,110 @@ public class WarpHealthTests
         for (int i = 0; i <= 100; i++)
             Assert.LessOrEqual(WarpLevelLogic.Evaluate(curve, i / 100f), peak + 1e-4f, "진행도 " + i);
 
-        Assert.Less(WarpLevelLogic.Evaluate(curve, 0.05f), 0.2f);
-        Assert.Less(WarpLevelLogic.Evaluate(curve, 0.95f), 0.2f);
+        // 안전 구역(0~0.05, 0.95~1)은 정확히 0이다.
+        Assert.AreEqual(0f, WarpLevelLogic.Evaluate(curve, 0f));
+        Assert.AreEqual(0f, WarpLevelLogic.Evaluate(curve, 0.03f));
+        Assert.AreEqual(0f, WarpLevelLogic.Evaluate(curve, 0.97f));
+        Assert.AreEqual(0f, WarpLevelLogic.Evaluate(curve, 1f));
+        // 평평한 단.
         Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(curve, 0.2f), 0.02f);
-        Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(curve, 0.7f), 0.02f);
-        // 언덕은 단보다 높다.
-        Assert.Greater(WarpLevelLogic.Evaluate(curve, 0.4f), 0.5f);
-        Assert.Greater(WarpLevelLogic.Evaluate(curve, 0.58f), 0.5f);
+        Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(curve, 0.8f), 0.02f);
+        Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(curve, 0.1f), 0.02f);
+        Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(curve, 0.9f), 0.02f);
+        // 언덕은 단보다 높고 꼭대기보다 낮다.
+        foreach (float p in new[] { 0.4f, 0.6f })
+        {
+            float v = WarpLevelLogic.Evaluate(curve, p);
+            Assert.Greater(v, 0.45f + 0.01f, "진행도 " + p);
+            Assert.Less(v, 1f - 0.01f, "진행도 " + p);
+        }
+    }
+
+    [Test]
+    public void Curve_MatchesTheBackdropFallbackFormula()
+    {
+        // 왜곡 층이 없을 때 배경이 쓰는 옛 셈(BackdropWarpLogic.LevelFor)과 처음 곡선은 같은 꼴이다. 계단 자리(0.05, 0.95)만 뺀다.
+        AnimationCurve curve = WarpLevelLogic.DefaultCurve();
+        for (int i = 0; i <= 100; i++)
+        {
+            if (i == 5 || i == 95) continue;
+            float p = i / 100f;
+            Assert.AreEqual(BackdropWarpLogic.LevelFor(p), WarpLevelLogic.Evaluate(curve, p), 2e-3f, "진행도 " + i);
+        }
+    }
+
+    [Test]
+    public void SafeZones_DoNotDrainHealth()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var host = new GameObject("WarpSafeZoneTest");
+        bool wasRunning = PuzzleFlow.IsRunning;
+        try
+        {
+            PuzzleFlow.IsRunning = false;
+            WarpLevel warp = WarpLevel.Attach(host, settings, null, null);
+            PlayerHealth player = PlayerHealth.Attach(host, settings, warp, null, null);
+            warp.MarkTouched();
+
+            // 앞 안전 구역(진행도 0.03): 털을 건드린 뒤에도 왜곡 0, 체력 그대로.
+            for (int i = 0; i < 20; i++)
+            {
+                warp.Step(1f, 0.03f, false);
+                player.Tick(10f);
+            }
+            Assert.AreEqual(0f, warp.Level);
+            Assert.AreEqual(settings.playerHealthTotal, player.Health);
+
+            // 뒤 안전 구역(진행도 0.97)도 같다.
+            for (int i = 0; i < 20; i++)
+            {
+                warp.Step(1f, 0.97f, false);
+                player.Tick(10f);
+            }
+            Assert.AreEqual(0f, warp.Level);
+            Assert.AreEqual(settings.playerHealthTotal, player.Health);
+
+            // 안전 구역을 벗어나면(진행도 0.2, 단 0.45) 준다.
+            warp.Step(5f, 0.2f, false);
+            Assert.AreEqual(0.45f, warp.Level, 0.02f);
+            player.Tick(4f);
+            Assert.Less(player.Health, settings.playerHealthTotal);
+        }
+        finally
+        {
+            PuzzleFlow.IsRunning = wasRunning;
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [Test]
+    public void Backdrop_ReadsTheWarpLayer_WhenThereIsOne()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var host = new GameObject("BackdropWarpSourceTest");
+        try
+        {
+            WarpLevel warp = WarpLevel.Attach(host, settings, null, null);
+            BallBackdropWarp backdropWarp = host.AddComponent<BallBackdropWarp>();
+            backdropWarp.Init(null, null, null, null, settings, null);
+
+            // 왜곡 층을 잇기 전에는 옛 셈이다.
+            Assert.IsFalse(backdropWarp.ReadsWarpLevel);
+            backdropWarp.UseWarpLevel(warp);
+            Assert.IsTrue(backdropWarp.ReadsWarpLevel);
+            // 왜곡과 체력을 끄면 옛 셈으로 돌아간다.
+            settings.warpHealthEnabled = false;
+            Assert.IsFalse(backdropWarp.ReadsWarpLevel);
+            settings.warpHealthEnabled = true;
+            backdropWarp.UseWarpLevel(null);
+            Assert.IsFalse(backdropWarp.ReadsWarpLevel);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(settings);
+        }
     }
 
     [Test]
@@ -32,7 +130,7 @@ public class WarpHealthTests
         Assert.AreEqual(1f, WarpLevelLogic.Evaluate(null, 0.5f), 1e-3f);
         Assert.AreEqual(1f, WarpLevelLogic.Evaluate(new AnimationCurve(), 0.5f), 1e-3f);
         Assert.AreEqual(0.45f, WarpLevelLogic.Evaluate(new AnimationCurve(), 0.2f), 0.02f);
-        Assert.Less(WarpLevelLogic.Evaluate(new AnimationCurve(), 0.95f), 0.2f);
+        Assert.AreEqual(0f, WarpLevelLogic.Evaluate(new AnimationCurve(), 0.97f));
 
         // 값 에셋의 처음 곡선은 비어 있지 않다.
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();

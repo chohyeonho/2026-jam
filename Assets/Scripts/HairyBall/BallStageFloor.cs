@@ -1,4 +1,5 @@
 // 털난 공 무대의 바닥: 공 아래를 지나는 가는 수평선 하나와 공 바로 아래 납작한 타원 그림자.
+// 수평선은 값 에셋의 stageFloorLine이 켜져 있을 때만 보인다(방 그림 배경과 어긋나 기본은 끔). 그림자는 늘 보인다.
 // 레퍼런스 영상처럼 바닥면은 그리지 않고 선과 그림자로만 바닥을 알린다.
 // 공의 자식이 아니라 따로 있어서 공을 돌려도 그림자는 돌지 않는다. 메시는 실행 때 만든다.
 using UnityEngine;
@@ -26,16 +27,36 @@ namespace BeforeJam.HairyBall
 
         Transform line;
         Transform shadow;
+        HairyBallSettings settings;
+
+        /// <summary>값 에셋을 받는다. 가로 줄은 값 에셋의 stageFloorLine이 켜져 있을 때만 보이고, 받지 않으면 보이지 않는다. 그림자는 늘 보인다.</summary>
+        public void Init(HairyBallSettings source)
+        {
+            settings = source;
+            ShowLine();
+        }
+
+        void ShowLine()
+        {
+            if (line == null) return;
+            bool on = settings != null && settings.stageFloorLine;
+            if (line.gameObject.activeSelf != on) line.gameObject.SetActive(on);
+        }
 
         void Awake()
         {
             Material material = MakeMaterial();
             line = MakePart("FloorLine", LineMesh(), material, 1);
             shadow = MakePart("BallShadow", ShadowMesh(), material, 0);
+            ShowLine();
             Follow();
         }
 
-        void LateUpdate() => Follow();
+        void LateUpdate()
+        {
+            ShowLine();
+            Follow();
+        }
 
         void Follow()
         {

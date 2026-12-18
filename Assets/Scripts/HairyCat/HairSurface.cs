@@ -135,6 +135,7 @@ namespace BeforeJam.HairyCat
             }
             // 1층 값 에셋은 그대로 두고, 복사본의 꼬리 방향과 꼬리 목표 반경만 이 고양이에 맞게 바꾼다.
             HairyBallSettings runtime = Instantiate(settings);
+            runtime.tailOppositeFace = false; // 이 고양이는 얼굴 겹이 없다. 꼬리 자리는 고양이의 꼬리 쪽이다.
             runtime.tailDirection = tail;
             if (goalRadiusDegrees > 0f) runtime.goalRadiusDegrees = goalRadiusDegrees;
             tailRadius = Mathf.Max(1f, runtime.tailRadiusDegrees);

@@ -22,16 +22,16 @@ namespace BeforeJam.HairyBall
         [Range(0f, 1f)] public float strandCurl = 0.3f;
 
         [Header("솟는 털 (털이 뾰족하게 솟는 지점의 긴 가닥 층)")]
-        [Tooltip("지수가 0이 아닌 영점마다 한 점에서 솟는, 둘레 털보다 길고 어두운(#301F32) 가닥 수. 너무 느슨 3(한두 가닥 삐친 털로 보인다), 너무 빡빡 10(검은 덤불), 중간 6.")]
-        [Range(0, 12)] public int spikeStrandCount = 6;
+        [Tooltip("튀어나온 곳마다 한 뿌리에서 솟는 올 수. 긴 올 하나와 양옆의 짧은 올들이 한쪽으로 함께 기운다. 다섯을 넘는 값은 다섯으로 그린다. 너무 느슨 1(삐친 올 하나라 눈에 안 띈다), 너무 빡빡 5보다 큰 값(더 늘지 않는다), 중간 5(긴 올 하나와 짧은 올 넷).")]
+        [Range(0, 12)] public int spikeStrandCount = 5;
         [Tooltip("솟는 가닥 길이 배율(가닥 기본 길이에 곱한다). 솟는 털은 둘레 털보다 길다. 곱한 길이는 0.13(HairSpikeLogic.MaxLength)을 넘지 않고, 가닥 기본 길이의 1.25배보다 짧아지지도 않는다. 너무 느슨 1.2(둘레 털에 묻힌다), 너무 빡빡 3(한도에 걸려 더 길어지지 않는다), 중간 1.7(가닥 기본 길이 0.075에서 0.13쯤).")]
         [Min(1f)] public float spikeLengthScale = 1.7f;
-        [Tooltip("솟는 가닥이 바깥쪽 축에서 벌어지는 몫. 너무 느슨 0.9(부채처럼 누워 솟아 보이지 않는다), 너무 빡빡 0.12(가닥이 겹쳐 바늘 하나), 중간 0.45.")]
+        [Tooltip("이제 쓰지 않는다. 솟는 올은 사방으로 벌어지지 않고 한쪽으로 함께 기운다(기울기와 벌어짐은 HairSpikeLogic.TuftTilt, TuftSpread). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Range(0f, 1.5f)] public float spikeFan = 0.45f;
-        [Tooltip("솟는 가닥 뿌리 너비(구 반지름 1 기준). 너무 느슨 0.018(144칸에서 반 칸이라 끊긴다), 너무 빡빡 0.06(검은 판), 중간 0.035(약 한 칸).")]
+        [Tooltip("솟는 가닥 뿌리 너비(구 반지름 1 기준). 너무 느슨 0.018(144칸에서 반 칸이라 끊긴다), 너무 빡빡 0.06(올이 붙어 판 하나), 중간 0.035(약 한 칸).")]
         [Min(0f)] public float spikeWidth = 0.035f;
-        [Tooltip("털이 뾰족하게 솟는 지점 둘레(swirlRadiusDegrees 안) 털의 색 띠를 어두운 쪽(#A13F50, #653149)으로 미는 값. 그 지점 한가운데에서 이 값만큼, 반경 끝에서 0만큼 민다. 0.12쯤이 한 띠다. 너무 느슨 0.05(둘레 털과 색이 같아 솟는 자리가 안 읽힌다), 너무 빡빡 0.5(밝은 쪽에서도 가장 어두운 색 얼룩), 중간 0.3(두 띠 반쯤).")]
-        [Range(0f, 0.6f)] public float spikeDarken = 0.3f;
+        [Tooltip("털이 퍼지거나 모여 솟는 곳 둘레(swirlRadiusDegrees 안) 털의 색 띠를 어두운 쪽(A13F50, 653149)으로 미는 값. 그 곳 한가운데에서 이 값만큼, 반경 끝에서 0만큼 민다. 털이 빙 돌기만 하는 지점 둘레는 밀지 않는다. 0.12쯤이 한 띠다. 너무 느슨 0.03(둘레 털과 색이 같아 뿌리 둘레가 안 읽힌다), 너무 빡빡 0.3(두 띠 반이라 어두운 얼룩이 도장처럼 찍힌다), 중간 0.12(한 띠).")]
+        [Range(0f, 0.6f)] public float spikeDarken = 0.12f;
 
         [Header("털 모습 재질")]
         [Tooltip("공 몸(Body)에 실행 때 입히는 바탕 털 재질(빛 띠 다섯 색과 작은 점, 짧은 획). 비우면 장면의 재질을 그대로 둔다.")]
@@ -42,18 +42,18 @@ namespace BeforeJam.HairyBall
         [Header("배경 (방 그림)")]
         [Tooltip("방 그림 배경을 켠다. 끄면 카메라 단색 배경만 보인다.")]
         public bool backdropEnabled = true;
-        [Tooltip("배경으로 까는 방 그림. 밝기만 쓰고 색은 아래 두 색으로 옮긴다. 비우면 배경 판을 만들지 않는다.")]
+        [Tooltip("배경으로 까는 방 그림. 밝기만 쓰고 색은 방 밖 색, 바닥 색, 선 색(backdropLineColor) 셋으로 옮긴다. 비우면 배경 판을 만들지 않는다.")]
         public Texture2D backdropTexture;
         [Tooltip("배경 판의 재질(그림 한 장을 _MainTex 칸으로 읽는다). 실행 때 복사해 쓴다. 비우면 BeforeJam/HairyBall/Backdrop 셰이더를 찾아 쓴다.")]
         public Material backdropMaterial;
-        [Tooltip("그림의 어두운 곳(검은 바탕과 선)이 옮겨 갈 색. 카메라 배경색 101325와 같게 두면 방 밖이 배경에 녹는다.")]
+        [Tooltip("방 밖(그림의 검은 바탕)이 옮겨 갈 색. 카메라 배경색 101325와 같게 두면 방 밖이 배경에 녹는다.")]
         public Color backdropDarkColor = new Color(0.063f, 0.075f, 0.145f, 1f);
-        [Tooltip("그림의 밝은 곳(흰 바닥)이 옮겨 갈 색. 1A2035보다 조금 밝은 남색 2A3350. 너무 느슨 1A2035(바닥과 선이 거의 안 갈린다), 너무 빡빡 4A5580(바닥이 밝아 공의 어두운 쪽과 털이 묻힌다), 중간 2A3350.")]
-        public Color backdropLightColor = new Color(0.165f, 0.2f, 0.314f, 1f);
-        [Tooltip("밝은 곳이 밝은 색까지 가는 몫 0~1. 0이면 그림이 안 보이고 1이면 흰 곳이 밝은 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
+        [Tooltip("방 바닥(그림의 흰 면)이 옮겨 갈 색. 팔레트의 어두운 남색 1A2035 그대로 두면 픽셀 처리 뒤에 점무늬 없이 한 색으로 칠해진다. 팔레트에 없는 색(예: 2A3350)을 넣으면 남색과 자주색 점무늬가 되어 선이 묻힌다.")]
+        public Color backdropLightColor = new Color(0.102f, 0.1255f, 0.2078f, 1f);
+        [Tooltip("방 그림이 보이는 몫 0~1. 0이면 그림이 안 보이고 1이면 바닥과 선이 제 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
         [Range(0f, 1f)] public float backdropStrength = 1f;
-        [Tooltip("그림의 가는 선을 굵히는 거리(텍스처 칸). 가로 240칸 픽셀 처리에서 한 칸은 텍스처 8.5칸쯤이고 선은 3.5칸쯤이라 그대로면 끊긴다. 너무 느슨 0(선이 끊긴다), 너무 빡빡 6(선이 띠가 되고 가구가 뭉개진다), 중간 3(선이 한 칸 남짓).")]
-        [Range(0f, 6f)] public float backdropLineSpread = 3f;
+        [Tooltip("그림의 선을 양쪽으로 굵히는 거리(텍스처 칸). 그림은 가로 2048칸이 화면 가로 1920에 깔리고 픽셀 처리 한 칸은 화면 4.5픽셀이라, 한 칸은 텍스처 4.8칸쯤이다. 선은 4~5칸쯤이라 그대로면 한 칸에 못 미쳐 끊긴다. 너무 느슨 0(선이 끊긴다), 너무 빡빡 4(선이 띠가 되고 가구가 뭉개진다), 중간 1.5(선이 7~8칸, 픽셀 처리 1.2~1.8칸).")]
+        [Range(0f, 6f)] public float backdropLineSpread = 1.5f;
         [Tooltip("화면보다 넘쳐 잘리는 그림에서 어디를 보일지(0~1). 가로 0 왼쪽 ~ 1 오른쪽, 세로 0 아래 ~ 1 위. (0.5, 0.5)는 한가운데다. 1920x1080에서는 그림의 위아래가 15%쯤씩 잘린다.")]
         public Vector2 backdropAnchor = new Vector2(0.5f, 0.5f);
         [Tooltip("배경 판이 카메라에서 떨어진 거리. 공과 바닥 줄보다 멀어야 한다. 카메라의 먼 절단면의 0.9배를 넘지 않게 잘린다.")]
@@ -87,10 +87,16 @@ namespace BeforeJam.HairyBall
         [Min(0f)] public float smallVectorThreshold = 0.05f;
 
         [Header("꼬리 목표")]
-        [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
+        [Tooltip("켜면 털을 모을 곳(꼬리 자리, 동그라미)이 늘 얼굴의 정반대편(BallFaceLogic.TailDirection)이고 아래 tailDirection 칸은 쓰이지 않는다. 얼굴이 붙는 공 씬(HairyBallSandbox, BallCatSandbox)은 켜 둔다. 얼굴 겹이 없는 고양이 씬은 HairSurface가 복사본에서 끈다.")]
+        public bool tailOppositeFace = true;
+        [Tooltip("tailOppositeFace가 켜져 있으면 쓰이지 않는다(꼬리 자리는 얼굴의 정반대다). 꺼져 있을 때의 꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
         public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
-        [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
+        [Tooltip("꼬리 자리 둘레 이 각도(도) 안에서는 빗질과 끌기가 goalHoldFactor만큼 덜 먹는다. 정리 끝 판정에는 쓰지 않는다(판정은 아래 모인 몫이다).")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
+        [Tooltip("달성도 0%의 문턱. 털 방향이 꼬리 자리 쪽과 맞는 몫(공 전체 평균 0~1)이 이 값이면 0%다. 처음 장의 몫이 이보다 낮으면 그 값을 0%로 삼는다. 아무렇게나 흩어진 털은 0.32쯤이다. 너무 느슨 0.2(안 빗어도 퍼센트가 올라 있다), 너무 빡빡 0.6(한참 빗어도 0%), 중간 0.4.")]
+        [Range(0f, 1f)] public float gatherZeroShare = 0.4f;
+        [Tooltip("달성도 100%의 문턱. 맞는 몫이 이 값에 닿으면 꼬리가 다 자라고 정리가 끝난다. 너무 느슨 0.55(반쯤 빗어도 끝난다), 너무 빡빡 0.95(꼬리 자리 둘레와 맞은편까지 한 올도 어긋나면 안 돼 손으로 닿기 어렵다), 중간 0.75.")]
+        [Range(0f, 1f)] public float gatherFullShare = 0.75f;
         [Tooltip("꼬리 목표 반경 안에서 빗질과 끌기의 효과를 줄이는 몫 0~1. 들어온 털이 뾰족하게 솟는 지점이 쉽게 빠져나가지 않게 한다. 너무 느슨 0.2(살짝 빗어도 빠져나간다), 너무 빡빡 0.95(목표 안 털이 거의 안 움직여 둘째 지점을 넣을 때 막힌 듯하다), 중간 0.6.")]
         [Range(0f, 1f)] public float goalHoldFactor = 0.6f;
         [Tooltip("정리가 끝났을 때 꼬리 둘레 털 길이에 곱하는 배율. 진척에 따라 1에서 이 값으로 늘어난다.")]
@@ -105,13 +111,37 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("왜곡 정도가 1(가장 심함)일 때 초당 줄어드는 체력. 처음 값 2.5는 꼭대기에 계속 머물면 40초에 다한다. 아직 재지 않고 둔 값이다.")]
         [Min(0f)] public float warpDrainPerSecond = 2.5f;
-        [Tooltip("왜곡 정도의 곡선. 가로는 털이 꼬리를 향해 정돈된 정도(0~1), 세로는 왜곡 정도(0~1). 처음 꼴: 양 끝은 낮은 바닥 0.1, 0.18과 0.77에서 계단, 평평한 단 0.45, 가운데 0.5에서 꼭대기 1. 키를 모두 지우면 처음 꼴로 돌아간다. 털을 건드리기 전과 정리가 끝난 뒤에는 곡선과 상관없이 0이다.")]
+        [Tooltip("왜곡 정도의 곡선. 가로는 털이 꼬리를 향해 정돈된 정도(0~1), 세로는 왜곡 정도(0~1). 처음 꼴: 양 끝(0~0.05, 0.95~1)은 안전 구역이라 0, 0.05와 0.95에서 계단, 평평한 단 0.45(0.05~0.3, 0.7~0.95), 0.3에서 둥글게 올라 가운데 0.5에서 꼭대기 1, 0.7까지 둥글게 내려온다. 키를 모두 지우면 처음 꼴로 돌아간다. 털을 건드리기 전과 정리가 끝난 뒤에는 곡선과 상관없이 0이다.")]
         public AnimationCurve warpByProgress = WarpLevelLogic.DefaultCurve();
         [Tooltip("왜곡 값이 바뀔 때 부드럽게 따라가는 시간(초). 0이면 바로 바뀐다(계단에서 화면이 튄다).")]
         [Min(0f)] public float warpFollowSeconds = 0.2f;
 
+        [Header("화면 글")]
+        [Tooltip("수학 값과 확인용 글자(화면 왼쪽 위의 '영점 N개, 지수 합 +S' 줄)를 보일지. 기본은 끔이다. 달성도 줄과 조작 안내 줄은 이 칸과 상관없이 늘 보인다.")]
+        public bool showMathHud = false;
+
+        [Header("꼬리 흔들림 (길이가 고정된 스프링 댐퍼 마디 사슬)")]
+        [Tooltip("꼬리 마디 수(첫 마디는 공 겉의 바깥 방향에 고정이고 나머지가 흔들린다). 너무 적음 3(꺾인 막대로 보인다), 너무 많음 12(끝이 늦고 로프처럼 흐물거린다), 중간 7.")]
+        [Range(2, 16)] public int tailSwayNodes = 7;
+        [Tooltip("뿌리 쪽 마디의 고유 진동수(Hz). 쉬는 꼴로 돌아오는 빠르기다. 너무 흐물 3(뿌리부터 늦게 따라온다), 너무 뻣뻣 12(막대처럼 붙어 돈다), 중간 6.5.")]
+        [Range(0.5f, 20f)] public float tailSwayRootHz = 6.5f;
+        [Tooltip("끝 마디의 고유 진동수(Hz). 마디를 따라 뿌리 쪽 값에서 이 값으로 고르게 바뀐다. 너무 흐물 1.5(끝이 한참 뒤에 온다), 너무 뻣뻣 7(끝이 뿌리와 한 덩어리로 돈다), 중간 3.5.")]
+        [Range(0.5f, 20f)] public float tailSwayTipHz = 3.5f;
+        [Tooltip("뿌리 쪽 마디의 감쇠비(1이면 반동 없이 멎고, 작을수록 여러 번 출렁인다). 너무 흐물 0.3(여러 번 출렁인다), 너무 뻣뻣 1.2(반동 없이 답답하게 따라온다), 중간 0.75.")]
+        [Range(0.05f, 2f)] public float tailSwayRootDamping = 0.75f;
+        [Tooltip("끝 마디의 감쇠비. 너무 흐물 0.2(멈춘 뒤 오래 출렁인다), 너무 뻣뻣 1(끝의 반동이 없다), 중간 0.55(한 번 넘어갔다가 가라앉는다).")]
+        [Range(0.05f, 2f)] public float tailSwayTipDamping = 0.55f;
+        [Tooltip("뿌리 쪽 이웃 마디 사이 각도 제한(도). 넘으면 방향을 제한 안으로 되돌린다. 너무 흐물 40(뿌리부터 접혀 공에 감긴다), 너무 뻣뻣 6(뿌리 쪽이 거의 안 휜다), 중간 18.")]
+        [Range(1f, 90f)] public float tailSwayRootLimitDegrees = 18f;
+        [Tooltip("끝 쪽 이웃 마디 사이 각도 제한(도). 너무 흐물 60(끝이 접힌다), 너무 뻣뻣 12(끝이 한 덩어리처럼 돈다), 중간 32.")]
+        [Range(1f, 90f)] public float tailSwayTipLimitDegrees = 32f;
+        [Tooltip("꼬리 셈의 초당 고정 걸음 수. 프레임 빠르기와 상관없이 이 걸음으로만 셈한다. 너무 적음 30(빠른 진동수에서 셈이 거칠다), 너무 많음 480(셈만 는다), 중간 120(한 걸음 1/120초).")]
+        [Range(30, 480)] public int tailSwayStepsPerSecond = 120;
+        [Tooltip("한 프레임에 밟는 걸음의 한도. 프레임이 끊겨 이보다 밀린 시간은 버린다. 너무 적음 2(30프레임에서 꼬리가 느리게 간다), 너무 많음 32(끊긴 뒤 한꺼번에 셈한다), 중간 8.")]
+        [Range(1, 32)] public int tailSwayMaxSteps = 8;
+
         [Header("배경 일그러짐 (방 그림이 털 방향대로 밀린다)")]
-        [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 진행도에 따라 정해지고, 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
+        [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 공간의 왜곡 정도(warpByProgress 곡선에서 나온 값)와 같고, warpHealthEnabled를 끄면 진행도에서 같은 꼴로 따로 센다. 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
         public bool backdropWarpEnabled = true;
         [Tooltip("공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 너무 느슨 2(거의 안 보인다), 너무 빡빡 14(가구가 뭉개져 방으로 안 읽힌다), 중간 6.")]
         [Range(0f, 20f)] public float backdropWarpHairCells = 6f;
@@ -123,5 +153,11 @@ namespace BeforeJam.HairyBall
         [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.4f;
         [Tooltip("밀림을 고르지 않게 하는 잡음의 간격(칸). 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
         [Range(2f, 64f)] public float backdropWarpNoiseCells = 16f;
+
+        [Header("배경 선과 바닥 줄")]
+        [Tooltip("방 그림의 선(그림의 회색 선)이 옮겨 갈 색. 팔레트의 어두운 파랑 244378. 너무 느슨 1A2035(바닥과 같아 선이 안 보인다), 너무 빡빡 74D9F5(빗의 밝은 하늘색이라 공보다 배경이 먼저 눈에 든다), 중간 244378.")]
+        public Color backdropLineColor = new Color(0.1412f, 0.2627f, 0.4706f, 1f);
+        [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
+        public bool stageFloorLine = false;
     }
 }
