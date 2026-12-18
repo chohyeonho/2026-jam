@@ -53,6 +53,8 @@ namespace BeforeJam.HairyBall
         public bool IsActive => state.Enabled;
         /// <summary>지금 꼬리를 잡고 있는지.</summary>
         public bool IsGrabbing => state.Grabbing;
+        /// <summary>놓은 꼬리가 고무줄처럼 제자리로 돌아가는 중인지.</summary>
+        public bool IsSnapping => state.Snapping;
         /// <summary>당긴 양 0~1.</summary>
         public float Pulled => state.Pulled;
         /// <summary>꼬리가 다 뽑혔는지.</summary>
@@ -178,6 +180,13 @@ namespace BeforeJam.HairyBall
         public bool TryGetTailOnScreen(out Vector2 root, out Vector2 tip)
         {
             return TryScreen(out root, out tip, out float _, out bool _, out Vector2 _, out float _);
+        }
+
+        /// <summary>화면 자리 pointer(픽셀)가 지금 꼬리를 잡을 수 있는 자리인지(누르면 잡히는 곳). 꼬리 빛(TailGlow)이 마우스를 올렸는지 볼 때 쓴다. 상태는 바꾸지 않는다.</summary>
+        public bool IsPointerOnTail(Vector2 pointer)
+        {
+            if (!state.Enabled || !TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
+            return TailPullLogic.CanGrab(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
         }
 
         /// <summary>화면 자리 pointer에서 왼쪽 단추를 누른 것과 같다. 꼬리를 잡았으면 true. 입력 대신 부를 수 있다.</summary>

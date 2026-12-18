@@ -311,6 +311,26 @@ namespace BeforeJam.HairyBall
         [Tooltip("다 뽑는 순간 터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 1(되풀이 효과와 구별이 안 된다), 너무 빡빡 5(화면을 덮는다), 중간 2.6.")]
         [Range(0.2f, 8f)] public float tailPullBurstSize = 2.6f;
 
+        [Header("꼬리 빛 (꼬리를 당길 수 있다는 것을 글자 없이 반짝임과 꼬리 색으로 보인다, TailGlow)")]
+        [Tooltip("켜면 꼬리가 다 자란 순간 꼬리가 한 번 반짝이고, 잡기 전까지 꼬리 색이 천천히 밝아졌다 돌아온다. 마우스를 꼬리 위에 올리면 한 단계 더 밝다.")]
+        public bool tailGlowEnabled = true;
+        [Tooltip("꼬리가 나온 순간의 반짝임 길이(초). 한 번 올랐다 내려온다. 너무 느슨 1(반짝임이 아니라 천천히 밝아진다), 너무 빡빡 0.1(못 보고 지나간다), 중간 0.4.")]
+        [Range(0.1f, 1.5f)] public float tailGlowFlashSeconds = 0.4f;
+        [Tooltip("반짝임이 가장 밝을 때 꼬리 색을 밝은 쪽으로 미는 양(재질 _BandShift에서 빼는 값, 0.12쯤이 띠 한 단계). 너무 느슨 0.1(밝아진 줄 모른다), 너무 빡빡 1(꼬리가 하얗게 날아간다), 중간 0.5.")]
+        [Range(0f, 1f)] public float tailGlowFlashBands = 0.5f;
+        [Tooltip("반짝임 때 꼬리 둘레에 한 번 커졌다 사라지는 작은 흰 픽셀 별의 수. 0이면 별 없이 색만 반짝인다. 너무 느슨 0, 너무 빡빡 12(꼬리가 별에 묻힌다), 중간 5.")]
+        [Range(0, 12)] public int tailGlowFlashStars = 5;
+        [Tooltip("반짝임 별 하나의 가장 큰 크기(공 반지름 1 기준 월드 길이). 너무 느슨 0.08(240칸 화면에서 한 점), 너무 빡빡 0.6(꼬리보다 크다), 중간 0.2.")]
+        [Range(0.02f, 1f)] public float tailGlowStarSize = 0.2f;
+        [Tooltip("숨쉬기 한 번의 주기(초). 어두운 끝에서 밝아졌다 돌아오는 데 걸린다. 1/3초보다 짧게 두어도 1/3초로 돈다(깜빡임은 1초에 세 번 이하). 너무 느슨 4(멈춘 것처럼 보인다), 너무 빡빡 0.5(깜박거려 거슬린다), 중간 1.6.")]
+        [Range(0.34f, 6f)] public float tailGlowBreathSeconds = 1.6f;
+        [Tooltip("숨쉬기가 가장 밝을 때 꼬리 색을 밝은 쪽으로 미는 양(0.12쯤이 띠 한 단계). 너무 느슨 0.05(숨쉬는 줄 모른다), 너무 빡빡 0.5(몸과 다른 색 꼬리가 깜박인다), 중간 0.18.")]
+        [Range(0f, 1f)] public float tailGlowBreathBands = 0.18f;
+        [Tooltip("마우스가 꼬리 위에 있을 때 숨쉬기 위에 더 미는 양(0.12쯤이 띠 한 단계). 너무 느슨 0.03(올려도 반응이 안 보인다), 너무 빡빡 0.5(반짝임만큼 밝다), 중간 0.14.")]
+        [Range(0f, 1f)] public float tailGlowHoverBands = 0.14f;
+        [Tooltip("올림과 잡기에서 밝기가 따라가는 시간(초). 값이 뚝 끊겨 바뀌지 않게 한다. 너무 느슨 0.5(올려도 늦게 밝아진다), 너무 빡빡 0(한 프레임에 확 바뀐다), 중간 0.06.")]
+        [Range(0f, 0.5f)] public float tailGlowFollowSeconds = 0.06f;
+
         [Header("고양이 커지기 (진행률이 오를수록 카메라가 다가가 고양이만 화면에서 커진다)")]
         [Tooltip("켜면 보이는 진행률이 오를수록 카메라가 공에 다가가 고양이(공, 털, 얼굴, 귀, 꼬리, 느낌표)가 화면에서 커진다. 배경 방, 화면 글, 체력 막대, 빗 그림은 그대로다. 빗이 미는 범위는 공 겉의 각도라 몸 기준으로 그대로다. 끄면 언제나 지금 크기다. 1층 고양이(BallCatSettings)에서만 켠다.")]
         public bool catGrowEnabled = false;
