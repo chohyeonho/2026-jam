@@ -173,6 +173,18 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
+## 공간의 왜곡과 체력
+
+털난 공 화면에서 지는 길은 하나다. 공간의 왜곡이 플레이어 체력을 깎고, 체력이 다 떨어지면 게임오버다. 시간이 정해진 타임어택이 아니고, 줄어드는 빠르기가 털을 얼마나 정돈했느냐로 정해진다.
+
+- 왜곡 정도(`Assets/Scripts/HairyBall/Warp/WarpLevel.cs`, 셈은 `WarpLevelLogic`): 0~1의 값 하나. 진행도(`HairyBallGoal.Achievement`)를 값 에셋의 곡선 `warpByProgress`에 넣어 얻는다. 처음 곡선은 양 끝(0~0.18, 0.77~1)이 낮은 바닥 0.1, 0.18과 0.77에서 계단, 평평한 단(0.18~0.28, 0.66~0.77) 0.45, 가운데 0.5에서 꼭대기 1인 둥근 언덕이다. 절반쯤 정돈됐을 때 가장 심하고, 다 되어 갈수록 약하다.
+- 털을 한 번도 건드리지 않았으면 왜곡은 0이다. 빗질이 장을 바꾼 뒤(`SphereField.Changed`)부터 곡선 값을 쓴다. 정리가 끝나면 0으로 풀린다.
+- 읽는 길: `HairyBallBootstrap.Warp.Level`(부드럽게 따라간 값, `warpFollowSeconds` 0.2초)과 `Warp.Raw`(그 전의 값). 씬에서 찾을 때는 `FindFirstObjectByType<WarpLevel>()`.
+- 체력(`PlayerHealth.cs`, 셈은 `PlayerHealthLogic`): 매 프레임 '왜곡 정도 x `warpDrainPerSecond` x 지난 시간'만큼 준다. 총량은 `playerHealthTotal`(100), 빠르기는 초당 2.5(꼭대기에 계속 머물면 40초)다. 둘 다 아직 재지 않고 둔 처음 값이다.
+- 체력이 0이 되면 퍼즐로 열렸을 때만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈춘다. 정리가 끝난 뒤에는 줄지 않는다. 상태는 컴포넌트에만 있어, 지고 다시 열면 가득 찬 채 처음부터다.
+- 화면: 오른쪽 위에 '체력' 글자와 막대. 화면 글의 캔버스에 실행 때 만든다.
+- 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
+
 ## 2층 고양이
 
 2층 고양이는 이제 `Assets/Scenes/BallCatSandbox.unity`다(`PuzzleFlowSettings`의 floor2Scene). 털난 공(HairyBallSandbox의 복사본, 값 에셋 `BallCatSettings.asset`)에 귀와 꼬리를 코드로 붙인 공 모양 고양이다.

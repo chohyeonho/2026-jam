@@ -77,5 +77,17 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+
+        [Header("공간의 왜곡과 체력 (왜곡이 플레이어 체력을 깎는다. 다 떨어지면 게임오버)")]
+        [Tooltip("공간의 왜곡과 플레이어 체력을 쓸지. 끄면 왜곡 값이 0이고 체력이 줄지 않고 막대도 뜨지 않는다.")]
+        public bool warpHealthEnabled = true;
+        [Tooltip("플레이어의 총 체력.")]
+        [Min(1f)] public float playerHealthTotal = 100f;
+        [Tooltip("왜곡 정도가 1(가장 심함)일 때 초당 줄어드는 체력. 처음 값 2.5는 꼭대기에 계속 머물면 40초에 다한다. 아직 재지 않고 둔 값이다.")]
+        [Min(0f)] public float warpDrainPerSecond = 2.5f;
+        [Tooltip("왜곡 정도의 곡선. 가로는 털이 꼬리를 향해 정돈된 정도(0~1), 세로는 왜곡 정도(0~1). 처음 꼴: 양 끝은 낮은 바닥 0.1, 0.18과 0.77에서 계단, 평평한 단 0.45, 가운데 0.5에서 꼭대기 1. 키를 모두 지우면 처음 꼴로 돌아간다. 털을 건드리기 전과 정리가 끝난 뒤에는 곡선과 상관없이 0이다.")]
+        public AnimationCurve warpByProgress = WarpLevelLogic.DefaultCurve();
+        [Tooltip("왜곡 값이 바뀔 때 부드럽게 따라가는 시간(초). 0이면 바로 바뀐다(계단에서 화면이 튄다).")]
+        [Min(0f)] public float warpFollowSeconds = 0.2f;
     }
 }

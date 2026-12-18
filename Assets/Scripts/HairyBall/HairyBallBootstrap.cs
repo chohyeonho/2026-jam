@@ -21,6 +21,10 @@ namespace BeforeJam.HairyBall
         public SphereField Field => field;
         public ZeroFinder ZeroFinder => zeroFinder;
         public HairyBallGoal Goal => goal;
+        /// <summary>공간의 왜곡 정도 층. Build 뒤에 있다.</summary>
+        public WarpLevel Warp { get; private set; }
+        /// <summary>플레이어 체력 층. Build 뒤에 있다.</summary>
+        public PlayerHealth Health { get; private set; }
 
         void Start()
         {
@@ -57,6 +61,9 @@ namespace BeforeJam.HairyBall
                 goal.Init(field, zeroFinder, hair, settings);
             }
             if (hud != null) hud.Init(zeroFinder, goal);
+            // 공간의 왜곡 정도와 플레이어 체력. 다른 코드는 Warp.Level을 읽는다.
+            Warp = WarpLevel.Attach(gameObject, settings, field, goal);
+            Health = PlayerHealth.Attach(gameObject, settings, Warp, goal, hud != null ? hud.transform : null);
             // 확인용 점은 평소에 숨기고 F1로 켜고 끈다. 표지는 장 오브젝트 아래에 생긴다.
             if (field.GetComponent<DebugMarkersToggle>() == null) field.gameObject.AddComponent<DebugMarkersToggle>();
         }
