@@ -91,8 +91,8 @@
 - 만들기: Project 창에서 Create > Before Jam > Aim Choice Settings. 앨리스 공터의 것은 `Assets/ScriptableObjects/Stage/Alice/AliceClearingAim.asset`에 둔다(2단계에서 만든다).
 - 칸: 조준 속도, 흔들림 폭(기본, 최대)과 빠르기, 째깍 박자와 출렁임, 숨 길이, 숨 회복, 과호흡 초와 배율, 숨 참을 때 시간 배율, 떨어지는 속도와 판마다 빨라지는 양, 선택지 제한 시간과 오가는 폭과 빠르기. 칸마다 인스펙터에 풀이가 뜬다.
 - 숨을 참아 느려지는 것은 모듈 안 배율이다. `Time.timeScale`은 건드리지 않는다.
-3. 1, 2, 3 키로 그림체(렌더러)를 바꾸고 0이나 같은 번호로 끈다. 대화창과 글자는 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
-4. 대본은 VS Code에서 위의 [지도로 열기](#vs-code에서-지도로-열기)처럼 연다.
+- 1, 2, 3 키로 그림체(렌더러)를 바꾸고 0이나 같은 번호로 끈다. 대화창과 글자는 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
+- 대본은 VS Code에서 위의 [지도로 열기](#vs-code에서-지도로-열기)처럼 연다.
 
 ### 장면을 더하는 법
 
