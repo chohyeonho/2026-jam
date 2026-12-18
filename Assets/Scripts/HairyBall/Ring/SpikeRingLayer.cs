@@ -20,6 +20,8 @@ namespace BeforeJam.HairyBall
         ZeroFinder finder;
         HairyBallBrush brush;
         HairyBallGoal goal;
+        // 2층 고양이: 같은 오브젝트나 부모에 HairSurface가 있으면 동그라미를 구 위가 아닌 고양이 겉에 띄운다. 없으면(공) 그대로다.
+        BeforeJam.HairyCat.HairSurface surface;
         int goalLookFrame = -1000;
         Mesh mesh;
         Material material;
@@ -40,6 +42,7 @@ namespace BeforeJam.HairyBall
         {
             this.finder = finder;
             brush = finder != null ? finder.GetComponent<HairyBallBrush>() : null;
+            surface = finder != null ? finder.GetComponentInParent<BeforeJam.HairyCat.HairSurface>() : null;
             goal = null;
             goalLookFrame = -1000;
             Build();
@@ -143,6 +146,7 @@ namespace BeforeJam.HairyBall
             for (int i = 0; i < rings.Count; i++)
             {
                 Vector3 c = rings[i].world;
+                if (surface != null) c = surface.RingPoint(c);
                 float h = half * rings[i].scale;
                 int start = vertices.Count;
                 vertices.Add(c - right * h - up * h);
