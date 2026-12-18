@@ -109,8 +109,10 @@ namespace BeforeJam.VN
         const float CatHopHeight = 28f;
         const int CatHops = 3;
         const float CatHopTime = 0.6f;
-        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
-        const float CatBottom = 260f;
+        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 앉음, free, 잠 그림 모두 이 높이에 선다.
+        // 몸 아래 끝이 대사 창 위 끝 뒤로 조금 들어가 걸치고(창 위로 넘친 몸은 대사 창 뒤로 잘린다), 리본 끝은 두 줄 대사로 커진 대사 창의 위 끝보다 위에 오게 한다.
+        // 전에는 260이라 몸이 대사 창에서 한참 떠 있었다.
+        const float CatBottom = 110f;
         // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
         Vector2 portraitHomeSize;
 
