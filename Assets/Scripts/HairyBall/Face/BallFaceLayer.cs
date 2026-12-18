@@ -75,7 +75,7 @@ namespace BeforeJam.HairyBall
             meshRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        /// <summary>눈(어두운 #1A2035 네모에 흰 점), 입(어두운 가로줄), 볼(분홍 #F28B9B 네모)을 나란히 둔 그림. 나머지는 투명하고 필터는 Point다.</summary>
+        /// <summary>눈(모서리를 깎은 어두운 #1A2035 점에 흰 반짝이), 입(양 끝이 올라간 어두운 선), 볼(모서리를 깎은 분홍 #F28B9B 점)을 나란히 둔 그림. 나머지는 투명하고 필터는 Point다.</summary>
         public static Texture2D BuildTexture()
         {
             int w = BallFaceLogic.AtlasWidth, h = BallFaceLogic.AtlasHeight;
