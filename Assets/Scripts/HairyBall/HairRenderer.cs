@@ -6,7 +6,8 @@
 //    털이 뾰족하게 솟는 지점(털난 공 정리의 0, 영점) 바로 둘레에서만 털끝이 조금 일어서고 그 지점 쪽으로 모인다.
 //    획 넷에 셋은 표면에 누워 MaxHeight보다 높이 나가지 않는다. 넷에 하나(보송 획)는 더 서서 FluffMaxHeight까지 나가,
 //    공은 둥근 덩어리로 남으면서 윤곽에서만 털 점이 한두 칸 삐져나와 보송하다.
-// 3. 솟는 털: 지수가 0이 아닌 영점마다 어두운 짧은 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
+// 3. 솟는 털: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥(spikeStrandCount)이 한 점에서 바깥으로 벌어지는 술이 된다.
+//    그 지점 둘레 털도 가까울수록 어두운 띠 쪽으로 밀린다(spikeDarken, 정점 UV0의 x).
 // 색은 FurStrand 셰이더가 뿌리 법선과 화면 왼쪽 위 빛으로 털 팔레트 띠를 고른다. 이 스크립트는 정점 값만 넣는다.
 // 장이나 영점이 바뀐 프레임에 한 번 정점을 고친다. 꼬리 목표의 진척(SetProgress)이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 조금 굵어진다.
 using System.Collections.Generic;
@@ -40,8 +41,8 @@ namespace BeforeJam.HairyBall
         const float FluffShare = 0f;
         const float FluffLift = 0.9f;
         const float FluffMaxHeight = 0.09f;
-        // 솟는 털 한 가닥 길이의 위 한도와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
-        const float SpikeMaxLength = 0.13f;
+        // 솟는 털 한 가닥 길이의 위 한도(HairSpikeLogic.MaxLength)와, 표면에서 나갈 수 있는 높이의 위 한도. 지점 동그라미(반지름 0.2) 안에 든다.
+        const float SpikeMaxLength = HairSpikeLogic.MaxLength;
         const float SpikeMaxHeight = 0.12f;
         // 솟는 지점 한가운데에서 털이 법선 쪽으로 서는 몫의 위 한도.
         const float SwirlStand = 0.4f;
@@ -67,6 +68,8 @@ namespace BeforeJam.HairyBall
         Vector3[] rootBary;
         Vector3[] positions;
         Vector3[] normals;
+        // 정점마다 띠를 어둡게 미는 값(x). 털이 뾰족하게 솟는 지점 둘레 털만 0보다 크다. 셰이더가 UV0으로 읽는다.
+        Vector2[] shades;
         int strandsPerBundle;
         int spikeStrands;
         bool dirty;
@@ -163,6 +166,7 @@ namespace BeforeJam.HairyBall
             int strands = bundleStrands + MaxSpikePoints * spikeStrands;
             positions = new Vector3[strands * VertsPerStrand];
             normals = new Vector3[positions.Length];
+            shades = new Vector2[positions.Length];
             var colors = new Color[positions.Length];
             var indices = new int[strands * IndicesPerStrand];
             for (int s = 0; s < strands; s++)
@@ -190,6 +194,7 @@ namespace BeforeJam.HairyBall
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, shades);
             mesh.SetTriangles(indices, 0, false);
             // 가닥은 표면에서 높이 한도 안에 있다. 다른 표면(고양이 몸)으로 옮겨질 때를 보아 넉넉히 잡는다.
             float reach = 1f + rootLift + settings.hairLength * 2f + SpikeMaxLength * 2f;
@@ -220,6 +225,7 @@ namespace BeforeJam.HairyBall
             float swirlWidth = Mathf.Max(1f, settings.swirlWidthScale);
             float swirlHeight = Mathf.Max(1f, settings.swirlHeightScale);
             float spikeConverge = Mathf.Clamp01(settings.spikeConverge);
+            float spikeDarken = Mathf.Max(0f, settings.spikeDarken);
             IReadOnlyList<Zero> zeros = finder != null ? finder.Zeros : null;
             for (int i = 0; i < roots.Length; i++)
             {
@@ -263,6 +269,9 @@ namespace BeforeJam.HairyBall
                 Vector3 side = Vector3.Cross(n, tangent).normalized;
                 // 털끝은 아주 조금만 든다. 꼬리 둘레 털은 진척만큼 조금 더 든다.
                 Vector3 lift = n * (TipLift + TailLift * progress * w);
+                // 털이 뾰족하게 솟는 지점 둘레 털은 그 지점에 가까울수록 어두운 띠 쪽으로 민다.
+                var shade = new Vector2(HairSpikeLogic.Darken(spikeDarken, swirl), 0f);
+                for (int s = i * strandsPerBundle * VertsPerStrand, end = s + strandsPerBundle * VertsPerStrand; s < end; s++) shades[s] = shade;
                 for (int j = 0; j < strandsPerBundle; j++)
                 {
                     int strand = i * strandsPerBundle + j;
@@ -288,13 +297,15 @@ namespace BeforeJam.HairyBall
             WriteSpikes(zeros);
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
+            mesh.SetUVs(0, shades);
         }
 
-        // 솟는 털 층: 지수가 0이 아닌 영점마다 어두운 짧은 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
+        // 솟는 털 층: 지수가 0이 아닌 영점마다 둘레 털보다 길고 어두운 가닥이 한 점에서 바깥쪽 축 둘레로 벌어지는 술이 된다.
         void WriteSpikes(IReadOnlyList<Zero> zeros)
         {
             int first = roots.Length * strandsPerBundle;
-            float length = Mathf.Min(SpikeMaxLength, settings.hairLength * Mathf.Max(0f, settings.spikeLengthScale));
+            // 솟는 털은 둘레 털보다 길다(가닥 기본 길이 x spikeLengthScale, 한도와 아래 끝은 HairSpikeLogic).
+            float length = HairSpikeLogic.SpikeLength(settings);
             float halfWidth = settings.spikeWidth * 0.5f;
             float fan = Mathf.Max(0f, settings.spikeFan);
             int slot = 0;
