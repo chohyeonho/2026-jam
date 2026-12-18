@@ -22,3 +22,5 @@ MonoBehaviour:
     keepY: 1
   - name: second
     keepY: 0.5
+  - name: giant
+    keepY: 1
