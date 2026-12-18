@@ -212,6 +212,7 @@ public class TailPullShotTests
                 Append("settings: name " + hs.name + " path '" + AssetDatabase.GetAssetPath(hs) + "' tailPullEnabled " + hs.tailPullEnabled + " tailPullEffect " + hs.tailPullEffect + " hint " + (hs.tailPullHintEffect != null ? hs.tailPullHintEffect.name : "null") + " burst " + (hs.tailPullBurstEffect != null ? hs.tailPullBurstEffect.name : "null")
                     + " hintSize " + hs.tailPullHintSize + " burstSize " + hs.tailPullBurstSize + " dirty " + EditorUtility.IsDirty(hs));
                 var fx = AssetDatabase.LoadAssetAtPath<Jam.Core.Effects.PixelFxAsset>("Assets/ScriptableObjects/Effects/TopDown/collect-burst.asset");
+                if (fx != null && fx.GetFrame(0) != null) Append("collect-burst frame 0: rect " + fx.GetFrame(0).rect + " pivot " + fx.GetFrame(0).pivot + " bounds " + fx.GetFrame(0).bounds + " ppu " + fx.GetFrame(0).pixelsPerUnit + " LocalBounds " + fx.LocalBounds);
                 Append("collect-burst loads " + (fx != null) + " guid " + AssetDatabase.AssetPathToGUID("Assets/ScriptableObjects/Effects/TopDown/collect-burst.asset") + " frames " + (fx != null ? fx.FrameCount : -1));
                 string[] found = AssetDatabase.FindAssets("t:HairyBallSettings");
                 foreach (string g in found) Append("settings asset: " + AssetDatabase.GUIDToAssetPath(g));
