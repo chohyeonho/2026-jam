@@ -24,7 +24,10 @@ namespace BeforeJam.HairyBall
         const int MaxArm = 5;
         // 머리가 깜박이는 빠르기(초당 프레임)와 여섯 프레임의 팔 길이.
         const float TwinkleRate = 12f;
-        static readonly int[] HeadArms = { 5, 5, 4, 3, 4, 5 };
+        // 가장 작은 프레임도 팔 4칸이라 어느 순간에 보아도 네 갈래가 또렷이 읽힌다.
+        static readonly int[] HeadArms = { 5, 5, 4, 5, 5, 4 };
+        // 닿을 때 둘레로 튀는 작은 별의 크기(공 반지름의 몫). 날아오는 반짝이의 크기(meteorSparkleSize)를 키워도 닿는 별은 그대로 둔다.
+        const float PopSmallSize = 0.31f;
 
         HairyBallBrush brush;
         HairyBallGoal goal;
@@ -422,7 +425,7 @@ namespace BeforeJam.HairyBall
                 Transform t = popSmall[i].transform;
                 t.position = at + dir * (radius * settings.meteorPopSpread * Mathf.Lerp(0.4f, 1f, outward));
                 t.rotation = facing;
-                t.localScale = Vector3.one * Mathf.Max(radius * settings.meteorSparkleSize, 1e-4f);
+                t.localScale = Vector3.one * Mathf.Max(radius * PopSmallSize, 1e-4f);
             }
         }
     }
