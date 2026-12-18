@@ -268,6 +268,9 @@ namespace BeforeJam.VN
 
         const string GameOverName = "gameover";
         const string GameOverButtonLabel = "메인화면으로";
+        // '메인화면으로' 단추 가운데의 세로 자리. 화면 가운데에서 위로 잰다(1920x1080 기준의 픽셀).
+        // 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이의 빈 곳이다.
+        const float GameOverButtonY = 160f;
 
         bool gameOverShown;
         bool gameOverLeft;
@@ -292,7 +295,7 @@ namespace BeforeJam.VN
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
             BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
-            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, -300f),
+            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
             if (events != null) events.SetSelectedGameObject(button.gameObject);
@@ -331,7 +334,9 @@ namespace BeforeJam.VN
             }
 
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            float keepY = 0.5f;
+            bool fill = settings != null && settings.TryGetFill(name, out keepY);
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
             await ScreenFade.Instance.FadeIn();
 
             float readyAt = Time.realtimeSinceStartup + inputDelay;
@@ -339,7 +344,8 @@ namespace BeforeJam.VN
                 Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && AdvancePressed());
         }
 
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order)
+        // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -363,6 +369,14 @@ namespace BeforeJam.VN
                 picture.sprite = sprite;
                 picture.preserveAspect = true;
                 picture.raycastTarget = false;
+                if (fill && sprite.rect.height > 0f)
+                {
+                    // 화면을 덮을 만큼 키운다. 늘어난 만큼은 pivot을 기준으로 밖으로 나가므로, pivot.y가 1이면 맨 위가 붙고 아래가 잘린다.
+                    picture.rectTransform.pivot = new Vector2(0.5f, keepY);
+                    var fitter = picture.gameObject.AddComponent<AspectRatioFitter>();
+                    fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                    fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+                }
             }
 
             if (!string.IsNullOrEmpty(text))

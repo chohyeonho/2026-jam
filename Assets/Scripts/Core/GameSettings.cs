@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BeforeJam.Core
 {
-    /// <summary>전체 화면 단축키로 들어온 키. Toggle 이 어느 키인지는 GameSettingsRunner 의 상수가 정한다.</summary>
+    /// <summary>전체 화면 단축키로 들어온 키. Toggle(Alt+Enter)은 Unity 가 스스로 처리하지 않는 웹 빌드에서만 GameSettingsRunner 가 듣는다.</summary>
     public enum ScreenKey
     {
         Toggle,
@@ -38,10 +38,6 @@ namespace BeforeJam.Core
         static volatile float bgmGain = 1f;
         static volatile float sfxGain = 1f;
 
-        static bool hasScreenTarget;
-        static bool screenTarget;
-        static int screenTargetFrame;
-
         /// <summary>소리 크기나 화면 모드가 바뀌면 불린다.</summary>
         public static event Action Changed;
 
@@ -49,7 +45,6 @@ namespace BeforeJam.Core
         static void ResetStatics()
         {
             loaded = false;
-            hasScreenTarget = false;
             Changed = null;
         }
 
@@ -229,18 +224,19 @@ namespace BeforeJam.Core
 
         // ---------- 전체 화면 ----------
 
-        /// <summary>지금 전체 화면인지. 방금 바꿨으면(화면이 따라오기 전 두 프레임) 바꾼 값을 답한다.</summary>
+        /// <summary>
+        /// 지금 전체 화면인지. 따로 적어 둔 값이 아니라 Screen.fullScreen 을 그때그때 읽는다:
+        /// Unity 가 Alt+Enter 로 스스로 바꾼 상태도 그대로 답한다.
+        /// </summary>
         public static bool IsFullscreen
         {
-            get
-            {
-                if (hasScreenTarget && Time.frameCount - screenTargetFrame <= 2)
-                {
-                    return screenTarget;
-                }
+            get { return Screen.fullScreen; }
+        }
 
-                return Screen.fullScreen;
-            }
+        /// <summary>화면 모드가 이 설정을 거치지 않고 바뀌었을 때(Unity 의 Alt+Enter) GameSettingsRunner 가 불러 Changed 를 알린다.</summary>
+        public static void NotifyScreenChanged()
+        {
+            Changed?.Invoke();
         }
 
         /// <summary>전체 화면(테두리 없는 전체 창)으로, 또는 창 모드(WindowedSize 크기)로 바꾼다.</summary>
@@ -258,9 +254,6 @@ namespace BeforeJam.Core
                 Screen.SetResolution(size.x, size.y, FullScreenMode.Windowed);
             }
 
-            hasScreenTarget = true;
-            screenTarget = fullscreen;
-            screenTargetFrame = Time.frameCount;
             Changed?.Invoke();
         }
 

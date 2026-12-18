@@ -29,6 +29,14 @@ namespace BeforeJam.VN
         const int SortingOrder = 20000;
         const float InputDelay = 0.2f;
 
+        // 제목과 단추 밑, 바탕 그림 위에 까는 왼쪽 어둠(1920x1080 기준의 가로 길이).
+        // 왼쪽 끝에서 ShadeHoldWidth까지는 ShadeAlpha로 고르게 어둡고, 거기서 ShadeWidth까지 부드럽게 옅어져 0이 된다.
+        // ShadeWidth는 제목의 끝 글자 '이'의 오른쪽 끝(935쯤)을 조금 지난 곳이고, 그림의 보라 고양이 앞에서 끝난다.
+        const float ShadeAlpha = 0.6f;
+        const float ShadeHoldWidth = 640f;
+        const float ShadeWidth = 1040f;
+        const int ShadeTextureWidth = 256;
+
         // 그림이 없을 때와 그림 뒤의 바탕색.
         static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
@@ -37,6 +45,7 @@ namespace BeforeJam.VN
 
         DialogueRunner runner;
         GameObject root;
+        Texture2D shadeTexture;
         Color buttonFill;
         float inputReadyAt;
 
@@ -101,8 +110,38 @@ namespace BeforeJam.VN
             if (root == null || runner == null || string.IsNullOrEmpty(node)) return;
             Destroy(root);
             root = null;
+            DropShade();
             StartedNode = node;
             runner.StartDialogue(node);
+        }
+
+        void OnDestroy()
+        {
+            DropShade();
+        }
+
+        void DropShade()
+        {
+            if (shadeTexture == null) return;
+            Destroy(shadeTexture);
+            shadeTexture = null;
+        }
+
+        // 왼쪽이 짙고 오른쪽으로 투명해지는 가로 한 줄 텍스처.
+        Texture2D MakeShade()
+        {
+            shadeTexture = new Texture2D(ShadeTextureWidth, 1, TextureFormat.RGBA32, false);
+            shadeTexture.wrapMode = TextureWrapMode.Clamp;
+            shadeTexture.filterMode = FilterMode.Bilinear;
+            shadeTexture.hideFlags = HideFlags.DontSave;
+            for (int x = 0; x < ShadeTextureWidth; x++)
+            {
+                float at = x / (float)(ShadeTextureWidth - 1) * ShadeWidth;
+                float fade = Mathf.Clamp01((at - ShadeHoldWidth) / (ShadeWidth - ShadeHoldWidth));
+                shadeTexture.SetPixel(x, 0, WithAlpha(DarkColor, ShadeAlpha * (1f - Mathf.SmoothStep(0f, 1f, fade))));
+            }
+            shadeTexture.Apply();
+            return shadeTexture;
         }
 
         void Update()
@@ -190,7 +229,7 @@ namespace BeforeJam.VN
             back.color = DarkColor;
 
             // 바탕 그림. 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다.
-            // 그림이 이미 밤이고 왼쪽이 어둡게 비어 있어, 어둡게 덮지도 그러데이션을 깔지도 않는다.
+            // 그림이 이미 밤이라 그림 전체를 어둡게 덮지는 않는다.
             Sprite picture = FindPicture();
             if (picture != null)
             {
@@ -205,6 +244,20 @@ namespace BeforeJam.VN
                 fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
                 fitter.aspectRatio = picture.rect.height > 0f ? picture.rect.width / picture.rect.height : 16f / 9f;
             }
+
+            // 왼쪽 어둠. 그림 위, 제목과 단추 밑. 제목의 끝 글자가 밝은 선반 위에서도 읽히게 제목 너비까지 덮는다.
+            var shadeGo = new GameObject("Left Shade", typeof(RectTransform));
+            shadeGo.transform.SetParent(root.transform, false);
+            var shadeRect = (RectTransform)shadeGo.transform;
+            shadeRect.anchorMin = new Vector2(0f, 0f);
+            shadeRect.anchorMax = new Vector2(0f, 1f);
+            shadeRect.pivot = new Vector2(0f, 0.5f);
+            shadeRect.anchoredPosition = Vector2.zero;
+            shadeRect.sizeDelta = new Vector2(ShadeWidth, 0f);
+            var shade = shadeGo.AddComponent<RawImage>();
+            shade.texture = MakeShade();
+            shade.color = Color.white;
+            shade.raycastTarget = false;
 
             // 제목. 짙은 남보라 그림자 위에 크림색 글자.
             MakeText(root.transform, "Title Shadow", TitleText, font, 150f, ShadowColor,
