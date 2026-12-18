@@ -110,7 +110,7 @@ MonoBehaviour:
   meteorRadius: 0.8
   meteorStrength: 0.9
   meteorBumpHeight: 0.5
-  meteorBumpSeconds: 0.3
+  meteorBumpSeconds: 0.5
   meteorBumpRadius: 0.45
   meteorTangleRadius: 0.5
   meteorTangleSwirl: 0.8
@@ -120,10 +120,13 @@ MonoBehaviour:
   meteorSparkleSize: 0.45
   meteorDustCount: 6
   meteorPopSize: 0.42
-  meteorPopStars: 10
-  meteorPopSpread: 0.6
+  meteorPopStars: 4
+  meteorPopSpread: 0.35
   meteorPopSeconds: 0.45
   meteorPopFlashSeconds: 0.07
+  meteorRingRadius: 0.6
+  meteorRingSeconds: 0.4
+  meteorRingDots: 28
   meteorPopYellow: {r: 1, g: 0.96, b: 0.72, a: 1}
   meteorPopPink: {r: 1, g: 0.84, b: 0.92, a: 1}
   meteorSparkleColor: {r: 1, g: 1, b: 1, a: 1}

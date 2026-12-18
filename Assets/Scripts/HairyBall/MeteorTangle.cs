@@ -1,7 +1,8 @@
 // 별똥별. 처음 빗은 뒤부터 meteorIntervalSeconds마다 공 겉의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)으로 흰 반짝이 하나가 화면 밖에서 meteorFlightSeconds 동안 날아와 닿는다.
 // 보이는 것은 모두 코드로 그린 픽셀 그림이다(받은 그림을 쓰지 않는다): 흰 십자 반짝이(11x11칸, 여섯 프레임으로 깜박인다)가 머리이고 뒤로 작은 가루가 따라온다. 칸마다 짙은 보라 한 픽셀 테두리가 있어 밝은 털 위에서도 읽힌다.
-// 닿는 순간 닿은 자리에서 '팡' 하고 터진다: 가운데에 흰 동그란 퐁 하나가 meteorPopFlashSeconds 동안 커졌다 꺼지고, 작은 별과 반짝이 조각 meteorPopStars개(흰색, 아주 연한 노랑, 연한 분홍)가 바깥으로 톡 튀어(처음에 빠르고 곧 느려진다) meteorPopSeconds 안에 작아지며 스러진다. 화면 흔들림, 화면 번쩍임, 고리는 없다.
-// 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 그 자리 털이 잠깐 부풀었다 가라앉는다(HairRenderer.Bump).
+// 닿는 순간 닿은 자리에서 '팡' 하고 터진다: 가운데에 흰 동그란 퐁 하나가 meteorPopFlashSeconds 동안 커졌다 꺼지고, 작은 별과 반짝이 조각 meteorPopStars개(흰색, 아주 연한 노랑, 연한 분홍)가 고리 안쪽으로 톡 튀어(처음에 빠르고 곧 느려진다) meteorPopSeconds 안에 작아지며 스러진다.
+// 같은 순간 공 겉에 붙은 얇은 흰 픽셀 고리(흰 점 meteorRingDots개, 짙은 보라 테두리)가 닿은 자리에서 meteorRingSeconds 동안 meteorRingRadius(뭉치는 반지름을 넘지 않는다)까지 커지며 옅어져 사라진다. 화면 흔들림과 화면 번쩍임은 없다.
+// 닿으면 둘레(meteorRadius) 털이 흐트러져(meteorStrength) 다시 뭉치고, 같은 순간 그 자리 털 뭉치가 톡 솟았다 내려앉고 한 번 더 작게 튀었다 앉는다(HairRenderer.Bump, MeteorTangleLogic.HopCurve). 보이는 움직임만이다.
 // 뭉친 자리의 털은 빗어 풀기 전까지 엉킨 결(소용돌이로 돌고 엇갈리며 다발 둘에 하나가 삐죽 서고 한 띠 어두운 결)로 그려져 둘레의 가지런한 털과 다르게 보인다(HairRenderer.SetTangles). 그리는 법만 바꾸고 진행률 셈에는 들지 않는다.
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
 // 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
@@ -45,6 +46,9 @@ namespace BeforeJam.HairyBall
         float bumpTime = -1f;
         Vector3 bumpCenter;
         float popTime = -1f;
+        float ringTime = -1f;
+        Transform ring;
+        SpriteRenderer[] ringDots;
         Transform root;
         Transform meteor;
         SpriteRenderer head;
@@ -82,6 +86,8 @@ namespace BeforeJam.HairyBall
         public bool IsBumping => bumpTime >= 0f;
         /// <summary>지금 닿은 자리에 별이 떠 있는 중인지.</summary>
         public bool IsPopping => popTime >= 0f;
+        /// <summary>지금 닿은 자리에 흰 고리가 커지고 있는 중인지.</summary>
+        public bool IsRinging => ringTime >= 0f;
         /// <summary>지금까지 닿은 별똥별 수. 확인용이다.</summary>
         public int Fallen { get; private set; }
         /// <summary>마지막으로 겨눈 자리(공의 로컬 좌표, 단위 벡터).</summary>
@@ -97,6 +103,7 @@ namespace BeforeJam.HairyBall
             flying = false;
             bumpTime = -1f;
             popTime = -1f;
+            ringTime = -1f;
         }
 
         /// <summary>랜덤의 씨앗을 준다. 같은 씨앗이면 같은 차례로 같은 자리에 떨어진다. 주지 않으면 설정의 meteorSeed(0이면 판마다 다른 씨앗)를 쓴다.</summary>
@@ -184,6 +191,17 @@ namespace BeforeJam.HairyBall
                 else PlacePop(settings);
             }
 
+            if (ringTime >= 0f)
+            {
+                ringTime += Time.deltaTime;
+                if (ringTime >= Mathf.Max(settings.meteorRingSeconds, 0.05f))
+                {
+                    ringTime = -1f;
+                    if (ring != null) ring.gameObject.SetActive(false);
+                }
+                else PlaceRing(settings);
+            }
+
             if (flying)
             {
                 if (goal != null && goal.IsCleared)
@@ -209,7 +227,7 @@ namespace BeforeJam.HairyBall
                     bumpTime = -1f;
                     if (hair != null) hair.Bump(bumpCenter, 0f, 0f); // 한 번 더 그려 제 꼴로 돌린다
                 }
-                else if (hair != null) hair.Bump(bumpCenter, settings.meteorBumpRadius > 0f ? Mathf.Min(settings.meteorBumpRadius, settings.meteorRadius) : settings.meteorRadius, settings.meteorBumpHeight * MeteorTangleLogic.BumpCurve(k)); // 뽈록은 뭉치는 둘레보다 좁게, 닿은 자리 둘레에서만 솟는다
+                else if (hair != null) hair.Bump(bumpCenter, settings.meteorBumpRadius > 0f ? Mathf.Min(settings.meteorBumpRadius, settings.meteorRadius) : settings.meteorRadius, settings.meteorBumpHeight * MeteorTangleLogic.HopCurve(k)); // 털 뭉치는 뭉치는 둘레보다 좁게, 닿은 자리 둘레에서만 톡 솟았다 한 번 더 작게 튄다
             }
         }
 
@@ -225,6 +243,11 @@ namespace BeforeJam.HairyBall
             pop.gameObject.SetActive(true);
             popTime = 0f;
             PlacePop(settings);
+
+            EnsureRing(settings);
+            ring.gameObject.SetActive(true);
+            ringTime = 0f;
+            PlaceRing(settings);
 
             if (field != null && field.IsReady)
             {
@@ -453,6 +476,52 @@ namespace BeforeJam.HairyBall
             popPuff = NewPiece(pop, "Puff", SortingOrder + 3);
             popSmall = new SpriteRenderer[count];
             for (int i = 0; i < count; i++) popSmall[i] = NewPiece(pop, "Small Star", SortingOrder + 2);
+        }
+
+        // 흰 고리: 공 겉에 붙어 커지는 흰 점들. 점마다 한 칸 흰색에 짙은 보라 테두리(팔 길이 0의 반짝이 그림)다.
+        void EnsureRing(HairyBallSettings settings)
+        {
+            EnsureStars(settings);
+            int count = Mathf.Clamp(settings.meteorRingDots, 6, 64);
+            if (ring != null && ringDots != null && ringDots.Length == count) return;
+            EnsureRoot();
+            if (ring != null) Destroy(ring.gameObject);
+            var go = new GameObject("Meteor Ring");
+            go.transform.SetParent(root, false);
+            ring = go.transform;
+            ringDots = new SpriteRenderer[count];
+            for (int i = 0; i < count; i++) ringDots[i] = NewPiece(ring, "Ring Dot", SortingOrder + 1);
+        }
+
+        // 흰 고리를 그린다. 닿은 점(bumpCenter)에서 공 겉으로 잰 각거리 RingAngle의 둘레에 흰 점을 고르게 놓는다: 공 겉에 붙은 동그라미라 비스듬한 자리에서는 납작하게 보이고, 공 뒤로 넘어간 점은 공에 가려진다.
+        // 끝 크기는 meteorRingRadius이되 뭉치는 반지름(meteorRadius)을 넘지 않는다. 커지는 동안 RingFade만큼 옅어지고, 끝 쪽 40%에서는 점 둘에 하나를 빼어 픽셀로 성기게 스러진다.
+        void PlaceRing(HairyBallSettings settings)
+        {
+            if (ring == null || ringDots == null || stars == null) return;
+            float k = Mathf.Clamp01(ringTime / Mathf.Max(settings.meteorRingSeconds, 0.05f));
+            float angle = MeteorTangleLogic.RingAngle(k, Mathf.Min(settings.meteorRingRadius, settings.meteorRadius));
+            Vector3 c = bumpCenter.sqrMagnitude > 1e-12f ? bumpCenter.normalized : Vector3.up;
+            Vector3 u = Vector3.Cross(c, Mathf.Abs(c.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 v = Vector3.Cross(c, u);
+            float ballRadius = CombCursor.BallWorldRadius(brush);
+            Camera cam = CombCursor.ViewCamera(brush);
+            Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
+            var color = new Color(1f, 1f, 1f, MeteorTangleLogic.RingFade(k));
+            float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
+            for (int i = 0; i < ringDots.Length; i++)
+            {
+                float phi = i / (float)ringDots.Length * Mathf.PI * 2f;
+                Vector3 dir = c * cos + (u * Mathf.Cos(phi) + v * Mathf.Sin(phi)) * sin;
+                Vector3 at = PopWorld(dir, out float shrink);
+                SpriteRenderer dot = ringDots[i];
+                dot.enabled = k < 0.6f || i % 2 == 0;
+                dot.sprite = stars[0];
+                dot.color = color;
+                Transform t = dot.transform;
+                t.position = at;
+                t.rotation = facing;
+                t.localScale = Vector3.one * Mathf.Max(ballRadius * shrink * PopSmallSize, 1e-4f);
+            }
         }
 
         void HideMeteor()
