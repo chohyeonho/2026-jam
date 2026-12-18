@@ -1,0 +1,104 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Yarn.Unity;
+
+namespace BeforeJam.Flow
+{
+    /// <summary>
+    /// Yarn 명령 &lt;&lt;puzzle 번호&gt;&gt;. 퍼즐 씬을 VN 씬 위에 더해 열고(Additive),
+    /// PuzzleFlow.Finish가 올 때까지 대화를 세운 뒤, 결과를 $puzzle_cleared에 넣고 그 씬만 닫는다.
+    /// 대화는 명령 다음 줄에서 잇는다. 퍼즐 중에는 VN의 캔버스와 카메라를 끈다.
+    /// </summary>
+    public sealed class PuzzleCommand : MonoBehaviour
+    {
+        const string CommandName = "puzzle";
+        const string ClearedVariable = "$puzzle_cleared";
+
+        [SerializeField] DialogueRunner runner;
+        [SerializeField] PuzzleFlowSettings settings;
+        [Tooltip("퍼즐 중에 끌 VN 캔버스")]
+        [SerializeField] Canvas[] vnCanvases = new Canvas[0];
+        [Tooltip("퍼즐 중에 끌 VN 카메라")]
+        [SerializeField] Camera[] vnCameras = new Camera[0];
+
+        void Awake()
+        {
+            runner.AddCommandHandler(CommandName, (Func<int, YarnTask>)RunPuzzle);
+        }
+
+        void OnDestroy()
+        {
+            if (runner != null)
+            {
+                runner.RemoveCommandHandler(CommandName);
+            }
+        }
+
+        /// <summary>Yarn은 돌려준 YarnTask가 끝날 때까지 다음 줄로 가지 않는다.</summary>
+        public async YarnTask RunPuzzle(int number)
+        {
+            string scene = settings != null ? settings.SceneFor(number) : null;
+            if (string.IsNullOrEmpty(scene))
+            {
+                Debug.LogError($"PuzzleCommand: {number}번 퍼즐 씬 이름이 없다(PuzzleFlowSettings).", this);
+                runner.VariableStorage.SetValue(ClearedVariable, false);
+                return;
+            }
+
+            if (PuzzleFlow.IsRunning)
+            {
+                Debug.LogWarning($"PuzzleCommand: 이미 {PuzzleFlow.Number}번 퍼즐이 열려 있다. {number}번 퍼즐은 열지 않는다.", this);
+                return;
+            }
+
+            bool finished = false;
+            Action<bool> onFinished = _ => finished = true;
+            PuzzleFlow.Finished += onFinished;
+            try
+            {
+                SetVnShown(false);
+                PuzzleFlow.Begin(number);
+
+                AsyncOperation load = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
+                if (load == null)
+                {
+                    // 씬이 EditorBuildSettings에 없으면 null이 온다. 실패한 것으로 보고 대화를 잇는다.
+                    Debug.LogError($"PuzzleCommand: 씬 '{scene}'을 열지 못했다. EditorBuildSettings에 넣었는지 본다.", this);
+                    PuzzleFlow.Finish(false);
+                    runner.VariableStorage.SetValue(ClearedVariable, false);
+                    return;
+                }
+
+                await YarnTask.WaitUntil(() => load.isDone);
+                await YarnTask.WaitUntil(() => finished);
+
+                runner.VariableStorage.SetValue(ClearedVariable, PuzzleFlow.LastCleared);
+
+                AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
+                if (unload != null)
+                {
+                    await YarnTask.WaitUntil(() => unload.isDone);
+                }
+            }
+            finally
+            {
+                PuzzleFlow.Finished -= onFinished;
+                SetVnShown(true);
+            }
+        }
+
+        void SetVnShown(bool shown)
+        {
+            foreach (Canvas canvas in vnCanvases)
+            {
+                if (canvas != null) canvas.enabled = shown;
+            }
+
+            foreach (Camera cam in vnCameras)
+            {
+                if (cam != null) cam.enabled = shown;
+            }
+        }
+    }
+}
