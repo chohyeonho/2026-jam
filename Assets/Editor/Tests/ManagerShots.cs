@@ -1,9 +1,9 @@
-// order 289 temp, branch tmgrshot only, never merged.
+// order 290 temp, branch texplain only, never merged.
 // Follows Assets/Editor/Tests/FlowCheckShots.cs (origin/tflow2) of this repository.
+// Shoots the manager's explain line on the mess background and the screen after the background goes back.
 // call: unity-test <worktree> EditMode ManagerShots TestName
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using BeforeJam.VN;
@@ -20,8 +20,9 @@ public class ManagerShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
+    const string MessSprite = "Bg_Explain";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "초상네모_점장_look.txt";
+    static string Report => Folder + "점장설명_배경_look.txt";
 
     static void Append(string line)
     {
@@ -79,14 +80,21 @@ public class ManagerShots
     }
 
     static DialogueRunner Runner() { return UnityEngine.Object.FindFirstObjectByType<DialogueRunner>(); }
-    // FindFirstObjectByType<VisualNovelStage>() found none in the earlier flow check (stage=False), so the stage is found by its type's name.
+
     static MonoBehaviour Stage()
     {
         foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (m != null && m.GetType().Name == "VisualNovelStage") return m;
+            if (m != null && m.GetType().FullName == "BeforeJam.VN.VisualNovelStage") return m;
         }
         return null;
+    }
+
+    static string BgName()
+    {
+        Image bg = Get(Stage(), "background") as Image;
+        if (bg == null) return "(no background image)";
+        return bg.sprite != null ? bg.sprite.name : "(none)";
     }
 
     static string LineText()
@@ -133,8 +141,8 @@ public class ManagerShots
         if (p == null) return "(no portrait image)";
         var c = new Vector3[4];
         p.rectTransform.GetWorldCorners(c);
-        return "sprite=" + (p.sprite != null ? p.sprite.name + " " + p.sprite.rect.width + "x" + p.sprite.rect.height : "(none)")
-            + " enabled=" + p.enabled + " alpha=" + p.color.a.ToString("0.00") + " preserveAspect=" + p.preserveAspect
+        return "portrait=" + (Get(Stage(), "CurrentPortrait") as string ?? "")
+            + " enabled=" + p.enabled + " alpha=" + p.color.a.ToString("0.00")
             + " rect(px) x " + c[0].x.ToString("0") + ".." + c[2].x.ToString("0") + " y " + c[0].y.ToString("0") + ".." + c[2].y.ToString("0")
             + " screen=" + Screen.width + "x" + Screen.height;
     }
@@ -147,41 +155,6 @@ public class ManagerShots
         for (int w = 0; w < 300 && !File.Exists(shot); w++) yield return null;
         yield return Wait(0.3);
         Append("   shot " + file + " exists " + File.Exists(shot));
-    }
-
-    // Four shots, each at half size, in one picture.
-    static void Sheet(string[] files)
-    {
-        try
-        {
-            int cw = 0, ch = 0;
-            Color32[] sheet = null;
-            for (int i = 0; i < files.Length; i++)
-            {
-                if (!File.Exists(Folder + files[i])) continue;
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                t.LoadImage(File.ReadAllBytes(Folder + files[i]));
-                Color32[] px = t.GetPixels32();
-                if (sheet == null)
-                {
-                    cw = t.width / 2; ch = t.height / 2;
-                    sheet = new Color32[cw * 2 * ch * 2];
-                }
-                int ox = (i % 2) * cw, oy = (1 - i / 2) * ch;
-                for (int y = 0; y < ch && y * 2 < t.height; y++)
-                    for (int x = 0; x < cw && x * 2 < t.width; x++)
-                        sheet[(oy + y) * cw * 2 + ox + x] = px[y * 2 * t.width + x * 2];
-                UnityEngine.Object.DestroyImmediate(t);
-            }
-            if (sheet == null) return;
-            var s = new Texture2D(cw * 2, ch * 2, TextureFormat.RGBA32, false);
-            s.SetPixels32(sheet);
-            s.Apply();
-            File.WriteAllBytes(Folder + "초상네모_점장_모아보기.png", s.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(s);
-            Append("sheet 점장_모아보기.png: top left " + files[0] + ", top right " + files[1] + ", bottom left " + files[2] + ", bottom right " + files[3]);
-        }
-        catch (Exception e) { Append("sheet failed: " + e.Message); }
     }
 
     [UnityTest]
@@ -201,50 +174,52 @@ public class ManagerShots
         yield return Wait(1);
 
         VnMainMenu menu = ShownMenu();
-        if (Runner() == null || menu == null)
+        if (Runner() == null || menu == null || Stage() == null)
         {
-            Append("STOP: no runner or no main menu");
+            Append("STOP: no runner, main menu or stage");
             Application.logMessageReceived -= OnLog;
             yield return new ExitPlayMode();
-            Assert.Fail("no runner or no main menu");
+            Assert.Fail("no runner, main menu or stage");
         }
+        Append("background before start: " + BgName());
         menu.StartNew();
-        yield return Wait(3);
+        yield return Wait(2);
 
-        var want = new Dictionary<string, string>
-        {
-            { "점장 normal", "초상네모_점장_평상시.png" },
-            { "점장 smirk", "초상네모_점장_썩소.png" },
-            { "점장 sad", "초상네모_점장_시무룩.png" },
-        };
-        var done = new HashSet<string>();
-        bool heroShot = false;
+        bool messShot = false, backShot = false;
+        string backName = "";
         double began = EditorApplication.timeSinceStartup;
-        while (done.Count < want.Count && EditorApplication.timeSinceStartup - began < 150)
+        while (!backShot && EditorApplication.timeSinceStartup - began < 150)
         {
-            yield return Wait(0.5);
-            string cur = Get(Stage(), "CurrentPortrait") as string ?? "";
-            string file = null;
-            if (want.ContainsKey(cur) && !done.Contains(cur)) file = want[cur];
-            else if (!heroShot && cur.StartsWith("주인공")) file = "초상네모_주인공.png";
-            if (file != null)
+            string bg = BgName();
+            if (!messShot && bg == MessSprite)
             {
-                yield return Wait(2.0);
-                Append("portrait '" + cur + "' line: " + LineText());
-                Append("   " + PortraitInfo());
-                yield return Shot(file);
-                if (want.ContainsKey(cur)) done.Add(cur); else heroShot = true;
+                yield return Wait(2.5);
+                Append("mess line: " + LineText());
+                Append("   background=" + BgName() + " " + PortraitInfo());
+                yield return Shot("점장설명_배경_대사.png");
+                messShot = true;
+            }
+            else if (messShot && bg != MessSprite)
+            {
+                yield return Wait(2.5);
+                backName = BgName();
+                Append("back line: " + LineText());
+                Append("   background=" + backName + " " + PortraitInfo());
+                yield return Shot("점장설명_배경_돌아옴.png");
+                backShot = true;
+                break;
             }
             Next();
+            yield return Wait(0.5);
         }
-        Append("shot " + done.Count + " of " + want.Count + " manager faces, hero shot " + heroShot
-            + ", seconds " + (EditorApplication.timeSinceStartup - began).ToString("0.0"));
-        Sheet(new[] { "초상네모_점장_평상시.png", "초상네모_점장_썩소.png", "초상네모_점장_시무룩.png", "초상네모_주인공.png" });
+        Append("mess shot " + messShot + ", back shot " + backShot + " (" + backName + "), seconds "
+            + (EditorApplication.timeSinceStartup - began).ToString("0.0"));
 
         Application.logMessageReceived -= OnLog;
         PlayerPrefs.DeleteKey(VnContinue.Key);
         PlayerPrefs.Save();
         yield return new ExitPlayMode();
-        Assert.AreEqual(want.Count, done.Count, "not every manager face was shot");
+        Assert.IsTrue(messShot, "the mess background never showed");
+        Assert.IsTrue(backShot, "the background never went back");
     }
 }
