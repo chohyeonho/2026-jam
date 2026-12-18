@@ -13,6 +13,32 @@ namespace BeforeJam.HairyBall
 
         HairyBallGoal goal;
 
+        // 조작 안내 줄(씬의 ControlsLabel)은 공과 겹치지 않게 화면 왼쪽 아래 구석에 둔다.
+        // 기준 해상도 1920x1080에서 왼쪽과 아래 여백 24픽셀이다.
+        const string ControlsLabelName = "ControlsLabel";
+        static readonly Vector2 ControlsMargin = new Vector2(24f, 24f);
+        static readonly Vector2 ControlsSize = new Vector2(1200f, 40f);
+
+        void Awake()
+        {
+            PlaceControlsLabel();
+        }
+
+        void PlaceControlsLabel()
+        {
+            foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (text == label || text.name != ControlsLabelName) continue;
+                RectTransform rect = text.rectTransform;
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.zero;
+                rect.pivot = Vector2.zero;
+                rect.sizeDelta = ControlsSize;
+                rect.anchoredPosition = ControlsMargin;
+                text.alignment = TextAlignmentOptions.BottomLeft;
+            }
+        }
+
         public void Init(ZeroFinder finder)
         {
             Init(finder, null);
