@@ -2,7 +2,7 @@
 // The way of shooting follows origin/tgrow2 (6bffa69) Assets/Editor/Tests/CatGrowShots.cs of this repository.
 // The combing follows TailGatherTests.RunMarkToTailBot: from HairyBallGoal.TryGetNextMark's spot 30 degrees toward the tail.
 // The ball is NOT turned: each line says whether the mark is on the side the camera sees.
-// call: unity-test <worktree> EditMode MarkSpotShots TestName
+// call: unity-test <worktree> EditMode MarkSpotShots TestName (as the first call after a new commit's compile)
 using System;
 using System.Collections;
 using System.IO;
