@@ -75,12 +75,33 @@ public class PortalSuckFxShots
             }
             catch (Exception) { }
         }
-        Append("portal guid " + guid + " scene " + scenePath);
-        Assert.IsNotNull(scenePath, "no scene names the portal picture");
-        EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-        yield return null;
-
-        VisualNovelStage stage = UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(FindObjectsInactive.Include);
+        Append("portal guid " + guid + " first scene naming it " + scenePath);
+        string stageGuid = AssetDatabase.AssetPathToGUID("Assets/Scripts/VN/VisualNovelStage.cs");
+        var candidates = new List<string>();
+        foreach (string g in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(g);
+            try
+            {
+                string text = File.ReadAllText(path);
+                if (text.Contains(guid)) candidates.Insert(0, path);
+                else if (text.Contains(stageGuid)) candidates.Add(path);
+            }
+            catch (Exception) { }
+        }
+        VisualNovelStage stage = null;
+        foreach (string path in candidates)
+        {
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            yield return null;
+            VisualNovelStage found = UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(FindObjectsInactive.Include);
+            Append("scene " + path + " stage " + (found != null));
+            if (found != null && typeof(VisualNovelStage).GetField("background", Any).GetValue(found) as Image != null)
+            {
+                stage = found;
+                break;
+            }
+        }
         Assert.IsNotNull(stage, "no VisualNovelStage");
         var background = (Image)typeof(VisualNovelStage).GetField("background", Any).GetValue(stage);
         var list = (List<VisualNovelStage.NamedSprite>)typeof(VisualNovelStage).GetField("backgrounds", Any).GetValue(stage);
