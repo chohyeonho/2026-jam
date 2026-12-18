@@ -14,8 +14,8 @@ using UnityEngine.SceneManagement;
 static class Order258aLookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "scn2";
-    const string StateKey = "Orderscn2Look.State";
+    const string Tag = "one1";
+    const string StateKey = "Orderone1Look.State";
     const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
     const float StepDegrees = 2f;
     const double DragSeconds = 40;
@@ -318,6 +318,19 @@ static class Order258aLookCheck
             + (brush != null ? ", grabbing " + brush.IsGrabbing : ""));
         for (int i = 0; i < zeros.Count; i++)
             Append("  zero " + i + " at " + V(zeros[i].position) + " index " + zeros[i].index + " angle to tail " + Vector3.Angle(zeros[i].position, tail).ToString("0.0"));
+        var ringLayer = UnityEngine.Object.FindFirstObjectByType<SpikeRingLayer>();
+        if (ringLayer == null) Append("  ring: no SpikeRingLayer");
+        else
+        {
+            var values = ringLayer.GatheringValues;
+            string all = "";
+            for (int i = 0; i < values.Count; i++) all += (i > 0 ? ", " : "") + i + "=" + values[i].ToString("0.000");
+            int picked = ringLayer.PickedZero;
+            Append("  ring: rings " + ringLayer.Rings.Count + ", picked zero " + picked
+                + (picked >= 0 && picked < values.Count ? " gathering " + values[picked].ToString("0.000") : "")
+                + (ringLayer.Rings.Count > 0 ? " ring at zero " + ringLayer.Rings[0].zero : " (no ring shown)")
+                + ", gathering of all [" + all + "]");
+        }
         foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             Append("  renderer " + r.name + " active=" + r.gameObject.activeInHierarchy + " enabled=" + r.enabled);
         string picture = Folder + Tag + "_" + name + ".png";
