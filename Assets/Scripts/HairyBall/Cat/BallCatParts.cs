@@ -493,6 +493,8 @@ namespace BeforeJam.HairyBall
             parts.Rebuild();
             // 꼬리가 붙는 공에는 꼬리 당기기 층도 붙인다(정리가 끝난 뒤 왼쪽 끌기로 꼬리를 뽑는다).
             if (brush.GetComponent<TailPullLayer>() == null) brush.gameObject.AddComponent<TailPullLayer>();
+            // 정리 끝부터 꼬리가 뽑힐 때까지의 소리.
+            if (brush.GetComponent<TailSounds>() == null) brush.gameObject.AddComponent<TailSounds>();
             return parts;
         }
     }

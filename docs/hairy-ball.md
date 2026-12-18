@@ -232,6 +232,17 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
 
+## 정리 끝과 꼬리 소리
+
+`TailSounds`(`Assets/Scripts/HairyBall/Cat/TailSounds.cs`)가 정리 끝부터 꼬리가 뽑힐 때까지 소리를 낸다. 꼬리 당기기 층과 함께 `BallCatParts.Attach`가 공에 붙인다. 값은 `Assets/Resources/HairyBall/TailSoundSettings.asset`(Create > BeforeJam > Tail Sound Settings)이다.
+
+- 정리 끝(`HairyBallGoal.Cleared`): 배경음을 짧게 줄여 멈추고(`stopBgmOnClear`) `tailClear.ogg`를 한 번 낸다. 곡조가 있는 소리라 배경음 피아노와 겹치면 지저분해서 멈춘다(2026-12-19 사용자가 끄는 판과 4분의 1로 줄이는 판의 영상을 보고 끄는 쪽을 골랐다). VN으로 돌아가면 `PuzzleCommand`가 기본 배경음을 다시 튼다.
+- 꼬리가 다 자람(`HairyBallGoal.TailPopped`): `tailPop.ogg`를 한 번 낸다. 꼬리는 얼굴 반대편이라 정면에서 안 보이므로, 이 소리가 꼬리가 나왔다고 알린다.
+- 꼬리 당기기: 잡은 동안 `tailStretch.ogg`를 처음부터 틀고, 당긴 양이 `stretchStillGrace`(0.1초)보다 오래 늘지 않으면 줄여 멈췄다가 다시 당기면 잇는다. 음높이는 당긴 양 0에서 1까지 0.9배에서 1.4배로 오른다. 놓거나 뽑히면 멈춘다.
+- 꼬리가 뽑힘(`TailPullLayer.PulledOut`): `tailPullOut.ogg`를 크기 0.71(-3 dB)로 한 번 낸다(2026-12-19 사용자가 영상을 보고 줄이라고 했다).
+- 한 번 내는 소리는 `SoundManager.PlaySfx(소리, 크기)`로 효과음 갈래에 낸다. 당기는 소리는 제 AudioSource라 효과음 볼륨과 전체 볼륨을 곱한다(믹서가 있으면 SFX 그룹).
+- 소리 넷은 2026-12-19 사용자가 Freesound CC0 후보 24개의 미리듣기에서 골랐다. 출처는 `docs/third-party.md`.
+
 ## 공간의 왜곡과 시간 제한
 
 털난 공 화면에서 지는 길은 하나다. 시간 제한 1분(`timeLimitSeconds` 60초)이다. 처음 공을 빗은 순간(왼쪽 끌기 빗질이 공에 닿은 때)부터 시간이 흐르고, 60초가 다 되면 게임오버다. 클리어하면 시간이 멈춘다. 공간의 왜곡은 배경을 일그러뜨릴 뿐 시간을 깎지 않는다(예전에는 왜곡이 체력을 깎았다).

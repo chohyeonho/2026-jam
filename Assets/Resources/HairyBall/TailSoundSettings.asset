@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6d3d496e23a4456912debca83ac3ebe, type: 3}
+  m_Name: TailSoundSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.TailSoundSettings
+  clearClip: {fileID: 8300000, guid: 9666a73010344153baee1209f827e44f, type: 3}
+  clearVolume: 1
+  stopBgmOnClear: 1
+  popClip: {fileID: 8300000, guid: bdafd9b16ea543d8b0b76ebdb2f66711, type: 3}
+  popVolume: 1
+  stretchClip: {fileID: 8300000, guid: 935ab89615c841458254a83ee5130a7f, type: 3}
+  stretchVolume: 1
+  stretchPitchFrom: 0.9
+  stretchPitchTo: 1.4
+  stretchStillGrace: 0.1
+  stretchFadeOut: 0.08
+  pullOutClip: {fileID: 8300000, guid: 48c4a461a7e14683994eded0cc247315, type: 3}
+  pullOutVolume: 0.71
