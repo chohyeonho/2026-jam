@@ -12,8 +12,8 @@ using UnityEngine.SceneManagement;
 static class Order258aLookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "258a";
-    const string StateKey = "Order258aLook.State";
+    const string Tag = "258b";
+    const string StateKey = "Order258bLook.State";
 
     static string Marker => Folder + Tag + ".marker";
     static string Report => Folder + Tag + "_look.txt";
