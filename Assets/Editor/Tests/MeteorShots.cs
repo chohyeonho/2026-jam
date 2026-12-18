@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class MeteorShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별4";
+    const string Tag = "별똥별5";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -194,9 +194,28 @@ public class MeteorShots
             lf = Time.frameCount;
             while (meteor.IsFlying && Time.frameCount - lf < 4000) yield return null;
             float landed = Time.time;
-            lf = Time.frameCount;
-            while (Time.time - landed < 0.25f && Time.frameCount - lf < 2000) yield return null;
-            yield return Take("2쾅", "fallen " + meteor.Fallen + " bumping " + meteor.IsBumping + " since landing " + (Time.time - landed).ToString("0.000") + "s progress " + (goal.Progress * 100f).ToString("0.0") + "%");
+            // three shots of the boom, with game time slowed so each is taken at the asked time after landing
+            float timeScale = Time.timeScale;
+            Time.timeScale = 0.05f;
+            FieldInfo boomField = typeof(MeteorTangle).GetField("boom", Any);
+            string[] boomNames = { "2쾅a", "2쾅b", "2쾅c" };
+            float[] boomTimes = { 0.05f, 0.12f, 0.2f };
+            for (int s = 0; s < boomNames.Length; s++)
+            {
+                lf = Time.frameCount;
+                while (Time.time - landed < boomTimes[s] && Time.frameCount - lf < 6000) yield return null;
+                var player = boomField != null ? boomField.GetValue(meteor) as Jam.Core.Effects.PixelFxPlayer : null;
+                string fx = "no boom player";
+                if (player != null)
+                {
+                    Vector3 px = cam.WorldToScreenPoint(player.transform.position);
+                    fx = "boom playing " + player.IsPlaying + " frame " + player.Frame + " playback " + player.PlaybackTime.ToString("0.000") + "s sprite " + (player.Renderer.sprite != null ? player.Renderer.sprite.name : "none")
+                        + " enabled " + player.Renderer.enabled + " scale " + player.transform.localScale.x.ToString("0.0000") + " intensity " + player.Intensity + " color " + player.Renderer.color
+                        + " pivot on screen x " + px.x.ToString("0") + " y from top " + (Screen.height - px.y).ToString("0") + " depth " + px.z.ToString("0.00");
+                }
+                yield return Take(boomNames[s], "fallen " + meteor.Fallen + " bumping " + meteor.IsBumping + " since landing " + (Time.time - landed).ToString("0.000") + "s | " + fx);
+            }
+            Time.timeScale = timeScale;
 
             lf = Time.frameCount;
             while (Time.time - landed < Mathf.Max(settings.meteorBumpSeconds * 0.5f, 0.3f) && Time.frameCount - lf < 2000) yield return null;
