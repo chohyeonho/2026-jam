@@ -495,6 +495,8 @@ namespace BeforeJam.HairyBall
             if (brush.GetComponent<TailPullLayer>() == null) brush.gameObject.AddComponent<TailPullLayer>();
             // 정리 끝부터 꼬리가 뽑힐 때까지의 소리.
             if (brush.GetComponent<TailSounds>() == null) brush.gameObject.AddComponent<TailSounds>();
+            // 꼬리가 다 자란 순간의 반짝임과 '꼬리를 잡아당겨 보세요!' 글.
+            if (brush.GetComponent<TailReveal>() == null) brush.gameObject.AddComponent<TailReveal>();
             return parts;
         }
     }
