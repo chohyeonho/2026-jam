@@ -100,7 +100,11 @@ namespace BeforeJam.HairyBall.Comb
             Transform t = player.transform;
             t.position = world;
             t.rotation = view.rotation * Quaternion.Euler(0f, 0f, CombSparkLogic.AngleDegrees(state.direction));
-            t.localScale = Vector3.one * CombSparkLogic.Scale(settings.combSparkCells, cellWorld, effect.PixelsPerUnit);
+            float scale = CombSparkLogic.Scale(settings.combSparkCells, cellWorld, effect.PixelsPerUnit);
+            t.localScale = Vector3.one * scale;
+            // 그림의 원점이 아니라 십자 빛의 한가운데가 그 자리에 오게 당긴다.
+            Vector2 offset = CombSparkLogic.FlareOffsetPixels / Mathf.Max(effect.PixelsPerUnit, 1e-4f) * scale;
+            t.position = world - t.right * offset.x - t.up * offset.y;
             player.gameObject.layer = brush.gameObject.layer;
             player.Speed = settings.combSparkSpeed;
             player.HueShift = settings.combSparkHueShift;
