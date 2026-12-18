@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e4a6c8b2d0f4a17a3e5b7d9f1a3c401, type: 3}
+  m_Name: SampleKeyPress
+  m_EditorClassIdentifier: 
+  startScene: Assets/Scenes/SampleScene.unity
+  steps:
+  - note: wait for SampleScene
+    key: 0
+    holdSeconds: 0
+    evidence: 1
+    sceneName: SampleScene
+    valueType: 
+    valueMember: 
+    expected: 
+    timeoutSeconds: 10
+  - note: press Space once, the counter reads 1
+    key: 1
+    holdSeconds: 0.2
+    evidence: 2
+    sceneName: 
+    valueType: KeyPressCounter
+    valueMember: Count
+    expected: 1
+    timeoutSeconds: 5
