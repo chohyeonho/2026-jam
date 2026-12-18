@@ -20,7 +20,7 @@ public class MenuShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const string OldKey = "menushots.old";
-    static string Report => Folder + "메인화면4_look.txt";
+    static string Report => Folder + "메인화면5_look.txt";
 
     static void Append(string line)
     {
@@ -144,7 +144,7 @@ public class MenuShots
         if (menu != null) menu.Select(1);
         yield return Wait(0.5);
         Look("continue");
-        yield return Snap("메인화면4.png");
+        yield return Snap("메인화면5.png");
         for (int w = 0; w < 4; w++) yield return null;
 
         int old = SessionState.GetInt(OldKey, VnContinue.None);
