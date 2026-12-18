@@ -1,0 +1,137 @@
+// 털난 공의 털 가닥(털결 다발 층과 솟는 털 층). HairRenderer가 정점에 넣은 값을 읽는다:
+// 법선 = 뿌리의 구 법선(다발 하나가 같은 빛 띠를 받는다), 색 r = 뿌리 0 ~ 끝 1, g = 가닥마다 다른 0~1 값, b = 1이면 솟는 털.
+// 빛은 화면 왼쪽 위에서 온다고 두고 털 팔레트 여섯 색(#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149) 중에서 띠를 고른다.
+// 끝으로 갈수록 한 띠쯤 밝고, 가닥마다 띠가 조금 달라 다발 안에서 가닥이 갈려 보인다. 솟는 털은 #301F32 하나다.
+Shader "BeforeJam/HairyBall/FurStrand"
+{
+    Properties
+    {
+        // 털 띠를 미는 값(+ 어둡게). 너무 느슨 -0.15(공 절반이 노랑), 너무 빡빡 0.3(공이 적갈과 자주뿐), 중간 0.07.
+        _BandShift ("Band shift", Range(-0.5, 0.5)) = 0.07
+        // 가닥마다 띠를 흔드는 몫. 너무 느슨 0(다발이 한 덩어리 색), 너무 빡빡 0.6(색이 얼룩덜룩), 중간 0.25.
+        _Jitter ("Per strand jitter", Range(0, 1)) = 0.25
+        // 끝을 밝히는 몫. 너무 느슨 0(다발 끝이 몸에 묻힌다), 너무 빡빡 0.5(끝마다 노란 점), 중간 0.18.
+        _TipLight ("Tip light", Range(0, 1)) = 0.18
+        _SpikeColor ("Spike color (sRGB)", Color) = (0.188, 0.122, 0.196, 1)
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+        Cull Off
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            float _BandShift;
+            float _Jitter;
+            float _TipLight;
+            float4 _SpikeColor;
+        CBUFFER_END
+
+        struct Attributes
+        {
+            float4 positionOS : POSITION;
+            float3 normalOS : NORMAL;
+            float4 color : COLOR;
+        };
+
+        struct Varyings
+        {
+            float4 positionCS : SV_POSITION;
+            float3 normalWS : TEXCOORD0;
+            float4 data : TEXCOORD1;
+        };
+
+        Varyings Vert(Attributes v)
+        {
+            Varyings o;
+            o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+            o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+            o.data = v.color;
+            return o;
+        }
+
+        half3 FurPalette(int i)
+        {
+            half3 c = i <= 0 ? half3(1.000, 0.878, 0.608)
+                : i == 1 ? half3(1.000, 0.737, 0.447)
+                : i == 2 ? half3(0.949, 0.545, 0.325)
+                : i == 3 ? half3(0.847, 0.365, 0.271)
+                : i == 4 ? half3(0.631, 0.247, 0.314)
+                : half3(0.396, 0.192, 0.286);
+            return c;
+        }
+
+        float FurShade(float3 normalWS)
+        {
+            float3 nV = normalize(mul((float3x3)UNITY_MATRIX_V, normalWS));
+            float3 l = normalize(float3(-0.55, 0.62, 0.56));
+            return 1.0 - saturate(dot(nV, l) * 0.5 + 0.5);
+        }
+
+        half4 FragColor(Varyings i) : SV_Target
+        {
+            half3 c;
+            if (i.data.b > 0.5)
+            {
+                c = _SpikeColor.rgb;
+            }
+            else
+            {
+                float t = saturate((FurShade(normalize(i.normalWS)) - 0.05 + _BandShift) * 1.35
+                    + (i.data.g - 0.5) * _Jitter - i.data.r * _TipLight);
+                c = FurPalette(min(5, (int)floor(t * 6.0)));
+                // 팔레트는 sRGB 값이다. 재질의 Color 칸(_SpikeColor)은 Unity가 이미 선형으로 바꿔 넘기니 팔레트만 바꾼다.
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+                #endif
+            }
+            return half4(c, 1.0);
+        }
+
+        half FragDepth(Varyings i) : SV_Target
+        {
+            return 0;
+        }
+
+        half4 FragDepthNormals(Varyings i) : SV_Target
+        {
+            return half4(normalize(i.normalWS), 0.0);
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "Unlit"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragColor
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragDepth
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragDepthNormals
+            ENDHLSL
+        }
+    }
+}
