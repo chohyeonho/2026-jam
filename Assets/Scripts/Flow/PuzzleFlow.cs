@@ -1,0 +1,61 @@
+using System;
+using UnityEngine;
+
+namespace BeforeJam.Flow
+{
+    /// <summary>
+    /// VN과 퍼즐 사이의 이음새. Yarn을 쓰지 않는다.
+    /// 퍼즐 쪽은 끝날 때 PuzzleFlow.Finish(cleared) 한 줄만 부른다.
+    /// 퍼즐 씬을 여닫는 일은 PuzzleCommand(Yarn 명령 &lt;&lt;puzzle 번호&gt;&gt;)가 한다.
+    /// </summary>
+    public static class PuzzleFlow
+    {
+        /// <summary>지금(또는 마지막) 퍼즐의 번호. 퍼즐 씬은 Awake나 Start에서 읽는다.</summary>
+        public static int Number;
+
+        /// <summary>퍼즐이 열려 있고 아직 Finish가 오지 않았을 때 true.</summary>
+        public static bool IsRunning;
+
+        /// <summary>마지막 퍼즐에 성공했는지.</summary>
+        public static bool LastCleared;
+
+        /// <summary>퍼즐이 시작될 때. 퍼즐 번호.</summary>
+        public static event Action<int> Started;
+
+        /// <summary>퍼즐이 끝날 때. 성공했으면 true.</summary>
+        public static event Action<bool> Finished;
+
+        /// <summary>PuzzleCommand가 퍼즐 씬을 열기 바로 앞에 부른다.</summary>
+        public static void Begin(int number)
+        {
+            Number = number;
+            IsRunning = true;
+            Started?.Invoke(number);
+        }
+
+        /// <summary>퍼즐 쪽이 부르는 한 줄. 성공했으면 true, 실패했으면 false.</summary>
+        public static void Finish(bool cleared)
+        {
+            if (!IsRunning)
+            {
+                Debug.LogWarning($"PuzzleFlow.Finish({cleared}): 열린 퍼즐이 없다. 무시한다.");
+                return;
+            }
+
+            LastCleared = cleared;
+            IsRunning = false;
+            Finished?.Invoke(cleared);
+        }
+
+        // 도메인 다시 읽기를 끈 플레이 모드에서도 지난 판의 값과 구독이 남지 않게 한다.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Number = 0;
+            IsRunning = false;
+            LastCleared = false;
+            Started = null;
+            Finished = null;
+        }
+    }
+}

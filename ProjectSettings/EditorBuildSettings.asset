@@ -4,6 +4,12 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/VN/VNMain.unity
+    guid: a43f86e556e131344b054b30f5ba3fef
+  - enabled: 1
+    path: Assets/Scenes/VN/PuzzleStub.unity
+    guid: 722765962ef91764da32054dbde95d5b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
