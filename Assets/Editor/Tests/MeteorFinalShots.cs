@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public class MeteorFinalShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별_최종";
+    const string Tag = "별똥별";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
 
     static string Report => Folder + Tag + "_look.txt";
@@ -90,6 +90,15 @@ public class MeteorFinalShots
         Append("shot " + name + " asked at frame " + Time.frameCount + " time " + Time.time.ToString("0.000") + " | " + what);
         for (int w = 0; w < 300 && !File.Exists(Shot(name)); w++) yield return null;
         Append("shot " + name + ": exists " + File.Exists(Shot(name)) + " frame " + Time.frameCount + " Screen " + Screen.width + "x" + Screen.height);
+    }
+
+    // time stands still while the picture is written, so the moment shot is the moment asked
+    static IEnumerator TakeFrozen(string name, string what)
+    {
+        float scale = Time.timeScale;
+        Time.timeScale = 0f;
+        yield return Take(name, what);
+        Time.timeScale = scale;
     }
 
     static string State(HairyBallGoal goal, MeteorTangle meteor, BallFaceLayer face, float landed)
@@ -172,30 +181,29 @@ public class MeteorFinalShots
             float before = goal.Progress;
             Append("before the meteor: drags " + drags + " | " + State(goal, meteor, face, -1f));
 
+            // the ball just before the meteor, at the angle it keeps for the shot one second after landing
+            yield return TakeFrozen("뭉침_전", "before launch | tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, -1f));
+
             meteor.Launch(spot);
             float launched = Time.time;
             int lf = Time.frameCount;
-            // shoot at a big frame of the twinkle: the head's frame is (int)(flight time * 12) % 6, and frames 0,1 and 3,4 are the widest (arm 5); wait past 60% of the way, then for the start of such a pair
-            while (meteor.IsFlying && Time.frameCount - lf < 4000)
-            {
-                float since = Time.time - launched;
-                int tick = (int)(since * 12f) % 6;
-                if (since >= settings.meteorFlightSeconds * 0.6f && (tick == 0 || tick == 3)) break;
-                if (since >= settings.meteorFlightSeconds * 0.9f) break;
-                yield return null;
-            }
-            yield return Take("떨어짐", "since launch " + (Time.time - launched).ToString("0.000") + "s | " + State(goal, meteor, face, -1f));
+            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds - 0.05f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("팡_1", "since launch " + (Time.time - launched).ToString("0.000") + "s of " + settings.meteorFlightSeconds + " | " + State(goal, meteor, face, -1f));
 
             lf = Time.frameCount;
             while (meteor.IsFlying && Time.frameCount - lf < 4000) yield return null;
             float landed = Time.time;
             lf = Time.frameCount;
-            while (Time.time - landed < 0.14f && Time.frameCount - lf < 2000) yield return null;
-            yield return Take("닿음", State(goal, meteor, face, landed));
+            while (Time.time - landed < 0.05f && Time.frameCount - lf < 2000) yield return null;
+            yield return TakeFrozen("팡_2", "tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, landed));
+
+            lf = Time.frameCount;
+            while (Time.time - landed < 0.2f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("팡_3", State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
             while (Time.time - landed < 1f && Time.frameCount - lf < 4000) yield return null;
-            yield return Take("뒤", State(goal, meteor, face, landed));
+            yield return TakeFrozen("뭉침_1초뒤", "tangled spots " + meteor.TangledSpots + " | " + State(goal, meteor, face, landed));
 
             for (int w = 0; w < 30; w++) yield return NextFrame();
             Append("after: " + State(goal, meteor, face, landed) + " | before " + (before * 100f).ToString("0.0") + "%, down by " + ((before - goal.Progress) * 100f).ToString("0.0") + " points");
