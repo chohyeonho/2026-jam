@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e81f4b7a2c9d4053a6e2b1c8d7f05a94
+guid: 6d2e8b0f4a1c4f7e9b3d5a8c1e7f2b90
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -55,7 +55,6 @@ TextureImporter:
   alphaIsTransparency: 1
   spriteTessellationMethod: 0
   spriteTessellationDetail: -1
-  spriteGeometrySubdivision: -1
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
@@ -74,7 +73,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -130,3 +129,4 @@ TextureImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

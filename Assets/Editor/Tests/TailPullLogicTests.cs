@@ -6,9 +6,10 @@ using UnityEngine;
 
 public class TailPullLogicTests
 {
-    // 꼬리는 화면에서 뿌리 (100, 100)에서 끝 (200, 100)으로 오른쪽으로 뻗어 있다. 잡히는 범위는 20픽셀, 끝까지 뽑는 거리는 100픽셀이다.
+    // 꼬리는 화면에서 뿌리 (100, 100)에서 끝 (200, 100)으로 오른쪽으로 뻗어 있다. 꼬리 가운데는 (150, 100)이다. 잡히는 범위는 20픽셀, 끝까지 뽑는 거리는 100픽셀이다.
     static readonly Vector2 Root = new Vector2(100f, 100f);
     static readonly Vector2 Tip = new Vector2(200f, 100f);
+    static readonly Vector2 Center = new Vector2(150f, 100f);
     static readonly Vector2 BallCenter = new Vector2(40f, 100f);
     const float BallRadius = 60f;
     const float Reach = 20f;
@@ -87,32 +88,52 @@ public class TailPullLogicTests
     }
 
     [Test]
-    public void DragAwayFromRoot_PullGrows_AnyDirection()
+    public void PullIsDistanceFromTailCenter()
     {
+        // 당긴 양은 꼬리 가운데 (150, 100)에서 포인터까지의 거리 / 100이다.
         TailPullState state = Cleared();
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
         state.Drag(new Vector2(170f, 100f), Full);
-        float a = state.Pulled;
+        Assert.AreEqual(0.2f, state.Pulled, 1e-4f);
         state.Drag(new Vector2(200f, 100f), Full);
-        float b = state.Pulled;
-        Assert.AreEqual(0.2f, a, 1e-4f);
-        Assert.AreEqual(0.5f, b, 1e-4f);
-        // 꼬리가 뻗은 쪽이 아니어도(위로, 왼쪽으로) 뿌리에서 멀어진 만큼 센다.
-        state.Drag(new Vector2(100f, 200f), Full);
         Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
-        state.Drag(new Vector2(0f, 100f), Full);
-        Assert.AreEqual(0.5f, state.Pulled, 1e-4f);
+        // 뿌리 쪽으로 끌어도 가운데에서 멀어진 만큼 센다.
+        state.Drag(new Vector2(110f, 100f), Full);
+        Assert.AreEqual(0.4f, state.Pulled, 1e-4f);
+        // 가운데로 돌아오면 0이다.
+        state.Drag(Center, Full);
+        Assert.AreEqual(0f, state.Pulled, 1e-4f);
     }
 
     [Test]
-    public void DragTowardRoot_PullIsZero()
+    public void SameDistanceFromCenter_SamePull_AnyDirection_AnyGrab()
     {
-        TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        state.Drag(new Vector2(110f, 100f), Full);
-        Assert.AreEqual(0f, state.Pulled, 1e-4f);
-        Assert.AreEqual(0f, TailPullLogic.Pulled(Root, 50f, new Vector2(110f, 100f), Full), 1e-4f);
+        // 가운데에서 60픽셀: 오른쪽, 왼쪽, 위, 아래, 대각선 어디든 0.6이다. 꼬리 가운데, 뿌리 가까이, 끝 가까이 어디를 잡았든 같다.
+        const float d = 60f;
+        float diag = d / Mathf.Sqrt(2f);
+        Vector2[] around =
+        {
+            Center + new Vector2(d, 0f), Center + new Vector2(-d, 0f), Center + new Vector2(0f, d), Center + new Vector2(0f, -d),
+            Center + new Vector2(diag, diag), Center + new Vector2(-diag, -diag), Center + new Vector2(diag, -diag),
+        };
+        Vector2[] grabs = { new Vector2(150f, 100f), new Vector2(105f, 100f), new Vector2(195f, 100f), new Vector2(170f, 110f) };
+        foreach (Vector2 grab in grabs)
+        foreach (Vector2 p in around)
+        {
+            TailPullState state = Cleared();
+            Assert.IsTrue(Begin(state, grab), grab.ToString());
+            Assert.IsFalse(state.Drag(p, Full), grab + " " + p);
+            Assert.AreEqual(0.6f, state.Pulled, 1e-4f, grab + " " + p);
+        }
+        // 드래그 평면 위(월드)에서도 같다: 가운데 (0, 0.5, -1)에서 2만큼이면 어느 쪽이든 2 / 4 = 0.5다.
+        var center = new Vector3(0f, 0.5f, -1f);
+        Vector3[] dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, new Vector3(1f, 1f, 0f).normalized, new Vector3(-1f, 1f, 0f).normalized };
+        foreach (Vector3 dir in dirs)
+            Assert.AreEqual(0.5f, TailPullLogic.PulledFromCenter(center, center + dir * 2f, 4f), 1e-5f, dir.ToString());
+        Assert.AreEqual(0f, TailPullLogic.PulledFromCenter(center, center, 4f), 1e-6f);
+        Assert.AreEqual(1f, TailPullLogic.PulledFromCenter(center, center + Vector3.left * 5f, 4f), 1e-6f);
+        Assert.AreEqual(0f, TailPullLogic.PulledFromCenter(center, center + Vector3.left * 5f, 0f), 1e-6f);
     }
 
     [Test]
@@ -128,11 +149,27 @@ public class TailPullLogicTests
         Assert.IsFalse(state.Drag(new Vector2(300f, 100f), Full));
         Assert.IsFalse(Begin(state, new Vector2(150f, 100f)));
         Assert.IsFalse(state.Drag(new Vector2(400f, 100f), Full));
-        // 뽑힌 뒤에는 시간이 흘러도 되돌아가지 않는다.
+        // 충분히 당긴 뒤(클리어)에는 꼬리가 뽑혀 나가지 않고 퉁 하고 제자리로 돌아간다: 당긴 양은 그대로 1이고, 따라가는 몫은 0이 된다.
+        Assert.IsTrue(state.Snapping);
         state.Tick(1f, 0.25f);
         Assert.AreEqual(1f, state.Pulled, 1e-4f);
-        Assert.AreEqual(1f, state.Follow, 1e-4f);
+        Assert.AreEqual(0f, state.Follow, 1e-6f);
+        Assert.IsFalse(state.Snapping);
         Assert.IsTrue(state.IsOut);
+    }
+
+    [Test]
+    public void PastThreshold_AnyDirection_Clears()
+    {
+        // 뿌리 쪽(왼쪽)으로든 위로든 가운데에서 100픽셀을 넘으면 클리어다.
+        TailPullState left = Cleared();
+        Assert.IsTrue(Begin(left, new Vector2(150f, 100f)));
+        Assert.IsFalse(left.Drag(new Vector2(60f, 100f), Full));
+        Assert.IsTrue(left.Drag(new Vector2(40f, 100f), Full));
+        TailPullState up = Cleared();
+        Assert.IsTrue(Begin(up, new Vector2(190f, 100f)));
+        Assert.IsFalse(up.Drag(new Vector2(150f, 190f), Full));
+        Assert.IsTrue(up.Drag(new Vector2(150f, 210f), Full));
     }
 
     [Test]
@@ -153,10 +190,10 @@ public class TailPullLogicTests
         Assert.AreEqual(0.3f, state.Pulled, 1e-4f);
         // 따라가는 몫은 부드럽게(SmoothDamp, 0.12초쯤) 줄어든다: 곧바로 0이 되지 않고, 조금 뒤에는 0이다.
         Assert.Less(state.Follow, 1f);
-        Assert.Greater(state.Follow, 0.5f);
+        Assert.IsTrue(state.Snapping);
         float before = state.Follow;
         state.Tick(0.05f, 0.25f);
-        Assert.Less(state.Follow, before);
+        Assert.AreNotEqual(before, state.Follow);
         for (int i = 0; i < 20; i++) state.Tick(0.05f, 0.25f);
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
         Assert.AreEqual(0f, state.Follow, 1e-6f);
@@ -176,39 +213,6 @@ public class TailPullLogicTests
         Assert.AreEqual(-1f, left.z, 1e-4f);
         // 평면과 나란한 광선은 만나지 않는다(부르는 쪽이 마지막 값을 쥔다).
         Assert.IsFalse(TailPullLogic.RayOnPlane(eye, Vector3.up, root, Vector3.forward, out Vector3 _));
-    }
-
-    [Test]
-    public void PullFromRoot_TowardRootIsZero_AwayGrows_AnyDirection()
-    {
-        // 드래그 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 꼬리 끝이 뿌리에서, 잡은 순간 포인터와 뿌리의 거리(1)보다 더 멀어진 거리로 센다. 4만큼 더 멀어지면 다 뽑힌다.
-        var root = new Vector3(0f, 0f, -1f);
-        const float rest = 1f; // 잡은 순간 포인터의 평면 위 점과 뿌리의 거리
-        const float full = 4f;
-        // 뿌리 쪽으로(잡은 자리보다 안쪽으로) 끌면 0이다. 뿌리 위여도 0이다.
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(1f, 0f, -1f), rest, full), 1e-6f);
-        // 옆으로 돌아가기만 하면(뿌리와의 거리가 그대로면) 0이고, 돌아가며 멀어지면 는다.
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 1f, -1f), rest, full), 1e-6f);
-        Assert.AreEqual(0.25f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 2f, -1f), rest, full), 1e-5f);
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 0.5f, -1f), rest, full), 1e-6f);
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, root, rest, full), 1e-6f);
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(-1f, 0f, -1f), rest, full), 1e-6f);
-        // 옆으로든 아래로든 뿌리에서 멀어지면 는다.
-        Assert.AreEqual(0.25f, TailPullLogic.PulledFromRoot(root, new Vector3(2f, 0f, -1f), rest, full), 1e-5f);
-        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(3f, 0f, -1f), rest, full), 1e-5f);
-        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, -3f, -1f), rest, full), 1e-5f);
-        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(-3f, 0f, -1f), rest, full), 1e-5f);
-        // 문턱을 넘으면 1이고, 그 값으로 한 번 뽑힌다.
-        Assert.AreEqual(1f, TailPullLogic.PulledFromRoot(root, new Vector3(6f, 0f, -1f), rest, full), 1e-6f);
-        TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(0f, 0.5f, -1f), rest, full)));
-        Assert.AreEqual(0f, state.Pulled, 1e-6f);
-        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(3f, 0f, -1f), rest, full)));
-        Assert.AreEqual(0.5f, state.Pulled, 1e-5f);
-        Assert.IsTrue(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(0f, 5f, -1f), rest, full)));
-        Assert.IsTrue(state.IsOut);
-        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(6f, 0f, -1f), rest, 0f), 1e-6f);
     }
 
     [Test]
@@ -238,64 +242,29 @@ public class TailPullLogicTests
         Assert.IsTrue(Begin(state, new Vector2(150f, 100f), false));
     }
 
-    // 화면 1920x1080, 가장자리 몫 0.03: 띠의 폭은 짧은 변 1080의 3%인 32.4픽셀이다.
-    static readonly Vector2 ScreenSize = new Vector2(1920f, 1080f);
-    const float EdgeShare = 0.03f;
-
     [Test]
-    public void Edge_PullingAway_IsOne_OnAllFourSides()
+    public void ScreenEdge_AloneDoesNotClear()
     {
-        // 네 변 모두: 띠 안이고 뿌리에서 멀어졌으면(지금 거리 300 > 잡은 거리 100) 참이고, 당긴 양은 1이다.
-        Vector2[] atEdge = { new Vector2(20f, 540f), new Vector2(1900f, 540f), new Vector2(960f, 20f), new Vector2(960f, 1060f) };
+        // 화면 1920x1080, 끝까지 뽑는 거리는 화면 높이의 0.45(486픽셀). 꼬리가 화면 왼쪽 아래 구석 가까이 있다: 뿌리 (40, 70), 끝 (100, 70), 가운데 (70, 70).
+        // 포인터가 화면 가장자리에 닿거나 화면 밖으로 나가도, 가운데에서 486픽셀이 안 되면 클리어되지 않는다.
+        const float full = 0.45f * 1080f;
+        var root = new Vector2(40f, 70f);
+        var tip = new Vector2(100f, 70f);
+        Vector2[] atEdge = { new Vector2(0f, 70f), new Vector2(70f, 0f), new Vector2(0f, 0f), new Vector2(-40f, 70f), new Vector2(70f, -40f), new Vector2(2f, 300f) };
         foreach (Vector2 p in atEdge)
         {
-            Assert.IsTrue(TailPullLogic.InEdgeBand(p, ScreenSize, EdgeShare), p.ToString());
-            Assert.IsTrue(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f), p.ToString());
-            Assert.AreEqual(1f, TailPullLogic.PulledWithEdge(0.2f, TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f)), 1e-6f);
+            var state = new TailPullState { Enabled = true };
+            Assert.IsTrue(state.Begin(new Vector2(90f, 70f), root, tip, 20f, true, new Vector2(-200f, 70f), 60f));
+            Assert.IsFalse(state.Drag(p, full), p.ToString());
+            Assert.IsFalse(state.IsOut, p.ToString());
+            Assert.Less(state.Pulled, 1f, p.ToString());
+            Assert.AreEqual(TailPullLogic.PulledFromCenter(new Vector2(70f, 70f), p, full), state.Pulled, 1e-5f, p.ToString());
         }
-        // 화면 밖으로 나간 포인터와 모서리도 띠 안이다.
-        Assert.IsTrue(TailPullLogic.AtEdgePullingAway(new Vector2(-50f, 540f), ScreenSize, EdgeShare, 100f, 300f));
-        Assert.IsTrue(TailPullLogic.AtEdgePullingAway(new Vector2(1910f, 1070f), ScreenSize, EdgeShare, 100f, 300f));
-        // 그 값으로 한 번 뽑힌다.
-        TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        Assert.IsTrue(state.DragPulled(TailPullLogic.PulledWithEdge(0.2f, true)));
-        Assert.IsTrue(state.IsOut);
-        Assert.AreEqual(1f, state.Pulled, 1e-6f);
-    }
-
-    [Test]
-    public void Edge_TowardRoot_StaysAsItIs()
-    {
-        // 띠 안이어도 뿌리 쪽으로 끌었거나(지금 거리 < 잡은 거리) 거리가 그대로면 치지 않는다. 당긴 양은 그대로다.
-        Vector2[] atEdge = { new Vector2(20f, 540f), new Vector2(1900f, 540f), new Vector2(960f, 20f), new Vector2(960f, 1060f) };
-        foreach (Vector2 p in atEdge)
-        {
-            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 300f, 100f), p.ToString());
-            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 300f, 300f), p.ToString());
-        }
-        Assert.AreEqual(0f, TailPullLogic.PulledWithEdge(0f, TailPullLogic.AtEdgePullingAway(atEdge[0], ScreenSize, EdgeShare, 300f, 100f)), 1e-6f);
-        TailPullState state = Cleared();
-        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
-        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledWithEdge(0f, false)));
-        Assert.IsFalse(state.IsOut);
-        Assert.AreEqual(0f, state.Pulled, 1e-6f);
-    }
-
-    [Test]
-    public void NotAtEdge_StaysAsItIs()
-    {
-        // 띠 밖(가장자리에서 32.4픽셀보다 안쪽)이면 멀어졌어도 치지 않는다. 당긴 양은 그대로다.
-        Vector2[] inside = { new Vector2(40f, 540f), new Vector2(1880f, 540f), new Vector2(960f, 40f), new Vector2(960f, 1040f), new Vector2(960f, 540f) };
-        foreach (Vector2 p in inside)
-        {
-            Assert.IsFalse(TailPullLogic.InEdgeBand(p, ScreenSize, EdgeShare), p.ToString());
-            Assert.IsFalse(TailPullLogic.AtEdgePullingAway(p, ScreenSize, EdgeShare, 100f, 300f), p.ToString());
-        }
-        Assert.AreEqual(0.4f, TailPullLogic.PulledWithEdge(0.4f, TailPullLogic.AtEdgePullingAway(inside[0], ScreenSize, EdgeShare, 100f, 300f)), 1e-6f);
-        // 몫이 0이거나 화면 크기가 0이면 가장자리를 쓰지 않는다.
-        Assert.IsFalse(TailPullLogic.AtEdgePullingAway(new Vector2(0f, 540f), ScreenSize, 0f, 100f, 300f));
-        Assert.IsFalse(TailPullLogic.AtEdgePullingAway(new Vector2(0f, 0f), Vector2.zero, EdgeShare, 100f, 300f));
+        // 가장자리 띠를 당김으로 치던 셈과 그 설정 칸은 없다.
+        Assert.IsNull(typeof(TailPullLogic).GetMethod("InEdgeBand"));
+        Assert.IsNull(typeof(TailPullLogic).GetMethod("AtEdgePullingAway"));
+        Assert.IsNull(typeof(TailPullLogic).GetMethod("PulledWithEdge"));
+        Assert.IsNull(typeof(HairyBallSettings).GetField("tailPullEdgeShare"));
     }
 
     [Test]

@@ -1,10 +1,11 @@
 // 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
-// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 끌면 꼬리 끝이 포인터를 따라오고(뿌리는 공에 붙은 채 BallCatParts.TailPullTipLocal까지 휘어 이어진다), 뿌리에서 문턱만큼 더 멀리 끌면 뽑혀 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
-// 뽑기 전에 놓으면 꼬리가 제 길이로 되돌아간다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
+// 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 끌면 꼬리 끝이 포인터를 따라오고(뿌리는 공에 붙은 채 BallCatParts.TailPullTipLocal까지 휘어 이어진다), 꼬리 가운데에서 문턱만큼 떨어진 곳까지 끌면(방향은 보지 않는다) 뽑혀 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
+// 꼬리는 뽑혀 나가지 않는다: 충분히 당긴 그 순간이 클리어이고(차원문이 열리는 방아쇠), 꼬리는 놓은 고무줄처럼 퉁 하고 제자리로 돌아간다. 아래에서 '뽑힘', IsOut, PulledOut 은 이 '충분히 당김'을 뜻한다. 덜 당기고 놓으면 같은 탄성으로 약하게 되돌아가고 클리어되지 않는다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
 // 정리가 끝난 뒤에는 빗질 입력을 막는다(HairyBallBrush.InputBlocked, TailPullLogic.BlocksComb). 꼬리가 아닌 곳을 왼쪽으로 끌면 아무 일도 없다.
 // 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
 // BallCatBootstrap이 꼬리(BallCatParts)를 붙이는 공에 함께 붙인다. 씬 파일은 고치지 않는다.
 using System;
+using DG.Tweening;
 using Jam.Core.Effects;
 using TMPro;
 using UnityEngine;
@@ -39,6 +40,14 @@ namespace BeforeJam.HairyBall
         Vector3 grabPoint; // 누른 순간 마우스 광선이 그 평면과 만난 점
         Vector3 lastPoint; // 마지막으로 만난 점(광선이 평면과 만나지 않으면 이 값을 쥔다)
         bool hasPlane;
+        // 쉬는 꼬리의 끝 자리(공 로컬). 퉁 돌아갈 때 이 자리를 조금 지나쳤다가 떨며 멎는다.
+        Vector3 restTipLocal;
+        // 쉬는 꼬리의 가운데(뿌리와 끝 사이 가운데, 공 로컬). 당긴 양은 드래그 평면 위에서 이 점에서 포인터까지의 거리로 센다.
+        Vector3 centerLocal;
+        bool hasRest;
+        // 퉁 돌아가는 탄성을 돌리는 DOTween 트윈과 그 값.
+        Tween snapTween;
+        float snapValue;
 
         /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
         public bool IsActive => state.Enabled;
@@ -89,6 +98,9 @@ namespace BeforeJam.HairyBall
                 else if (mouse.leftButton.wasReleasedThisFrame) End();
             }
             HairyBallSettings settings = goal.Settings;
+            // 놀이 중에는 돌아가는 탄성을 DOTween 트윈이 돌린다(편집기 시험에서는 state.Tick이 같은 곡선으로 센다).
+            state.ExternalSnap = Application.isPlaying;
+            if (state.ExternalSnap && state.Snapping && (snapTween == null || !snapTween.IsActive())) StartSnapTween();
             state.Tick(Time.deltaTime, settings != null ? settings.tailPullReturnSeconds : 0.25f);
             Apply();
         }
@@ -118,8 +130,17 @@ namespace BeforeJam.HairyBall
             HairyBallSettings settings = goal.Settings;
             // 꼬리는 길이 배율로 늘이지 않고, 뿌리에서 포인터 쪽 끝점까지 이어지게 한다(길이는 당긴 거리만큼이다).
             parts.TailStretch = 1f;
-            parts.TailPullTipLocal = tipLocal;
-            parts.TailPullFollow = hasTip ? state.Follow : 0f;
+            // 따라가는 몫(1: 포인터 자리, 0: 제자리, 0 아래: 제자리를 지나침)만큼 쉬는 끝 자리와 포인터 자리 사이에 끝점을 둔다. 꼬리는 언제나 뿌리에 붙어 있다.
+            if (hasRest)
+            {
+                parts.TailPullTipLocal = restTipLocal + (tipLocal - restTipLocal) * (hasTip ? state.Follow : 0f);
+                parts.TailPullFollow = hasTip && (state.Grabbing || state.Snapping) ? 1f : 0f;
+            }
+            else
+            {
+                parts.TailPullTipLocal = tipLocal;
+                parts.TailPullFollow = hasTip ? Mathf.Clamp01(state.Follow) : 0f;
+            }
             if (brush != null) brush.InputBlocked = TailPullLogic.BlocksComb(state.Enabled, state.Grabbing);
         }
 
@@ -162,11 +183,19 @@ namespace BeforeJam.HairyBall
             if (!Find()) return false;
             Refresh();
             if (!TryScreen(out Vector2 root, out Vector2 tip, out float reach, out bool rootFacing, out Vector2 ballCenter, out float ballRadius)) return false;
+            // 꼬리가 쉬고 있을 때의 끝 자리를 적어 둔다(돌아가는 중에 다시 잡으면 앞서 적은 자리를 쓴다).
+            // 꼬리 가운데(쉬는 꼬리의 뿌리와 끝 사이 가운데, TryScreen이 굵기를 재는 자리와 같다)도 함께 적는다. 당긴 양은 여기서 센다.
+            if (!state.Grabbing && !state.Snapping && parts.TryGetTailLine(out Vector3 restRootWorld, out Vector3 _, out Vector3 restTipWorld))
+            {
+                restTipLocal = parts.transform.InverseTransformPoint(restTipWorld);
+                centerLocal = parts.transform.InverseTransformPoint((restRootWorld + restTipWorld) * 0.5f);
+                hasRest = true;
+            }
             bool grabbed = state.Begin(pointer, root, tip, reach, rootFacing, ballCenter, ballRadius);
             if (grabbed)
             {
-                grabScreenDistance = (pointer - root).magnitude;
-                SetPlane(pointer);
+                KillSnapTween();
+                SetPlaneAt(pointer);
                 SetTip(pointer);
             }
             Apply();
@@ -180,32 +209,20 @@ namespace BeforeJam.HairyBall
             Camera cam = ViewCamera;
             HairyBallSettings settings = goal.Settings;
             float height = cam != null ? cam.pixelHeight : Screen.height;
-            float full = (settings != null ? settings.tailPullDistance : 0.25f) * height;
-            // 뽑힘은 누른 순간 만든 평면 위에서 '꼬리 끝(지금 교점)과 뿌리의 거리 - 잡은 순간 포인터의 평면 위 점과 뿌리의 거리'(0 아래는 0)로 본다. 뿌리 쪽으로 끌면 뽑히지 않고, 어느 쪽이든 뿌리에서 멀어지면 뽑힌다. 문턱은 예전과 같은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
-            // 화면 가장자리: 뿌리에서 멀어지는 쪽으로 끌다가 포인터가 가장자리 띠(화면 짧은 변 x tailPullEdgeShare)에 닿으면 당긴 양을 1로 친다(쉬는 꼬리의 끝이 화면 가장자리 가까이 있어 문턱만큼 더 끌 자리가 없을 때도 뽑힌다). 뿌리 쪽으로 끌어 닿은 것은 치지 않는다.
-            bool atEdge = false;
-            if (TryScreen(out Vector2 rootScreen, out Vector2 _, out float _, out bool _, out Vector2 _, out float _))
-            {
-                float width = cam != null ? cam.pixelWidth : Screen.width;
-                atEdge = TailPullLogic.AtEdgePullingAway(pointer, new Vector2(width, height), settings != null ? settings.tailPullEdgeShare : 0.03f, grabScreenDistance, (pointer - rootScreen).magnitude);
-            }
+            float full = (settings != null ? settings.tailPullDistance : 0.45f) * height;
+            // 뽑힘은 누른 순간 만든 평면 위에서 '꼬리 가운데(쉬는 꼬리의 뿌리와 끝 사이 가운데)에서 꼬리 끝(지금 교점)까지의 거리'로 본다. 방향은 보지 않고, 어디를 잡았든 같다. 문턱은 화면 몫(tailPullDistance x 화면 높이)을 그 평면의 월드 길이로 바꾼 값이다.
+            // 화면 가장자리에 닿은 것은 따로 치지 않는다: 충분히 당겼는지는 이 거리 하나로만 정한다.
             bool popped;
             if (hasPlane && cam != null && TryPlaneHeight(cam, out float planeHeight))
             {
                 Ray ray = cam.ScreenPointToRay(pointer);
                 if (TailPullLogic.RayOnPlane(ray.origin, ray.direction, planePoint, planeNormal, out Vector3 now)) lastPoint = now;
-                float fullWorld = (settings != null ? settings.tailPullDistance : 0.25f) * planeHeight;
-                popped = state.DragPulled(TailPullLogic.PulledWithEdge(TailPullLogic.PulledFromRoot(RootOnPlane(), lastPoint, grabDistance, fullWorld), atEdge));
-            }
-            else if (atEdge)
-            {
-                popped = state.DragPulled(1f);
+                float fullWorld = (settings != null ? settings.tailPullDistance : 0.45f) * planeHeight;
+                popped = state.DragPulled(TailPullLogic.PulledFromCenter(CenterOnPlane(), lastPoint, fullWorld));
             }
             else
             {
-                popped = TryScreen(out Vector2 root, out Vector2 _, out float _, out bool _, out Vector2 _, out float _)
-                    ? state.Drag(pointer, root, full)
-                    : state.Drag(pointer, full);
+                popped = state.Drag(pointer, full);
             }
             SetTip(pointer);
             Apply();
@@ -213,23 +230,15 @@ namespace BeforeJam.HairyBall
             return popped;
         }
 
+        // 쉬는 꼬리의 가운데(지금 공 자리로 옮긴 centerLocal)를 누른 순간 만든 평면 위로 내린 점. 적어 둔 가운데가 없으면 누른 순간의 뿌리다.
+        Vector3 CenterOnPlane()
+        {
+            if (parts == null || !hasRest) return planePoint;
+            Vector3 centerWorld = parts.transform.TransformPoint(centerLocal);
+            return centerWorld - planeNormal * Vector3.Dot(centerWorld - planePoint, planeNormal);
+        }
+
         // 누른 순간: 그때의 꼬리 뿌리를 지나고 카메라 화면과 평행한 평면을 만들고, 마우스 광선이 그 평면과 만난 점을 적어 둔다. 광선은 빗(HairyBallBrush)과 같은 길(ScreenPointToRay)이다.
-        float grabDistance; // 누른 순간 포인터의 평면 위 점과 뿌리의 거리(월드). 뽑힘은 끝이 뿌리에서 이 거리보다 멀어진 만큼으로 센다.
-        float grabScreenDistance; // 누른 순간 포인터와 뿌리의 화면 거리(픽셀). 가장자리에 닿았을 때 뿌리에서 멀어졌는지를 이 거리와 견준다.
-
-        // 지금 꼬리 뿌리를 누른 순간 만든 평면 위로 내린 점. 꼬리가 없으면 누른 순간의 뿌리다.
-        Vector3 RootOnPlane()
-        {
-            if (parts == null || !parts.TryGetTailLine(out Vector3 rootWorld, out Vector3 _, out Vector3 _)) return planePoint;
-            return rootWorld - planeNormal * Vector3.Dot(rootWorld - planePoint, planeNormal);
-        }
-
-        void SetPlane(Vector2 pointer)
-        {
-            SetPlaneAt(pointer);
-            grabDistance = hasPlane ? (grabPoint - planePoint).magnitude : 0f;
-        }
-
         void SetPlaneAt(Vector2 pointer)
         {
             hasPlane = false;
@@ -269,6 +278,23 @@ namespace BeforeJam.HairyBall
             if (!TailPullLogic.TipOnPlane(ray.origin, ray.direction, through, facing, ball.position, radius, parts.TailThicknessWorld * 0.5f, out Vector3 tipWorld)) return;
             tipLocal = ball.InverseTransformPoint(tipWorld);
             hasTip = true;
+        }
+
+        // 꼬리가 놓은 고무줄처럼 퉁 하고 제자리로 돌아간다: 빠르게 돌아가 제자리를 조금 지나쳤다가 두어 번 떨며 멎는다(DOTween, Ease.OutElastic). 충분히 당겨 클리어된 순간과 덜 당기고 놓은 때에 같이 쓴다.
+        void StartSnapTween()
+        {
+            KillSnapTween();
+            snapValue = state.Follow;
+            snapTween = DOTween.To(() => snapValue, v => { snapValue = v; state.SetFollow(v); }, 0f, TailPullLogic.SnapSeconds)
+                .SetEase(Ease.OutElastic, TailPullLogic.SnapAmplitude, TailPullLogic.SnapPeriodSeconds)
+                .SetUpdate(true)
+                .OnComplete(() => state.FinishSnap());
+        }
+
+        void KillSnapTween()
+        {
+            if (snapTween != null && snapTween.IsActive()) snapTween.Kill();
+            snapTween = null;
         }
 
         /// <summary>왼쪽 단추를 놓은 것과 같다.</summary>

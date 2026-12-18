@@ -7,7 +7,7 @@
 - 페이드: 화면 전체를 덮는 검은 판이 맨 위 캔버스(sortingOrder 32000)에 있다. 평소에는 꺼져 있고, 페이드 중에는 아래 UI를 누르지 못한다. 시간 배율과 상관없이(unscaled) 돈다.
   - VN에서 `<<puzzle N>>`: 어둡게 → VN을 끄고 퍼즐 씬을 더해 연다 → 밝게. 퍼즐이 끝나면 어둡게 → 퍼즐 씬을 닫고 VN을 켠다 → 밝게. (`Assets/Scripts/Flow/PuzzleCommand.cs`)
   - `ScreenFade.LoadScene`을 부를 때: 어둡게 → 씬 로드 → 밝게.
-- 일시 정지 메뉴: Esc를 누르면 `Time.timeScale`이 0이 되고 메뉴가 뜬다. 다시 Esc나 '계속'을 누르면 1로 돌아가고 메뉴가 닫힌다. '처음으로'는 빌드 목록 0번 씬(VNMain)을 페이드로 연다. 씬을 넘기는 페이드 중에는 Esc가 듣지 않는다.
+- 일시 정지 메뉴: Esc를 누르면 `Time.timeScale`이 0이 되고 메뉴가 뜬다. 다시 Esc나 '계속'을 누르면 1로 돌아가고 메뉴가 닫힌다. '메인화면'은 빌드 목록 0번 씬(VNMain)을 페이드로 연다. 씬을 넘기는 페이드 중에는 Esc가 듣지 않는다.
   - 메뉴 캔버스는 sortingOrder 31000(페이드 바로 아래), 1920x1080 CanvasScaler, match 0.5다.
   - 단추는 씬의 EventSystem으로 누른다. 씬에 없으면 메뉴가 InputSystemUIInputModule을 단 EventSystem을 하나 만든다(그 씬과 함께 사라진다). 키보드와 패드로도 고를 수 있다.
 

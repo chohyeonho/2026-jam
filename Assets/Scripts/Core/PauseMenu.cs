@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace BeforeJam.Core
 {
     /// <summary>
-    /// Esc로 Time.timeScale을 0과 1 사이에서 바꾸고, 멈추면 '계속'과 '처음으로' 메뉴를 띄운다.
+    /// Esc로 Time.timeScale을 0과 1 사이에서 바꾸고, 멈추면 '계속'과 '메인화면' 메뉴를 띄운다.
     /// 실행 때 스스로 DontDestroyOnLoad 오브젝트, 캔버스, TMP 글과 단추를 만든다.
     /// 입력은 코드에서 만든 InputAction(&lt;Keyboard&gt;/escape)이고, 액션 에셋은 건드리지 않는다.
     /// </summary>
@@ -100,12 +100,7 @@ namespace BeforeJam.Core
                 return;
             }
 
-            // 전체 화면일 때의 Esc 는 창 모드로 푸는 일만 한다. 그 누름에는 메뉴를 여닫지 않는다.
-            if (!GameSettings.EscapeOpensPause(GameSettings.IsFullscreen, GameSettings.EscapeUsedThisFrame))
-            {
-                return;
-            }
-
+            // 전체 화면이든 창 모드든 Esc 는 메뉴만 여닫는다. 화면 모드는 바꾸지 않는다.
             SetPaused(!IsPaused);
         }
 
@@ -308,7 +303,7 @@ namespace BeforeJam.Core
             Place(title.rectTransform, new Vector2(0f, 220f), new Vector2(1200f, 140f));
 
             firstButton = MakeButton(panel.transform, "계속", new Vector2(0f, 40f), settings, Resume);
-            MakeButton(panel.transform, "처음으로", new Vector2(0f, -100f), settings, GoToStart);
+            MakeButton(panel.transform, "메인화면", new Vector2(0f, -100f), settings, GoToStart);
 
             TextMeshProUGUI hint = MakeText(panel.transform, "Hint", "Esc 키로 계속한다", settings.BodyFont, 36f);
             Place(hint.rectTransform, new Vector2(0f, -260f), new Vector2(1200f, 60f));

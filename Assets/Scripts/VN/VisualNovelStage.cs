@@ -62,6 +62,10 @@ namespace BeforeJam.VN
         [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
         [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
         [SerializeField] RectTransform shakeFallback;
+        [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로이고, 화면 너비를 넘으면 넘지 않는 데까지만 커진다")]
+        [SerializeField] float dialogueScale = 1.2f;
+        [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
+        [SerializeField] float portraitScale = 1.25f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -90,8 +94,17 @@ namespace BeforeJam.VN
         const float RightSideRaise = 60f;
         // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
         const string CatWho = "고양이";
-        // 고양이 칸의 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
-        const float CatWidth = 420f;
+        // 고양이가 화면에 보이는 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
+        // 앉은 고양이 그림(319x331)을 꼭 두 배(638x662)로 보인다. 정수배가 아니면 더 흐려지므로,
+        // 인물 배율(portraitScale)이 걸려도 고양이는 이 너비 그대로 보이게 칸을 그 배율만큼 줄인다(SizeOf).
+        // 세 배(957x993)는 화면 위로 넘친다. 자는 고양이 그림(1278x1231)도 같은 너비로 줄여 비슷한 크기(638x614)로 보인다.
+        const float CatWidth = 638f;
+        // 고양이가 기쁠 때의 초상 상태. 그림은 평상시와 같고, 이 상태로 서면 그림이 통통 튄다.
+        const string CatHappyState = "happy";
+        // 통통 튀는 높이(1920x1080 기준의 픽셀), 튀는 횟수, 다 튀는 데 걸리는 초. 튈수록 낮아지다 제자리에서 멈춘다.
+        const float CatHopHeight = 28f;
+        const int CatHops = 3;
+        const float CatHopTime = 0.6f;
         // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
         const float CatBottom = 260f;
         // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
@@ -116,15 +129,18 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
+            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => AutoAdvance(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
+            YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
             YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => PortalWarp(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
                 WrapPortraitInClip();
                 Canvas.willRenderCanvases += OnWillRenderCanvases;
-                portraitHome = portraitRect.anchoredPosition;
                 portraitHomeSize = portraitRect.sizeDelta;
+                portraitHome = ScaleFromBottom(portraitRect, portraitScale);
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
@@ -134,6 +150,8 @@ namespace BeforeJam.VN
             {
                 if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
+                if (presenter.lineText != null) lineTexts.Add(presenter.lineText);
+                ScaleDialogueBox(presenter);
             }
 
             // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
@@ -160,8 +178,11 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "gameover");
             YarnCommands.Unbind(this, "sfx");
             YarnCommands.Unbind(this, "hold");
+            YarnCommands.Unbind(this, "autoadvance");
             YarnCommands.Unbind(this, "stopbgm");
+            YarnCommands.Unbind(this, "bgm");
             YarnCommands.Unbind(this, "shake");
+            YarnCommands.Unbind(this, "portalwarp");
         }
 
         /// <summary>
@@ -196,6 +217,7 @@ namespace BeforeJam.VN
         {
             UpdatePortraitClip(true);
             UpdateShake();
+            UpdateAutoAdvance();
         }
 
         // 캔버스가 그려지기 직전에 한 번 더 잰다. LateUpdate 뒤에 대사 창의 크기가 바뀌었으면 그 프레임에 바로 자른다.
@@ -254,6 +276,64 @@ namespace BeforeJam.VN
             portraitClipRect.SetSiblingIndex(portraitRect.GetSiblingIndex());
             portraitRect.SetParent(portraitClipRect, false);
             portraitClip = go.AddComponent<RectMask2D>();
+        }
+
+        // 칸을 scale배로 키우되 칸의 아래 끝 가운데 자리는 그대로 두어 위와 좌우로 자라게 한다. 키운 뒤의 제자리(anchoredPosition)를 돌려준다.
+        static Vector2 ScaleFromBottom(RectTransform rect, float scale)
+        {
+            Vector2 at = rect.anchoredPosition;
+            if (scale <= 0f || Mathf.Approximately(scale, 1f)) return at;
+            Vector3 was = rect.localScale;
+            Vector2 size = rect.rect.size;
+            Vector2 pivot = rect.pivot;
+            rect.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            // 피벗을 두고 커지므로, 아래 끝 가운데가 피벗에서 떨어진 만큼(커진 몫) 되돌려 놓는다.
+            at += (scale - 1f) * new Vector2(was.x * (pivot.x - 0.5f) * size.x, was.y * pivot.y * size.y);
+            rect.anchoredPosition = at;
+            return at;
+        }
+
+        // 대사 창을 dialogueScale배로 키운다. 창 안의 이름표, 테두리, 넘김 표시, 글씨가 함께 같은 비율로 커지고,
+        // 줄바꿈은 창 안의 너비로 셈하므로 그대로다. 화면에 보이는 바탕 그림의 아래 끝 가운데는 제자리에 두어 위와 좌우로 자란다.
+        // 키운 바탕이 화면(맨 위 캔버스) 너비를 넘으면 넘지 않는 데까지만 키운다.
+        void ScaleDialogueBox(LinePresenter presenter)
+        {
+            if (dialogueScale <= 0f || Mathf.Approximately(dialogueScale, 1f)) return;
+            CanvasGroup group = presenter.canvasGroup;
+            var box = (group != null ? group.transform : presenter.transform) as RectTransform;
+            if (box == null || box.parent == null) return;
+            Transform parent = box.parent;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            RectTransform panel = FindDialogueBackground(box);
+            RectTransform measure = panel != null ? panel : box;
+
+            float scale = dialogueScale;
+            Canvas canvas = box.GetComponentInParent<Canvas>(true);
+            var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            if (root != null)
+            {
+                measure.GetWorldCorners(clipCorners);
+                float width = root.InverseTransformPoint(clipCorners[3]).x - root.InverseTransformPoint(clipCorners[0]).x;
+                if (width > 0f) scale = Mathf.Min(scale, root.rect.width / width);
+            }
+            if (scale <= 1f) return;
+
+            Vector3 before = BottomCenter(measure, parent);
+            Vector3 was = box.localScale;
+            box.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            Vector3 after = BottomCenter(measure, parent);
+            box.anchoredPosition += (Vector2)(before - after);
+            DialogueScaleApplied = scale;
+        }
+
+        /// <summary>대사 창에 실제로 건 배율. 화면 너비에 막혀 dialogueScale보다 작을 수 있다. 키우지 않았으면 1.</summary>
+        public float DialogueScaleApplied { get; private set; } = 1f;
+
+        // 칸의 아래 끝 가운데를 parent 안의 자리로 돌려준다.
+        Vector3 BottomCenter(RectTransform rect, Transform parent)
+        {
+            rect.GetWorldCorners(clipCorners);
+            return parent.InverseTransformPoint((clipCorners[0] + clipCorners[3]) * 0.5f);
         }
 
         void FindDialogueBox()
@@ -424,6 +504,19 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
+        /// 배경음을 짧게 넘기고 기다리지 않고 다음 줄로 간다. 이름 default는 SoundConfig의 기본 배경음(vnDefaultBgm)이다.
+        /// </summary>
+        public void PlayBgm(string name)
+        {
+            if (name == "default")
+            {
+                SoundManager.PlayVnDefaultBgm();
+                return;
+            }
+            Debug.LogWarning($"VisualNovelStage: 배경음 '{name}'을 모른다(default만 있다)", this);
+        }
+
+        /// <summary>
         /// 정한 초만큼 기다렸다 다음 줄로 간다. Yarn의 &lt;&lt;wait&gt;&gt;와 달리 넘김 입력으로 줄지 않는다.
         /// 이 프로젝트의 Yarn은 UniTask로 기다리는데, &lt;&lt;wait&gt;&gt; 중에 넘김 입력이 오면 취소 예외가 나 대화가 멈춘다.
         /// </summary>
@@ -433,6 +526,115 @@ namespace BeforeJam.VN
             {
                 await YarnTask.Delay(TimeSpan.FromSeconds(seconds));
             }
+        }
+
+        VnPortalWarp portalWarp;
+
+        /// <summary>&lt;&lt;portalwarp&gt;&gt;의 전환. 한 번도 부르지 않았으면 null. 시험이 세기와 걸린 시간을 읽는다.</summary>
+        public VnPortalWarp PortalWarpEffect => portalWarp;
+
+        /// <summary>
+        /// &lt;&lt;portalwarp 배경&gt;&gt;. 차원문을 빠져나가는 일렁이는 전환(VnPortalWarp, 1.2초).
+        /// 대사 창을 내리고, 지금 화면이 일렁이며 가운데로 빨려 들어가듯 흐려지고, 가장 흐린 때에 배경을 그 이름으로 바꾸고,
+        /// 새 화면이 일렁임 속에서 또렷해진 뒤 다음 줄로 간다. &lt;&lt;hold&gt;&gt;처럼 Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않아 넘김 입력으로 줄지도 멈추지도 않는다.
+        /// </summary>
+        public async YarnTask PortalWarp(string name)
+        {
+            if (Find(backgrounds, name) == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 배경 '{name}'이 목록에 없어 차원문 전환을 하지 않는다", this);
+                return;
+            }
+            if (portalWarp == null) portalWarp = gameObject.AddComponent<VnPortalWarp>();
+            var dialogue = new List<CanvasGroup>();
+            foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                CanvasGroup group = presenter.GetComponent<CanvasGroup>();
+                if (group != null) dialogue.Add(group);
+            }
+            VnPortalWarp warp = portalWarp;
+            if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
+            await YarnTask.WaitUntil(() => warp == null || !warp.Running);
+        }
+
+        // 대사 창(LinePresenter)들의 글 칸. <<autoadvance>>가 다음 줄이 떴는지, 넘어갔는지를 그 글로 가른다.
+        readonly List<TMP_Text> lineTexts = new List<TMP_Text>();
+        bool autoAdvanceArmed;
+        float autoAdvanceSeconds;
+        float autoAdvanceAt;
+        // 명령이 왔을 때 대사 창에 남아 있던 앞 줄의 글, 그리고 자동 넘김이 걸린 줄의 글(뜨기 전에는 null).
+        string autoAdvanceBefore;
+        string autoAdvanceLine;
+
+        /// <summary>
+        /// &lt;&lt;autoadvance 초&gt;&gt;. 기다리지 않는다. 바로 다음 줄이 뜬 뒤 그 초가 지나도록 넘기지 않았으면,
+        /// 사람이 눌렀을 때 타는 Yarn의 넘김 길(DialogueRunner.RequestNextLine)을 그대로 불러 넘긴다.
+        /// 그 줄이 넘어가면(눌러서든 저절로든) 효과음 갈래의 소리(앞의 &lt;&lt;sfx&gt;&gt;)를 끊는다.
+        /// &lt;&lt;hold&gt;&gt;와 달리 기다리는 동안 대사 창이 떠 있고 눌러 넘길 수 있다. Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않으므로 넘겨도 취소 예외가 나지 않는다.
+        /// </summary>
+        public void AutoAdvance(float seconds)
+        {
+            autoAdvanceArmed = true;
+            autoAdvanceSeconds = Mathf.Max(0f, seconds);
+            autoAdvanceAt = float.MaxValue;
+            autoAdvanceBefore = NormalizedLineText();
+            autoAdvanceLine = null;
+        }
+
+        /// <summary>자동 넘김이 걸린 줄이 떠서 기다리는 중이면 참.</summary>
+        public bool AutoAdvanceWaiting => autoAdvanceArmed && autoAdvanceLine != null;
+
+        /// <summary>효과음 목록에서 그 이름의 소리. 없으면 null. 흐름 시험이 소리 이름과 길이를 잰다.</summary>
+        public AudioClip SoundClip(string name) => soundSettings != null ? soundSettings.Find(name) : null;
+
+        void UpdateAutoAdvance()
+        {
+            if (!autoAdvanceArmed) return;
+            string shown = NormalizedLineText();
+            if (autoAdvanceLine == null)
+            {
+                // 아직 앞 줄의 글이 남아 있다. 자동 넘김이 걸린 줄이 뜨기를 기다린다.
+                if (string.IsNullOrEmpty(shown) || shown == autoAdvanceBefore) return;
+                autoAdvanceLine = shown;
+                autoAdvanceAt = Time.time + autoAdvanceSeconds;
+                return;
+            }
+
+            if (shown != autoAdvanceLine)
+            {
+                // 눌러서 다음 줄로 넘어갔다.
+                EndAutoAdvance();
+                return;
+            }
+
+            if (Time.time < autoAdvanceAt || PauseMenu.IsPaused || ScreenFade.IsLoading) return;
+            EndAutoAdvance();
+            if (runner != null) runner.RequestNextLine();
+        }
+
+        void EndAutoAdvance()
+        {
+            autoAdvanceArmed = false;
+            autoAdvanceLine = null;
+            SoundManager.StopSfx();
+        }
+
+        // 켜진 대사 창의 글. 문장 단위 줄바꿈(DialogueSentenceWrap)이 글을 고쳐도 같은 줄로 보게 빈칸과 줄바꿈을 뺀다.
+        string NormalizedLineText()
+        {
+            foreach (TMP_Text text in lineTexts)
+            {
+                if (text == null || !text.gameObject.activeInHierarchy) continue;
+                string raw = text.text;
+                if (string.IsNullOrEmpty(raw)) continue;
+                var sb = new System.Text.StringBuilder(raw.Length);
+                foreach (char c in raw.Replace("<br>", ""))
+                {
+                    if (!char.IsWhiteSpace(c)) sb.Append(c);
+                }
+                return sb.ToString();
+            }
+            return "";
         }
 
         /// <summary>
@@ -510,7 +712,8 @@ namespace BeforeJam.VN
 
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            Sprite backdrop = settings != null ? settings.GameOverBackground : null;
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
             Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
@@ -561,7 +764,9 @@ namespace BeforeJam.VN
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
+        // backdrop이 있으면 바탕색과 그림 사이에 그것을 비율을 지킨 채 화면 꽉 차게 깐다(넘치는 쪽은 가운데 기준으로 잘림).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f,
+            Sprite backdrop = null)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -578,6 +783,14 @@ namespace BeforeJam.VN
 
             Image back = AddFullScreen<Image>(root.transform, "Background");
             back.color = backColor; // 아래 대화창을 가리고 누르지 못하게 한다.
+
+            if (backdrop != null)
+            {
+                Image under = AddFullScreen<Image>(root.transform, "Backdrop");
+                under.sprite = backdrop;
+                under.raycastTarget = false;
+                CoverScreen(under, backdrop, false);
+            }
 
             if (sprite != null)
             {
@@ -847,7 +1060,21 @@ namespace BeforeJam.VN
             shownWho.Add(who);
             shownState.Add(state);
             shownSprite.Add(sprite);
+            hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
+        }
+
+        // 다음 ApplyPortrait에서 고양이를 통통 튀게 하는가. 기쁜 고양이 초상 명령이 올 때마다 한 번 튄다.
+        bool hopNext;
+
+        // 그림을 제자리에서 CatHops번 위로 튀게 하는 움직임. 튈수록 낮아지고, 끝나면 제자리다.
+        Tween Hop()
+        {
+            return DOTween.To(() => 0f, t =>
+                    portraitRect.anchoredPosition = portraitSeat + Vector2.up *
+                        (CatHopHeight * Mathf.Abs(Mathf.Sin(Mathf.PI * CatHops * t)) * (1f - t)),
+                    1f, CatHopTime)
+                .SetEase(Ease.Linear);
         }
 
         void RemoveAt(int at)
@@ -871,6 +1098,9 @@ namespace BeforeJam.VN
             bool moves = animate && portraitSettings != null;
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
+            bool hop = top != null && portraitRect != null && who == CatWho
+                && shownState[index] == CatHappyState && (hopNext || entering);
+            hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)
             {
@@ -893,6 +1123,8 @@ namespace BeforeJam.VN
                         portraitSeat, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
                     .OnComplete(() => portraitRising = false)
                     .SetTarget(this);
+                // 기쁜 고양이는 다 올라온 뒤 통통 튄다.
+                if (hop) portraitTween.Append(Hop());
                 portraitRising = true;
                 return;
             }
@@ -909,6 +1141,8 @@ namespace BeforeJam.VN
             Set(portrait, top);
             SetPortraitAlpha(1f);
             if (portraitRect != null) portraitRect.anchoredPosition = portraitSeat;
+            // 이미 서 있던 고양이가 기뻐지면 그 자리에서 통통 튄다.
+            if (hop && moves) portraitTween = DOTween.Sequence().Append(Hop()).SetTarget(this);
         }
 
         // 그 인물의 제자리. 점장은 왼쪽 칸을 부모(화면) 가운데로 좌우를 뒤집은 자리에서 RightSideRaise만큼 올린 곳, 그 밖은 왼쪽 칸 그대로다.
@@ -920,7 +1154,7 @@ namespace BeforeJam.VN
             if (parent == null) return portraitHome;
             // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
             float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
-                + portraitRect.rect.center.x;
+                + portraitRect.rect.center.x * portraitRect.localScale.x;
             float mirror = 2f * (parent.rect.center.x - homeCenterX);
             if (who == CatWho) return new Vector2(portraitHome.x + mirror, CatBottom);
             return portraitHome + new Vector2(mirror, RightSideRaise);
@@ -931,7 +1165,10 @@ namespace BeforeJam.VN
         {
             if (who != CatWho || sprite == null) return portraitHomeSize;
             Rect r = sprite.rect;
-            return r.width > 0f ? new Vector2(CatWidth, CatWidth * r.height / r.width) : portraitHomeSize;
+            // 칸에 걸린 배율을 덜어 내어 화면에서 CatWidth 너비가 되게 한다.
+            float scale = portraitRect != null && portraitRect.localScale.x > 0f ? portraitRect.localScale.x : 1f;
+            float width = CatWidth / scale;
+            return r.width > 0f ? new Vector2(width, width * r.height / r.width) : portraitHomeSize;
         }
 
         void SetPortraitAlpha(float alpha)
