@@ -143,8 +143,12 @@ namespace BeforeJam.HairyBall
             return Mathf.Clamp01(raw / at);
         }
 
-        /// <summary>보이는 진행률 visible로 정리가 끝났는지: 1에 닿았을 때다. 구역마다의 기준은 보지 않는다.</summary>
-        public static bool IsClearAt(float visible) => visible >= 1f;
+        /// <summary>화면에 보일 숫자(퍼센트 정수 0~100): 보이는 진행률 visible을 0~1로 자르고 100을 곱해 반올림한 값(Mathf.RoundToInt).
+        /// 화면 글(ZeroHud의 '꼬리 N%')과 정리 끝 판정(IsClearAt)이 둘 다 이 값 하나를 쓴다.</summary>
+        public static int ShownPercent(float visible) => Mathf.RoundToInt(Mathf.Clamp01(visible) * 100f);
+
+        /// <summary>보이는 진행률 visible로 정리가 끝났는지: 화면에 보일 숫자(ShownPercent)가 100이 되는 때다. 구역마다의 기준은 보지 않는다.</summary>
+        public static bool IsClearAt(float visible) => ShownPercent(visible) >= 100;
 
         /// <summary>공 겉에 고르게 놓은 구역 가운데 방향 count개(피보나치 나선, 단위 벡터). 구역은 이 방향들에 가장 가까운 표본끼리 묶은 것이라 넓이가 비슷하다.</summary>
         public static Vector3[] BuildRegionCenters(int count)
@@ -468,7 +472,7 @@ namespace BeforeJam.HairyBall
             }
             RegionsChanged?.Invoke();
 
-            // 정리 끝은 보이는 진행률이 1에 닿는 때다. 기준을 못 넘은 구역이 남아 있어도 끝난다.
+            // 정리 끝은 화면에 보일 숫자(ShownPercent)가 100이 되는 때다. 기준을 못 넘은 구역이 남아 있어도 끝난다.
             if (IsClearAt(progress)) Clear();
         }
 

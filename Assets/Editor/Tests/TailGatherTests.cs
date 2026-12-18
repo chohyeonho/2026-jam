@@ -494,8 +494,9 @@ public class TailGatherTests
         Assert.AreEqual(0.9f, settings.clearAtAchievement, 0.0001f);
         Assert.AreEqual(0.9f, HairyBallGoal.DefaultClearAt, 0.0001f);
         Object.DestroyImmediate(settings);
-        // '꼬리 100%'는 정리가 끝났을 때만 보인다.
-        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.998f, false));
+        // 글의 숫자는 판정과 같은 값(ShownPercent)이다: 99로 보이는 값은 정리 끝이 아니다.
+        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.99f, false));
+        Assert.IsFalse(HairyBallGoal.IsClearAt(0.99f));
         Assert.AreEqual("꼬리 50%", ZeroHud.FormatGoal(0.5f, false));
     }
 
