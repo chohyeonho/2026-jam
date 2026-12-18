@@ -1,7 +1,7 @@
 // 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
 // 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 꼬리가 뻗은 쪽으로 끌면 꼬리가 늘어나고(BallCatParts.TailStretch), 끝까지 뽑으면 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
 // 뽑기 전에 놓으면 꼬리가 제 길이로 되돌아간다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
-// 꼬리를 잡고 있는 동안만 빗질 입력을 막는다(HairyBallBrush.InputBlocked). 꼬리가 아닌 곳을 끌면 예전처럼 털이 빗긴다(정리 끝은 되돌아가지 않는다).
+// 정리가 끝난 뒤에는 빗질 입력을 막는다(HairyBallBrush.InputBlocked, TailPullLogic.BlocksComb). 꼬리가 아닌 곳을 왼쪽으로 끌면 아무 일도 없다.
 // 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
 // BallCatBootstrap이 꼬리(BallCatParts)를 붙이는 공에 함께 붙인다. 씬 파일은 고치지 않는다.
 using System;
@@ -110,7 +110,7 @@ namespace BeforeJam.HairyBall
         {
             HairyBallSettings settings = goal.Settings;
             parts.TailStretch = TailPullLogic.Stretch(state.Pulled, settings != null ? settings.tailPullStretch : 1.4f);
-            if (brush != null) brush.InputBlocked = state.Grabbing;
+            if (brush != null) brush.InputBlocked = TailPullLogic.BlocksComb(state.Enabled, state.Grabbing);
         }
 
         // 꼬리와 공의 화면 자리. 꼬리가 나오지 않았거나 카메라가 없으면 false.

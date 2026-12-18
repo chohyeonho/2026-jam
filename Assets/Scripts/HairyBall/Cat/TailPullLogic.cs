@@ -44,6 +44,10 @@ namespace BeforeJam.HairyBall
             return Mathf.Max(0f, pulled - Mathf.Max(deltaSeconds, 0f) / returnSeconds);
         }
 
+        /// <summary>왼쪽 끌기가 털을 빗지 못하게 막을지. 정리가 끝나 당기기가 켜진 뒤(pullEnabled)에는 꼬리를 잡았든 아니든 막고, 그 전에는 막지 않는다.
+        /// 꼬리를 잡고 있는 동안(grabbing)은 언제나 막는다.</summary>
+        public static bool BlocksComb(bool pullEnabled, bool grabbing) => pullEnabled || grabbing;
+
         /// <summary>당긴 양 pulled(0~1)에서의 꼬리 길이 배율. 0이면 1, 1이면 stretch(1보다 작으면 1로 본다).</summary>
         public static float Stretch(float pulled, float stretch) => 1f + (Mathf.Max(stretch, 1f) - 1f) * Mathf.Clamp01(pulled);
     }
