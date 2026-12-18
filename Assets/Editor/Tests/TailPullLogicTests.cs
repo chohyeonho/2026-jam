@@ -184,6 +184,35 @@ public class TailPullLogicTests
     }
 
     [Test]
+    public void PullFromRoot_TowardRootIsZero_AwayGrows_AnyDirection()
+    {
+        // 드래그 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 꼬리 끝이 뿌리에서 쉬는 길이(1)보다 멀어진 거리로 센다. 4만큼 더 멀어지면 다 뽑힌다.
+        var root = new Vector3(0f, 0f, -1f);
+        const float rest = 1f;
+        const float full = 4f;
+        // 뿌리 쪽으로(쉬는 길이 안쪽으로) 끌면 0이다. 뿌리 위여도 0이다.
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 0.5f, -1f), rest, full), 1e-6f);
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, root, rest, full), 1e-6f);
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(-1f, 0f, -1f), rest, full), 1e-6f);
+        // 옆으로든 아래로든 뿌리에서 멀어지면 는다.
+        Assert.AreEqual(0.25f, TailPullLogic.PulledFromRoot(root, new Vector3(2f, 0f, -1f), rest, full), 1e-5f);
+        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(3f, 0f, -1f), rest, full), 1e-5f);
+        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, -3f, -1f), rest, full), 1e-5f);
+        Assert.AreEqual(0.5f, TailPullLogic.PulledFromRoot(root, new Vector3(-3f, 0f, -1f), rest, full), 1e-5f);
+        // 문턱을 넘으면 1이고, 그 값으로 한 번 뽑힌다.
+        Assert.AreEqual(1f, TailPullLogic.PulledFromRoot(root, new Vector3(6f, 0f, -1f), rest, full), 1e-6f);
+        TailPullState state = Cleared();
+        Assert.IsTrue(Begin(state, new Vector2(150f, 100f)));
+        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(0f, 0.5f, -1f), rest, full)));
+        Assert.AreEqual(0f, state.Pulled, 1e-6f);
+        Assert.IsFalse(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(3f, 0f, -1f), rest, full)));
+        Assert.AreEqual(0.5f, state.Pulled, 1e-5f);
+        Assert.IsTrue(state.DragPulled(TailPullLogic.PulledFromRoot(root, new Vector3(0f, 5f, -1f), rest, full)));
+        Assert.IsTrue(state.IsOut);
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(6f, 0f, -1f), rest, 0f), 1e-6f);
+    }
+
+    [Test]
     public void DragPulled_PopsOnceAtOne()
     {
         TailPullState state = Cleared();

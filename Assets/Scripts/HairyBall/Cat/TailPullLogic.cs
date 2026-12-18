@@ -1,7 +1,7 @@
 // 꼬리 당기기의 셈. 순수 함수와 상태 하나만 둔다(편집기 없이 확인한다). 화면 자리는 픽셀, 끝점과 곡선은 월드 좌표다.
 // 정리가 끝난 뒤(달성도 100%) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다: 화면에 보이는 꼬리 둘레를 잡고 끌면 꼬리 끝이 포인터를 따라온다.
 // 끝점은 마우스 광선이 '꼬리 뿌리를 지나고 카메라를 바라보는 평면'과 만나는 점이고(TipOnPlane), 꼬리는 뿌리에서 그 끝점까지 휘어 이어진다(Curve).
-// 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '지금 교점 - 누른 순간의 교점'의 길이로 세고(PulledOnPlane), 1에 닿으면 꼬리가 뽑힌다(한 번만).
+// 당긴 양(0~1)은 누른 순간 만든 그 평면 위에서 '꼬리 끝(지금 교점)이 뿌리에서 쉬는 길이보다 멀어진 거리'로 세고(PulledFromRoot. 뿌리 쪽으로 끌면 0이다), 1에 닿으면 꼬리가 뽑힌다(한 번만).
 // 그 전에 놓으면 당긴 양과 따라가는 몫이 0으로 되돌아간다(따라가는 몫은 SmoothDamp로 부드럽게). 입력과 그림은 TailPullLayer가 맡는다.
 using UnityEngine;
 
@@ -84,6 +84,14 @@ namespace BeforeJam.HairyBall
         {
             if (fullDistance <= 0f) return 0f;
             return Mathf.Clamp01((nowPoint - grabPoint).magnitude / fullDistance);
+        }
+
+        /// <summary>당긴 양 0~1. 드래그 평면 위에서 꼬리 끝 tip이 뿌리 root에서 꼬리의 쉬는 길이 restLength보다 fullDistance(월드)만큼 더 멀어지면 1이다.
+        /// 어느 쪽으로든 뿌리에서 멀어진 만큼 세고, 쉬는 길이 안쪽(뿌리 쪽)으로 끌면 0이다. 뽑힘과 당긴 양 숫자가 이 값 하나에서 나온다.</summary>
+        public static float PulledFromRoot(Vector3 root, Vector3 tip, float restLength, float fullDistance)
+        {
+            if (fullDistance <= 0f) return 0f;
+            return Mathf.Clamp01(Mathf.Max((tip - root).magnitude - Mathf.Max(restLength, 0f), 0f) / fullDistance);
         }
 
         /// <summary>놓은 뒤 따라가는 몫이 0으로 부드럽게 되돌아가는 한 걸음(SmoothDamp, ReturnSmoothSeconds). 거의 0이면 0으로 맞춘다.</summary>
