@@ -90,11 +90,11 @@ namespace BeforeJam.HairyBall
             return Mathf.Lerp(end * 0.2f, end, 1f - rest * rest);
         }
 
-        /// <summary>흰 고리의 진하기: 시간 몫 t(0~1)에서 1로 떠서 커지는 동안 옅어지고 1에서 0이 된다.</summary>
-        public static float RingFade(float t)
+        /// <summary>흰 고리의 진하기: 시간 몫 t(0~1)에서 1로 떠서 1에서 0이 된다(1 - t^power). power가 클수록 끝 가까이까지 또렷하다가 마지막에 빨리 옅어진다.</summary>
+        public static float RingFade(float t, float power = 2f)
         {
             t = Mathf.Clamp01(t);
-            return 1f - t * t;
+            return 1f - Mathf.Pow(t, Mathf.Max(power, 0.01f));
         }
     }
 }
