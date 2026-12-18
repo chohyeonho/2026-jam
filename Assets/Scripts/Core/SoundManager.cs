@@ -126,7 +126,7 @@ namespace BeforeJam.Core
 
             for (int i = 0; i < bgmSources.Length; i++)
             {
-                var src = gameObject.AddComponent<AudioSource>();
+                var src = GameSettings.NewSource(transform, "Bgm" + i, SoundChannel.Bgm);
                 src.playOnAwake = false;
                 src.loop = true;
                 src.spatialBlend = 0f;
@@ -135,7 +135,7 @@ namespace BeforeJam.Core
                 bgmFade[i] = 0f;
             }
 
-            sfxSource = gameObject.AddComponent<AudioSource>();
+            sfxSource = GameSettings.NewSource(transform, "Sfx", SoundChannel.Sfx);
             sfxSource.playOnAwake = false;
             sfxSource.loop = false;
             sfxSource.spatialBlend = 0f;
