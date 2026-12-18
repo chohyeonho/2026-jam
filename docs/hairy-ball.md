@@ -61,8 +61,8 @@
 
 - 자리 셈: `Assets/Scripts/HairyBall/Ring/SpikeRingLogic.cs`의 `Visible`이 털을 모을 곳의 방향(공의 로컬), 공의 중심과 돌림과 반지름, 카메라 자리를 받아 보이는 동그라미 목록(0개 또는 1개)을 돌려준다. 그 자리가 카메라에서 보아 공 뒤쪽이면(법선과 카메라 쪽 방향의 각이 85도 이상, 가장자리 여유 5도) 동그라미를 띄우지 않는다. 공을 돌려 앞쪽으로 오면 다시 뜬다.
 - 그리기: `SpikeRingLayer`가 매 프레임 `HairyBallGoal.TailDirection`을 읽어 동그라미를 카메라를 보는 사각형으로 한 메시에 다시 놓는다. 중심은 공 겉의 그 자리다(`Lift` 0, 꼬리 뿌리가 공 겉에 있어 띄우지 않는다). 곡면에 눕지 않는다. 목표(`HairyBallGoal`)가 없는 씬에서는 뜨지 않는다.
-- 그림: 코드로 만든 23x23 픽셀 Texture2D다(필터 Point). 고리 바깥 지름 21픽셀에 안쪽 외곽선 1픽셀, 흰색 2픽셀, 바깥 외곽선 1픽셀이고 속은 투명하다. 외곽선 색은 #301F32다.
-- 크기: 고리 속(투명한 구멍) 지름은 공 지름의 `SpikeRingLogic.HoleDiameterPerBall`배이고 지금 값은 0.208이다. 꼬리 뿌리가 그 안에 들어가게 꼬리 뿌리 지름(`BallCatLook.tailRadius` 0.16의 두 배, 공 지름의 0.16)의 1.3배로 잡았다. 너무 느슨 0.32, 너무 빡빡 0.16, 중간 0.208이다. 고리 바깥 지름은 그 21/13배라 공 지름의 0.336이다.
+- 그림: 코드로 만든 21x21 픽셀 Texture2D다(필터 Point). 고리 바깥 지름 19픽셀에 흰 선 한 줄(`LinePixels` 1)뿐이고 외곽선은 없으며 속은 투명하다. 그림 한 픽셀이 화면 픽셀 격자(가로 240칸, 공 지름 81칸쯤) 한 칸쯤이라 가는 선으로 보인다. 끊겨 보이면 `LinePixels`를 2까지 올린다.
+- 크기: 고리 속(투명한 구멍) 지름은 공 지름의 `SpikeRingLogic.HoleDiameterPerBall`배이고 지금 값은 0.208이다. 꼬리 뿌리가 그 안에 들어가게 꼬리 뿌리 지름(`BallCatLook.tailRadius` 0.16의 두 배, 공 지름의 0.16)의 1.3배로 잡았다. 너무 느슨 0.32, 너무 빡빡 0.16, 중간 0.208이다. 선 굵기는 공 지름의 0.0122(0.208 / 17)이고, 고리 바깥 지름은 속 지름의 19/17배라 공 지름의 0.2325다(`OuterDiameterPerBall`).
 - 겹: 깊이 판정을 꺼 털에 묻히지 않는다(UI/Default 셰이더에 ZTest Always). 재질 renderQueue는 Transparent+20이라 화살표 겹보다 뒤에 그려 그 위에 온다.
 - 붙이기: 씬 파일에는 두지 않는다. `SpikeRingBootstrap`이 씬이 열릴 때(AfterSceneLoad와 `SceneManager.sceneLoaded`) `ZeroFinder`를 찾아 'Spike Rings' 오브젝트를 만들어 붙이고, 같은 `ZeroFinder`에 두 번 붙이지 않는다.
 - 확인: `Assets/Scripts/HairyBall/Ring/Editor/SpikeRingLogicTests.cs`(EditMode)가 동그라미 자리가 털을 모을 곳의 방향과 같은지, 공을 돌려도 로컬 방향이 그대로인지, 그 자리가 앞쪽이면 보이고 뒤쪽이면 숨는지, 고리 속에 꼬리 뿌리가 들어가는지를 본다.
