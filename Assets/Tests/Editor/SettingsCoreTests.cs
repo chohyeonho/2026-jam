@@ -73,18 +73,11 @@ public class SettingsCoreTests
         Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Toggle));
     }
 
-    [Test]
-    public void NextFullscreen_EscapeOnlyLeavesFullscreen()
-    {
-        Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Escape));
-        Assert.IsFalse(GameSettings.NextFullscreen(false, ScreenKey.Escape));
-    }
-
-    // Alt+Enter 는 막혀 있다: ScreenKey 에 Alt+Enter 값이 없고, 뒤집는 키는 Toggle(F) 하나, Escape 는 풀기만 한다.
+    // Alt+Enter 는 막혀 있다: ScreenKey 에 Alt+Enter 값이 없고, 뒤집는 키는 Toggle(F) 하나다. Esc 는 화면 모드 키가 아니다.
     [Test]
     public void NextFullscreen_OnlyToggleFFlips_AltEnterHasNoKey()
     {
-        CollectionAssert.AreEquivalent(new[] { ScreenKey.Toggle, ScreenKey.Escape }, Enum.GetValues(typeof(ScreenKey)));
+        CollectionAssert.AreEquivalent(new[] { ScreenKey.Toggle }, Enum.GetValues(typeof(ScreenKey)));
         Assert.AreEqual(UnityEngine.InputSystem.Key.F, GameSettingsRunner.FullscreenToggleKey);
         Assert.AreNotEqual(UnityEngine.InputSystem.Key.Enter, GameSettingsRunner.FullscreenToggleKey);
         Assert.AreNotEqual(UnityEngine.InputSystem.Key.NumpadEnter, GameSettingsRunner.FullscreenToggleKey);
@@ -94,18 +87,6 @@ public class SettingsCoreTests
             bool flipsBothWays = GameSettings.NextFullscreen(false, key) && !GameSettings.NextFullscreen(true, key);
             Assert.AreEqual(key == ScreenKey.Toggle, flipsBothWays, key.ToString());
         }
-    }
-
-    [Test]
-    public void EscapeOpensPause_OnlyInWindowedModeWithEscapeUnused()
-    {
-        // 창 모드의 Esc 는 지금처럼 일시 정지 메뉴를 여닫는다.
-        Assert.IsTrue(GameSettings.EscapeOpensPause(false, false));
-        // 전체 화면일 때의 Esc 는 창 모드로 푸는 일만 한다.
-        Assert.IsFalse(GameSettings.EscapeOpensPause(true, false));
-        // 같은 프레임에 설정 일꾼이 먼저 돌아 이미 창 모드로 풀었어도 그 누름에는 메뉴가 뜨지 않는다.
-        Assert.IsFalse(GameSettings.EscapeOpensPause(false, true));
-        Assert.IsFalse(GameSettings.EscapeOpensPause(true, true));
     }
 
     [Test]

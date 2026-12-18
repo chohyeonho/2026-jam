@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class TailSnapBackTests
 {
-    // 꼬리는 화면에서 뿌리 (500, 500)에서 끝 (600, 500)으로 뻗어 있다. 잡히는 범위는 20픽셀, 충분히 당긴 것으로 치는 거리는 100픽셀이다.
+    // 꼬리는 화면에서 뿌리 (500, 500)에서 끝 (600, 500)으로 뻗어 있고, 가운데는 잡는 자리 (550, 500)이다. 잡히는 범위는 20픽셀, 충분히 당긴 것으로 치는 거리는 100픽셀이다.
     static readonly Vector2 Root = new Vector2(500f, 500f);
     static readonly Vector2 Tip = new Vector2(600f, 500f);
     static readonly Vector2 Grab = new Vector2(550f, 500f);
@@ -126,38 +126,39 @@ public class TailSnapBackTests
     }
 
     [Test]
-    public void EdgeBand_CountsAsPulledEnough()
+    public void ScreenEdge_IsNotPulledEnough_OnlyDistanceCounts()
     {
-        var screen = new Vector2(1920f, 1080f);
-        // 조금밖에 못 당겼어도, 뿌리에서 멀어지는 쪽으로 끌어 포인터가 가장자리 띠에 들면 충분히 당긴 것으로 친다.
-        TailPullState state = Grabbed();
-        var pointer = new Vector2(560f, 1070f);
-        bool atEdge = TailPullLogic.AtEdgePullingAway(pointer, screen, 0.03f, (Grab - Root).magnitude, (pointer - Root).magnitude);
-        Assert.IsTrue(atEdge);
-        Assert.IsTrue(state.DragPulled(TailPullLogic.PulledWithEdge(0.2f, atEdge)));
-        Assert.IsTrue(state.IsOut);
-        // 띠 밖이면 당긴 양 그대로라 클리어가 아니다.
-        TailPullState inside = Grabbed();
-        var middle = new Vector2(560f, 900f);
-        bool no = TailPullLogic.AtEdgePullingAway(middle, screen, 0.03f, (Grab - Root).magnitude, (middle - Root).magnitude);
-        Assert.IsFalse(no);
-        Assert.IsFalse(inside.DragPulled(TailPullLogic.PulledWithEdge(0.2f, no)));
-        Assert.IsFalse(inside.IsOut);
+        // 포인터가 화면(1920x1080) 가장자리에 닿아도 따로 치지 않는다: 당긴 양은 꼬리 가운데 (550, 500)에서의 거리 그대로다.
+        // 여기서는 끝까지 뽑는 거리를 1000픽셀로 두어, 가장자리까지 끌어도 그 거리에 못 미치게 한다.
+        const float far = 1000f;
+        Vector2[] atEdge = { new Vector2(560f, 1079f), new Vector2(560f, 1f), new Vector2(1f, 500f), new Vector2(560f, 1200f) };
+        foreach (Vector2 p in atEdge)
+        {
+            TailPullState state = Grabbed();
+            Assert.IsFalse(state.Drag(p, far), p.ToString());
+            Assert.IsFalse(state.IsOut, p.ToString());
+            Assert.AreEqual((p - Grab).magnitude / far, state.Pulled, 1e-4f, p.ToString());
+            state.End();
+            Settle(state);
+            Assert.IsFalse(state.IsOut, p.ToString());
+        }
     }
 
     [TestCase(0f, 1f)]
     [TestCase(0f, -1f)]
     [TestCase(-1f, 0f)]
     [TestCase(1f, 0f)]
+    [TestCase(0.6f, 0.8f)]
+    [TestCase(-0.8f, -0.6f)]
     public void AnyDirection_ShortIsNotClear_FarIsClear(float x, float y)
     {
-        // 위, 아래, 왼, 오른 어느 쪽으로 당기든 뿌리에서 멀어진 거리로 센다. 잡은 자리는 뿌리에서 50픽셀이다.
+        // 위, 아래, 왼, 오른, 대각선 어느 쪽으로 당기든 꼬리 가운데 (550, 500)에서의 거리로 센다(여기서는 잡은 자리가 가운데다).
         var direction = new Vector2(x, y);
         TailPullState state = Grabbed();
-        Assert.IsFalse(state.Drag(Root + direction * 140f, Full));
+        Assert.IsFalse(state.Drag(Grab + direction * 90f, Full));
         Assert.AreEqual(0.9f, state.Pulled, 1e-4f);
         Assert.IsFalse(state.IsOut);
-        Assert.IsTrue(state.Drag(Root + direction * 151f, Full));
+        Assert.IsTrue(state.Drag(Grab + direction * 101f, Full));
         Assert.IsTrue(state.IsOut);
     }
 

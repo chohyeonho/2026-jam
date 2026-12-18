@@ -62,6 +62,10 @@ namespace BeforeJam.VN
         [SerializeField] int shakeAmplitude = VnShake.DefaultAmplitude;
         [Tooltip("가운데 인물이 내려가 있을 때 <<shake>>가 대신 떨 대사 창. 비워 두면 얼굴 칸이 든 칸")]
         [SerializeField] RectTransform shakeFallback;
+        [Tooltip("대사 창의 배율. 이름표, 테두리, 넘김 표시, 대사와 이름 글씨가 함께 가로세로 같은 비율로 커진다. 바탕의 아래 가운데 자리는 그대로이고, 화면 너비를 넘으면 넘지 않는 데까지만 커진다")]
+        [SerializeField] float dialogueScale = 1.2f;
+        [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
+        [SerializeField] float portraitScale = 1.25f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -112,12 +116,13 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
             YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => PortalWarp(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
                 WrapPortraitInClip();
                 Canvas.willRenderCanvases += OnWillRenderCanvases;
-                portraitHome = portraitRect.anchoredPosition;
+                portraitHome = ScaleFromBottom(portraitRect, portraitScale);
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
@@ -128,6 +133,7 @@ namespace BeforeJam.VN
                 if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
                 if (presenter.lineText != null) lineTexts.Add(presenter.lineText);
+                ScaleDialogueBox(presenter);
             }
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
@@ -155,6 +161,7 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "stopbgm");
             YarnCommands.Unbind(this, "bgm");
             YarnCommands.Unbind(this, "shake");
+            YarnCommands.Unbind(this, "portalwarp");
         }
 
         /// <summary>
@@ -248,6 +255,64 @@ namespace BeforeJam.VN
             portraitClipRect.SetSiblingIndex(portraitRect.GetSiblingIndex());
             portraitRect.SetParent(portraitClipRect, false);
             portraitClip = go.AddComponent<RectMask2D>();
+        }
+
+        // 칸을 scale배로 키우되 칸의 아래 끝 가운데 자리는 그대로 두어 위와 좌우로 자라게 한다. 키운 뒤의 제자리(anchoredPosition)를 돌려준다.
+        static Vector2 ScaleFromBottom(RectTransform rect, float scale)
+        {
+            Vector2 at = rect.anchoredPosition;
+            if (scale <= 0f || Mathf.Approximately(scale, 1f)) return at;
+            Vector3 was = rect.localScale;
+            Vector2 size = rect.rect.size;
+            Vector2 pivot = rect.pivot;
+            rect.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            // 피벗을 두고 커지므로, 아래 끝 가운데가 피벗에서 떨어진 만큼(커진 몫) 되돌려 놓는다.
+            at += (scale - 1f) * new Vector2(was.x * (pivot.x - 0.5f) * size.x, was.y * pivot.y * size.y);
+            rect.anchoredPosition = at;
+            return at;
+        }
+
+        // 대사 창을 dialogueScale배로 키운다. 창 안의 이름표, 테두리, 넘김 표시, 글씨가 함께 같은 비율로 커지고,
+        // 줄바꿈은 창 안의 너비로 셈하므로 그대로다. 화면에 보이는 바탕 그림의 아래 끝 가운데는 제자리에 두어 위와 좌우로 자란다.
+        // 키운 바탕이 화면(맨 위 캔버스) 너비를 넘으면 넘지 않는 데까지만 키운다.
+        void ScaleDialogueBox(LinePresenter presenter)
+        {
+            if (dialogueScale <= 0f || Mathf.Approximately(dialogueScale, 1f)) return;
+            CanvasGroup group = presenter.canvasGroup;
+            var box = (group != null ? group.transform : presenter.transform) as RectTransform;
+            if (box == null || box.parent == null) return;
+            Transform parent = box.parent;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            RectTransform panel = FindDialogueBackground(box);
+            RectTransform measure = panel != null ? panel : box;
+
+            float scale = dialogueScale;
+            Canvas canvas = box.GetComponentInParent<Canvas>(true);
+            var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            if (root != null)
+            {
+                measure.GetWorldCorners(clipCorners);
+                float width = root.InverseTransformPoint(clipCorners[3]).x - root.InverseTransformPoint(clipCorners[0]).x;
+                if (width > 0f) scale = Mathf.Min(scale, root.rect.width / width);
+            }
+            if (scale <= 1f) return;
+
+            Vector3 before = BottomCenter(measure, parent);
+            Vector3 was = box.localScale;
+            box.localScale = new Vector3(was.x * scale, was.y * scale, was.z);
+            Vector3 after = BottomCenter(measure, parent);
+            box.anchoredPosition += (Vector2)(before - after);
+            DialogueScaleApplied = scale;
+        }
+
+        /// <summary>대사 창에 실제로 건 배율. 화면 너비에 막혀 dialogueScale보다 작을 수 있다. 키우지 않았으면 1.</summary>
+        public float DialogueScaleApplied { get; private set; } = 1f;
+
+        // 칸의 아래 끝 가운데를 parent 안의 자리로 돌려준다.
+        Vector3 BottomCenter(RectTransform rect, Transform parent)
+        {
+            rect.GetWorldCorners(clipCorners);
+            return parent.InverseTransformPoint((clipCorners[0] + clipCorners[3]) * 0.5f);
         }
 
         void FindDialogueBox()
@@ -442,6 +507,35 @@ namespace BeforeJam.VN
             }
         }
 
+        VnPortalWarp portalWarp;
+
+        /// <summary>&lt;&lt;portalwarp&gt;&gt;의 전환. 한 번도 부르지 않았으면 null. 시험이 세기와 걸린 시간을 읽는다.</summary>
+        public VnPortalWarp PortalWarpEffect => portalWarp;
+
+        /// <summary>
+        /// &lt;&lt;portalwarp 배경&gt;&gt;. 차원문을 빠져나가는 일렁이는 전환(VnPortalWarp, 1.2초).
+        /// 대사 창을 내리고, 지금 화면이 일렁이며 가운데로 빨려 들어가듯 흐려지고, 가장 흐린 때에 배경을 그 이름으로 바꾸고,
+        /// 새 화면이 일렁임 속에서 또렷해진 뒤 다음 줄로 간다. &lt;&lt;hold&gt;&gt;처럼 Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않아 넘김 입력으로 줄지도 멈추지도 않는다.
+        /// </summary>
+        public async YarnTask PortalWarp(string name)
+        {
+            if (Find(backgrounds, name) == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 배경 '{name}'이 목록에 없어 차원문 전환을 하지 않는다", this);
+                return;
+            }
+            if (portalWarp == null) portalWarp = gameObject.AddComponent<VnPortalWarp>();
+            var dialogue = new List<CanvasGroup>();
+            foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                CanvasGroup group = presenter.GetComponent<CanvasGroup>();
+                if (group != null) dialogue.Add(group);
+            }
+            VnPortalWarp warp = portalWarp;
+            if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
+            await YarnTask.WaitUntil(() => warp == null || !warp.Running);
+        }
+
         // 대사 창(LinePresenter)들의 글 칸. <<autoadvance>>가 다음 줄이 떴는지, 넘어갔는지를 그 글로 가른다.
         readonly List<TMP_Text> lineTexts = new List<TMP_Text>();
         bool autoAdvanceArmed;
@@ -597,7 +691,8 @@ namespace BeforeJam.VN
 
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            Sprite backdrop = settings != null ? settings.GameOverBackground : null;
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
             Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
@@ -648,7 +743,9 @@ namespace BeforeJam.VN
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
+        // backdrop이 있으면 바탕색과 그림 사이에 그것을 비율을 지킨 채 화면 꽉 차게 깐다(넘치는 쪽은 가운데 기준으로 잘림).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f,
+            Sprite backdrop = null)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -665,6 +762,14 @@ namespace BeforeJam.VN
 
             Image back = AddFullScreen<Image>(root.transform, "Background");
             back.color = backColor; // 아래 대화창을 가리고 누르지 못하게 한다.
+
+            if (backdrop != null)
+            {
+                Image under = AddFullScreen<Image>(root.transform, "Backdrop");
+                under.sprite = backdrop;
+                under.raycastTarget = false;
+                CoverScreen(under, backdrop, false);
+            }
 
             if (sprite != null)
             {
@@ -980,7 +1085,7 @@ namespace BeforeJam.VN
             if (parent == null) return portraitHome;
             // 왼쪽 제자리에 있을 때 칸 가운데의 가로 자리(부모 기준). 지금 자리에서 제자리까지의 차이를 뺀다.
             float homeCenterX = portraitRect.localPosition.x - (portraitRect.anchoredPosition.x - portraitHome.x)
-                + portraitRect.rect.center.x;
+                + portraitRect.rect.center.x * portraitRect.localScale.x;
             float mirror = 2f * (parent.rect.center.x - homeCenterX);
             return portraitHome + new Vector2(mirror, RightSideRaise);
         }

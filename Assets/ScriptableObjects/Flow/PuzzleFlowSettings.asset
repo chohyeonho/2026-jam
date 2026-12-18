@@ -15,3 +15,7 @@ MonoBehaviour:
   floor1Scene: BallCatSandbox
   floor2Scene: BallCatSandbox
   floor3Scene: PuzzleStub
+  attemptBgms:
+  - {fileID: 8300000, guid: 308599fe1e3d40e985f737a2152439c9, type: 3}
+  - {fileID: 8300000, guid: 4d0e53165c3c4f7da61ac870b436cad0, type: 3}
+  - {fileID: 8300000, guid: 14d2133352884026a5f6986c43f081ee, type: 3}
