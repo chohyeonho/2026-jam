@@ -1,7 +1,6 @@
-// 털난 공 무대의 배경 판. 방 그림(_MainTex) 한 장을 읽어 밝기만 쓰고, 밝기로 세 가지로 갈라 팔레트 색으로 칠한다:
-// 방 밖(그림의 검정) = _DarkColor, 방 바닥(그림의 흰 면) = _LightColor, 선(그림의 회색 선) = _LineColor.
-// 세 색을 팔레트 색 그대로 두면 화면의 픽셀 처리(팔레트, 디더)가 바닥과 방 밖을 점무늬 없이 한 색으로 칠한다.
-// 그림의 가는 선은 픽셀 처리 뒤에도 남게 둘레 여덟 곳에서 '선인 정도'가 가장 큰 값을 골라 굵힌다(_LineSpread, 텍스처 칸 수).
+// 털난 공 무대의 배경 판. 방 그림(_MainTex, 색 그림) 한 장을 읽어 그 색을 그대로 낸다.
+// 판은 화면을 꼭 덮고, 그림은 늘이지 않고 판 안에 놓인다(_MainTex_ST를 BallBackdrop.cs가 넣는다).
+// 그림 밖으로 남는 곳(그림 좌표가 0~1을 벗어난 곳)은 _DarkColor로 채운다.
 // 깊이를 쓰지 않고 가장 먼저 그려, 공과 바닥 줄이 늘 이 위에 온다. BallBackdrop.cs가 판을 카메라 앞에 놓고 값을 넣는다.
 // 그림은 털 방향대로 일그러진다: 그림을 읽는 좌표를 화면 자리마다 민다(WarpOffset). 값은 BallBackdropWarp.cs가 넣는다.
 Shader "BeforeJam/HairyBall/Backdrop"
@@ -9,16 +8,12 @@ Shader "BeforeJam/HairyBall/Backdrop"
     Properties
     {
         _MainTex ("Room picture", 2D) = "black" {}
-        _DarkColor ("Dark color (sRGB)", Color) = (0.063, 0.075, 0.145, 1)
-        // 방 바닥 색. 팔레트의 어두운 남색 1A2035.
-        _LightColor ("Floor color (sRGB)", Color) = (0.102, 0.1255, 0.2078, 1)
-        // 선 색. 팔레트의 어두운 파랑 244378.
-        _LineColor ("Line color (sRGB)", Color) = (0.1412, 0.2627, 0.4706, 1)
-        // 방 그림이 보이는 몫. 0이면 온통 _DarkColor(그림이 안 보인다), 1이면 바닥과 선이 제 색 그대로.
+        // 그림 밖으로 남는 곳의 색. 그림 둘레의 어두운 회색(2B2A30쯤)에 맞춘다.
+        _DarkColor ("Outside color (sRGB)", Color) = (0.169, 0.165, 0.188, 1)
+        // 방 그림이 보이는 몫. 0이면 온통 _DarkColor(그림이 안 보인다), 1이면 그림 색 그대로.
         _Strength ("Strength", Range(0, 1)) = 1
-        // 선을 굵히는 거리(텍스처 칸). 픽셀 처리 한 칸은 그림의 4.8칸쯤, 선은 4~5칸쯤이라 양쪽으로 이만큼씩 굵힌다.
-        // 너무 느슨 0(선이 한 칸에 못 미쳐 끊긴다), 너무 빡빡 4(선이 띠가 되고 가구가 뭉개진다), 중간 1.5(선이 1.2~1.8칸).
-        _LineSpread ("Line spread (texels)", Range(0, 6)) = 1.5
+        // 1이면 알파 0을 남긴다: 픽셀 처리(HairyBallPixelCells)가 알파 0뿐인 칸은 팔레트 맞춤을 건너뛰고 칸 평균색을 그대로 낸다. 0이면 알파 1(팔레트로 간다).
+        [ToggleUI] _KeepColor ("Keep color through the pixel palette", Float) = 0
     }
     SubShader
     {
@@ -41,12 +36,9 @@ Shader "BeforeJam/HairyBall/Backdrop"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
-                float4 _MainTex_TexelSize;
                 float4 _DarkColor;
-                float4 _LightColor;
-                float4 _LineColor;
                 float _Strength;
-                float _LineSpread;
+                float _KeepColor;
             CBUFFER_END
 
             // 털 방향대로 일그러뜨리는 값. BallBackdropWarp.cs가 매 프레임 넣는다. 단위는 최종 픽셀 한 칸(화면 세로 240칸).
@@ -58,7 +50,9 @@ Shader "BeforeJam/HairyBall/Backdrop"
             float4 _WarpUvToCell;  // 칸 = 판의 uv * xy + zw
             float4 _WarpRim[WARP_RIM_COUNT];          // xy 둘레 표본의 화면에 투영한 털 방향(길이 0~1). 표본 i는 화면 각도 i/24 바퀴
             float4 _WarpPinch[WARP_PINCH_COUNT];      // xy 집는 점의 화면 자리(칸), zw 단위 털 방향
-            float4 _WarpPinchShape[WARP_PINCH_COUNT]; // x 미는 칸 수, y 털 방향 쪽 퍼짐, z 옆쪽 퍼짐(칸)
+            float4 _WarpPinchShape[WARP_PINCH_COUNT]; // x 미는 칸 수, y 털 방향 쪽 퍼짐, z 옆쪽 퍼짐(칸), w 그 점으로 조여드는 몫
+            float4 _WarpExtra;     // x 닿는 거리 밖(방 가장자리)에 남는 몫, y 잡음만으로 미는 몫(털 변위 칸 수의 배), z 잡음이 방향을 트는 가장 큰 각도(라디안)
+            float4 _WarpShift;     // xy 잡음을 옮기는 양(잡음 간격 단위). 시간에 따라 느리게 바뀌면 꿈틀거린다
 
             struct Attributes
             {
@@ -87,10 +81,9 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 return frac(sin(p.x * 127.1 + p.y * 311.7) * 43758.5453);
             }
 
-            // 화면에 고정된 낮은 주파수의 값 잡음 0~1. 시간에 따라 움직이지 않는다.
-            float WarpNoise(float2 cell, float spacing)
+            // 잡음 간격 단위의 자리 p의 낮은 주파수 값 잡음 0~1.
+            float WarpNoiseAt(float2 p)
             {
-                float2 p = cell / max(spacing, 1.0);
                 float2 i = floor(p);
                 float2 f = p - i;
                 f = f * f * (3.0 - 2.0 * f);
@@ -111,17 +104,36 @@ Shader "BeforeJam/HairyBall/Backdrop"
                 return lerp(_WarpRim[a].xy, _WarpRim[b].xy, t - fl);
             }
 
-            // 화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸). 닿는 거리 밖과 세기 0에서는 0.
+            // 울퉁불퉁한 덩어리 값(두 성분, 대략 -1.4~1.4): 잡음 간격의 잔 덩어리에 그 2.7배 간격의 큰 덩어리를 더한다.
+            float2 WarpLump(float2 cell)
+            {
+                float2 p = cell / max(_WarpParams.w, 1.0) + _WarpShift.xy;
+                float2 fine = float2(WarpNoiseAt(p), WarpNoiseAt(p + float2(37.2, 11.7))) * 2.0 - 1.0;
+                float2 bp = p * 0.37 + 5.3;
+                float2 big = float2(WarpNoiseAt(bp), WarpNoiseAt(bp + float2(91.1, 47.3))) * 2.0 - 1.0;
+                return fine * 0.6 + big * 0.8;
+            }
+
+            // 화면 자리 cell(칸)에서 그림을 읽는 자리가 밀리는 양(칸). 세기 0에서는 0.
+            // 공 둘레에서 가장 세고 방 가장자리로 가며 _WarpExtra.x 몫까지 준다. 덩어리 값이 자리마다 미는 방향을 틀고 양을 늘이고 줄여,
+            // 고르게 휘지 않고 울퉁불퉁하게 일그러진다(줄이 꺾이고 접히는 곳이 생긴다).
             float2 WarpOffset(float2 cell)
             {
                 float level = _WarpBall.w;
                 float radius = _WarpBall.z;
                 if (level <= 0.0 || radius <= 0.0) return float2(0, 0);
                 float2 d = cell - _WarpBall.xy;
-                float m = 1.0 - smoothstep(_WarpParams.y * radius, _WarpParams.z * radius, length(d));
+                float closeBy = 1.0 - smoothstep(_WarpParams.y * radius, _WarpParams.z * radius, length(d));
+                float m = lerp(saturate(_WarpExtra.x), 1.0, closeBy);
                 if (m <= 0.0) return float2(0, 0);
-                float n = lerp(0.65, 1.35, WarpNoise(cell, _WarpParams.w));
-                float2 hair = WarpRimDirection(d) * (level * m * n * _WarpParams.x);
+                float2 lump = WarpLump(cell);
+                float2 dir = WarpRimDirection(d);
+                float turn = lump.x * _WarpExtra.z;
+                float cs = cos(turn);
+                float sn = sin(turn);
+                dir = float2(dir.x * cs - dir.y * sn, dir.x * sn + dir.y * cs);
+                float gain = max(0.0, 1.0 + lump.y * 0.8);
+                float2 hair = (dir * gain + lump * _WarpExtra.y) * (level * m * _WarpParams.x);
                 float2 moved = cell + hair;
                 float2 total = hair;
                 for (int k = 0; k < WARP_PINCH_COUNT; k++)
@@ -132,47 +144,15 @@ Shader "BeforeJam/HairyBall/Backdrop"
                     float u = dot(q, a) / max(_WarpPinchShape[k].y, 0.001);
                     float v = dot(q, b) / max(_WarpPinchShape[k].z, 0.001);
                     float w = exp(-0.5 * (u * u + v * v));
-                    total += a * (level * m * _WarpPinchShape[k].x * w);
+                    // 털 방향으로 밀고, 집는 점에서 먼 쪽의 그림을 읽어 와 그림이 그 점으로 조여든다.
+                    total += (a * _WarpPinchShape[k].x + q * _WarpPinchShape[k].w) * (level * m * w);
                 }
                 return total;
             }
 
-            // 색을 가르는 문턱. 값은 그림 밝기(선형)의 제곱근이라 눈에 보이는 밝기 0~1에 가깝다.
-            // 방 밖과 선 사이: OUT_LOW 아래는 온전히 방 밖, OUT_HIGH 위는 방 안(선이나 바닥).
-            // 선과 바닥 사이: LINE_LOW 아래는 온전히 선, LINE_HIGH 위는 온전히 바닥. 그 사이(안쪽 벽의 회색)는 선 색이 옅게 섞인다.
-            #define OUT_LOW 0.04
-            #define OUT_HIGH 0.12
-            #define LINE_LOW 0.4
-            #define LINE_HIGH 0.7
-
-            // 눈에 보이는 밝기에 가까운 값 0~1 (선형 밝기의 제곱근).
-            float Sample(float2 uv)
-            {
-                half3 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
-                return sqrt(saturate(dot(c, half3(0.2126, 0.7152, 0.0722))));
-            }
-
-            // 방 안인 정도 0~1. 그림의 검정(방 밖)에서 0.
-            float Inside(float v)
-            {
-                return smoothstep(OUT_LOW, OUT_HIGH, v);
-            }
-
-            // 선인 정도 0~1. 방 밖의 검정과 바닥의 흰 면에서는 0, 그 사이 회색에서 1.
-            float LineAmount(float v)
-            {
-                return Inside(v) * (1.0 - smoothstep(LINE_LOW, LINE_HIGH, v));
-            }
-
-            float LineAt(float2 uv)
-            {
-                return LineAmount(Sample(uv));
-            }
-
             half4 Frag(Varyings i) : SV_Target
             {
-                float2 d = _MainTex_TexelSize.xy * _LineSpread;
-                // 그림을 읽는 좌표를 화면 자리마다 민다. 선 굵힘은 민 좌표에서 그대로 한다.
+                // 그림을 읽는 좌표를 화면 자리마다 민다.
                 float2 uv = i.uv;
                 if (_WarpBall.w > 0.0)
                 {
@@ -180,21 +160,11 @@ Shader "BeforeJam/HairyBall/Backdrop"
                     float2 perCell = _MainTex_ST.xy / max(abs(_WarpUvToCell.xy), 0.0001);
                     uv += WarpOffset(cell) * perCell;
                 }
-                // 민 좌표로 읽은 뒤의 색 칠하기: 면(방 밖이냐 바닥이냐)은 제자리 밝기로, 선은 둘레에서 가장 선다운 값으로 정한다.
-                float center = Sample(uv);
-                float ink = LineAmount(center);
-                ink = max(ink, LineAt(uv + float2(d.x, 0)));
-                ink = max(ink, LineAt(uv + float2(-d.x, 0)));
-                ink = max(ink, LineAt(uv + float2(0, d.y)));
-                ink = max(ink, LineAt(uv + float2(0, -d.y)));
-                ink = max(ink, LineAt(uv + float2(d.x, d.y) * 0.7071));
-                ink = max(ink, LineAt(uv + float2(-d.x, d.y) * 0.7071));
-                ink = max(ink, LineAt(uv + float2(d.x, -d.y) * 0.7071));
-                ink = max(ink, LineAt(uv + float2(-d.x, -d.y) * 0.7071));
-                half3 face = lerp(_DarkColor.rgb, _LightColor.rgb, Inside(center));
-                half3 room = lerp(face, _LineColor.rgb, ink);
-                half3 c = lerp(_DarkColor.rgb, room, saturate(_Strength));
-                return half4(c, 1.0);
+                // 민 좌표로 그림을 읽어 그 색을 그대로 낸다. 그림 밖(좌표가 0~1을 벗어난 곳)은 _DarkColor다.
+                half3 picture = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
+                float inside = (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) ? 1.0 : 0.0;
+                half3 c = lerp(_DarkColor.rgb, picture, inside * saturate(_Strength));
+                return half4(c, _KeepColor > 0.5 ? 0.0 : 1.0);
             }
             ENDHLSL
         }

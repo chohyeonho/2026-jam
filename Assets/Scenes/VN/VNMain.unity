@@ -172,7 +172,7 @@ MonoBehaviour:
   - name: main
     sprite: {fileID: 21300000, guid: 30226222bda2426ab563471e7d720a16, type: 3}
   - name: gameover
-    sprite: {fileID: 21300000, guid: dbcc11705dd84856b589d571d8cef578, type: 3}
+    sprite: {fileID: 21300000, guid: 5e8dbb48edeb4766bb44e97562c34120, type: 3}
   moveSettings: {fileID: 11400000, guid: 8af84786786fb7c419ddd5abc7323c4b, type: 2}
   portraitSettings: {fileID: 11400000, guid: 3808a99801bffce4db465799e0446bbe, type: 2}
   endingSettings: {fileID: 11400000, guid: 708a8feb716131b4a87206fcbd53ebc0, type: 2}

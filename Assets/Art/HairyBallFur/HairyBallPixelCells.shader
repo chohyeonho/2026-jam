@@ -58,7 +58,64 @@ Shader "Raster/HairyBallPixelCells"
             Name "CellAverage"
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment RasterCellAverageFrag
+            #pragma fragment Frag
+
+            // RasterCellAverageFrag (RasterCells.hlsl) with the cell's largest alpha kept beside its mean colour.
+            // The backdrop plate (BallBackdrop.shader, _KeepColor on) writes alpha 0 and everything drawn over it
+            // writes more, so a cell whose alpha is 0 holds the backdrop alone.
+            float4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                int2 size = RasterCellsSourceSize();
+                int2 grid = RasterCellsGridSize();
+                int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), grid - 1);
+                float3 bytes = RasterCellBytes(cell, grid, size);
+                float2 perCell = float2(size) / float2(grid);
+                int2 first = clamp(int2(ceil(float2(cell) * perCell - 0.5)), int2(0, 0), size - 1);
+                int2 last = clamp(int2(ceil(float2(cell + 1) * perCell - 0.5)) - 1, first, size - 1);
+                int2 count = last - first + 1;
+                int2 stride = max(int2(1, 1), int2((uint2(count) + RASTER_MAX_TAPS - 1) / RASTER_MAX_TAPS));
+                // A cell that holds both the backdrop (alpha 0) and something drawn over it (alpha above 0) is not
+                // averaged across the two, since the mix of the room's pink with the fur lands on a palette colour
+                // neither has (pink dots along the outline). The side with more pixels takes the cell: its mean
+                // alone is the cell's colour, and the cell counts as backdrop (mark 0) or as drawn over (mark 1).
+                float3 overSum = 0.0;
+                float3 backSum = 0.0;
+                float overCount = 0.0;
+                float backCount = 0.0;
+                [loop] for (int y = first.y; y <= last.y; y += stride.y)
+                {
+                    [loop] for (int x = first.x; x <= last.x; x += stride.x)
+                    {
+                        int2 p = int2(x, y);
+                        if (RasterRowZeroIsBottom())
+                            p.y = size.y - 1 - p.y;
+                        float4 c = LOAD_TEXTURE2D_X(_BlitTexture, p);
+                        float3 srgb = saturate(c.rgb);
+        #if !defined(UNITY_COLORSPACE_GAMMA)
+                        srgb = LinearToSRGB(srgb);
+        #endif
+                        if (c.a > 0.5 / 255.0)
+                        {
+                            overSum += srgb;
+                            overCount += 1.0;
+                        }
+                        else
+                        {
+                            backSum += srgb;
+                            backCount += 1.0;
+                        }
+                    }
+                }
+                // The matte under the picture's alpha, or a cell of one side alone: the plain mean, as before.
+                if (_MatteFromAlpha > 0.5 || backCount < 0.5)
+                    return float4(bytes / 255.0, 1.0);
+                if (overCount < 0.5)
+                    return float4(bytes / 255.0, 0.0);
+                if (overCount >= backCount)
+                    return float4(floor(overSum / overCount * 255.0 + 0.5) / 255.0, 1.0);
+                return float4(floor(backSum / backCount * 255.0 + 0.5) / 255.0, 0.0);
+            }
             ENDHLSL
         }
 
@@ -74,6 +131,9 @@ Shader "Raster/HairyBallPixelCells"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), RasterCellsGridSize() - 1);
                 float3 bytes = RasterCellBytesAt(cell);
+                // A cell of the backdrop alone (alpha 0 in every source pixel) keeps its mean colour: no palette.
+                if (RasterCellLoad(cell).a < 0.5 / 255.0)
+                    return float4(bytes / 255.0, 1.0);
                 float3 weight = float3(2.0, 3.0, 1.0);
                 float3 first = RasterHex(HAIRY_PALETTE[0]);
                 float3 second = first;
