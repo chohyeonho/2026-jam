@@ -130,7 +130,7 @@ public class GameOverSpotCrop
                 sb.AppendLine($"({x},{y}) {Px(clear[idx(x, y)])} / {Px(At(orig, ow, oh, w, h, x, y))} / {Px(At(bg, bw, bh, w, h, x, y))}");
 
         // 고침: 바깥과 이어지지 않은 옅은 덩어리 가운데, 둘레가 머리칼(붉은 주황과 그 짙은 선)로 둘러싸인 것만 지운다.
-        // 둘레는 덩어리에서 3 픽셀 안쪽까지 넓힌 띠에서 옅은 테(가장 어두운 색 170 이상)와 투명한 곳을 뺀 픽셀이고, 그 가운데 머리칼 색이 60% 이상이면 지운다.
+        // 둘레는 덩어리에서 3 픽셀 안쪽까지 넓힌 띠에서 옅은 테(가장 어두운 색 170 이상)와 투명한 곳을 뺀 픽셀이고, 덩어리가 150 픽셀 이상이고 둘레의 머리칼 색이 50% 이상이면 지운다.
         // 셔츠 깃, 소매, 이름표, 리본, 글씨 테두리는 둘레가 짙은 웃옷, 살색, 초록, 보라라서 남는다.
         sb.AppendLine("고침: 머리칼에 둘러싸인 옅은 덩어리");
         var fixedP = (Color32[])clear.Clone();
@@ -175,7 +175,8 @@ public class GameOverSpotCrop
                 if (c.r >= 80 && c.r - c.b >= 50 && c.r - c.g >= 40 && c.g <= 160) hairy++;
             }
             float frac = counted == 0 ? 0f : hairy / (float)counted;
-            bool remove = counted >= 10 && frac >= 0.6f;
+            // 얼굴과 손의 작은 밝은 곳(150 픽셀 아래)은 살 그늘이 머리칼 색과 닮아도 남긴다.
+            bool remove = comp.Count >= 150 && counted >= 10 && frac >= 0.5f;
             int i0 = comp[0];
             if (remove || comp.Count >= 100)
                 sb.AppendLine($"  {(remove ? "지움" : "남김")}: 픽셀 {comp.Count}, 첫 점 ({i0 % w},{h - 1 - i0 / w}), 둘레 머리칼 {frac:P0} ({hairy}/{counted})");
