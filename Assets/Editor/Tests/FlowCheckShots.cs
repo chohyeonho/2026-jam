@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "흐름확인_기록.txt";
+    static string Report => Folder + "흐름확인2_기록.txt";
 
     static void Append(string line)
     {
@@ -51,7 +51,9 @@ public class FlowCheckShots
 
     static void OnLog(string condition, string stack, LogType type)
     {
-        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+        string c = condition ?? "";
+        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert
+            || c.Contains("Error") || c.Contains("Exception") || c.Contains("undefined node") || c.Contains("YS"))
             Append("LOG " + type + ": " + condition);
     }
 
@@ -164,11 +166,9 @@ public class FlowCheckShots
 
     static IEnumerator Shot(string file)
     {
-        string shot = Folder + file;
-        try { if (File.Exists(shot)) File.Delete(shot); } catch (Exception) { }
-        ScreenCapture.CaptureScreenshot(shot);
-        for (int w = 0; w < 300 && !File.Exists(shot); w++) yield return null;
-        Append("   shot " + file + " exists " + File.Exists(shot));
+        // tflow2: no picture is taken, so the earlier run's pictures stay as they are.
+        Append("   shot " + file + " skipped");
+        yield break;
     }
 
     static string BackgroundInfo()
