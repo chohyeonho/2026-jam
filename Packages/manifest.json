@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "com.brunomikoski.animationsequencer": "https://github.com/brunomikoski/Animation-Sequencer.git#v0.5.5",
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
     "com.unity.cinemachine": "6.7.0",
     "com.v0lt.editor-attributes": "https://github.com/v0lt13/EditorAttributes.git#v3.1.0",

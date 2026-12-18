@@ -9,11 +9,12 @@
 |---|---|---|
 | DOTween(무료) | 1.3.045 | `Assets/Plugins/Demigiant/DOTween`. 공식 저장소 https://github.com/Demigiant/dotween 의 커밋 bfb02b05 에서 옮겼다. OpenUPM은 라이선스 문제로 이 패키지를 막아 두어 `manifest.json`으로는 받을 수 없다. |
 | DOTween.Modules | 위와 같음 | `Assets/Plugins/Demigiant/DOTween/Modules/DOTween.Modules.asmdef`. DOTween Utility Panel의 Create ASMDEF가 만드는 것과 같은 내용이다. |
-| Animation Sequencer | 0.5.5 | `Packages/manifest.json`의 `https://github.com/brunomikoski/Animation-Sequencer.git#v0.5.5` |
+| Animation Sequencer(MIT) | 0.5.5 | `Assets/Plugins/BrunoMikoski/AnimationSequencer`. 원본 저장소 https://github.com/brunomikoski/Animation-Sequencer 의 커밋 26d53958(develop, `package.json` 판 0.5.5)에서 `Scripts` 폴더와 `LICENSE`를 `.meta`와 함께 옮겼다. `manifest.json`의 Git 줄로는 패키지는 받아졌지만 그 어셈블리가 컴파일 목록에 생기지 않았다. |
 | Cinemachine | 6.7.0 | `Packages/manifest.json` |
 
 DOTween을 새 판으로 바꿀 때는 `Assets/Plugins/Demigiant/DOTween` 폴더를 새 판으로 덮어쓰고, `Modules/DOTween.Modules.asmdef`는 남긴다.
-Animation Sequencer는 처음 열 때 `DOTWEEN_ENABLED` 정의를 Player Settings에 스스로 더한다. 그 뒤 한 번 더 컴파일된다.
+`DOTWEEN_ENABLED` 정의는 Player Settings의 Standalone, Android, WebGL에 이미 켜 두었다. Animation Sequencer의 DOTween 동작은 이 정의가 있어야 컴파일된다.
+Animation Sequencer를 새 판으로 바꿀 때는 `Assets/Plugins/BrunoMikoski/AnimationSequencer` 아래를 원본의 `Scripts`와 `LICENSE`로 덮어쓰고, 이 표의 커밋을 고친다.
 
 ## 1. 붙이기
 
