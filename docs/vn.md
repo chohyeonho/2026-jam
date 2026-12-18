@@ -22,7 +22,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 - 효과음: `<<sfx 이름>>`. 그 이름의 소리를 한 번 내고 기다리지 않고 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 다음 줄에 Yarn의 `<<wait 초>>`를 쓴다. 이름과 소리의 짝은 `Assets/ScriptableObjects/Flow/VnSoundSettings.asset`(Create > BeforeJam > VN Sound Settings)에 둔다. 지금은 엔딩의 전화 연결음 `ringback`과 전화 너머 펑 소리 `explosion`이 있다.
 - 가운데 인물은 아무도 없다가 나오거나 다른 인물로 바뀌면 스며 나오며 조금 올라오고, `hide`로 내리면 흐려지며 사라진다. 같은 인물의 표정만 바뀌면 바로 바뀐다. `<<move>>`로 내릴 때는 화면이 덮여 있어 바로 지운다. 시간과 올라오는 거리는 `Assets/ScriptableObjects/Flow/VnPortraitSettings.asset`(Create > BeforeJam > VN Portrait Settings)에서 바꾼다. 비워 두면 움직이지 않고 바로 바뀐다.
 - 엔딩: `<<ending 이름>>`. 화면이 어두워진 뒤 엔딩 그림을 화면 가득(비율 유지) 띄우고, 넘김 입력(Space, Enter, 왼쪽 클릭, 패드 아래 단추)이 오면 빌드 목록 0번 씬으로 돌아간다. 그림은 VisualNovelStage의 엔딩 목록에 이름으로 둔다. 목록에 없으면 임시 글(처음 「끝」)만 띄운다. 임시 글, 바탕색, 입력을 받기 시작할 때까지의 시간은 `Assets/ScriptableObjects/Flow/VnEndingSettings.asset`(Create > BeforeJam > VN Ending Settings)에서 바꾼다. 지금 대본은 Ending 노드 끝에서 `<<ending main>>`을 부르고, `main`에는 엔딩 시안 스케치가 들어 있다.
-- 게임 오버: `<<gameover>>`. 엔딩과 같은 화면에 엔딩 목록의 `gameover` 그림(없으면 임시 글 「게임 오버」)을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다. 지금 대본은 목숨(`$lives`, 처음 3)이 0이 되면 LoseLife에서 부르고, 전투 노드가 `Retry`로 보낸다. `Retry`는 목숨을 3으로 채우고 마지막에 도착한 층(`$checkpoint`, 층 노드 첫 줄에서 적는다)의 도착 장면부터 다시 한다. 게임을 끄면 남지 않는다.
+- 게임 오버: `<<gameover>>`. 엔딩과 같은 화면에 엔딩 목록의 `gameover` 그림(없으면 임시 글 「게임 오버」, 지금은 게임 오버 시안 스케치)을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다. 지금 대본은 목숨(`$lives`, 처음 3)이 0이 되면 LoseLife에서 부르고, 전투 노드가 `Retry`로 보낸다. `Retry`는 목숨을 3으로 채우고 마지막에 도착한 층(`$checkpoint`, 층 노드 첫 줄에서 적는다)의 도착 장면부터 다시 한다. 게임을 끄면 남지 않는다.
 
 ## 퍼즐 부르기
 
