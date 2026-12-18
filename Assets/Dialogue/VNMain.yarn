@@ -55,6 +55,8 @@ title: Start
 <<portrait 주인공 normal>>
 이정: 자, 그럼 오늘도 돈 벌러 가 볼까...
 이정: 좋아, 시작해 볼까.
+// 백화점에 들어가며 첫 장면의 곡에서 기본 배경음으로 넘긴다(넘기는 동안 move가 화면을 어둡게 한다).
+<<bgm default>>
 <<jump Floor1>>
 ===
 
@@ -121,7 +123,8 @@ title: Ending
 이정: 으으~ 드디어 끝났다!
 이정: 힘들긴 했어도, 막상 다 끝내고 나니까 꽤 뿌듯하네.
 <<sfx ringback>>
-<<hold 5.8>>
+<<autoadvance 5.8>>
+(뚜르르... 뚜르르...)
 <<portrait 점장 normal>>
 점장: 어이, 우리 예쁜 조카! 일은 잘 끝냈니?
 <<portrait 주인공 smile>>
@@ -147,7 +150,8 @@ title: Ending
 <<portrait 주인공 smile>>
 이정: 아, 그러고 보니 나 퇴근했지?
 <<sfx ringback>>
-<<hold 5.8>>
+<<autoadvance 5.8>>
+(뚜르르... 뚜르르...)
 <<portrait 점장 sad>>
 점장: 얘야!! 백화점에 대체 무슨 일이—
 <<portrait 주인공 smile>>

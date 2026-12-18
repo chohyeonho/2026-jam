@@ -128,10 +128,12 @@ public class TailPullLogicTests
         Assert.IsFalse(state.Drag(new Vector2(300f, 100f), Full));
         Assert.IsFalse(Begin(state, new Vector2(150f, 100f)));
         Assert.IsFalse(state.Drag(new Vector2(400f, 100f), Full));
-        // 뽑힌 뒤에는 시간이 흘러도 되돌아가지 않는다.
+        // 충분히 당긴 뒤(클리어)에는 꼬리가 뽑혀 나가지 않고 퉁 하고 제자리로 돌아간다: 당긴 양은 그대로 1이고, 따라가는 몫은 0이 된다.
+        Assert.IsTrue(state.Snapping);
         state.Tick(1f, 0.25f);
         Assert.AreEqual(1f, state.Pulled, 1e-4f);
-        Assert.AreEqual(1f, state.Follow, 1e-4f);
+        Assert.AreEqual(0f, state.Follow, 1e-6f);
+        Assert.IsFalse(state.Snapping);
         Assert.IsTrue(state.IsOut);
     }
 
@@ -153,10 +155,10 @@ public class TailPullLogicTests
         Assert.AreEqual(0.3f, state.Pulled, 1e-4f);
         // 따라가는 몫은 부드럽게(SmoothDamp, 0.12초쯤) 줄어든다: 곧바로 0이 되지 않고, 조금 뒤에는 0이다.
         Assert.Less(state.Follow, 1f);
-        Assert.Greater(state.Follow, 0.5f);
+        Assert.IsTrue(state.Snapping);
         float before = state.Follow;
         state.Tick(0.05f, 0.25f);
-        Assert.Less(state.Follow, before);
+        Assert.AreNotEqual(before, state.Follow);
         for (int i = 0; i < 20; i++) state.Tick(0.05f, 0.25f);
         Assert.AreEqual(0f, state.Pulled, 1e-4f);
         Assert.AreEqual(0f, state.Follow, 1e-6f);

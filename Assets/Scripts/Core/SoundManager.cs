@@ -199,7 +199,17 @@ namespace BeforeJam.Core
             // 퍼즐 씬이 Additive로 열려도 여기서는 아무것도 하지 않으므로 배경음이 이어진다.
             if (!string.IsNullOrEmpty(config.vnSceneName) && scene.name == config.vnSceneName)
             {
-                PlayBgmInternal(VnDefaultBgm());
+                PlayBgmInternal(config.vnOpeningBgm != null ? config.vnOpeningBgm : VnDefaultBgm());
+            }
+        }
+
+        /// <summary>VNMain 기본 배경음(SoundConfig.vnDefaultBgm, 비었으면 보기 소리)으로 짧게 넘긴다. 같은 곡이면 잇는다.</summary>
+        public static void PlayVnDefaultBgm()
+        {
+            var m = Instance;
+            if (m != null)
+            {
+                m.PlayBgmInternal(m.VnDefaultBgm());
             }
         }
 
@@ -375,6 +385,26 @@ namespace BeforeJam.Core
             if (m != null && clip != null)
             {
                 m.sfxSource.PlayOneShot(clip);
+            }
+        }
+
+        /// <summary>효과음 갈래에서 지금 소리가 나고 있으면 참.</summary>
+        public static bool SfxPlaying
+        {
+            get
+            {
+                var m = instance;
+                return m != null && m.sfxSource != null && m.sfxSource.isPlaying;
+            }
+        }
+
+        /// <summary>효과음 갈래에서 나고 있는 소리를 끊는다. 대사의 자동 넘김 줄(전화 연결음)이 넘어갈 때 쓴다.</summary>
+        public static void StopSfx()
+        {
+            var m = instance;
+            if (m != null && m.sfxSource != null)
+            {
+                m.sfxSource.Stop();
             }
         }
 

@@ -245,3 +245,13 @@ SOFTWARE.
   - 원본: 「Tick Tock Clock 01」, 지은이 aglinder, https://freesound.org/people/aglinder/sounds/265577/
   - 받은 파일: `265577_1042839-hq.mp3`(미리듣기), 49,344바이트, SHA-256 65525ef0714cf2aceeabd63240b22495de6e45c9a98905dcb55cc66a9d4d4ab6
   - 가공: 2초짜리 째깍-똑딱 두 번 가운데 첫 째깍(0~0.40초)과 첫 똑딱(0.46~0.86초)을 잘라, 끝 0.1초를 줄여 끄고 가장 큰 소리가 -6 dB가 되게 키웠다(째깍 33.4 dB, 똑딱 41.7 dB).
+
+## Freesound 첫 장면 배경음
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 VN 씬이 열릴 때(메인화면과 백화점에 들어가기 전 첫 장면) 트는 곡 `SoundConfig.vnOpeningBgm`이다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다.
+
+- `Assets/Audio/Stage/VN/bgmOpening.ogg`
+  - 원본: 「Normal Melody 1」, 지은이 MirMaximus, https://freesound.org/people/MirMaximus/sounds/865575/
+  - 받은 파일: `865575_19091374-hq.mp3`(미리듣기), 606,816바이트, SHA-256 6f5fbf40371d265300f7fb284d8989f08ccc6116932cb56d67b4cbfac025a631
+  - 가공(ffmpeg 8.1.1): 120 BPM 12마디(24초)를 고리로 잘랐다. 0.05초(인코더 앞 빈칸)부터 24초를 남기고, 24.05초 뒤 끝의 울림을 고리 앞머리에 겹쳐 이음매에서 끊기지 않게 했다. 크기는 지금 배경음 `bgmCalmPiano.ogg`와 같은 -18 LUFS로 6 dB 줄였다. Ogg Vorbis(품질 6)로 담고 태그를 뗐다. 가져오기 설정은 `bgmCalmPiano.ogg.meta`를 따랐다.
+
