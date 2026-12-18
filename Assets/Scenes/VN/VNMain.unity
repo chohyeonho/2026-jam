@@ -163,6 +163,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 4b7d2e91c0a84f36b5e8d1a7f3c6092e, type: 3}
   - name: mainmenu
     sprite: {fileID: 21300000, guid: 3a7c91e45b2d4f08a6d1c8e27f594b03, type: 3}
+  - name: ending2
+    sprite: {fileID: 21300000, guid: c4a91f6e2b7d4e3a9f05d8b16a7e3c52, type: 3}
   portraits:
   - name: "\uC8FC\uC778\uACF5 normal"
     sprite: {fileID: 21300000, guid: 4e4690203447431288a741280c762e3a, type: 3}
@@ -175,6 +177,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 00875b3ba98a44588ca705901def6889, type: 3}
   - name: gameover
     sprite: {fileID: 21300000, guid: 5e8dbb48edeb4766bb44e97562c34120, type: 3}
+  - name: second
+    sprite: {fileID: 21300000, guid: c4a91f6e2b7d4e3a9f05d8b16a7e3c52, type: 3}
   moveSettings: {fileID: 11400000, guid: 8af84786786fb7c419ddd5abc7323c4b, type: 2}
   portraitSettings: {fileID: 11400000, guid: 3808a99801bffce4db465799e0446bbe, type: 2}
   endingSettings: {fileID: 11400000, guid: 708a8feb716131b4a87206fcbd53ebc0, type: 2}
