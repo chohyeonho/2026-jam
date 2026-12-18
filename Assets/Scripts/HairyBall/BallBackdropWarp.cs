@@ -47,6 +47,7 @@ namespace BeforeJam.HairyBall
         readonly float[] shownWeight = new float[BackdropWarpLogic.PinchCount];
         readonly float[] chosenAngles = new float[BackdropWarpLogic.PinchCount];
         bool pinchStarted;
+        bool levelStarted;
 
         /// <summary>지금 보이는 세기 0~1. 꺼져 있으면 0.</summary>
         public float Level { get; private set; }
@@ -61,7 +62,7 @@ namespace BeforeJam.HairyBall
             this.viewCamera = viewCamera;
         }
 
-        /// <summary>공간의 왜곡 정도 층을 잇는다. 이으면 배경의 세기가 그 층의 Level과 같아진다. null이면 옛 셈으로 돌아간다.</summary>
+        /// <summary>공간의 왜곡 정도 층을 잇는다. 배경의 세기는 이제 그 층을 읽지 않고 진행도에 거꾸로 건다(WantedLevel).</summary>
         public void UseWarpLevel(WarpLevel warpLevel)
         {
             this.warpLevel = warpLevel;
@@ -71,13 +72,12 @@ namespace BeforeJam.HairyBall
         public bool ReadsWarpLevel => settings != null && settings.warpHealthEnabled && warpLevel != null;
 
         // 세기를 얻는 곳은 여기 하나다.
-        // 공간의 왜곡 정도 층이 있으면 그 Level(이미 부드럽게 따라간 값)을 그대로 쓴다: 배경이 휘는 세기와 체력이 줄어드는 빠르기가 같은 값이다.
-        // 층이 없거나 꺼져 있으면 옛 셈, 진행도의 곡선(BackdropWarpLogic.LevelFor)에서 나온다.
+        // 진행도에 거꾸로 건다(BackdropWarpLogic.ReverseLevel): 진행률 0%에서 1(가장 일그러지고 가장 주황), 빗어서 오를수록 줄어 100%에서 0(반듯한 원래 방, 원래 색).
+        // 진행률이 내려가면 그만큼 다시 일그러진다. 공간의 왜곡 정도 층(WarpLevel)의 값은 배경에 쓰지 않는다(그 층은 체력 쪽에만 쓰인다).
         float WantedLevel()
         {
-            if (settings == null || !settings.backdropWarpEnabled) return 0f;
-            if (ReadsWarpLevel) return Mathf.Clamp01(warpLevel.Level);
-            return BackdropWarpLogic.LevelFor(true, goal != null ? goal.Achievement : 0f);
+            if (settings == null || !settings.backdropWarpEnabled || goal == null) return 0f;
+            return BackdropWarpLogic.ReverseLevel(goal.Achievement);
         }
 
         // 이 판이 사라지면 다른 화면의 배경 색이 물들지 않게 값을 0으로 돌린다.
@@ -91,9 +91,10 @@ namespace BeforeJam.HairyBall
             Material material = backdrop != null ? backdrop.Material : null;
             if (material == null) return;
             Camera cam = viewCamera != null ? viewCamera : Camera.main;
-            // 왜곡 층의 값은 이미 부드럽다. 여기서 한 번 더 따라가면 두 번 늦어지니 그대로 쓴다. 옛 셈일 때만 따라간다.
+            // 진행률을 부드럽게 따라간다. 첫 프레임에는 곧바로 그 값이다(0%에서 이미 가장 일그러진 채로 시작한다).
             float wanted = WantedLevel();
-            Level = ReadsWarpLevel ? wanted : BackdropWarpLogic.Follow(Level, wanted, deltaSeconds);
+            Level = levelStarted ? BackdropWarpLogic.Follow(Level, wanted, deltaSeconds) : wanted;
+            levelStarted = true;
             // 배경 색이 팔레트 쪽으로 넘어가는 몫: 일그러짐과 같은 값(Level)을 따라 함께 세지고 함께 풀린다. 픽셀 처리(HairyBallPixelCells)가 읽는다.
             bool tints = settings != null && settings.backdropTintByWarp && settings.backdropKeepsColor;
             Shader.SetGlobalFloat(TintId, tints ? Mathf.Clamp01(Level) * Mathf.Clamp01(settings.backdropTintMax) : 0f);
