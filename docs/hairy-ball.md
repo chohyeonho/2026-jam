@@ -77,4 +77,17 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
+## 2층 고양이
+
+`Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.
+
+- 뿌리 CatHairBall: SphereCollider(반지름 1), SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairSurface. 구 메시는 두지 않아 구는 보이지 않는다. HairyBallBootstrap 대신 `HairSurface`가 같은 차례로 잇고, HairyBallGoal과 TailFluff, 공용 RasterRendererSwitch(Pixel)를 실행 때 붙인다.
+- 구 자리: 시작할 때 몸통 파트(`tripo_part_0`) 경계 상자의 가운데에 놓고, 반지름은 그 상자의 가장 긴 반쪽 길이다.
+- 털 자리(`Assets/Scripts/HairyCat/HairSurface.cs`): 구 방향마다 몸 가운데에서 그 방향 먼 점에서 가운데로 광선을 쏘아 파트 MeshCollider에 처음 닿는 점과 법선을 구해 둔다. `HairRenderer`는 `surface` 칸이 있으면 구 위에서 셈한 털 리본을 그 점으로 옮기고 구 방향을 법선으로 돌리는 회전으로 눕힌다.
+- 털 없는 파트: `hairlessParts`에 이름을 적는다. 비워 두면 머리 꼭대기에 닿지 않는 작거나 가는 파트(눈, 코, 수염)를 크기로 가린다. 몸통, 꼬리, 귀에는 털을 둔다.
+- 빗질: 붓의 광선은 보이지 않는 구만 맞는다. 고양이 파트는 Ignore Raycast 층에 두어 가리지 않는다. 화면에서 고양이 겉을 누른 자리와 구 위 자리는 몸이 구에서 벗어난 만큼 어긋난다.
+- 꼬리 목표: `tailDirection`이 0이면 꼬리 파트(`tripo_part_1`) 메시에서 몸 가운데와 가장 먼 점 쪽을 꼬리 방향으로 잡아 값 복사본에 넣는다. 1층 값 에셋은 바뀌지 않는다.
+- 정리 끝(`TailFluff.cs`): `HairyBallGoal.Cleared`가 오면 꼬리 둘레 털을 0.6초 동안 1.6배까지 부풀린다. 퍼즐을 끝내는 일은 1층과 같이 `HairyBallGoal`이 한다.
+- 빌드에서 쓰려면 고양이 모델의 Read/Write가 켜져 있어야 한다(실행 때 MeshCollider를 붙이고 꼬리 끝을 메시에서 읽는다).
+
 이 씬의 EventSystem: 이 씬에는 EventSystem이 없으니 VN 위에 열려도 둘이 되지 않고, 따로 끄는 스크립트도 두지 않는다. AudioListener는 VN 카메라가 꺼지니 하나다. 카메라는 Skybox로 화면 전체를 그린다.

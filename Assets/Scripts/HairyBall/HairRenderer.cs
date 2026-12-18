@@ -19,6 +19,8 @@ namespace BeforeJam.HairyBall
         [SerializeField] float rootLift = 0.002f;
         [SerializeField] float maxLengthScale = 1.5f;
         [SerializeField] float tipLiftRatio = 0.25f;
+        [Tooltip("비워 두면 구 위에 그린다. 있으면 털 뿌리와 방향을 그 표면(2층 고양이 몸)으로 옮긴다.")]
+        [SerializeField] BeforeJam.HairyCat.HairSurface surface;
 
         SphereField field;
         ZeroFinder finder;
@@ -199,6 +201,7 @@ namespace BeforeJam.HairyBall
                 positions[k + 1] = root + side;
                 positions[k + 2] = tip + side;
                 positions[k + 3] = tip - side;
+                if (surface != null) surface.Place(i, n, positions, k);
             }
             mesh.SetVertices(positions);
         }
