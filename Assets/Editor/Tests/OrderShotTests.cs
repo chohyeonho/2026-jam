@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 public class OrderShotTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "되돌림A_47dad00";
+    const string Tag = "되돌림B_색도";
     const float CloseDistance = 2.9f;
     const string ScenePath = "Assets/Scenes/HairyBallSandbox.unity";
     const int Passes = 6;
