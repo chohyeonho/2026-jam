@@ -40,4 +40,6 @@
 - Result 씬에서 읽을 때: `LastScore.Value`.
 - Result 씬의 `ScoreText`에 붙은 `LastScoreText`가 씬이 열릴 때 `LastScore.Value`를 글자로 보인다. 글 모양은 인스펙터의 **Format** 칸(`{0}` 자리에 점수)에서 바꾼다.
 
+세 씬의 글자(제목, 점수, 단추 글자)는 모두 TextMeshPro(`TextMeshProUGUI`)다. 글꼴은 아직 TMP 기본 `LiberationSans SDF`이고, 한글은 Windows의 맑은 고딕을 대신 빌려 그린다. 맑은 고딕이 없는 곳에서도 보이도록 나눔고딕 글꼴 에셋을 들여와 바꿀 차례다.
+
 `LastScore`는 디스크에 저장하지 않는다. 게임을 끄면 사라진다. 최고 점수처럼 남겨야 하는 값은 저장 쪽에서 다룬다.
