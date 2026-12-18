@@ -1,5 +1,6 @@
-# Unity 씬과 프리팹 충돌을 UnityYAMLMerge가 합치도록, 이 저장소의 git에 merge 드라이버를 넣는다.
+﻿# Unity 씬과 프리팹 충돌을 UnityYAMLMerge가 합치도록, 이 저장소의 git에 merge 드라이버를 넣는다.
 # 쓰는 법(저장소 폴더에서 한 번): powershell -ExecutionPolicy Bypass -File tools/setup-merge.ps1 ["<UnityYAMLMerge.exe 경로>"]
+# 이 파일은 UTF-8 BOM으로 둔다. Windows PowerShell 5.1이 한국어를 바로 읽게 하려는 것이다.
 param([string]$MergePath)
 
 $version = '6000.7.0f1'
