@@ -21,6 +21,8 @@ MonoBehaviour:
   swirlHeightScale: 1.8
   brushRadius: 0.35
   brushStrength: 0.6
+  grabRadius: 12
+  grabStrength: 0.7
   icosphereSubdivisions: 3
   fieldAxis: {x: 0.28221625, y: 0.94072086, z: 0.18814416}
   boundarySamplesPerEdge: 4
@@ -28,5 +30,6 @@ MonoBehaviour:
   smallVectorThreshold: 0.05
   tailDirection: {x: 0, y: -0.19611613, z: -0.9805807}
   goalRadiusDegrees: 15
+  goalHoldFactor: 0.6
   tailBulge: 2
   tailRadiusDegrees: 35

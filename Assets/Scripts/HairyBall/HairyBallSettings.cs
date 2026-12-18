@@ -26,6 +26,12 @@ namespace BeforeJam.HairyBall
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
 
+        [Header("가마 끌기")]
+        [Tooltip("빗질을 가마(지수가 0이 아닌 영점)에서 이 각도(도) 안에서 시작하면 그 가마를 잡고 빗질 쪽으로 끈다. 0이면 잡지 않는다. 너무 느슨 25(가마 근처 어디를 빗어도 잡혀 보통 빗질을 하기 어렵다), 너무 빡빡 5(가마를 정확히 눌러야 잡힌다), 중간 12.")]
+        [Range(0f, 60f)] public float grabRadius = 12f;
+        [Tooltip("잡은 가마가 빗질을 따라가는 세기 0~1. 가마 둘레 장을 빗질 쪽으로 옮겨 싣는 몫이다. 너무 느슨 0.3(가마가 손을 잘 따라오지 않는다), 너무 빡빡 1(둘레 털이 통째로 옮겨 붙어 빗는 느낌이 없다), 중간 0.7.")]
+        [Range(0f, 1f)] public float grabStrength = 0.7f;
+
         [Header("벡터장")]
         [Range(0, 6)] public int icosphereSubdivisions = 3;
         [Tooltip("처음 장 Cross(축, 법선)의 축. 아이코스피어 꼭짓점이나 모서리 위에 영점이 오지 않게 기울인다.")]
@@ -42,6 +48,8 @@ namespace BeforeJam.HairyBall
         public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
         [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
+        [Tooltip("꼬리 목표 반경 안에서 빗질과 가마 끌기의 효과를 줄이는 몫 0~1. 들어온 가마가 쉽게 빠져나가지 않게 한다. 너무 느슨 0.2(살짝 빗어도 빠져나간다), 너무 빡빡 0.95(목표 안 털이 거의 안 움직여 둘째 가마를 넣을 때 막힌 듯하다), 중간 0.6.")]
+        [Range(0f, 1f)] public float goalHoldFactor = 0.6f;
         [Tooltip("정리가 끝났을 때 꼬리 둘레 털 길이에 곱하는 배율. 진척에 따라 1에서 이 값으로 늘어난다.")]
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]

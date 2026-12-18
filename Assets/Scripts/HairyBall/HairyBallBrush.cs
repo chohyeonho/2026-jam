@@ -1,5 +1,8 @@
 // 왼쪽 단추를 누른 채 끌면 구의 털을 빗는다. 닿은 점 사이를 붓 반지름 절반 간격으로 이어
 // 붓 둘레 정점 벡터를 빗질 쪽으로 부드럽게 섞는다. 길이는 정규화하지 않아 반대로 빗으면 0에 가까워진다.
+// 빗질을 가마(영점)에서 grabRadius 안에서 시작하면 그 가마를 잡고, 가마 둘레 장을 빗질 쪽으로 옮겨 실어 영점이 따라오게 한다.
+// 꼬리 목표 반경 안의 털은 goalHoldFactor만큼 덜 움직여, 들어온 가마가 쉽게 빠져나가지 않는다.
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,6 +18,17 @@ namespace BeforeJam.HairyBall
 
         bool dragging;
         Vector3 lastLocal;
+        ZeroFinder finder;
+        bool grabbing;
+        bool zerosFresh;
+        Vector3 grabbed;
+        readonly List<int> movedIndex = new List<int>();
+        readonly List<Vector3> movedVector = new List<Vector3>();
+
+        /// <summary>지금 가마를 잡고 끄는 중인지.</summary>
+        public bool IsGrabbing => grabbing;
+        /// <summary>잡은 가마의 자리(장의 로컬 단위 구 위). 잡지 않았으면 마지막 자리다.</summary>
+        public Vector3 GrabbedZero => grabbed;
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {
@@ -22,8 +36,19 @@ namespace BeforeJam.HairyBall
             this.settings = settings;
             if (sphereCollider != null) this.sphereCollider = sphereCollider;
             if (viewCamera != null) this.viewCamera = viewCamera;
+            if (finder != null) finder.Found -= OnFound;
+            finder = GetComponent<ZeroFinder>();
+            if (finder != null) finder.Found += OnFound;
             dragging = false;
+            grabbing = false;
         }
+
+        void OnDestroy()
+        {
+            if (finder != null) finder.Found -= OnFound;
+        }
+
+        void OnFound() => zerosFresh = true;
 
         void Update()
         {
@@ -31,6 +56,7 @@ namespace BeforeJam.HairyBall
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
             if (!mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
+                if (dragging) EndStroke();
                 dragging = false;
                 return;
             }
@@ -38,6 +64,7 @@ namespace BeforeJam.HairyBall
             {
                 dragging = true;
                 lastLocal = local;
+                BeginStroke(local);
                 return;
             }
 
@@ -69,12 +96,35 @@ namespace BeforeJam.HairyBall
             return true;
         }
 
-        /// <summary>로컬 단위 구 위 두 점 사이 한 번의 빗질. 붓 중심은 to다.</summary>
+        /// <summary>빗질을 at(로컬 단위 구 위)에서 시작한다. at에서 grabRadius(도) 안에 가마가 있으면 가장 가까운 것을 잡는다. 잡았으면 true.</summary>
+        public bool BeginStroke(Vector3 at)
+        {
+            grabbing = false;
+            zerosFresh = false;
+            if (settings == null || settings.grabRadius <= 0f || at.sqrMagnitude < 1e-12f) return false;
+            if (TryNearestZero(at.normalized, settings.grabRadius, out Vector3 zero))
+            {
+                grabbing = true;
+                grabbed = zero;
+            }
+            return grabbing;
+        }
+
+        /// <summary>빗질을 끝낸다. 잡은 가마를 놓는다.</summary>
+        public void EndStroke() => grabbing = false;
+
+        /// <summary>로컬 단위 구 위 두 점 사이 한 번의 빗질. 붓 중심은 to다. 가마를 잡았으면 빗는 대신 그 가마를 끈다.</summary>
         public void Stroke(Vector3 from, Vector3 to)
         {
             if (field == null || settings == null || !field.IsReady) return;
             Vector3 d = to - from;
             if (d.sqrMagnitude < 1e-12f) return;
+            if (grabbing)
+            {
+                Drag(d);
+                field.NotifyChanged();
+                return;
+            }
             Vector3 center = to.normalized;
             float radius = Mathf.Max(settings.brushRadius, 1e-4f);
             float mean = field.MeanLength();
@@ -89,10 +139,75 @@ namespace BeforeJam.HairyBall
                 if (distance >= radius) continue;
                 Vector3 projected = Vector3.ProjectOnPlane(d, n);
                 if (projected.sqrMagnitude < 1e-12f) continue;
-                float weight = settings.brushStrength * (1f - SmoothStep01(distance / radius));
+                float weight = settings.brushStrength * (1f - SmoothStep01(distance / radius)) * Hold(n);
                 field.SetVector(i, Vector3.Lerp(vectors[i], projected.normalized * mean, weight));
             }
             field.NotifyChanged();
+        }
+
+        // 잡은 가마를 빗질 d 쪽으로 끈다. 가마에서 d만큼 옮긴 자리 둘레(붓 반지름)의 정점마다, 거꾸로 돌린 자리의 벡터를
+        // 돌려 실어 섞는다. 둘레 장이 통째로 d 쪽으로 옮겨 가니 영점도 따라 옮겨 간다.
+        void Drag(Vector3 d)
+        {
+            // 영점 찾기는 프레임 끝에 다시 세니, 새로 센 뒤에 한 번만 잡은 자리를 찾은 영점에 맞춘다.
+            if (zerosFresh)
+            {
+                zerosFresh = false;
+                if (TryNearestZero(grabbed, settings.grabRadius, out Vector3 found)) grabbed = found;
+            }
+            Vector3 move = Vector3.ProjectOnPlane(d, grabbed);
+            if (move.sqrMagnitude < 1e-12f) return;
+            Vector3 target = (grabbed + move).normalized;
+            Quaternion rotation = Quaternion.FromToRotation(grabbed, target);
+            Quaternion back = Quaternion.Inverse(rotation);
+            float radius = Mathf.Max(settings.brushRadius, 1e-4f);
+            float strength = Mathf.Clamp01(settings.grabStrength);
+
+            var vertices = field.Vertices;
+            var vectors = field.Vectors;
+            movedIndex.Clear();
+            movedVector.Clear();
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 n = vertices[i];
+                float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(n, target), -1f, 1f));
+                if (distance >= radius) continue;
+                Vector3 source = back * n;
+                field.FindTriangle(source, out int tri, out Vector3 bary);
+                Vector3 carried = Vector3.ProjectOnPlane(rotation * field.EvaluateAt(Mathf.Max(0, tri), bary, source), n);
+                float weight = strength * (1f - SmoothStep01(distance / radius)) * Hold(n);
+                movedIndex.Add(i);
+                movedVector.Add(Vector3.Lerp(vectors[i], carried, weight));
+            }
+            // 모두 옛 장에서 읽은 뒤에 쓴다.
+            for (int j = 0; j < movedIndex.Count; j++) field.SetVector(movedIndex[j], movedVector[j]);
+            grabbed = Vector3.Slerp(grabbed, target, strength * Hold(target)).normalized;
+        }
+
+        // 꼬리 목표 반경 안이면 1 - goalHoldFactor, 밖이면 1.
+        float Hold(Vector3 n)
+        {
+            if (Vector3.Angle(n, HairyBallGoal.TailOf(settings)) > settings.goalRadiusDegrees) return 1f;
+            return 1f - Mathf.Clamp01(settings.goalHoldFactor);
+        }
+
+        bool TryNearestZero(Vector3 at, float radiusDegrees, out Vector3 zero)
+        {
+            zero = Vector3.zero;
+            if (finder == null) return false;
+            var zeros = finder.Zeros;
+            float best = radiusDegrees;
+            bool found = false;
+            for (int i = 0; i < zeros.Count; i++)
+            {
+                if (zeros[i].index == 0) continue;
+                float angle = Vector3.Angle(at, zeros[i].position);
+                if (angle > best) continue;
+                best = angle;
+                zero = zeros[i].position.normalized;
+                found = true;
+            }
+            return found;
         }
 
         // Mathf.SmoothStep은 보간 함수라 GLSL smoothstep(0, 1, t)과 다르다. 그래서 따로 둔다.
