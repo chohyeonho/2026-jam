@@ -25,6 +25,10 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float swirlHeightScale = 1.8f;
         [Tooltip("털이 뾰족하게 솟는 지점 둘레 털 끝을 그 지점 위 한 점(꼭짓점) 쪽으로 모으는 몫 0~1. 둘레 털이 꼭짓점으로 모여 원뿔 다발이 된다. 0이면 법선 쪽으로 서기만 한다. 너무 느슨 0.25(둘레 털이 거의 곧게 서서 다발이 아니라 솔처럼 보인다), 너무 빡빡 1(털끝이 한 점에 겹쳐 바늘 하나처럼 가늘어지고 둘레 털이 눕듯 기운다), 중간 0.6.")]
         [Range(0f, 1f)] public float spikeConverge = 0.6f;
+        [Tooltip("털이 뾰족하게 솟는 지점(털난 공 정리의 0) 둘레 이 각도(도) 안의 털 끝을 그 지점 위 꼭짓점 쪽으로 모아 다발 안을 채운다. 그 지점 둘레의 선 털이 정면에서 점으로만 보여 생기는 어두운 빈자리를 메운다. swirlRadiusDegrees보다 넓게 둔다. 너무 느슨 40(공의 넓은 판 털이 한 점으로 쏠려 털결이 안 보인다), 너무 빡빡 12(둘레의 선 털이 그대로 남아 정면에서 어두운 빈자리가 보인다), 중간 24.")]
+        [Range(0f, 60f)] public float spikeGatherDegrees = 24f;
+        [Tooltip("털이 뾰족하게 솟는 지점 바로 위에 바깥쪽 축으로 곧게 솟는 털의 길이 배율. 둘레 털 높이(hairLength x swirlHeightScale)에 곱한다. 너무 느슨 1.1(둘레 털과 높이가 비슷해 끝이 솟아 보이지 않는다), 너무 빡빡 2.2(바늘처럼 공 밖으로 길게 튀어나온다), 중간 1.4.")]
+        [Min(1f)] public float spikeLengthScale = 1.4f;
 
         [Header("붓 (구 반지름 1 기준, 각거리 라디안)")]
         [Min(0.01f)] public float brushRadius = 0.35f;
