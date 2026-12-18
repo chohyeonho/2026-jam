@@ -61,8 +61,8 @@ title: Floor1
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
-<<portrait 주인공 hide>>
-점장: 빗질해서 정리해 줘.
+고양이: 아무리 빗어도 한 군데는 꼭 털이 삐죽 선다냥. 그게 특이점이다냥.
+주인공: 없앨 수 없으면... 꼬리 밑으로 몰아서 숨기면 되겠네.
 <<jump Floor1_Battle>>
 ===
 
@@ -104,8 +104,7 @@ title: Floor2
 <<portrait 주인공 normal>>
 주인공: 2층이다. 저건 고양이인가.
 고양이: 빗질은 살살 해 달라냥!
-<<portrait 주인공 hide>>
-점장: 부품이 빠지는 장난감이야. 하나씩 잡아서 빗겨.
+고양이: 내 몸은 부품이 빠진다냥. 하나씩 잡아서 빗겨 달라냥!
 <<jump Floor2_Battle>>
 ===
 
@@ -126,7 +125,7 @@ title: Floor2_Battle
 title: Floor2_After
 ---
 <<portrait 주인공 smile>>
-주인공: 2층 끝. 이제 3층.
+주인공: 또 하나 숨겼다. 이제 3층.
 <<jump Floor3>>
 ===
 
