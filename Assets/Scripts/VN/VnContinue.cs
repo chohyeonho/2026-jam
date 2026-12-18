@@ -88,12 +88,15 @@ namespace BeforeJam.VN
             return PlayerPrefs.GetInt(Key, None);
         }
 
-        /// <summary>더 멀리 온 때만 적는다.</summary>
+        /// <summary>
+        /// 이번 판의 지금 진행을 적는다. 늘 덮어쓴다: 앞 판이 더 멀리 갔어도 이번 판의 값이 남는다.
+        /// 저장에 남는 것은 언제나 가장 최근 판의 가장 최근 자리 하나다.
+        /// </summary>
         public static void Save(int progress)
         {
-            // 진행 저장점을 지금 지났다. 그 앞에 남은 선택지 저장점보다 나중이므로 이쪽이 이어하기 자리다.
-            if (progress >= Load()) VnChoiceSave.Clear();
-            if (progress <= Load()) return;
+            // 진행 저장점을 지금 지났다. 그 앞에 남은 선택지 저장점과 메인화면으로 나간 자리보다 나중이므로 이쪽이 이어하기 자리다.
+            VnChoiceSave.Clear();
+            PlayerPrefs.DeleteKey(SpotKey);
             PlayerPrefs.SetInt(Key, progress);
             PlayerPrefs.Save();
         }
@@ -128,12 +131,10 @@ namespace BeforeJam.VN
             PlayerPrefs.Save();
         }
 
+        /// <summary>판 저장을 모두 지운다('처음부터'). 지우는 키는 VnSaveKeys.Run 한 곳에 있다.</summary>
         public static void Clear()
         {
-            VnChoiceSave.Clear();
-            PlayerPrefs.DeleteKey(Key);
-            PlayerPrefs.DeleteKey(SpotKey);
-            PlayerPrefs.Save();
+            VnSaveKeys.ClearRun();
         }
     }
 }

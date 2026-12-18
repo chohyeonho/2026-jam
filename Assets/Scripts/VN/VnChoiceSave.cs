@@ -38,6 +38,8 @@ namespace BeforeJam.VN
         public static void Save(VnChoicePoint point)
         {
             if (point == null || string.IsNullOrEmpty(point.node)) return;
+            // 이 선택지가 가장 최근 자리다. 그 앞에 남은 메인화면으로 나간 자리(앞 판의 것일 수 있다)는 지운다.
+            PlayerPrefs.DeleteKey(VnContinue.SpotKey);
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(point));
             PlayerPrefs.Save();
         }
