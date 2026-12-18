@@ -92,6 +92,7 @@ MonoBehaviour:
   tailPullEnabled: 1
   tailPullGrabScale: 1.5
   tailPullDistance: 0.25
+  tailPullEdgeShare: 0.03
   tailPullStretch: 1.4
   tailPullReturnSeconds: 0.25
   tailPullEffect: 1

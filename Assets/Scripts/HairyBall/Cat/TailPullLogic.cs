@@ -87,6 +87,25 @@ namespace BeforeJam.HairyBall
             return Mathf.Clamp01(Mathf.Max((tip - root).magnitude - Mathf.Max(grabDistance, 0f), 0f) / fullDistance);
         }
 
+        /// <summary>포인터 pointer(화면 픽셀, 왼쪽 아래가 0)가 화면 가장자리 띠 안인지. 띠의 폭은 화면 screenSize의 짧은 변에 edgeShare를 곱한 픽셀이고, 네 변 모두에 있다.
+        /// 화면 밖으로 나간 포인터도 띠 안으로 친다. edgeShare가 0 이하거나 화면 크기가 0이면 false.</summary>
+        public static bool InEdgeBand(Vector2 pointer, Vector2 screenSize, float edgeShare)
+        {
+            if (edgeShare <= 0f || screenSize.x <= 0f || screenSize.y <= 0f) return false;
+            float band = Mathf.Min(screenSize.x, screenSize.y) * edgeShare;
+            return pointer.x <= band || pointer.y <= band || pointer.x >= screenSize.x - band || pointer.y >= screenSize.y - band;
+        }
+
+        /// <summary>바깥으로 끌어 화면 가장자리에 닿았는지. 포인터가 가장자리 띠 안이고(InEdgeBand), 지금 포인터와 뿌리의 화면 거리 nowDistance가 잡은 순간의 거리 grabDistance보다 크면(뿌리에서 멀어졌으면) 참이다.
+        /// 뿌리 쪽으로 끌어 가장자리에 닿은 것(거리가 줄었거나 같음)은 치지 않는다. 쉬는 꼬리의 끝이 화면 가장자리 가까이 있어 문턱만큼 더 끌 자리가 없어도, 어디를 잡든 바깥으로 끌면 뽑히게 한다.</summary>
+        public static bool AtEdgePullingAway(Vector2 pointer, Vector2 screenSize, float edgeShare, float grabDistance, float nowDistance)
+        {
+            return InEdgeBand(pointer, screenSize, edgeShare) && nowDistance > grabDistance;
+        }
+
+        /// <summary>가장자리까지 넣은 당긴 양. 바깥으로 끌어 가장자리에 닿았으면(atEdgePullingAway) 1, 아니면 pulled 그대로다. 뽑힘과 당긴 양 숫자가 이 값 하나에서 나온다.</summary>
+        public static float PulledWithEdge(float pulled, bool atEdgePullingAway) => atEdgePullingAway ? 1f : pulled;
+
         /// <summary>놓은 뒤 따라가는 몫이 0으로 부드럽게 되돌아가는 한 걸음(SmoothDamp, ReturnSmoothSeconds). 거의 0이면 0으로 맞춘다.</summary>
         public static float ReturnSmooth(float follow, ref float velocity, float deltaSeconds)
         {

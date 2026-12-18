@@ -141,12 +141,12 @@ namespace BeforeJam.Core
             sfxSource.spatialBlend = 0f;
             sfxSource.outputAudioMixerGroup = sfxGroup;
 
-            masterVolume = PlayerPrefs.GetFloat(PrefsKey(SoundChannel.Master), config.defaultMaster);
-            bgmVolume = PlayerPrefs.GetFloat(PrefsKey(SoundChannel.Bgm), config.defaultBgm);
-            sfxVolume = PlayerPrefs.GetFloat(PrefsKey(SoundChannel.Sfx), config.defaultSfx);
+            // 예전 저장 키(sound.volume.*)는 읽지 않는다. 소리 크기 설정은 GameSettings(설정 창)에 있다.
+            masterVolume = config.defaultMaster;
+            bgmVolume = config.defaultBgm;
+            sfxVolume = config.defaultSfx;
             ApplyVolumes();
 
-            gameObject.AddComponent<SoundSettingsPanel>();
 
             SceneManager.sceneLoaded += OnSceneLoaded;
             for (int i = 0; i < SceneManager.sceneCount; i++)
@@ -404,7 +404,7 @@ namespace BeforeJam.Core
                 default: m.masterVolume = volume; break;
             }
 
-            PlayerPrefs.SetFloat(PrefsKey(channel), volume);
+            // 예전 저장 키에는 쓰지 않는다.
             m.ApplyVolumes();
         }
 
@@ -415,7 +415,7 @@ namespace BeforeJam.Core
 
         static string PrefsKey(SoundChannel channel)
         {
-            return PrefsPrefix + channel;
+            return "sound.volume." + channel; // 예전 키 이름. 지금은 읽지도 쓰지도 않는다.
         }
 
         /// <summary>0~1을 dB로: 0은 minDb, 1은 0 dB.</summary>
