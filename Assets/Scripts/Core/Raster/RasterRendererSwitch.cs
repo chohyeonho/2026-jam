@@ -1,0 +1,135 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace Core
+{
+    /// <summary>The three renderers of raster-game-skill, or none of them.</summary>
+    public enum RasterMode
+    {
+        None = 0,
+        Dither = 1,
+        Pixel = 2,
+        ClayAscii = 3,
+    }
+
+    /// <summary>
+    /// Turns on one of the three raster renderers ported from raster-game-skill
+    /// (https://github.com/hyun2xyz/raster-game-skill, MIT), or none: the 1, 2 and 3 keys while
+    /// playing, 0 or the same key again for none, or the public methods from a UnityEvent.
+    /// Each renderer is a Full Screen Pass Renderer Feature of a URP renderer asset, kept off in
+    /// the asset so no other scene gets it; this turns them on only while it is enabled.
+    /// </summary>
+    public sealed class RasterRendererSwitch : MonoBehaviour
+    {
+        [Tooltip("The dither renderer's Full Screen Pass Renderer Features, one per URP renderer asset.")]
+        [SerializeField] ScriptableRendererFeature[] ditherFeatures = new ScriptableRendererFeature[0];
+
+        [Tooltip("The pixel renderer's Full Screen Pass Renderer Features, one per URP renderer asset.")]
+        [SerializeField] ScriptableRendererFeature[] pixelFeatures = new ScriptableRendererFeature[0];
+
+        [Tooltip("The clay ASCII renderer's Full Screen Pass Renderer Features, one per URP renderer asset.")]
+        [SerializeField] ScriptableRendererFeature[] clayAsciiFeatures = new ScriptableRendererFeature[0];
+
+        [Tooltip("The renderer on when this component is enabled.")]
+        [SerializeField] RasterMode startMode = RasterMode.None;
+
+        [Tooltip("Switch with the 1, 2, 3 and 0 keys while playing.")]
+        [SerializeField] bool numberKeys = true;
+
+        RasterMode current = RasterMode.None;
+
+        /// <summary>The renderer on now.</summary>
+        public RasterMode Current => current;
+
+        /// <summary>Turns on the dither renderer.</summary>
+        public void ShowDither() => Show(RasterMode.Dither);
+
+        /// <summary>Turns on the pixel renderer.</summary>
+        public void ShowPixel() => Show(RasterMode.Pixel);
+
+        /// <summary>Turns on the clay ASCII renderer.</summary>
+        public void ShowClayAscii() => Show(RasterMode.ClayAscii);
+
+        /// <summary>Turns all three off.</summary>
+        public void ShowNone() => Show(RasterMode.None);
+
+        /// <summary>Turns on renderer number 1 (dither), 2 (pixel) or 3 (clay ASCII), or none for 0.</summary>
+        public void ShowNumber(int number)
+        {
+            Show(number >= 1 && number <= 3 ? (RasterMode)number : RasterMode.None);
+        }
+
+        /// <summary>Turns on the given renderer and the other two off.</summary>
+        public void Show(RasterMode mode)
+        {
+            current = mode;
+            Apply(mode);
+        }
+
+        void OnEnable()
+        {
+            Show(startMode);
+        }
+
+        void OnDisable()
+        {
+            // The features belong to the renderer asset; leave them off as the asset keeps them.
+            Apply(RasterMode.None);
+        }
+
+        void Update()
+        {
+            if (!numberKeys)
+                return;
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+                return;
+            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
+                Press(RasterMode.Dither);
+            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
+                Press(RasterMode.Pixel);
+            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+                Press(RasterMode.ClayAscii);
+            else if (keyboard.digit0Key.wasPressedThisFrame || keyboard.numpad0Key.wasPressedThisFrame)
+                Show(RasterMode.None);
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                Press(RasterMode.Dither);
+            else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                Press(RasterMode.Pixel);
+            else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
+                Press(RasterMode.ClayAscii);
+            else if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0))
+                Show(RasterMode.None);
+#endif
+        }
+
+        // A number key turns its renderer on, or off when it is the one on.
+        void Press(RasterMode mode)
+        {
+            Show(current == mode ? RasterMode.None : mode);
+        }
+
+        void Apply(RasterMode mode)
+        {
+            SetActive(ditherFeatures, mode == RasterMode.Dither);
+            SetActive(pixelFeatures, mode == RasterMode.Pixel);
+            SetActive(clayAsciiFeatures, mode == RasterMode.ClayAscii);
+        }
+
+        static void SetActive(ScriptableRendererFeature[] features, bool active)
+        {
+            if (features == null)
+                return;
+            foreach (ScriptableRendererFeature feature in features)
+            {
+                if (feature != null)
+                    feature.SetActive(active);
+            }
+        }
+    }
+}
