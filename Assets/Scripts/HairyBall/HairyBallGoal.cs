@@ -34,10 +34,33 @@ namespace BeforeJam.HairyBall
         public event Action<float> ProgressChanged;
         /// <summary>정리가 끝났을 때 한 번.</summary>
         public event Action Cleared;
-        /// <summary>꼬리가 튀어나오기 시작하는 순간 한 번. 끝 조건이 차면 Cleared 바로 뒤에 울린다. 인자는 꼬리 자리(공 겉)의 월드 좌표와 꼬리가 뻗는 월드 방향(단위 벡터)이다.</summary>
+        /// <summary>달성도 0~1(0 아무것도 안 됨, 1 다 됨). 화면 글(ZeroHud)과 꼬리 길이가 이 값 하나를 읽는다.</summary>
+        public float Achievement => AchievementOf(Progress, IsCleared);
+        /// <summary>보이는 꼬리 길이 몫 0~1. 달성도를 부드럽게 따라간다(BallCatLogic.TailFollow). 꼬리 메시(BallCatParts)가 이 값만큼 자란다.</summary>
+        public float TailShown { get; private set; }
+
+        /// <summary>꼬리가 다 자란 순간(보이는 길이 몫이 1에 닿았을 때) 한 번. 인자는 꼬리 자리(공 겉)의 월드 좌표와 꼬리가 뻗는 월드 방향(단위 벡터)이다.</summary>
         // 쓰는 법: goal.TailPopped += (position, direction) => { 이펙트를 position에 두고 direction 쪽으로 튼다 };
-        // 완성 이펙트는 여기에 붙인다. 꼬리 메시(BallCatParts)는 같은 순간부터 0.35초에 걸쳐 커진다.
+        // 완성 이펙트는 여기에 붙인다. 끝 조건이 찬 뒤(Cleared) 보이는 길이가 끝까지 따라간 때라 Cleared보다 조금 늦다.
         public event Action<Vector3, Vector3> TailPopped;
+
+        bool tailPopped;
+
+        /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
+        public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
+
+        void Update() => Tick(Time.deltaTime);
+
+        /// <summary>보이는 꼬리 길이를 deltaSeconds만큼 달성도 쪽으로 옮기고, 끝에 닿으면 TailPopped를 한 번 울린다. Update가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
+        public void Tick(float deltaSeconds)
+        {
+            TailShown = BallCatLogic.TailFollow(TailShown, Achievement, deltaSeconds);
+            if (!tailPopped && TailShown >= 1f)
+            {
+                tailPopped = true;
+                RaiseTailPopped();
+            }
+        }
 
         public void Init(SphereField field, ZeroFinder finder, HairRenderer hair, HairyBallSettings settings)
         {
@@ -50,6 +73,8 @@ namespace BeforeJam.HairyBall
             Progress = 0f;
             IsCleared = false;
             FarthestDegrees = -1f;
+            TailShown = 0f;
+            tailPopped = false;
             PlaceMarker();
             if (hair != null) hair.SetProgress(0f);
             if (finder != null) finder.Found += OnFound;
@@ -115,11 +140,10 @@ namespace BeforeJam.HairyBall
             Progress = 1f;
             if (hair != null) hair.SetProgress(1f);
             Cleared?.Invoke();
-            RaiseTailPopped();
             if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
         }
 
-        // 꼬리 자리와 방향을 월드로 바꿔 TailPopped를 울린다. 듣는 쪽에서 예외가 나도 퍼즐 끝내기는 이어진다.
+        // 꼬리 자리와 방향을 월드로 바꿔 TailPopped를 울린다. 듣는 쪽에서 예외가 나도 다음 프레임은 이어진다.
         void RaiseTailPopped()
         {
             if (TailPopped == null) return;

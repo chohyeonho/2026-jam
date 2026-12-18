@@ -2,12 +2,14 @@
 
 털난 공 정리(hairy ball theorem)를 만지는 퍼즐 바탕이다. 구 위에 털을 빗으면 털이 서는 점(영점)이 반드시 남는다. 그 점을 꼬리 쪽 목표 자리로 옮기면 정리가 끝난다.
 
-## 흐름: 처음엔 꼬리가 없다
+## 흐름: 꼬리는 달성도만큼 자란다
 
-- 처음엔 꼬리가 없고 털이 뒤섞여 있다. 꼬리 메시는 배율 0으로 숨어 있고, 시작 때 꼬리 모양으로 그려지는 것은 없다.
-- 털이 뾰족하게 솟는 지점을 궁둥이 쪽 '모을 곳'(값 에셋의 `tailDirection`, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모두 모으면 그 자리에서 꼬리가 0.35초에 걸쳐 튀어나온다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
-- 그 순간 `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
-- 화면 글은 '모을 곳까지 P%'이고, 화살표의 뜻(털이 아직 모을 곳을 향하지 않은 자리)은 그대로다.
+- 처음엔 꼬리가 없고 털이 뒤섞여 있다. 시작 때 꼬리 모양으로 그려지는 것은 없다.
+- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 아래 '진척 셈'의 값을 0~1로 자른 것이고 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
+- 털이 뾰족하게 솟는 지점을 궁둥이 쪽 '모을 곳'(값 에셋의 `tailDirection`, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
+- 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
+- 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
+- 화면 글은 '꼬리 P%'(모을수록 0에서 100으로 오른다)이고, 화살표의 뜻(털이 아직 모을 곳을 향하지 않은 자리)은 그대로다.
 
 ## 무엇을 만들었나
 
@@ -15,7 +17,7 @@
 - 빗질: `HairyBallBrush`가 붓 반지름 안의 벡터를 끈 쪽으로 돌린다.
 - 영점과 지수: `ZeroFinder`가 삼각형 둘레의 감김수로 영점을 찾고, 지수에 따라 색 구 표지를 둔다(+1 빨강, -1 파랑). 지수 합은 늘 +2다. 처음 장은 기울인 축 a에 대해 Cross(a, n)이고, 영점 둘이 축 두 끝에 지수 +1씩 나온다.
 - 꼬리 목표: `HairyBallGoal`이 꼬리 자리에 초록 표지를 두고, 영점이 바뀔 때마다 꼬리까지의 각거리를 잰다. 지수가 0이 아닌 영점이 모두 목표 반경 안에 들면 정리 끝이다. 진척이 오르면 털 길이가 고르게 되고 꼬리 둘레 털이 부풀어 일어선다.
-- 화면 글: `ZeroHud`가 '영점 N개, 지수 합 +S'와 그 아래 '모을 곳까지 P%'를 보인다(예전 글은 '꼬리까지 P%'). 샌드박스로 혼자 열어 정리가 끝나면 '정리 끝'을 더한다. 이 두 줄은 화면 왼쪽 위에 있다. 조작 안내 줄(씬의 ControlsLabel)은 `ZeroHud`가 시작할 때(Awake) 화면 왼쪽 아래 구석으로 옮긴다(앵커와 피벗 왼쪽 아래, 1920x1080 기준 왼쪽과 아래 여백 24픽셀, 왼쪽 아래 맞춤). 바닥 선 아래라 공과 겹치지 않는다. 씬 파일은 그대로다.
+- 화면 글: `ZeroHud`가 '영점 N개, 지수 합 +S'와 그 아래 '꼬리 P%'를 보인다(달성도. 예전 글은 '모을 곳까지 P%'). 샌드박스로 혼자 열어 정리가 끝나면 '정리 끝'을 더한다. 이 두 줄은 화면 왼쪽 위에 있다. 조작 안내 줄(씬의 ControlsLabel)은 `ZeroHud`가 시작할 때(Awake) 화면 왼쪽 아래 구석으로 옮긴다(앵커와 피벗 왼쪽 아래, 1920x1080 기준 왼쪽과 아래 여백 24픽셀, 왼쪽 아래 맞춤). 바닥 선 아래라 공과 겹치지 않는다. 씬 파일은 그대로다.
 
 ## 조작
 
@@ -141,7 +143,7 @@
 
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
-- `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다.
+- `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.
 
@@ -209,8 +211,8 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 | `tailCurl` | 꼬리 끝이 위로 말리는 정도 | 0.5 | 0.35 | 0.7 |
 
 - 셈(`Cat/BallCatLogic.cs`, 순수 함수): 귀 방향은 꼭대기(+y)에서 좌우로 벌리고 앞으로 기울인 단위 벡터다. 귀는 원뿔이다: 밑면 둘레 12각, 끝 아래(높이의 82%)에 작은 고리 하나, 꼭짓점 하나라 귀 하나에 정점 25개, 두 귀 한 메시에 50개다. 밑면 가운데는 구 겉에서 0.08 안에 묻힌다. 꼬리는 마디 8개, 둘레 8각의 대롱이다(정점 73개). 꼬리 방향으로 뻗다 끝이 위(+y 쪽)로 말리고, 끝으로 갈수록 가늘어지다 마지막 고리와 끝 점으로 오므린다. 뿌리는 구 겉에서 0.1 안에 묻힌다.
-- 꼬리가 나오기: 꼬리는 처음에 배율 0으로 숨어 있다. 정리가 끝나면(`HairyBallGoal.Cleared`, 늦게 붙었으면 `IsCleared`) 꼬리 방향(`HairyBallGoal.TailDirection`)의 뿌리에서 0.35초 동안 배율이 0에서 1로 커지는데, 중간에 1.1쯤까지 넘겼다 돌아온다(`BallCatLogic.TailPop`).
-- 붙이기(`Cat/BallCatParts.cs`): 공(Ball)의 자식으로 'Cat Ears'와 'Cat Tail'을 만들고 몸(Body)의 재질을 그대로 쓴다. 자식이라 공을 돌리면 같이 돈다. `look`을 바꾸고 `Rebuild()`를 부르면 다시 만든다. `bodyScale`은 공 transform의 처음 크기에 곱한다(`scaleBall`을 끄면 곱하지 않는다). 붓은 맞은 점을 공 로컬로 바꿔 쓰고 얼굴은 공 크기를 읽으니 공이 커져도 따라온다. 카메라 거리는 그대로라 화면에서 공이 그만큼 크거나 작게 보인다. 확인용으로 `ShowTailForCheck()`가 꼬리를 바로 내보낸다.
+- 꼬리가 자라기: 꼬리는 처음에 없다. `BallCatParts`가 매 프레임 `HairyBallGoal.TailShown`(보이는 길이 몫 0~1)을 읽어, 꼬리 방향(`HairyBallGoal.TailDirection`)의 뿌리에서 그 몫만큼의 길이로 대롱 메시의 정점을 다시 놓는다(`BallCatLogic.TailMesh(look, 방향, 몫)`). 굵기는 그대로이되 아주 짧을 때만 가늘다(`TailThickness`: 몫 0에서 0.6배, 0.3부터 제 굵기). 끝이 말리는 각도 몫에 비례해 짧을 때는 곧다. 한 번에 튀어나오던 연출(TailPop)은 없앴다.
+- 붙이기(`Cat/BallCatParts.cs`): 공(Ball)의 자식으로 'Cat Ears'와 'Cat Tail'을 만들고 몸(Body)의 재질을 그대로 쓴다. 자식이라 공을 돌리면 같이 돈다. `look`을 바꾸고 `Rebuild()`를 부르면 다시 만든다. `bodyScale`은 공 transform의 처음 크기에 곱한다(`scaleBall`을 끄면 곱하지 않는다). 붓은 맞은 점을 공 로컬로 바꿔 쓰고 얼굴은 공 크기를 읽으니 공이 커져도 따라온다. 카메라 거리는 그대로라 화면에서 공이 그만큼 크거나 작게 보인다. 확인용으로 `ShowTailForCheck()`가 달성도와 상관없이 꼬리를 끝까지 자라게 한다.
 - 씬(`BallCatBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 있고 그 씬(아니면 활성 씬)의 이름이 'BallCat'으로 시작하면 그 공에 `BallCatParts`를 붙인다. 이름이 그렇지 않은 털난 공 씬(HairyBallSandbox)에는 귀를 끈 본보기 `BallCatLook.Ball`로 붙여 꼬리만 두고, 형 이름이 `HairSurface`인 컴포넌트가 있는 씬(HairyCatSandbox)에는 붙이지 않는다. 두 번 붙이지 않는다. 이름 끝이 'Chubby'면 Chubby, 'Slim'이면 Slim, 그 밖(BallCatSandbox)은 Default다.
 - 확인: `Assets/Editor/Tests/BallCatLogicTests.cs`(EditMode).
 
