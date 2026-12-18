@@ -2,6 +2,8 @@ title: Start
 ---
 <<declare $puzzle_cleared = false>>
 <<declare $lives = 3>>
+<<declare $checkpoint = "Floor1">>
+<<declare $game_over = false>>
 <<portrait 주인공 normal>>
 주인공: 또 일이야.
 주인공: 문 닫은 장난감 백화점은 밤마다 이렇게 조용하다니까.
@@ -21,6 +23,7 @@ title: Start
 
 title: Floor1
 ---
+<<set $checkpoint = "Floor1">>
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
@@ -35,6 +38,9 @@ title: Floor1_Battle
     <<jump Floor1_After>>
 <<else>>
     <<detour LoseLife>>
+    <<if $game_over>>
+        <<jump Retry>>
+    <<endif>>
     <<jump Floor1_Battle>>
 <<endif>>
 ===
@@ -50,6 +56,7 @@ title: Floor1_After
 
 title: Floor2
 ---
+<<set $checkpoint = "Floor2">>
 <<move floor2>>
 <<portrait 주인공 normal>>
 주인공: 2층이다. 저건 고양이인가.
@@ -64,6 +71,9 @@ title: Floor2_Battle
     <<jump Floor2_After>>
 <<else>>
     <<detour LoseLife>>
+    <<if $game_over>>
+        <<jump Retry>>
+    <<endif>>
     <<jump Floor2_Battle>>
 <<endif>>
 ===
@@ -77,6 +87,7 @@ title: Floor2_After
 
 title: Floor3
 ---
+<<set $checkpoint = "Floor3">>
 <<portrait 주인공 normal>>
 주인공: 3층이다. 여기만 끝내면 퇴근.
 점장: 마지막 녀석은 한 번에 안 빗겨져. 끊어서 여러 번 빗어.
@@ -91,6 +102,9 @@ title: Floor3_Battle
     <<jump Floor3_After>>
 <<else>>
     <<detour LoseLife>>
+    <<if $game_over>>
+        <<jump Retry>>
+    <<endif>>
     <<jump Floor3_Battle>>
 <<endif>>
 ===
@@ -117,11 +131,26 @@ title: LoseLife
 <<set $lives = $lives - 1>>
 <<portrait 주인공 sad>>
 <<if $lives <= 0>>
-    // 미정: 목숨이 다 떨어졌을 때 어떻게 할지 정하지 않았다(퍼즐 담당과 정할 일).
-    // 지금은 아무것도 하지 않고 그대로 다시 도전한다.
-<<else>>
-    주인공: 남은 목숨 {$lives}개.
+    // 목숨이 다 떨어지면 게임 오버 화면을 띄우고, 부른 전투 노드가 Retry로 보낸다.
+    <<gameover>>
+    <<set $game_over = true>>
+    <<return>>
 <<endif>>
+주인공: 남은 목숨 {$lives}개.
 주인공: 안 맞네. 처음부터 다시 해야겠다.
 <<return>>
+===
+
+title: Retry
+---
+// 게임 오버 뒤. 목숨을 채우고 마지막에 도착한 층($checkpoint)의 도착 장면부터 다시 한다.
+<<set $lives = 3>>
+<<set $game_over = false>>
+<<if $checkpoint == "Floor3">>
+    <<jump Floor3>>
+<<elseif $checkpoint == "Floor2">>
+    <<jump Floor2>>
+<<else>>
+    <<jump Floor1>>
+<<endif>>
 ===

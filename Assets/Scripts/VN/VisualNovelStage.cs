@@ -1,5 +1,5 @@
 // 베낀 곳: 가지 origin/feature/sample-vn-alice-play(커밋 2684fe2) Assets/Scripts/UI/VisualNovelStage.cs.
-// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>>, <<ending>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
+// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>>, <<ending>>, <<gameover>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,6 +21,7 @@ namespace BeforeJam.VN
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
+    /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
@@ -56,6 +57,7 @@ namespace BeforeJam.VN
         readonly List<string> shownWho = new List<string>();
         readonly List<string> shownState = new List<string>();
         readonly List<Sprite> shownSprite = new List<Sprite>();
+        GameObject endScreen;
 
         // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
         string drawnWho;
@@ -78,6 +80,7 @@ namespace BeforeJam.VN
             runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
             runner.AddCommandHandler("move", (Func<string, YarnTask>)(place => Move(place)));
             runner.AddCommandHandler("ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
+            runner.AddCommandHandler("gameover", (Func<YarnTask>)(() => GameOver()));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -94,6 +97,7 @@ namespace BeforeJam.VN
             runner.RemoveCommandHandler("portrait");
             runner.RemoveCommandHandler("move");
             runner.RemoveCommandHandler("ending");
+            runner.RemoveCommandHandler("gameover");
         }
 
         /// <summary>
@@ -102,8 +106,42 @@ namespace BeforeJam.VN
         /// </summary>
         public async YarnTask ShowEnding(string name)
         {
+            string placeholder = endingSettings != null ? endingSettings.PlaceholderText : "끝";
+            await ShowEndScreen(name, placeholder);
+
+            string path = SceneUtility.GetScenePathByBuildIndex(0);
+            string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrEmpty(scene))
+            {
+                Debug.LogError("VisualNovelStage: 빌드 목록 0번 씬이 없어 처음으로 돌아가지 못한다", this);
+                return;
+            }
+            ScreenFade.LoadScene(scene);
+        }
+
+        /// <summary>
+        /// 어둡게 → 게임 오버 화면(엔딩 목록의 gameover 그림, 없으면 임시 글) → 밝게. 넘김 입력이 오면 어둡게 하고
+        /// 화면을 걷고 인물을 내린 뒤 밝게 하고, 대본의 다음 줄로 간다. 어디서 다시 할지는 대본이 정한다.
+        /// </summary>
+        public async YarnTask GameOver()
+        {
+            string placeholder = endingSettings != null ? endingSettings.GameOverText : "게임 오버";
+            await ShowEndScreen(GameOverName, placeholder);
+
+            await ScreenFade.Instance.FadeOut();
+            if (endScreen != null) Destroy(endScreen);
+            shownWho.Clear();
+            shownState.Clear();
+            shownSprite.Clear();
+            ApplyPortrait(false);
+            await ScreenFade.Instance.FadeIn();
+        }
+
+        const string GameOverName = "gameover";
+
+        async YarnTask ShowEndScreen(string name, string placeholder)
+        {
             VnEndingSettings settings = endingSettings;
-            string placeholder = settings != null ? settings.PlaceholderText : "끝";
             Color backColor = settings != null ? settings.BackgroundColor : Color.black;
             float inputDelay = settings != null ? settings.InputDelay : 0.5f;
             int order = settings != null ? settings.SortingOrder : 30000;
@@ -121,21 +159,13 @@ namespace BeforeJam.VN
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
                 Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && AdvancePressed());
-
-            string path = SceneUtility.GetScenePathByBuildIndex(0);
-            string scene = string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
-            if (string.IsNullOrEmpty(scene))
-            {
-                Debug.LogError("VisualNovelStage: 빌드 목록 0번 씬이 없어 처음으로 돌아가지 못한다", this);
-                return;
-            }
-            ScreenFade.LoadScene(scene);
         }
 
         void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
+            endScreen = root;
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.overrideSorting = true;
