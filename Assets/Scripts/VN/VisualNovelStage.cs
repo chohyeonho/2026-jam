@@ -108,6 +108,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
+            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => AutoAdvance(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
             YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
@@ -126,6 +127,7 @@ namespace BeforeJam.VN
             {
                 if (presenter.lineText != null && presenter.lineText.GetComponent<DialogueSentenceWrap>() == null)
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
+                if (presenter.lineText != null) lineTexts.Add(presenter.lineText);
             }
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
@@ -149,6 +151,7 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "gameover");
             YarnCommands.Unbind(this, "sfx");
             YarnCommands.Unbind(this, "hold");
+            YarnCommands.Unbind(this, "autoadvance");
             YarnCommands.Unbind(this, "stopbgm");
             YarnCommands.Unbind(this, "bgm");
             YarnCommands.Unbind(this, "shake");
@@ -186,6 +189,7 @@ namespace BeforeJam.VN
         {
             UpdatePortraitClip(true);
             UpdateShake();
+            UpdateAutoAdvance();
         }
 
         // 캔버스가 그려지기 직전에 한 번 더 잰다. LateUpdate 뒤에 대사 창의 크기가 바뀌었으면 그 프레임에 바로 자른다.
@@ -436,6 +440,86 @@ namespace BeforeJam.VN
             {
                 await YarnTask.Delay(TimeSpan.FromSeconds(seconds));
             }
+        }
+
+        // 대사 창(LinePresenter)들의 글 칸. <<autoadvance>>가 다음 줄이 떴는지, 넘어갔는지를 그 글로 가른다.
+        readonly List<TMP_Text> lineTexts = new List<TMP_Text>();
+        bool autoAdvanceArmed;
+        float autoAdvanceSeconds;
+        float autoAdvanceAt;
+        // 명령이 왔을 때 대사 창에 남아 있던 앞 줄의 글, 그리고 자동 넘김이 걸린 줄의 글(뜨기 전에는 null).
+        string autoAdvanceBefore;
+        string autoAdvanceLine;
+
+        /// <summary>
+        /// &lt;&lt;autoadvance 초&gt;&gt;. 기다리지 않는다. 바로 다음 줄이 뜬 뒤 그 초가 지나도록 넘기지 않았으면,
+        /// 사람이 눌렀을 때 타는 Yarn의 넘김 길(DialogueRunner.RequestNextLine)을 그대로 불러 넘긴다.
+        /// 그 줄이 넘어가면(눌러서든 저절로든) 효과음 갈래의 소리(앞의 &lt;&lt;sfx&gt;&gt;)를 끊는다.
+        /// &lt;&lt;hold&gt;&gt;와 달리 기다리는 동안 대사 창이 떠 있고 눌러 넘길 수 있다. Yarn의 &lt;&lt;wait&gt;&gt;를 쓰지 않으므로 넘겨도 취소 예외가 나지 않는다.
+        /// </summary>
+        public void AutoAdvance(float seconds)
+        {
+            autoAdvanceArmed = true;
+            autoAdvanceSeconds = Mathf.Max(0f, seconds);
+            autoAdvanceAt = float.MaxValue;
+            autoAdvanceBefore = NormalizedLineText();
+            autoAdvanceLine = null;
+        }
+
+        /// <summary>자동 넘김이 걸린 줄이 떠서 기다리는 중이면 참.</summary>
+        public bool AutoAdvanceWaiting => autoAdvanceArmed && autoAdvanceLine != null;
+
+        /// <summary>효과음 목록에서 그 이름의 소리. 없으면 null. 흐름 시험이 소리 이름과 길이를 잰다.</summary>
+        public AudioClip SoundClip(string name) => soundSettings != null ? soundSettings.Find(name) : null;
+
+        void UpdateAutoAdvance()
+        {
+            if (!autoAdvanceArmed) return;
+            string shown = NormalizedLineText();
+            if (autoAdvanceLine == null)
+            {
+                // 아직 앞 줄의 글이 남아 있다. 자동 넘김이 걸린 줄이 뜨기를 기다린다.
+                if (string.IsNullOrEmpty(shown) || shown == autoAdvanceBefore) return;
+                autoAdvanceLine = shown;
+                autoAdvanceAt = Time.time + autoAdvanceSeconds;
+                return;
+            }
+
+            if (shown != autoAdvanceLine)
+            {
+                // 눌러서 다음 줄로 넘어갔다.
+                EndAutoAdvance();
+                return;
+            }
+
+            if (Time.time < autoAdvanceAt || PauseMenu.IsPaused || ScreenFade.IsLoading) return;
+            EndAutoAdvance();
+            if (runner != null) runner.RequestNextLine();
+        }
+
+        void EndAutoAdvance()
+        {
+            autoAdvanceArmed = false;
+            autoAdvanceLine = null;
+            SoundManager.StopSfx();
+        }
+
+        // 켜진 대사 창의 글. 문장 단위 줄바꿈(DialogueSentenceWrap)이 글을 고쳐도 같은 줄로 보게 빈칸과 줄바꿈을 뺀다.
+        string NormalizedLineText()
+        {
+            foreach (TMP_Text text in lineTexts)
+            {
+                if (text == null || !text.gameObject.activeInHierarchy) continue;
+                string raw = text.text;
+                if (string.IsNullOrEmpty(raw)) continue;
+                var sb = new System.Text.StringBuilder(raw.Length);
+                foreach (char c in raw.Replace("<br>", ""))
+                {
+                    if (!char.IsWhiteSpace(c)) sb.Append(c);
+                }
+                return sb.ToString();
+            }
+            return "";
         }
 
         /// <summary>

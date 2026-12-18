@@ -123,7 +123,8 @@ title: Ending
 이정: 으으~ 드디어 끝났다!
 이정: 힘들긴 했어도, 막상 다 끝내고 나니까 꽤 뿌듯하네.
 <<sfx ringback>>
-<<hold 5.8>>
+<<autoadvance 5.8>>
+(뚜르르... 뚜르르...)
 <<portrait 점장 normal>>
 점장: 어이, 우리 예쁜 조카! 일은 잘 끝냈니?
 <<portrait 주인공 smile>>
@@ -149,7 +150,8 @@ title: Ending
 <<portrait 주인공 smile>>
 이정: 아, 그러고 보니 나 퇴근했지?
 <<sfx ringback>>
-<<hold 5.8>>
+<<autoadvance 5.8>>
+(뚜르르... 뚜르르...)
 <<portrait 점장 sad>>
 점장: 얘야!! 백화점에 대체 무슨 일이—
 <<portrait 주인공 smile>>
