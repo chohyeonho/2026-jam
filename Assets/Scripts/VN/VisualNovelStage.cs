@@ -1,5 +1,5 @@
 // 베낀 곳: 가지 origin/feature/sample-vn-alice-play(커밋 2684fe2) Assets/Scripts/UI/VisualNovelStage.cs.
-// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>>, <<ending>>, <<gameover>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
+// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>>, <<ending>>, <<gameover>>, <<sfx>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +22,7 @@ namespace BeforeJam.VN
     /// 밝아질 때까지 대사는 기다린다.
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
     /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다.
+    /// &lt;&lt;sfx 이름&gt;&gt;은 VnSoundSettings의 목록에서 그 이름의 효과음을 한 번 낸다. 기다리지 않는다.
     /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
@@ -52,6 +53,8 @@ namespace BeforeJam.VN
         [SerializeField] VnMoveSettings moveSettings;
         [Tooltip("가운데 인물이 나오고 사라지는 움직임. 비워 두면 바로 바뀐다")]
         [SerializeField] VnPortraitSettings portraitSettings;
+        [Tooltip("<<sfx 이름>>이 내는 효과음의 이름 목록. 비워 두면 효과음을 내지 않는다")]
+        [SerializeField] VnSoundSettings soundSettings;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
@@ -82,6 +85,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => Move(place)));
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
+            YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -99,6 +103,19 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "move");
             YarnCommands.Unbind(this, "ending");
             YarnCommands.Unbind(this, "gameover");
+            YarnCommands.Unbind(this, "sfx");
+        }
+
+        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;wait 초&gt;&gt;를 쓴다.</summary>
+        public void PlaySound(string name)
+        {
+            AudioClip clip = soundSettings != null ? soundSettings.Find(name) : null;
+            if (clip == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 효과음 '{name}'이 목록에 없다", this);
+                return;
+            }
+            SoundManager.PlaySfx(clip);
         }
 
         /// <summary>
