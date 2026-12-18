@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "흐름확인2_기록.txt";
+    static string Report => Folder + "흐름확인3_기록.txt";
 
     static void Append(string line)
     {
