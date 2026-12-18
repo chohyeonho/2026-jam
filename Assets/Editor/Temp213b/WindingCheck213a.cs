@@ -20,6 +20,10 @@ static class WindingCheck213a
     {
         EditorApplication.delayCall += Run;
         EditorApplication.update += OnUpdate;
+        EditorApplication.playModeStateChanged += change =>
+        {
+            if (change == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += Run;
+        };
     }
 
     static void OnUpdate()
@@ -31,7 +35,8 @@ static class WindingCheck213a
     static void Run()
     {
         if (ran || File.Exists(ResultPath)) return;
-        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return; // 편집 모드로 돌아오면 playModeStateChanged가 다시 부른다
+        if (EditorApplication.isCompiling)
         {
             EditorApplication.delayCall += Run;
             return;

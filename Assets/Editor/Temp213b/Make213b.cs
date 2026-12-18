@@ -33,19 +33,56 @@ static class Make213b
     static readonly List<string> linked = new List<string>();
     static readonly List<string> empty = new List<string>();
 
+    const string DiagPath = OrderDir + @"\213b_diag.txt";
+    static string lastWait = "";
+
+    static void Diag(string what)
+    {
+        try
+        {
+            File.AppendAllText(DiagPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + what
+                + " playing=" + EditorApplication.isPlaying
+                + " willChange=" + EditorApplication.isPlayingOrWillChangePlaymode
+                + " paused=" + EditorApplication.isPaused
+                + " compiling=" + EditorApplication.isCompiling
+                + " updating=" + EditorApplication.isUpdating
+                + " scene=" + SceneManager.GetActiveScene().path
+                + " marker=" + File.Exists(MarkerPath) + Environment.NewLine);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[213b] diag write failed: " + e.Message);
+        }
+    }
+
     static Make213b()
     {
+        Diag("load");
         EditorApplication.delayCall += Run;
+        EditorApplication.playModeStateChanged += OnPlayMode;
+    }
+
+    static void OnPlayMode(PlayModeStateChange change)
+    {
+        Diag("playmode " + change);
+        if (change == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += Run;
     }
 
     static void Run()
     {
         if (File.Exists(MarkerPath)) return;
-        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
+        string wait = EditorApplication.isPlayingOrWillChangePlaymode ? "playmode"
+            : EditorApplication.isCompiling ? "compiling"
+            : EditorApplication.isUpdating ? "updating" : "";
+        if (wait.Length > 0)
         {
-            EditorApplication.delayCall += Run;
+            if (wait != lastWait) Diag("wait " + wait);
+            lastWait = wait;
+            // 플레이 모드면 playModeStateChanged가 편집 모드로 돌아올 때 다시 부른다
+            if (wait != "playmode") EditorApplication.delayCall += Run;
             return;
         }
+        Diag("run");
         File.WriteAllText(MarkerPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         log.AppendLine("213b make, project " + ProjectRoot());
         try
