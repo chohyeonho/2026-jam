@@ -220,3 +220,24 @@ SOFTWARE.
 ## 털공 고양이 모델
 
 - Assets/Art/Models/HairyCat/: 현호님이 Tripo3D로 생성하고 부분으로 나눔(2026-12-18). 파트마다 Blender 5.1 Decimate로 줄여 합쳐 16996면, 텍스처는 2048 이하.
+
+## Freesound 꼬리 소리
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 소리마다 그 페이지에서 라이선스를 확인했다. 쓰는 곳은 털난 공 퍼즐의 정리 끝과 꼬리 소리(`TailSounds`, `TailSoundSettings`)다. 원본 파일이 아니라 소리 페이지의 미리듣기(HQ mp3)를 받았다. 가공은 ffmpeg 8.1.1로 평균 크기를 -20 dB에 맞추는 만큼 키우고 Ogg Vorbis(품질 6)로 다시 담았으며, 태그는 담을 때 모두 뗐다(`-map_metadata -1`). Unity 가져오기 설정의 Normalize는 빗질 소리와 같이 껐다.
+
+- 클리어 소리 `Assets/Audio/Stage/HairyBall/tailClear.ogg`
+  - 원본: 「Congrats」, 지은이 Fupicat, https://freesound.org/people/Fupicat/sounds/607207/
+  - 받은 파일: `607207_7724198-hq.mp3`(미리듣기), 32,592바이트, SHA-256 8539f4e456ae0d51b0e7e6badf6ee16c1d24523011b7f5283248a09d1fb1474c
+  - 가공: 5.5 dB 키움.
+- 꼬리가 다 자란 소리 `Assets/Audio/Stage/HairyBall/tailPop.ogg`
+  - 원본: 「Pop Sound」, 지은이 ConarB13, https://freesound.org/people/ConarB13/sounds/401542/
+  - 받은 파일: `401542_2331641-hq.mp3`(미리듣기), 7,540바이트, SHA-256 5b4a3031388c6c74b3699f072dbb2fe8c89e86b51a1dc35b561d3585d5116a73
+  - 가공: 3.7 dB 키움.
+- 꼬리 당기는 소리 `Assets/Audio/Stage/HairyBall/tailStretch.ogg`
+  - 원본: 「Stretch - Short」, 지은이 NearTheAtmoshphere, https://freesound.org/people/NearTheAtmoshphere/sounds/676988/
+  - 받은 파일: `676988_2578040-hq.mp3`(미리듣기), 35,136바이트, SHA-256 e7dbbbbabfc5f412f243154c8c94ed06c79197ba9213259dececbc6a35677803
+  - 가공: 5.4 dB 키움.
+- 꼬리가 뽑히는 소리 `Assets/Audio/Stage/HairyBall/tailPullOut.ogg`
+  - 원본: 「S24-24 Comedy cartoon cork pop.wav」, 지은이 craigsmith, https://freesound.org/people/craigsmith/sounds/676000/
+  - 받은 파일: `676000_2524442-hq.mp3`(미리듣기), 27,744바이트, SHA-256 e5c59577d00fcd31046657af55b95e02e057e7876fc4974ceeb7d7b0f5168069
+  - 가공: 4.1 dB 키움.
