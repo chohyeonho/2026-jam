@@ -5,7 +5,7 @@
 ## 흐름: 꼬리는 달성도만큼 자란다
 
 - 처음엔 꼬리가 없고 털이 뒤섞여 있다. 시작 때 꼬리 모양으로 그려지는 것은 없다.
-- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 아래 '진척 셈'의 값을 0~1로 자른 것이고 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
+- 달성도(`HairyBallGoal.Achievement`, 0 아무것도 안 됨, 1 다 됨)는 보이는 진행률이다: 아래 '진척 셈'의 날것 진행률(`RawAchievement`)을 `clearAtAchievement`(0.9)로 나눠 0~1로 자른 값이고(날것 0.45면 0.5, 0.9 이상이면 1) 정리가 끝나면 1이다. 화면 글과 꼬리 길이가 이 값 하나를 읽는다(`HairyBallGoal.AchievementOf`).
 - 털이 뾰족하게 솟는 지점을 얼굴의 정반대편 '모을 곳'(`HairyBallGoal.TailOf`가 내는 방향, 아래 글에서 '꼬리 자리'나 '꼬리 목표'라 한 곳)으로 모을수록 그 자리에서 꼬리가 밖으로 자란다. 길이는 달성도에 비례한다(`BallCatLogic.TailLength`: 0이면 없음, 0.5면 절반, 1이면 다 자란 길이). 달성도가 줄면 다시 들어간다. 1층 공(HairyBallSandbox)은 귀 없이 꼬리만, 공 모양 고양이(BallCat 씬)는 귀와 꼬리다.
 - 보이는 길이는 달성도를 부드럽게 따라간다(`BallCatLogic.TailFollow`, 지수 따라가기, 시간 상수 `TailFollowSeconds` 0.25초. 목표를 넘지 않는다). 그 값이 `HairyBallGoal.TailShown`이다.
 - 꼬리가 다 자란 순간(보이는 길이가 끝에 닿았을 때) `HairyBallGoal.TailPopped`(꼬리 자리의 월드 좌표, 꼬리가 뻗는 월드 방향)가 한 번 울린다. 정리 끝(`Cleared`)보다 조금 늦다. 완성 이펙트는 여기에 붙인다: `goal.TailPopped += (position, direction) => { ... };`
@@ -123,6 +123,7 @@
 | gatherPoleDegrees | 꼬리 자리와 정반대 점 둘레 이 각도(도) 안은 세지 않는다 | 12 |
 | gatherMinLength | 털이 누워 있다고 보는 가장 짧은 길이(장 평균 길이에 대한 비율) | 0.1 |
 | gatherTangleTie | 다음에 빗을 구역을 고를 때, 비율이 가장 낮은 값에서 이 폭 안인 구역들은 비슷하게 헝클어진 것으로 본다 | 0.1 |
+| clearAtAchievement | 날것 진행률이 이 값에 닿으면 100%로 보이고 정리가 끝난다. 보이는 진행률은 날것을 이 값으로 나눠 자른 값이다 | 0.9 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
@@ -135,8 +136,9 @@
 
 - 맞는 털: 장의 정점(표본)마다 털 방향이 그 점에서 꼬리 자리로 가는 겉면 위 방향과 `gatherAngleDegrees`(45도) 안이면 맞는 털이다(`IsTowardTail`). 털이 누워 있지 않은 점(길이가 장 평균 길이의 `gatherMinLength`(0.1)배 이하, 털이 솟는 곳)은 맞지 않는 털이다.
 - 구역: 공 겉에 고르게 놓은 방향 `gatherRegionCount`(24)개(피보나치 나선, 공의 로컬 좌표)에 가장 가까운 표본끼리 묶는다(`BuildRegionCenters`, `AssignRegions`). 넓이가 비슷하다. 꼬리 자리와 그 정반대 점에서 `gatherPoleDegrees`(12도) 안의 표본은 어느 구역에도 세지 않는다.
-- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 모든 구역이 빗어지면 정리가 끝난다. 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다.
-- 달성도: 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`). 100%와 정리 끝은 같은 때다.
+- 빗어진 구역: 구역의 맞는 털 비율이 `gatherRegionShare`(0.6) 이상이다. 이 기준은 날것 진행률의 셈과 다음에 빗을 구역을 고르는 데에만 쓰고, 정리 끝을 막지 않는다.
+- 날것 진행률(`RawAchievement`): 구역마다 비율을 0.6에서 자른 값의 평균을 0.6으로 나눈다(`RegionAchievement`). 기준을 넘은 구역의 수가 아니라 구역마다 찬 정도의 평균이다. 모든 구역이 기준을 넘으면 정확히 1이고, 하나라도 못 넘으면 0.999를 넘지 않는다. 흩어진 털도 넷에 하나쯤은 맞는 쪽을 보니, 처음 장의 값을 0%로 삼아 눈금을 편다(`FromStart`).
+- 보이는 진행률(`Achievement`, `Progress`)과 정리 끝: 보이는 값은 날것을 `clearAtAchievement`(기본 0.9)로 나눠 0~1로 자른 값이다(`VisibleAchievement`, 날것에 10/9를 곱해 100%에서 자른 것). 화면의 '꼬리 N%', 꼬리 길이, 왜곡과 체력 곡선, 배경 일그러짐이 모두 이 값을 쓴다. 정리 끝은 이 값이 1에 닿는 때, 곧 날것이 0.9에 닿는 때다(`IsClearAt`). 기준을 못 넘은 구역이 남아 있어도 끝난다. 빗질 번짐을 켠 채로는 모든 구역을 기준 위로 올리기가 어려워 이렇게 낮췄다. '꼬리 100%'는 정리가 끝났을 때만 보이고(끝나기 전에는 반올림으로도 99%까지), 한 번 끝나면 그 뒤 털이 흐트러져도 되돌리지 않는다. 끝난 뒤에는 다음에 빗을 구역이 없다(느낌표가 뜨지 않는다).
 - 다음에 빗을 구역(`NextRegion`, 셈은 `NextRegionOf`): 아직 빗어지지 않은 구역 가운데 가장 헝클어진 구역, 곧 맞는 털 비율(`RegionShare`)이 가장 낮은 구역이다. 비율이 가장 낮은 값에서 `gatherTangleTie`(0.1) 안인 구역이 여럿이면 비슷하게 헝클어진 것으로 보고 그 가운데 꼬리 자리에서 각거리가 가장 먼 구역을 고른다. 모든 구역이 기준을 넘으면 없다(-1). 느낌표가 제일 뭉친 한 곳을 가리키게 하는 데 쓴다. 예전에는 헝클어진 정도를 보지 않고 꼬리에서 가장 먼 안 빗은 구역이었다.
 
 ## 방향 획
@@ -177,7 +179,7 @@
 - `SphereField.Vectors`: 정점마다 털 방향 벡터. `SphereField.Changed`가 장이 바뀐 것을 알린다.
 - `ZeroFinder.Zeros`: 영점 목록(로컬 단위 구 위 자리 `position`, 지수 `index`). `ZeroFinder.IndexSum`은 지수 합, `ZeroFinder.Found`는 다시 센 뒤 알린다.
 - `HairyBallGoal.ProgressChanged`(진척 0~1)와 `HairyBallGoal.Cleared`(정리 끝, 한 번). `Progress`, `IsCleared`, `FarthestDegrees`로 지금 값을 읽는다. `Achievement`(달성도 0~1), `TailShown`(보이는 꼬리 길이 몫), `TailPopped`(꼬리가 다 자란 순간 한 번)도 있다.
-- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 이 값 하나를 읽고, 모든 구역이 빗어져 1이 되면 정리가 끝난다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
+- 달성도는 '구역마다 꼬리 쪽으로 빗었는가'다. 셈은 아래 '진척 셈' 절에 있다. 화면의 '꼬리 N%', 꼬리 길이, 정리 끝 판정이 보이는 진행률(날것 / `clearAtAchievement` 0.9) 하나를 읽고, 그 값이 1이 되면(날것 0.9) 정리가 끝난다. 날것은 `RawAchievement`로 읽는다. 털이 솟는 지점과 꼬리의 각거리(`FarthestDegrees`)는 확인용일 뿐 판정에 쓰지 않는다. 확인은 `Assets/Editor/Tests/TailGatherTests.cs`(EditMode)다.
 - 구역 값: `HairyBallGoal.RegionCount`(구역 수), `RegionCenter(i)`(구역 가운데 방향, 공의 로컬 좌표), `RegionShare(i)`(꼬리 쪽을 향한 털의 비율 0~1), `IsRegionCombed(i)`(빗어졌는지), `NextRegion`(다음에 빗을 구역의 번호, 없으면 -1)과 `TryGetNextRegion(out 방향)`, `RegionsChanged`(다시 센 뒤 알림). 다음에 빗을 구역은 아직 빗어지지 않은 구역 가운데 가장 헝클어진(비율이 가장 낮은) 구역이고, 비슷한 구역이 여럿이면 그 가운데 꼬리 자리에서 가장 먼 구역이다.
 
 `HairyBallGoal`은 씬에 두지 않는다. `HairyBallBootstrap`이 실행 때 찾고, 없으면 붙여 잇는다.

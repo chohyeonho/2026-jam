@@ -1,4 +1,4 @@
-// 꼬리 달성도 셈(HairyBallGoal의 구역 셈)을 확인한다: 구역마다 꼬리 쪽으로 빗었는지로 달성도가 나오는지, 모든 구역이 빗어져야 정리가 끝나는지,
+// 꼬리 달성도 셈(HairyBallGoal의 구역 셈)을 확인한다: 구역마다 꼬리 쪽으로 빗었는지로 날것 진행률이 나오는지, 보이는 진행률이 날것 / 0.9를 자른 값이고 1에 닿으면(구역 하나가 기준 밑이어도) 정리가 끝나는지,
 // 다음에 빗을 구역이 안 빗은 구역 가운데 가장 헝클어진 구역(비슷하면 꼬리에서 가장 먼 구역)인지. 끝의 봇 시험은 실제 장과 붓으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다.
 using System.Collections.Generic;
 using BeforeJam.HairyBall;
@@ -413,6 +413,108 @@ public class TailGatherTests
         }
     }
 
+    [Test]
+    public void VisibleAchievement_IsRawOverNineTenths_CutAtOne()
+    {
+        Assert.AreEqual(0f, HairyBallGoal.VisibleAchievement(0f, 0.9f));
+        Assert.AreEqual(0.5f, HairyBallGoal.VisibleAchievement(0.45f, 0.9f), 0.0001f);
+        Assert.AreEqual(1f, HairyBallGoal.VisibleAchievement(0.9f, 0.9f));
+        Assert.AreEqual(1f, HairyBallGoal.VisibleAchievement(0.95f, 0.9f));
+        Assert.AreEqual(1f, HairyBallGoal.VisibleAchievement(1f, 0.9f));
+        Assert.Less(HairyBallGoal.VisibleAchievement(0.89f, 0.9f), 1f);
+        Assert.AreEqual(0f, HairyBallGoal.VisibleAchievement(-0.2f, 0.9f));
+        // 정리 끝은 보이는 값이 1에 닿는 때다.
+        Assert.IsTrue(HairyBallGoal.IsClearAt(HairyBallGoal.VisibleAchievement(0.9f, 0.9f)));
+        Assert.IsTrue(HairyBallGoal.IsClearAt(HairyBallGoal.VisibleAchievement(0.95f, 0.9f)));
+        Assert.IsFalse(HairyBallGoal.IsClearAt(HairyBallGoal.VisibleAchievement(0.89f, 0.9f)));
+        // 기본값은 0.9다.
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        Assert.AreEqual(0.9f, settings.clearAtAchievement, 0.0001f);
+        Assert.AreEqual(0.9f, HairyBallGoal.DefaultClearAt, 0.0001f);
+        Object.DestroyImmediate(settings);
+        // '꼬리 100%'는 정리가 끝났을 때만 보인다.
+        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.998f, false));
+        Assert.AreEqual("꼬리 50%", ZeroHud.FormatGoal(0.5f, false));
+    }
+
+    [Test]
+    public void Goal_ClearsAtRawNineTenths_EvenWithOneRegionUncombed_AndStaysCleared()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Ninety Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(settings.gatherRegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(vertices, centers, tail, settings.gatherPoleDegrees);
+            const int missed = 5;
+
+            // 구역 하나만 꼬리 반대쪽으로 두고 나머지를 모두 꼬리 쪽으로 빗는다: 그 구역은 기준 밑이지만 날것 진행률은 0.9를 넘는다.
+            int cleared = 0;
+            goal.Cleared += () => cleared++;
+            for (int i = 0; i < vertices.Count; i++)
+                field.SetVector(i, regionOf[i] == missed ? -TowardTail(vertices[i], tail) : TowardTail(vertices[i], tail));
+            goal.Recount();
+            Assert.IsFalse(HairyBallGoal.IsCombed(goal.RegionShare(missed), settings.gatherRegionShare), "share " + goal.RegionShare(missed));
+            Assert.GreaterOrEqual(goal.RawAchievement, settings.clearAtAchievement, "raw " + goal.RawAchievement);
+            Assert.Less(goal.RawAchievement, 1f);
+            Assert.AreEqual(1f, goal.Achievement);
+            Assert.IsTrue(goal.IsCleared);
+            Assert.AreEqual(1, cleared);
+            Assert.AreEqual("꼬리 100%\n정리 끝", ZeroHud.FormatGoal(goal.Achievement, goal.IsCleared));
+            // 정리가 끝난 뒤에는 기준을 못 넘은 구역이 남아 있어도 느낌표가 가리킬 구역이 없다.
+            Assert.AreEqual(-1, goal.NextRegion);
+            Assert.IsFalse(goal.TryGetNextRegion(out _));
+
+            // 끝난 뒤 털을 흩어 날것이 내려갈 장이 되어도 그대로다.
+            for (int i = 0; i < vertices.Count; i++) field.SetVector(i, -TowardTail(vertices[i], tail));
+            goal.Recount();
+            Assert.AreEqual(1f, goal.Achievement);
+            Assert.IsTrue(goal.IsCleared);
+            Assert.AreEqual(1, cleared);
+            Assert.AreEqual(-1, goal.NextRegion);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [Test]
+    public void Goal_ShowsRawOverNineTenths_BeforeClearing()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Visible Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            for (int i = 0; i < vertices.Count; i++)
+                if (Vector3.Angle(vertices[i], tail) <= 70f) field.SetVector(i, TowardTail(vertices[i], tail));
+            goal.Recount();
+            Assert.IsFalse(goal.IsCleared);
+            Assert.Greater(goal.RawAchievement, 0f);
+            Assert.Less(goal.RawAchievement, settings.clearAtAchievement);
+            Assert.AreEqual(goal.RawAchievement / settings.clearAtAchievement, goal.Achievement, 0.0001f);
+            Assert.AreEqual(goal.Achievement, goal.Progress, 0.0001f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
     // ---- 봇: 실제 장(SphereField)과 붓(HairyBallBrush.Stroke)으로 처음 장에서 정리 끝까지 빗질이 몇 번 드는지 잰다 ----
 
     // 다음 구역은 이제 가장 헝클어진 구역이라 꼬리에서 먼 차례대로 가지 않는다. 빗질이 앞쪽 구역을 다시 흩을 수 있어 한도를 넉넉히 둔다.
@@ -425,8 +527,25 @@ public class TailGatherTests
         public int strokes;
         public bool cleared;
         public float achievement;
+        public float raw;
+        // 빗질 한 번을 BotDragSeconds로 쳐서 왜곡 곡선대로 깎은 뒤 남는 체력(총 playerHealthTotal)과, 체력이 0이 된 빗질 번호(안 되었으면 0).
+        public float health;
+        public int deadAt;
         public override string ToString() =>
-            (cleared ? "정리 끝" : "정리 못 끝냄") + ", 빗질 " + drags + "번(Stroke " + strokes + "번), 달성도 " + achievement.ToString("0.000");
+            (cleared ? "클리어" : "클리어 못 함") + ", 빗질 " + drags + "번(Stroke " + strokes + "번), 보이는 진행률 " + achievement.ToString("0.000")
+            + ", 날것 " + raw.ToString("0.000") + ", 남는 체력 " + health.ToString("0.0")
+            + (deadAt > 0 ? "(빗질 " + deadAt + "번째에 체력 0)" : "");
+    }
+
+    const float BotDragSeconds = 0.5f;
+    const int BotFarFirst = 0, BotMiddleFirst = 1, BotFollowNext = 2;
+
+    // 빗질 한 번 뒤의 체력: 지금 보이는 진행률의 왜곡 정도로 BotDragSeconds 동안 깎는다(부드럽게 따라가는 0.2초는 치지 않는다).
+    static void BotDrain(ref BotResult result, HairyBallGoal goal, HairyBallSettings settings)
+    {
+        float level = WarpLevelLogic.Raw(settings.warpByProgress, goal.Achievement, true, goal.IsCleared, settings.warpHealthEnabled);
+        result.health = PlayerHealthLogic.Drain(result.health, level, settings.warpDrainPerSecond, BotDragSeconds);
+        if (result.health <= 0f && result.deadAt == 0) result.deadAt = result.drags;
     }
 
     // 꼬리에서 각거리 theta(도), 꼬리 둘레 방위 phi(도)인 공 위의 점.
@@ -457,13 +576,15 @@ public class TailGatherTests
         return steps;
     }
 
-    // followNext가 false면 띠 대본(꼬리에서 먼 띠부터 띠를 한 바퀴씩 꼬리 쪽으로 빗는다), true면 goal.NextRegion(느낌표가 가리킬 구역)을 따라 빗는다.
-    static BotResult RunBot(float regionShare, bool followNext)
+    // 대본 셋: BotFarFirst 꼬리에서 먼 띠부터 띠를 한 바퀴씩 꼬리 쪽으로 빗는다, BotMiddleFirst 가운데 띠(꼬리에서 90도)부터 바깥 띠로,
+    // BotFollowNext goal.NextRegion(느낌표가 가리킬 구역)을 따라 빗는다. 값은 기본값 그대로다(빗질 번짐 켬).
+    static BotResult RunBot(int script)
     {
+        bool followNext = script == BotFollowNext;
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
-        settings.gatherRegionShare = regionShare;
         var ball = new GameObject("TailGatherTests Bot Ball");
         var result = new BotResult();
+        result.health = settings.playerHealthTotal;
         try
         {
             var field = ball.AddComponent<SphereField>();
@@ -491,26 +612,33 @@ public class TailGatherTests
                     phi += shift / Mathf.Max(Mathf.Sin(theta * Mathf.Deg2Rad), 0.2f);
                     result.strokes += Drag(brush, goal, settings, theta + BotDragHalfDegrees, theta - BotDragHalfDegrees, phi);
                     result.drags++;
+                    BotDrain(ref result, goal, settings);
                 }
             }
             else
             {
-                for (int pass = 0; pass < 8 && !goal.IsCleared && result.drags < BotDragLimit; pass++)
+                var bands = new List<float>();
+                for (float theta = 180f - bandStep; theta > bandStep * 0.5f; theta -= bandStep) bands.Add(theta);
+                if (script == BotMiddleFirst) bands.Sort((a, b) => Mathf.Abs(a - 90f).CompareTo(Mathf.Abs(b - 90f)));
+                for (int pass = 0; pass < 40 && !goal.IsCleared && result.drags < BotDragLimit; pass++)
                 {
-                    for (float theta = 180f - bandStep; theta > bandStep * 0.5f && !goal.IsCleared; theta -= bandStep)
+                    for (int band = 0; band < bands.Count && !goal.IsCleared; band++)
                     {
+                        float theta = bands[band];
                         int around = Mathf.Max(1, Mathf.CeilToInt(360f * Mathf.Sin(theta * Mathf.Deg2Rad) / bandStep));
                         for (int k = 0; k < around && !goal.IsCleared && result.drags < BotDragLimit; k++)
                         {
                             float phi = 360f * (k + (pass % 2) * 0.5f) / around;
                             result.strokes += Drag(brush, goal, settings, theta + BotDragHalfDegrees, theta - BotDragHalfDegrees, phi);
                             result.drags++;
+                            BotDrain(ref result, goal, settings);
                         }
                     }
                 }
             }
             result.cleared = goal.IsCleared;
             result.achievement = goal.Achievement;
+            result.raw = goal.RawAchievement;
         }
         finally
         {
@@ -523,16 +651,28 @@ public class TailGatherTests
     [Test]
     public void Bot_CombingFromFarToTail_ClearsTheStartField()
     {
-        BotResult band60 = RunBot(0.6f, false);
-        BotResult band50 = RunBot(0.5f, false);
-        BotResult next60 = RunBot(0.6f, true);
-        BotResult next50 = RunBot(0.5f, true);
-        string report = "꼬리 봇(빗질 한 번은 꼬리 쪽으로 30도 끌기): "
-            + "띠 대본 기준 0.6: " + band60 + " / 띠 대본 기준 0.5: " + band50
-            + " / 다음 구역 따라 빗기 기준 0.6: " + next60 + " / 다음 구역 따라 빗기 기준 0.5: " + next50;
+        BotResult far = RunBot(BotFarFirst);
+        BotResult middle = RunBot(BotMiddleFirst);
+        BotResult next = RunBot(BotFollowNext);
+        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 날것 0.9, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
+            + "꼬리에서 먼 곳부터 띠로: " + far + "\n"
+            + "가운데 띠부터: " + middle + "\n"
+            + "느낌표(NextRegion) 따라: " + next + "\n";
         Debug.Log(report);
-        Assert.IsTrue(band60.cleared, report);
-        Assert.IsTrue(next60.cleared, report);
+        // 숫자를 프로젝트의 Logs 폴더(git이 보지 않는 곳)에도 남긴다.
+        try
+        {
+            string folder = System.IO.Path.Combine(Application.dataPath, "..", "Logs");
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "bot_clear90.txt"), report);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("봇 숫자를 파일로 남기지 못했다: " + e.Message);
+        }
+        Assert.IsTrue(far.cleared, report);
+        Assert.IsTrue(middle.cleared, report);
+        Assert.IsTrue(next.cleared, report);
         Assert.Pass(report);
     }
 }
