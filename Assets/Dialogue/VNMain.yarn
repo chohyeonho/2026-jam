@@ -12,24 +12,25 @@ title: Start
 주인공: 그리고 녀석들이 벌여 놓은 난장판을 수습하는 건 언제나 내 몫이다.
 <<portrait 주인공 sad>>
 주인공: 최저시급을 받고 말이지.
-<<portrait 주인공 hide>>
+<<portrait 점장 normal>>
 점장: 어이, 우리 예쁜 조카! 오늘도 할 일이 생겼단다!
 <<portrait 주인공 sad>>
 주인공: ...저 인간이 바로 우리 고모부다.
-<<portrait 주인공 hide>>
+<<portrait 점장 sad>>
 점장: 아, 마침 잘 왔다! 그 고양이 녀석이 백화점을 아주 난장판으로 만들어 놨더구나.
 <<portrait 주인공 normal>>
 주인공: ...그래서요?
-<<portrait 주인공 hide>>
+<<portrait 점장 smirk>>
 점장: 뭘 새삼스럽게 물어? 아침까지 싹 정리해 놓으렴.
 <<portrait 주인공 normal>>
 주인공: 고모부는요?
-<<portrait 주인공 hide>>
+<<portrait 점장 smirk>>
 점장: 고모부는 백화점 운영이라는 막중한 책임이 있잖니.
 <<portrait 주인공 normal>>
 주인공: 지금 퇴근하시려는 거잖아요.
-<<portrait 주인공 hide>>
+<<portrait 점장 normal>>
 점장: 하하, 역시 우리 조카는 눈치가 빨라!
+<<portrait 점장 smirk>>
 점장: 고양이 한 마리가 백화점 전체를 뒤집어 놓을 줄 누가 알았겠어? 아무튼 전부 네 담당이야!
 // 부들부들 — 분노 연출
 <<portrait 주인공 sad>>
@@ -37,12 +38,13 @@ title: Start
 주인공: 저 인간이 진짜... 가족만 아니었어도...!
 -> 주인공: 알겠어요. 바로 갈게요.
     <<sfx choice>>
-    <<portrait 주인공 hide>>
+    <<portrait 점장 normal>>
     점장: 역시 믿을 건 너뿐이야.
 -> 주인공: 이번 달 시급 좀 올려 주시면요.
     <<sfx choice>>
-    <<portrait 주인공 hide>>
+    <<portrait 점장 smirk>>
     점장: 일 끝나고 이야기하자.
+<<portrait 점장 normal>>
 점장: 그럼 수고하렴~!
 <<portrait 주인공 sad>>
 주인공: 하아... 백수가 죄다, 죄야.
@@ -70,7 +72,6 @@ title: Floor1_Battle
     <<jump Floor1_After>>
 <<else>>
     <<detour LoseLife>>
-    <<jump Floor1_Battle>>
 <<endif>>
 ===
 
@@ -97,19 +98,19 @@ title: Ending
 주인공: 힘들긴 했어도, 막상 다 끝내고 나니까 꽤 뿌듯하네.
 <<sfx ringback>>
 <<hold 5.8>>
-<<portrait 주인공 hide>>
+<<portrait 점장 normal>>
 점장: 어이, 우리 예쁜 조카! 일은 잘 끝냈니?
 <<portrait 주인공 smile>>
 주인공: 네! 전부 정리했어요.
-<<portrait 주인공 hide>>
+<<portrait 점장 normal>>
 점장: 하하! 역시 믿을 건 우리 조카밖에 없다니까!
 <<portrait 주인공 smile>>
 주인공: 그럼 이제 시급 올려 주시는 거죠?
-<<portrait 주인공 hide>>
+<<portrait 점장 smirk>>
 점장: 아~ 그거? 요즘 경기가 영 좋지 않아서 말이야...
 <<portrait 주인공 normal>>
 주인공: 저번에도 그렇게 말씀하셨잖아요.
-<<portrait 주인공 hide>>
+<<portrait 점장 smirk>>
 점장: 에이, 가족끼리 섭섭하게 왜 그래. 그건 다음에 이야기하자꾸나~ 수고했다!
 // 부들부들 — 분노 연출
 <<portrait 주인공 sad>>
@@ -123,7 +124,7 @@ title: Ending
 주인공: 아, 그러고 보니 나 퇴근했지?
 <<sfx ringback>>
 <<hold 5.8>>
-<<portrait 주인공 hide>>
+<<portrait 점장 sad>>
 점장: 얘야!! 백화점에 대체 무슨 일이—
 <<portrait 주인공 smile>>
 주인공: 고모부는 백화점 운영이라는 막중한 책임이 있잖아요?

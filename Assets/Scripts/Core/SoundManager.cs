@@ -16,7 +16,7 @@ namespace BeforeJam.Core
     /// 씬이 바뀌어도 사는 소리 관리자. 실행 때 스스로 만들어진다(씬에 두지 않는다).
     /// 배경음: PlayBgm(clip) — 같은 곡이면 잇고, 다른 곡이면 짧게 넘긴다(DOTween, unscaled).
     /// 효과음: PlaySfx(clip).
-    /// 볼륨: SetVolume(channel, 0~1) — PlayerPrefs에 저장하고 켤 때 읽는다.
+    /// 볼륨: SetVolume(channel, 0~1) — 저장하지 않는다. 저장되는 소리 크기 설정은 GameSettings(설정 창)에 있다.
     /// 믹서(Resources/Audio/GameMixer, 노출 매개변수 MasterVolume, BGMVolume, SFXVolume)가 있으면 dB로 넣고,
     /// 없으면 AudioSource 볼륨으로 Master, BGM, SFX를 나눈다.
     /// </summary>
@@ -27,7 +27,6 @@ namespace BeforeJam.Core
         public const string MasterParam = "MasterVolume";
         public const string BgmParam = "BGMVolume";
         public const string SfxParam = "SFXVolume";
-        const string PrefsPrefix = "sound.volume.";
 
         static SoundManager instance;
         static bool quitting;
@@ -387,7 +386,7 @@ namespace BeforeJam.Core
             }
         }
 
-        /// <summary>볼륨(0~1)을 넣고 PlayerPrefs에 적는다. 디스크에 쓰는 것은 SaveVolumes 또는 끌 때다.</summary>
+        /// <summary>볼륨(0~1)을 넣는다. 저장하지 않는다(저장되는 설정은 GameSettings).</summary>
         public static void SetVolume(SoundChannel channel, float volume)
         {
             var m = Instance;
@@ -411,11 +410,6 @@ namespace BeforeJam.Core
         public static void SaveVolumes()
         {
             PlayerPrefs.Save();
-        }
-
-        static string PrefsKey(SoundChannel channel)
-        {
-            return "sound.volume." + channel; // 예전 키 이름. 지금은 읽지도 쓰지도 않는다.
         }
 
         /// <summary>0~1을 dB로: 0은 minDb, 1은 0 dB.</summary>
