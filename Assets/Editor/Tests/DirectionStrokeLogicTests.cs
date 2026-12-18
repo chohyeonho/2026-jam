@@ -48,6 +48,33 @@ public class DirectionStrokeLogicTests
     }
 
     [Test]
+    public void CombedStroke_BendsWithFieldAtItsMiddle()
+    {
+        // 뿌리에서 10도 떨어진 축 둘레를 도는 장: 획 길이 안에서 방향이 눈에 띄게 돈다.
+        Vector3 axis = Quaternion.AngleAxis(10f, Vector3.forward) * Vector3.right;
+        int reads = 0;
+        System.Func<Vector3, Vector3> tight = p => { reads++; return Vector3.Cross(axis, p); };
+        var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];
+        int count = DirectionStrokeLogic.Build(3, Vector3.right, 0f, tight, null, nodes, 0);
+        Assert.AreEqual(DirectionStrokeLogic.TrunkNodes, count);
+        // 장은 획당 두 번만 읽는다(뿌리와 가운데).
+        Assert.AreEqual(2, reads);
+        int mid = DirectionStrokeLogic.MidNode;
+        Vector3 first = (nodes[1] - nodes[0]).normalized;
+        Vector3 after = (nodes[mid + 1] - nodes[mid]).normalized;
+        Vector3 flow = Vector3.Cross(axis, nodes[mid].normalized).normalized;
+        // 뒤 절반은 가운데 자리의 장을 따르고, 앞 절반과는 방향이 다르다(곧은 획이 아니다).
+        Assert.Greater(Vector3.Dot(after, flow), 0.98f);
+        Assert.Greater(Vector3.Angle(first, after), 3f);
+        Assert.Greater(Vector3.Dot(after, flow), Vector3.Dot(first, flow));
+
+        // 뒤섞인 획(m = 1)은 장을 뿌리에서 한 번만 읽는다.
+        reads = 0;
+        DirectionStrokeLogic.Build(3, Vector3.right, 1f, tight, null, nodes, 0);
+        Assert.AreEqual(1, reads);
+    }
+
+    [Test]
     public void MessyNeighbours_PointDifferentWays()
     {
         var nodes = new Vector3[DirectionStrokeLogic.NodesPerStroke];

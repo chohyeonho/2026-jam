@@ -1,8 +1,9 @@
 // 방향 획의 셈(순수 함수). 방향 획은 점 결 털 위에 얹는 가늘고 짧은 픽셀 획으로, 털이 어디로 휘었는지를 읽히게 한다.
 // 획마다 헝클어짐 m을 가진다. m = 1이면 빗지 않아 뒤섞인 획(더 짧고, 장 방향에서 제각각 돌아가 있고, 가운데서 한 번 꺾이고, 끝이 들려 윤곽에서 한두 칸 나온다),
-// m = 0이면 빗어 가지런한 획(뿌리의 장 방향으로 곧게 누운 조금 더 긴 획, 겉에 붙는다)이다. 사이 값은 각과 길이와 솟음을 부드럽게 섞는다.
+// m = 0이면 빗어 가지런한 획(장 방향으로 누워 털결을 따라 살짝 휘는 조금 더 긴 획, 겉에 붙는다)이다. 사이 값은 각과 길이와 솟음을 부드럽게 섞는다.
 // 처음의 장은 매끈한 맴돌이라 장만 따라 그리면 빗기 전에도 가지런해 보인다. 그래서 빗었는지를 획마다 따로 기억한다(Touch, TouchArc, Step).
-// 획이 짧아(0.14 이하) 장은 뿌리에서 한 번만 읽고, 뒤 마디는 그 방향을 그 자리 접평면에 눕혀 이어 간다. 털이 뾰족하게 솟는 지점에 아주 가까운 마디에서 선을 끝낸다.
+// 획이 짧아(0.14 이하) 장은 마디마다가 아니라 뿌리와 가운데 마디에서 두 번만 읽는다(뒤섞인 획 m = 1은 뿌리에서 한 번). 사이 마디는 앞 방향을 그 자리 접평면에 눕혀 이어 가고,
+// 가운데에서 읽은 장 쪽으로 뒤 절반을 빗은 만큼 꺾어, 빗은 획이 털결을 따라 살짝 휜다. 털이 뾰족하게 솟는 지점에 아주 가까운 마디에서 선을 끝낸다.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace BeforeJam.HairyBall
         public const int NodesPerStroke = TrunkNodes + BranchNodes;
         // 가지가 갈라져 나오는 줄기 마디.
         public const int BranchNode = 3;
+        // 장을 한 번 더 읽는 줄기 마디(획의 가운데). 이 마디 뒤의 방향을 그 자리의 장 쪽으로 꺾는다.
+        public const int MidNode = (TrunkNodes - 1) / 2;
         // 뒤섞인 획의 길이(구 반지름 1 기준, 가로 240칸 격자에서 두 칸에서 네 칸쯤). 가지런한 획보다 짧다.
         public const float MessyLengthMin = 0.05f;
         public const float MessyLengthMax = 0.09f;
@@ -102,7 +105,7 @@ namespace BeforeJam.HairyBall
         public static float Along(int node) => Mathf.Clamp01(node / (float)(TrunkNodes - 1));
 
         /// <summary>획 하나의 마디를 nodes[offset .. offset + NodesPerStroke)에 쓴다. 앞의 TrunkNodes개는 줄기(끝난 뒤의 마디는 마지막 마디와 같다),
-        /// 뒤의 BranchNodes개는 가지(없으면 두 마디가 같은 점)다. field는 단위 구 위 방향에서 장 벡터를 읽는 함수(뿌리에서 한 번만 부른다), zeros는 털이 뾰족하게 솟는 지점 목록(없으면 null)이다.
+        /// 뒤의 BranchNodes개는 가지(없으면 두 마디가 같은 점)다. field는 단위 구 위 방향에서 장 벡터를 읽는 함수(뿌리에서 한 번, 빗은 데가 있는 획 m < 1은 가운데 마디에서 한 번 더 부른다), zeros는 털이 뾰족하게 솟는 지점 목록(없으면 null)이다.
         /// 실제로 나아간 줄기 마디 수를 돌려준다.</summary>
         public static int Build(int stroke, Vector3 root, float m, Func<Vector3, Vector3> field, IReadOnlyList<Zero> zeros, Vector3[] nodes, int offset)
         {
@@ -133,6 +136,16 @@ namespace BeforeJam.HairyBall
                 // 앞 마디의 방향을 이 자리 접평면에 눕혀 이어 간다.
                 Vector3 carried = Vector3.ProjectOnPlane(dir, pos);
                 dir = carried.sqrMagnitude > 1e-10f ? carried.normalized : Fallback(pos);
+                // 가운데 마디에서 장을 한 번 더 읽어 뒤 절반을 그쪽으로 꺾는다. 빗은 만큼(1 - m)만 따라가니 빗은 획은 털결을 따라 살짝 휘고, 뒤섞인 획은 그대로다.
+                if (k == MidNode + 1 && m < 1f && field != null)
+                {
+                    Vector3 mid = Vector3.ProjectOnPlane(field(pos), pos);
+                    if (mid.sqrMagnitude > 1e-10f)
+                    {
+                        Vector3 bent = Vector3.ProjectOnPlane(Vector3.Slerp(dir, mid.normalized, 1f - m), pos);
+                        if (bent.sqrMagnitude > 1e-10f) dir = bent.normalized;
+                    }
+                }
                 // 헝클어진 만큼 장 방향에서 돌린다. 가운데 마디부터는 꺾임을 더한다.
                 float angle = (turn + (k > segments / 2 ? kink : 0f)) * m;
                 Vector3 d = Mathf.Abs(angle) > 1e-4f ? Quaternion.AngleAxis(angle, pos) * dir : dir;
