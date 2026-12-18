@@ -263,6 +263,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 - 남은 시간 경고: 빗기 시작한 뒤 남은 시간이 `timeWarnSeconds`(10초) 이하가 되면 막대의 채움이 평소 색과 붉은 주황(#D85D45) 사이를 부드럽게(코사인) 오간다. 초당 `timeWarnBlinkHz`(1번), 남은 `timeWarnFastSeconds`(3초)부터 `timeWarnFastBlinkHz`(2번)이다. 클리어하거나 0이 되면 멈춘다. 처음에는 색을 한 프레임에 바꾸고 켜질 때 막대를 1.1배로 튀게 했는데, 경박해 보인다는 말에 부드럽게 바꾸고 크기 변화(`timeWarnPulse`)는 0으로 두었다(2026-12-19). '시간' 글자는 흰색 그대로 둔다: 붉게 바꾸면 뒤 배경과 섞여 읽히지 않았다(같은 날 캡처). 셈은 `PlayerHealthLogic.IsWarning`, `WarnPhase`다.
 - 남은 시간 경고 소리: 경고 중 막대가 가장 붉어질 때마다(경고가 시작될 때와 깜빡임이 한 바퀴 돌 때) 째깍과 똑딱을 번갈아 한 번씩 낸다(`PlayerHealth`). 10초 동안 13번이다. 소리와 크기(0.8)는 `Assets/Resources/HairyBall/TimeWarnSoundSettings.asset`이다. 사용자가 2026-12-19 후보 아홉 가운데 「Tick Tock Clock 01」을 골랐다. 경고가 시작되면 배경음을 0.5초에 걸쳐 0.3배(약 -10 dB, `bgmDuck`, `bgmDuckSeconds`)로 줄이고 퍼즐 씬이 닫힐 때까지 그대로 둔다(`SoundManager.BgmDuck`, 설정의 볼륨과 따로 곱하는 배율). 1초 간격의 째깍이 곡의 박자와 맞지 않아 섞이면 어수선할 수 있다고 2026-12-19 사용자와 보았다.
 - 확인: `Assets/Editor/Tests/OneMinuteLimitTests.cs`와 `WarpHealthTests.cs`(EditMode).
+- 시작 전 안내(`Assets/Scripts/HairyBall/MinigameGuide.cs`): 미니게임이 열리면 화면 가운데 판(1920x1080 기준 1320x330, 잼 글꼴)에 안내 세 줄(삐죽 서는 점은 없앨 수 없으니 동그라미로 모은다, 느낌표의 뜻, 동그라미의 뜻)과 닫는 법을 띄운다. 왼쪽 클릭, Space, Enter로 닫힌다. 떠 있는 동안과 닫은 클릭을 놓을 때까지 붓이 빗지 않으므로(`HairyBallBrush.GuideBlocked`) 시간은 위 그대로 처음 빗은 순간부터 흐른다. 이번 실행에서 같은 판(같은 퍼즐 번호, 혼자 연 씬은 씬 이름)을 다시 열면 띄우지 않는다. 글과 값은 그 파일 한 곳에 있다. `HairyBallBootstrap`이 붙인다.
 - 끄기: 값 에셋의 `warpHealthEnabled`. 두 층 모두 `HairyBallBootstrap`이 붙이니 HairyBallSandbox와 BallCatSandbox에서 같이 돈다.
 
 ## 1층과 2층 고양이

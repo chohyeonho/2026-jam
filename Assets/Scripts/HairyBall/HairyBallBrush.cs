@@ -27,6 +27,8 @@ namespace BeforeJam.HairyBall
         public HairyBallSettings Settings => settings;
         /// <summary>켜면 왼쪽 끌기가 털을 빗지 않는다. 꼬리를 잡아 당기는 동안(TailPullLayer) 켠다. Stroke를 직접 부르는 것은 막지 않는다.</summary>
         public bool InputBlocked { get; set; }
+        /// <summary>켜면 왼쪽 끌기가 털을 빗지 않는다. 미니게임 직전 안내(MinigameGuide)가 떠 있는 동안과 그 안내를 닫은 클릭을 놓을 때까지 켠다. InputBlocked와 따로라 꼬리 당기기가 이 값을 덮지 않는다.</summary>
+        public bool GuideBlocked { get; set; }
 
         public void Init(SphereField field, HairyBallSettings settings, SphereCollider sphereCollider, Camera viewCamera)
         {
@@ -41,7 +43,7 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
-            if (InputBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
+            if (InputBlocked || GuideBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
                 dragging = false;
                 return;
