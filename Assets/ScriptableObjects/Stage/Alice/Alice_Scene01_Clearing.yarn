@@ -1,0 +1,106 @@
+title: Alice_001_A
+tags: alice-001
+position: 0,0
+---
+// #001 공터, A 떨어진 것들. 꼴은 브랜치와 병목이다: A, B, C에서 갈라졌다가 D에서 모인다.
+// 플롯: DJ/tmp/orders/nst-3f57ea23d5a1/alice_clearing_plot.md, 근거: DJ/.wiki/앨리스/output/reports/1213_앨리스 트와인 스토리 쓰는 법.md
+// 대사의 작가는 현호님이다. #draft 가 붙은 줄은 자리 표시 문장이라 현호님이 바꿀 줄이다.
+// 선택지 태그: #fall 은 과녁식 선택 모듈이 떨어지는 과녁으로 보인다, #watch 는 그 가운데 시계다.
+// 되돌아오는 선택지의 <<once>> 는 Yarn이 스스로 두는 bool 변수로 한 번 고른 뒤 빠지게 한다.
+// 변수: $tried_return 하나. 앨리스가 시계를 돌려주려 했는가.
+<<declare $tried_return = false>>
+<<background clearing>>
+<<portrait Alice normal>>
+<<once>>
+    굴 아래 공터. 늘 6시의 어스름이다. #draft
+    위에서 물건이 떨어진다. 앨리스는 늘 하던 대로 줍는다. #draft
+<<endonce>>
+째깍.
+-> 잼 병을 줍는다 <<once>> #fall #draft
+    앨리스는 잼 병을 늘 모으던 자리에 둔다. #draft
+    째깍. 소리가 한 번 더 커진다. #draft
+    <<jump Alice_001_A>>
+-> 'DRINK ME' 병을 줍는다 <<once>> #fall #draft
+    앨리스는 'DRINK ME' 병을 늘 모으던 자리에 둔다. #draft
+    째깍. 소리가 한 번 더 커진다. #draft
+    <<jump Alice_001_A>>
+-> 째깍거리는 것을 줍는다 #fall #watch #draft
+    <<jump Alice_001_B>>
+===
+title: Alice_001_B
+tags: alice-001
+position: 0,300
+---
+// B 시계. 시계 창이 여기서 처음 뜬다.
+회중시계다. 바늘이 6시가 아닌 곳을 가리킨다. #draft
+<<show_window clock>>
+째깍. 째깍.
+이 나라에서 처음 듣는 소리다.
+<<jump Alice_001_C>>
+===
+title: Alice_001_C
+tags: alice-001
+position: 0,550
+---
+// C 흰 토끼. 선택지는 대화창 안에서 움직이는 과녁이다. #vanish 는 맞혀도 대답 없이 사라지는 과녁이다.
+// 제한 시간(시계 창 바늘 한 바퀴) 안에 못 맞히면 Assets/Scripts/Bootstrap/AliceSampleBootstrap.cs 가 Alice_001_A 처음으로 돌린다.
+<<portrait WhiteRabbit normal>>
+<<aim_shake 1.5>>
+<<once>>
+    흰토끼: 늦었어! 늦었어!
+    흰토끼: 그 시계는 내 거야. 돌려 줘. #draft
+<<endonce>>
+-> 돌려준다 #draft
+    <<jump Alice_001_C1>>
+-> 주머니에 숨긴다 #draft
+    <<jump Alice_001_C2>>
+-> 위는 어떤 곳이에요? <<once>> #vanish #draft
+    흰토끼: 늦었어, 늦었어.
+    토끼는 대답하지 않는다. #draft
+    <<aim_shake 2.5>>
+    <<jump Alice_001_C>>
+===
+title: Alice_001_C1
+tags: alice-001
+position: -250,850
+---
+// C1 다시 떨어짐. 돌려주려 했다.
+흰토끼가 시계를 낚아채 굴로 뛰어오른다. #draft
+흰토끼: 늦었어!
+서두르다 시계가 다시 떨어져 앨리스 발치로 굴러온다. #draft
+토끼는 돌아보지 않는다. 위에서 떨어진 것은 또 떨어진다. #draft
+<<set $tried_return to true>>
+<<portrait WhiteRabbit hide>>
+<<jump Alice_001_D>>
+===
+title: Alice_001_C2
+tags: alice-001
+position: 250,850
+---
+// C2 숨김. 숨겼다.
+앨리스: 아무것도 못 봤어요. #draft
+주머니에서 째깍 소리가 새어 나온다. #draft
+흰토끼: 늦었어!
+토끼는 귀를 세웠다가 굴로 달려간다. #draft
+<<set $tried_return to false>>
+<<portrait WhiteRabbit hide>>
+<<jump Alice_001_D>>
+===
+title: Alice_001_D
+tags: alice-001
+position: 0,1150
+---
+// D 6시 종(병목). 모든 길이 여기서 만난다. 끝 한 줄만 $tried_return 으로 갈린다.
+// 장면이 정한 것: $tried_return. 참은 재판의 '시간을 훔쳤다'와, 거짓은 다과회의 '보인다, 숨긴다'와 나중에 맞물린다.
+// 대본이 끝나면 AliceSampleBootstrap 이 '다과회로 이어짐' 끝 화면을 알린다.
+<<aim_shake 1>>
+식탁 쪽에서 6시 종이 울린다. #draft
+늘 그렇듯 6시다. 시계 창의 바늘만 6시가 아니다. #draft
+앨리스는 시계를 주머니에 넣고 식탁으로 간다. #draft
+<<portrait Alice hide>>
+<<if $tried_return>>
+    앨리스는 시계를 돌려주려 했던 것을 기억한다. #draft
+<<else>>
+    앨리스는 처음으로 무언가를 숨겼다는 것을 안다. #draft
+<<endif>>
+===
