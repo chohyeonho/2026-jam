@@ -597,7 +597,8 @@ namespace BeforeJam.VN
 
             gameOverLeft = false;
             await ScreenFade.Instance.FadeOut();
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order);
+            Sprite backdrop = settings != null ? settings.GameOverBackground : null;
+            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
             Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
@@ -648,7 +649,9 @@ namespace BeforeJam.VN
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
-        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f)
+        // backdrop이 있으면 바탕색과 그림 사이에 그것을 비율을 지킨 채 화면 꽉 차게 깐다(넘치는 쪽은 가운데 기준으로 잘림).
+        void BuildEndingScreen(Sprite sprite, string text, Color backColor, int order, bool fill = false, float keepY = 0.5f,
+            Sprite backdrop = null)
         {
             var root = new GameObject("Ending Screen", typeof(RectTransform));
             root.transform.SetParent(transform, false);
@@ -665,6 +668,14 @@ namespace BeforeJam.VN
 
             Image back = AddFullScreen<Image>(root.transform, "Background");
             back.color = backColor; // 아래 대화창을 가리고 누르지 못하게 한다.
+
+            if (backdrop != null)
+            {
+                Image under = AddFullScreen<Image>(root.transform, "Backdrop");
+                under.sprite = backdrop;
+                under.raycastTarget = false;
+                CoverScreen(under, backdrop, false);
+            }
 
             if (sprite != null)
             {
