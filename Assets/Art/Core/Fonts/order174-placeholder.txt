@@ -1,1 +1,0 @@
-temp: 주문 174 cherry-pick 때 git이 이 폴더를 Assets/Scenes로 옮겨진 것으로 짐작하지 않게 두는 자리표시. 글꼴 커밋에서 지운다.
