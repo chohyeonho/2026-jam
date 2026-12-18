@@ -122,6 +122,208 @@ public class TailSnapShots
         Append("shot " + name + ": exists " + File.Exists(Shot(name)) + " frame " + Time.frameCount + " unscaled " + Time.unscaledTime.ToString("0.000") + " Screen " + Screen.width + "x" + Screen.height);
     }
 
+    // second try: the tail inside the screen, pulled along the way it points, four shots.
+    static float Margin(Vector2 p)
+    {
+        return Mathf.Min(Mathf.Min(p.x, p.y), Mathf.Min(Screen.width - p.x, Screen.height - p.y));
+    }
+
+    static float BallPx(Camera cam, Transform ball)
+    {
+        Vector2 c = cam.WorldToScreenPoint(ball.position);
+        return ((Vector2)cam.WorldToScreenPoint(ball.position + cam.transform.up * Mathf.Abs(ball.lossyScale.x)) - c).magnitude;
+    }
+
+    static float RoomAlong(Vector2 from, Vector2 dir, float pad)
+    {
+        float t = 100000f;
+        if (dir.x > 1e-4f) t = Mathf.Min(t, (Screen.width - pad - from.x) / dir.x);
+        if (dir.x < -1e-4f) t = Mathf.Min(t, (from.x - pad) / -dir.x);
+        if (dir.y > 1e-4f) t = Mathf.Min(t, (Screen.height - pad - from.y) / dir.y);
+        if (dir.y < -1e-4f) t = Mathf.Min(t, (from.y - pad) / -dir.y);
+        return t;
+    }
+
+    // every bool, float or int member of the goal with 'finish' in its name: shows whether the closing flow (1 s after the pull) began
+    static string Finish(HairyBallGoal goal)
+    {
+        string text = "";
+        try
+        {
+            foreach (FieldInfo f in goal.GetType().GetFields(Any))
+            {
+                if (f.Name.IndexOf("finish", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (f.FieldType != typeof(bool) && f.FieldType != typeof(float) && f.FieldType != typeof(int)) continue;
+                text += " " + f.Name + "=" + f.GetValue(goal);
+            }
+            foreach (PropertyInfo p in goal.GetType().GetProperties(Any))
+            {
+                if (p.Name.IndexOf("finish", StringComparison.OrdinalIgnoreCase) < 0 || !p.CanRead || p.GetIndexParameters().Length > 0) continue;
+                if (p.PropertyType != typeof(bool) && p.PropertyType != typeof(float) && p.PropertyType != typeof(int)) continue;
+                text += " " + p.Name + "=" + p.GetValue(goal, null);
+            }
+        }
+        catch (Exception e) { text += " ? " + e.Message; }
+        return text;
+    }
+
+    static string Line(HairyBallGoal goal, TailPullLayer layer, Vector2 restTip)
+    {
+        layer.TryGetTailOnScreen(out Vector2 root, out Vector2 tip);
+        return "Pulled " + layer.Pulled.ToString("0.000") + " IsOut " + layer.IsOut + " IsGrabbing " + layer.IsGrabbing + " IsCleared(100%) " + goal.IsCleared
+            + " | tip " + tip.ToString("0.0") + " (to the nearest edge px " + Margin(tip).ToString("0.0") + ") | root " + root.ToString("0.0") + " | root to tip px " + (tip - root).magnitude.ToString("0.0")
+            + " | tip from rest px " + (tip - restTip).magnitude.ToString("0.0")
+            + " | burst " + (layer.Burst != null ? (layer.Burst.gameObject.activeInHierarchy ? "shown" : "hidden") : "none")
+            + " | goal enabled " + goal.enabled + " finish:" + Finish(goal) + " | errors " + errors;
+    }
+
+    // the wheel's distance, by name: float fields of OrbitCamera with 'distance' or 'zoom' in the name are multiplied (the player's wheel does the same)
+    static string Zoom(OrbitCamera orbit, float factor)
+    {
+        string text = "";
+        foreach (FieldInfo f in orbit.GetType().GetFields(Any))
+        {
+            if (f.FieldType != typeof(float)) continue;
+            string n = f.Name.ToLowerInvariant();
+            if (!n.Contains("distance") && !n.Contains("zoom")) continue;
+            float v = (float)f.GetValue(orbit);
+            bool skip = n.Contains("min") || n.Contains("speed") || n.Contains("step") || n.Contains("sens") || n.Contains("default") || n.Contains("scale") || n.Contains("grow");
+            if (skip) { text += " " + f.Name + "=" + v.ToString("0.000") + "(kept)"; continue; }
+            f.SetValue(orbit, v * factor);
+            text += " " + f.Name + " " + v.ToString("0.000") + "->" + (v * factor).ToString("0.000");
+        }
+        return text;
+    }
+
+    // the tail's spot to the left and a little up on the ball, a little toward the camera
+    static IEnumerator Pose(OrbitCamera orbit, BallCatParts parts, Camera cam, Transform ball)
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            Vector3 toCam = (cam.transform.position - ball.position).normalized;
+            Vector3 side = (-cam.transform.right * 0.95f + cam.transform.up * 0.31f).normalized;
+            Vector3 want = (side * 0.968f + toCam * 0.25f).normalized;
+            orbit.SetTurn(Quaternion.FromToRotation(parts.TailDirectionWorld, want) * orbit.Target.rotation);
+            yield return Frames(45);
+        }
+    }
+
+    static IEnumerator Body(HairyBallGoal goal, BallCatParts parts, TailPullLayer layer, OrbitCamera orbit, Camera cam, HairyBallSettings settings, Transform ball, float thresholdPx)
+    {
+        float band = Mathf.Min(Screen.width, Screen.height) * (settings != null ? settings.tailPullEdgeShare : 0.03f);
+        float pad = band + 10f;
+        yield return Pose(orbit, parts, cam, ball);
+        Vector2 root = Vector2.zero, restTip = Vector2.zero, dir = Vector2.left, grab = Vector2.zero;
+        for (int z = 0; z < 5; z++)
+        {
+            bool has = layer.TryGetTailOnScreen(out root, out restTip);
+            dir = (restTip - root).sqrMagnitude > 1f ? (restTip - root).normalized : Vector2.left;
+            grab = Vector2.Lerp(root, restTip, 0.3f);
+            float room = RoomAlong(grab, dir, pad);
+            bool ok = has && Margin(restTip) > 300f && room > thresholdPx * 1.12f;
+            Append("pose " + z + ": tail on screen " + has + " ball centre " + ((Vector2)cam.WorldToScreenPoint(ball.position)).ToString("0.0") + " ball radius px " + BallPx(cam, ball).ToString("0.0")
+                + " | root " + root.ToString("0.0") + " rest tip " + restTip.ToString("0.0") + " (tip to the nearest edge px " + Margin(restTip).ToString("0.0") + ") | tail's way on screen " + dir.ToString("0.00")
+                + " | room along it from the grab to the edge band px " + room.ToString("0.0") + " (needs " + thresholdPx.ToString("0.0") + ") edge band px " + band.ToString("0.0") + " | fits " + ok);
+            if (ok || z == 4) break;
+            float before = BallPx(cam, ball);
+            Append("  does not fit by turning alone (the cat fills the screen at 100%): the wheel's distance x1.3:" + Zoom(orbit, 1.3f));
+            yield return Frames(40);
+            float after = BallPx(cam, ball);
+            if (after > before * 1.02f)
+            {
+                Append("  the ball grew (" + before.ToString("0.0") + " -> " + after.ToString("0.0") + "): the other way:" + Zoom(orbit, 1f / 1.69f));
+                yield return Frames(40);
+            }
+            else if (after > before * 0.98f)
+            {
+                Append("  ZOOM HAD NO EFFECT (ball radius px " + before.ToString("0.0") + " -> " + after.ToString("0.0") + "): going on as it is");
+                break;
+            }
+            yield return Pose(orbit, parts, cam, ball);
+        }
+        yield return Frames(30);
+        layer.TryGetTailOnScreen(out root, out restTip);
+        dir = (restTip - root).sqrMagnitude > 1f ? (restTip - root).normalized : Vector2.left;
+        grab = Vector2.Lerp(root, restTip, 0.3f);
+        Append("rest: " + Line(goal, layer, restTip));
+
+        // (4) pulled about half, then let go: no clear, the tail back at its place
+        bool grabbed = layer.Begin(grab);
+        Append("under-pull grab: grabbed " + grabbed + " at " + grab.ToString("0.0") + " way " + dir.ToString("0.00"));
+        Vector2 pointer = grab;
+        bool popped = false;
+        int step = 0;
+        for (; step < 400 && !popped && layer.Pulled < 0.5f; step++)
+        {
+            pointer = grab + dir * ((step + 1) * 6f);
+            popped = layer.Drag(pointer);
+            yield return NextFrame();
+        }
+        Append("under-pull held: pointer " + pointer.ToString("0.0") + " (to the nearest edge px " + Margin(pointer).ToString("0.0") + ") popped " + popped + " | " + Line(goal, layer, restTip));
+        layer.End();
+        float at = Time.unscaledTime;
+        while (Time.unscaledTime - at < 0.7f)
+        {
+            yield return NextFrame();
+            Append("  let go +" + (Time.unscaledTime - at).ToString("0.000") + "s | " + Line(goal, layer, restTip));
+        }
+        yield return Take("덜당김_놓음", "let go at Pulled about 0.5, +" + (Time.unscaledTime - at).ToString("0.000") + "s | " + Line(goal, layer, restTip), layer, false, pointer);
+        while (Time.unscaledTime - at < 1.5f) yield return NextFrame();
+        Append("under-pull, 1.5 s after letting go: " + Line(goal, layer, restTip));
+
+        // (1) pulled to about 0.9 of the distance, not yet enough
+        layer.TryGetTailOnScreen(out root, out restTip);
+        dir = (restTip - root).sqrMagnitude > 1f ? (restTip - root).normalized : dir;
+        grab = Vector2.Lerp(root, restTip, 0.3f);
+        grabbed = layer.Begin(grab);
+        Append("grab: grabbed " + grabbed + " at " + grab.ToString("0.0") + " way " + dir.ToString("0.00") + " | " + Line(goal, layer, restTip));
+        pointer = grab;
+        popped = false;
+        for (step = 0; step < 400 && !popped && layer.Pulled < 0.9f; step++)
+        {
+            pointer = grab + dir * ((step + 1) * 6f);
+            popped = layer.Drag(pointer);
+            yield return NextFrame();
+        }
+        for (int i = 0; i < 6 && !popped; i++)
+        {
+            popped = layer.Drag(pointer);
+            yield return NextFrame();
+        }
+        yield return Take("당김", "pointer " + pointer.ToString("0.0") + " (to the nearest edge px " + Margin(pointer).ToString("0.0") + ") popped " + popped + " | " + Line(goal, layer, restTip), layer, !popped, pointer);
+
+        // (2)(3) on until the pull is enough, then the way back
+        for (; step < 800 && !popped; step++)
+        {
+            pointer = grab + dir * ((step + 1) * 6f);
+            popped = layer.Drag(pointer);
+            if (!popped) yield return NextFrame();
+        }
+        at = Time.unscaledTime;
+        int atFrame = Time.frameCount;
+        Append("enough: popped " + popped + " pointer " + pointer.ToString("0.0") + " (from the grab px " + (pointer - grab).magnitude.ToString("0.0") + ", to the nearest edge px " + Margin(pointer).ToString("0.0") + ") | " + Line(goal, layer, restTip));
+        bool tookPast = false, tookStill = false;
+        for (int i = 0; i < 2000 && Time.unscaledTime - at < 1.6f; i++)
+        {
+            yield return NextFrame();
+            float since = Time.unscaledTime - at;
+            Append("  +" + since.ToString("0.000") + "s frame " + (Time.frameCount - atFrame) + " | " + Line(goal, layer, restTip));
+            if (!tookPast && since >= 0.12f)
+            {
+                tookPast = true;
+                yield return Take("지나침", "since enough " + since.ToString("0.000") + "s | " + Line(goal, layer, restTip), layer, false, pointer);
+            }
+            else if (!tookStill && since >= 0.7f)
+            {
+                tookStill = true;
+                yield return Take("멎음", "since enough " + since.ToString("0.000") + "s | " + Line(goal, layer, restTip), layer, false, pointer);
+            }
+        }
+        layer.End();
+        yield return Frames(10);
+        Append("end: " + Line(goal, layer, restTip));
+    }
+
     [UnityTest]
     public IEnumerator Shots()
     {
@@ -180,7 +382,9 @@ public class TailSnapShots
             yield return Frames(60);
             Append("cleared: by bot " + byBot + " IsCleared " + goal.IsCleared + " progress " + (goal.Progress * 100f).ToString("0.0") + "% layer.IsActive " + layer.IsActive);
 
-            // turn the ball so the tail's spot is at the right edge of the ball on the screen, a little toward the camera
+            yield return Body(goal, parts, layer, orbit, cam, settings, ball, thresholdPx);
+#if false
+            // (first try, kept unused) turn the ball so the tail's spot is at the right edge of the ball on the screen, a little toward the camera
             for (int k = 0; k < 2; k++)
             {
                 Vector3 toCam = (cam.transform.position - ball.position).normalized;
@@ -252,6 +456,7 @@ public class TailSnapShots
             layer.End();
             yield return Frames(10);
             Append("end: " + State(goal, parts, layer, restTip, pulledTip));
+#endif
         }
         Application.logMessageReceived -= OnLog;
         Append("errors logged in play: " + errors);
