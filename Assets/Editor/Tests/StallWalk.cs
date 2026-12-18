@@ -349,6 +349,12 @@ public class StallWalk
         shotTaken = false;
         try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
         Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " StallWalk");
+        // 옛 판(c585cc8) 대본에는 '뚜르르' 줄이 없다. 있으면 확인 묶음이 develop 에 합친 판이라 옛 판이 아니므로 실패시켜 홀로 다시 돌게 한다.
+        if (File.ReadAllText("Assets/Dialogue/VNMain.yarn").Contains("뚜르르"))
+        {
+            Append("옛 판 아님: 대본에 '뚜르르' 줄이 있다 (develop 에 합친 판)");
+            Assert.Fail("옛 판 아님: develop 에 합친 판이다");
+        }
         PlayerPrefs.DeleteKey(VnContinue.Key);
         PlayerPrefs.Save();
         EditorSceneManager.OpenScene(ScenePath);
