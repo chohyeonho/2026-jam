@@ -274,7 +274,7 @@ SOFTWARE.
 
 ## Freesound 별똥별 소리
 
-2026-12-19 Freesound에서 받았다. 라이선스는 둘 다 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 `MeteorSoundSettings`(별똥별이 날아올 때와 닿을 때)다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다. 가공(ffmpeg 8.1.1)한 뒤 가장 큰 소리를 -6 dB에 맞추고 Ogg Vorbis(품질 6)로 담았으며 태그를 뗐다. 가져오기 설정은 `timeWarnTick.ogg.meta`를 따랐다.
+2026-12-19 Freesound에서 받았다. 라이선스는 둘 다 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 `MeteorSoundSettings`(별똥별이 날아올 때와 닿을 때)다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다. 가공(ffmpeg 8.1.1)한 뒤 가장 큰 소리를 맞추고(날아오는 소리 -6 dB, 닿는 소리 -1 dB) Ogg Vorbis(품질 6)로 담았으며 태그를 뗐다. 가져오기 설정은 `timeWarnTick.ogg.meta`를 따랐다.
 
 - `Assets/Audio/Stage/HairyBall/meteorFly.ogg`
   - 원본: 「Shooting Star 4」, 지은이 plasterbrain, https://freesound.org/people/plasterbrain/sounds/351810/
@@ -283,4 +283,4 @@ SOFTWARE.
 - `Assets/Audio/Stage/HairyBall/meteorLand.ogg`
   - 원본: 「Cartoon Boink」, 지은이 Qvantor, https://freesound.org/people/Qvantor/sounds/882275/
   - 받은 파일: `882275_19512113-hq.mp3`(미리듣기), 16,512바이트, SHA-256 7b3ee998541df5622937ba2dda04b9faa29cebf1f33471b6a27dd72e47edf165
-  - 가공: 끝 0.1초(0.55초부터)를 줄여 껐다. 4.5 dB 키움.
+  - 가공: 끝 0.1초(0.55초부터)를 줄여 껐다. 14 dB 키우고 리미터(alimiter, 한계 -1 dB, attack 1 ms, release 30 ms)로 봉우리를 눌렀다.
