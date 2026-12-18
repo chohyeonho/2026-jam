@@ -222,6 +222,7 @@ public class CombSpillLogicTests
             + " (spill off: farFirst=" + farFirstOff.ToString("F4") + " nearFirst=" + nearFirstOff.ToString("F4") + ")";
         TestContext.WriteLine(values);
         Debug.Log(values);
+        Assert.Fail(values);
         Assert.Greater(farFirst, nearFirst + 0.05f, values);
         Assert.Greater(farFirst - nearFirst, farFirstOff - nearFirstOff, values);
     }
