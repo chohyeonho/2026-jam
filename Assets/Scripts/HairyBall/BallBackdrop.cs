@@ -1,6 +1,7 @@
 // 털난 공 무대의 배경 판: 방 그림 한 장을 자기 재질로 그리는 사각형 하나.
 // 공의 자식이 아니고 카메라 앞 먼 곳에 카메라를 마주 보게 놓여, 공을 돌려도 화면에 고정되어 있다.
-// 그림 비율을 지키며 화면을 가득 채우고(넘치는 쪽은 잘린다), 카메라가 그리기 바로 전에 자리와 크기를 다시 맞춘다.
+// 판은 화면을 꼭 덮고, 그림은 늘이지 않고 그 안에 다 들어오게 놓인다(화면이 그림보다 넓으면 그림의 세로가 화면 세로를 채운다).
+// 그림 밖으로 남는 곳은 셰이더가 backdropDarkColor로 채운다. 카메라가 그리기 바로 전에 자리와 크기를 다시 맞춘다.
 // 재질은 값 에셋의 backdropMaterial을 복사해 쓰고, 그림은 재질의 _MainTex 칸에 넣는다. 그 재질의 셰이더만 바꾸면 그림을 휘게 할 수 있다.
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -16,13 +17,12 @@ namespace BeforeJam.HairyBall
 
         static readonly int MainTexId = Shader.PropertyToID(TextureProperty);
         static readonly int DarkColorId = Shader.PropertyToID("_DarkColor");
-        static readonly int LightColorId = Shader.PropertyToID("_LightColor");
-        static readonly int LineColorId = Shader.PropertyToID("_LineColor");
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
-        static readonly int LineSpreadId = Shader.PropertyToID("_LineSpread");
+        static readonly int KeepColorId = Shader.PropertyToID("_KeepColor");
 
         HairyBallSettings settings;
         Camera viewCamera;
+        bool hdrAtStart;
         Material material;
         Mesh mesh;
 
@@ -53,6 +53,7 @@ namespace BeforeJam.HairyBall
             var backdrop = go.AddComponent<BallBackdrop>();
             backdrop.settings = settings;
             backdrop.viewCamera = camera;
+            backdrop.hdrAtStart = camera.allowHDR;
             backdrop.material = made;
             backdrop.mesh = QuadMesh();
             go.AddComponent<MeshFilter>().sharedMesh = backdrop.mesh;
@@ -94,13 +95,14 @@ namespace BeforeJam.HairyBall
             if (material == null || settings == null) return;
             material.SetTexture(MainTexId, settings.backdropTexture);
             material.SetColor(DarkColorId, settings.backdropDarkColor);
-            material.SetColor(LightColorId, settings.backdropLightColor);
-            material.SetColor(LineColorId, settings.backdropLineColor);
             material.SetFloat(StrengthId, settings.backdropStrength);
-            material.SetFloat(LineSpreadId, settings.backdropLineSpread);
+            // 켜면 배경 판이 알파 0을 남겨, 픽셀 처리(HairyBallPixelCells)가 배경뿐인 칸의 팔레트 맞춤을 건너뛴다.
+            material.SetFloat(KeepColorId, settings.backdropKeepsColor ? 1f : 0f);
+            // 알파가 픽셀 처리까지 가려면 카메라 그림에 알파 칸이 있어야 한다. HDR 그림(B10G11R11)에는 없어, 켜 둔 동안 이 카메라만 HDR을 끈다.
+            if (viewCamera != null) viewCamera.allowHDR = settings.backdropKeepsColor ? false : hdrAtStart;
         }
 
-        // 카메라 앞 backdropDistance에, 화면을 가득 덮는 크기로 놓는다.
+        // 카메라 앞 backdropDistance에, 화면을 꼭 덮는 크기로 놓고, 그림이 판 안에 놓일 자리(_MainTex_ST)를 넣는다.
         void Place()
         {
             if (viewCamera == null || settings == null || settings.backdropTexture == null) return;
@@ -110,23 +112,34 @@ namespace BeforeJam.HairyBall
                 : 2f * distance * Mathf.Tan(viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float viewWidth = viewHeight * viewCamera.aspect;
             Texture texture = settings.backdropTexture;
-            Vector2 size = CoverSize(viewWidth, viewHeight, (float)texture.width / Mathf.Max(1, texture.height));
-            Vector2 anchor = settings.backdropAnchor;
-            float offsetX = (0.5f - Mathf.Clamp01(anchor.x)) * (size.x - viewWidth);
-            float offsetY = (0.5f - Mathf.Clamp01(anchor.y)) * (size.y - viewHeight);
+            float pictureAspect = (float)texture.width / Mathf.Max(1, texture.height);
+            Vector4 st = PictureUv(viewWidth / Mathf.Max(viewHeight, 0.0001f), pictureAspect, settings.backdropAnchor);
+            if (material != null)
+            {
+                material.SetTextureScale(MainTexId, new Vector2(st.x, st.y));
+                material.SetTextureOffset(MainTexId, new Vector2(st.z, st.w));
+            }
             Transform cam = viewCamera.transform;
-            transform.SetPositionAndRotation(
-                cam.position + cam.forward * distance + cam.right * offsetX + cam.up * offsetY,
-                cam.rotation);
-            transform.localScale = new Vector3(size.x, size.y, 1f);
+            transform.SetPositionAndRotation(cam.position + cam.forward * distance, cam.rotation);
+            transform.localScale = new Vector3(viewWidth, viewHeight, 1f);
         }
 
-        /// <summary>그림 비율(가로/세로)을 지키며 보이는 넓이를 가득 덮는 가장 작은 판의 크기. 넘치는 쪽은 화면 밖으로 잘린다.</summary>
-        public static Vector2 CoverSize(float viewWidth, float viewHeight, float pictureAspect)
+        /// <summary>
+        /// 화면을 꼭 덮는 판의 좌표(0~1)를 그림 좌표로 옮기는 값: 그림 좌표 = 판 좌표 * xy + zw.
+        /// 그림은 비율(가로/세로)을 지키며 화면 안에 다 들어오는 가장 큰 크기다. 화면이 그림보다 넓으면 그림의 세로가 화면 세로를 채우고
+        /// 좌우가 남으며(x 배율이 1보다 크다), 좁으면 가로가 채우고 위아래가 남는다. 남는 곳의 그림 좌표는 0~1 밖이다.
+        /// anchor는 남는 쪽에서 그림을 둘 자리(0 왼쪽/아래, 0.5 가운데, 1 오른쪽/위)다.
+        /// </summary>
+        public static Vector4 PictureUv(float viewAspect, float pictureAspect, Vector2 anchor)
         {
-            if (pictureAspect <= 0f) return new Vector2(viewWidth, viewHeight);
-            float height = Mathf.Max(viewHeight, viewWidth / pictureAspect);
-            return new Vector2(height * pictureAspect, height);
+            if (viewAspect <= 0f || pictureAspect <= 0f) return new Vector4(1f, 1f, 0f, 0f);
+            float scaleX = Mathf.Max(1f, viewAspect / pictureAspect);
+            float scaleY = Mathf.Max(1f, pictureAspect / viewAspect);
+            return new Vector4(
+                scaleX,
+                scaleY,
+                Mathf.Clamp01(anchor.x) * (1f - scaleX),
+                Mathf.Clamp01(anchor.y) * (1f - scaleY));
         }
 
         static Mesh QuadMesh()
