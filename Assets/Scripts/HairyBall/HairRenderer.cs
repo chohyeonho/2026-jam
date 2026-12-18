@@ -22,7 +22,7 @@ namespace BeforeJam.HairyBall
         // 솟는 털을 그릴 수 있는 영점 수의 끝. 넘는 영점은 둘레 털만 선다.
         const int MaxSpikePoints = 8;
         // 가닥 끝 너비 / 뿌리 너비.
-        const float TipWidthRatio = 0.15f;
+        const float TipWidthRatio = 0.4f;
         // 다발 안 가닥이 부채처럼 벌어지는 몫(가닥 하나 건널 때).
         const float StrandFan = 0.12f;
 
