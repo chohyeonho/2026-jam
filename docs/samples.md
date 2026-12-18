@@ -48,3 +48,45 @@
 - 초상: `<<portrait 캐릭터 표정>>`(예: `<<portrait Mio smile>>`), 내릴 때는 `<<portrait Mio hide>>`.
 - 대사의 말하는 이는 줄 앞의 `하루:`, `미오:`다. Line Presenter가 이름 칸에 보여 준다.
 - 두 명령은 `Assets/Scripts/UI/VisualNovelStage.cs`의 `VisualNovelStage` 컴포넌트가 받는다(아직 없음). Dialogue Runner의 `AddCommandHandler`로 등록해 `.yarn`에 게임 오브젝트 이름을 적지 않게 한다. 새 배경이나 표정은 그 컴포넌트가 이름으로 찾는 그림 목록에 더한다.
+
+## 앨리스 예시 씬
+
+위의 `VisualNovelSample.yarn`은 빈 틀이다. 앨리스 예시 씬은 같은 규칙으로 앨리스 기획의 첫 장면 공터를 대사, 선택지, 그림, 렌더러까지 붙여 실제 게임처럼 돌린다. 잼에서 한 장면을 만들 때 이 씬을 보고 따라 만든다.
+
+- 대본: `Assets/ScriptableObjects/Stage/Alice/Alice_Scene01_Clearing.yarn`
+- 장면: `Assets/Scenes/Samples/VisualNovelAlice.unity` (아직 없음, 2단계에서 만든 뒤 이 줄을 고친다)
+- 그림: `Assets/Art/Alice/` (`Alice_normal.png`, `WhiteRabbit_normal.png`, `Bg_clearing.png`)
+
+### 여는 법
+
+1. `VisualNovelAlice.unity`를 열고 플레이한다. Dialogue Runner가 노드 `Alice_001`부터 시작한다.
+2. 클릭이나 스페이스로 줄을 넘기고, 선택지 `시계를 줍는다`를 고른다. 흰 토끼가 들어왔다가 나가고 장면이 끝난다.
+3. 1, 2, 3 키로 그림체(렌더러)를 바꾸고 0이나 같은 번호로 끈다. 대화창과 글자는 Screen Space - Overlay 캔버스라 그림체를 타지 않는다.
+4. 대본은 VS Code에서 위의 [지도로 열기](#vs-code에서-지도로-열기)처럼 연다.
+
+### 장면을 더하는 법
+
+- 앨리스 장면의 번호는 이 대본 안의 번호다. `#001`은 노드 `Alice_001`, 태그 `alice-001`이다. `VisualNovelSample.yarn`의 `Scene_001`과 한 Yarn 프로젝트에 같이 있어도 노드 이름이 겹치지 않도록 `Scene_` 대신 `Alice_`를 붙인다. 나머지 규칙은 위의 [장면 번호](#장면-번호)와 같다.
+- 새 장면은 `Alice_Scene02_TeaParty.yarn`처럼 파일 하나에 한 장면을 쓰고, 앞 장면의 끝 노드에서 `<<jump Alice_002>>`로 잇는다.
+- 줄마다 이야기 원본의 몇째 줄에서 왔는지 `// 보고서 N줄` 주석을 단다. 원본에 없는 대사는 짓지 않고, 작가가 정할 일로 남긴다.
+- 배경과 초상은 `<<background 이름>>`, `<<portrait 인물 표정>>`이다. 새 그림은 `Assets/Art/Alice/`에 `인물_표정.png`, `Bg_곳.png` 이름으로 넣고 `VisualNovelStage`의 그림 목록에 더한다.
+- 장면이 정한 상태는 끝 노드의 주석에 적는다. 공터는 `$has_watch`(앨리스가 시계를 쥐었는지)를 참으로 둔다.
+
+| 번호 | 노드 | 내용 | 상태 |
+| --- | --- | --- | --- |
+| `#001` | `Alice_001`, `Alice_001_Pick`, `Alice_001_End` | 공터. 앨리스가 떨어진 회중시계를 줍고, 흰 토끼가 돌려 달라고 쫓아온다. 주우면 `$has_watch`가 참 | 씀, 플레이 확인 전 |
+| `#002` | `Alice_002` | 늘 6시 다과회 (보고서 흐름 2) | 비어 있음 |
+
+### 등장과 퇴장 연출을 얹을 자리
+
+DOTween과 Animation Sequencer는 아직 develop에 없어, 지금은 Yarn 기본 꼴(글자 타자기, 프리팹의 기본 페이드, 초상 켜고 끄기)로 둔다. 패키지가 들어오면 다음 세 자리에 시퀀스를 건다.
+
+- `VisualNovelStage`의 `portrait` 처리: 인물이 들어오고 나가는 움직임
+- `VisualNovelStage`의 `background` 처리: 장면이 바뀔 때의 암전
+- Line Presenter 패널이 뜨고 지는 자리
+
+### 출처
+
+- 이야기와 대사: 앨리스 기획 보고서 `DJ/.wiki/앨리스/output/reports/1213_앨리스 트와인 스토리 쓰는 법.md`의 배경(77줄), 인물 앨리스(83줄)와 흰 토끼(87줄), 흐름 1(107줄), 선택의 뜻(141줄), 만들 때(175줄). 대본의 줄은 그 문장을 그대로 옮겼다. 작가는 현호님이다.
+- 그림: 앨리스 기획 덱 `DJ/.wiki/앨리스/output/artifacts/1213_앨리스 기획 덱/그림/`의 `1216_앨리스_정본.png`, `1215_흰토끼_답_그림1.png`, `1222_공터_답_그림1.png`. 이 기획을 위해 ChatGPT로 만든 그림이고, 받은 그대로 이름만 바꿨다.
+- 대화창과 얼굴 칸의 꼴과 색: 같은 덱의 게임 화면 예시(`project/slides/mood.html`, `project/deck.css` 96-125줄). 짙은 자주 `#2A0A26`, `#7A1F6E`가 바탕, 분홍 `#E5168F`가 강조다.
