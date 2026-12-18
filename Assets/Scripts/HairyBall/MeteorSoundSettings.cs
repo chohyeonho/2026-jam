@@ -17,7 +17,7 @@ namespace BeforeJam.HairyBall
         [SerializeField, Range(0f, 1f)] float flyVolume = 0.35f;
         [Tooltip("별똥별이 공에 닿아 털이 뭉치는 순간 내는 소리")]
         [SerializeField] AudioClip landClip;
-        [SerializeField, Range(0f, 1f)] float landVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] float landVolume = 1f;
 
         public AudioClip FlyClip => flyClip;
         public float FlyVolume => flyVolume;
