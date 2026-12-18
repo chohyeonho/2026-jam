@@ -114,6 +114,7 @@ namespace BeforeJam.VN
             {
                 portraitRect = portrait.rectTransform;
                 WrapPortraitInClip();
+                Canvas.willRenderCanvases += OnWillRenderCanvases;
                 portraitHome = portraitRect.anchoredPosition;
                 portraitSeat = portraitHome;
             }
@@ -131,6 +132,7 @@ namespace BeforeJam.VN
         void OnDestroy()
         {
             portraitTween?.Kill();
+            Canvas.willRenderCanvases -= OnWillRenderCanvases;
             // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.
             YarnCommands.Unbind(this, "background");
             YarnCommands.Unbind(this, "portrait");
@@ -173,8 +175,36 @@ namespace BeforeJam.VN
         // 인물이 나오는 움직임(DOTween, Update)이 자리를 쓴 뒤에 가로만 덮어쓴다.
         void LateUpdate()
         {
-            UpdatePortraitClip();
+            UpdatePortraitClip(true);
             UpdateShake();
+        }
+
+        // 캔버스가 그려지기 직전에 한 번 더 잰다. LateUpdate 뒤에 대사 창의 크기가 바뀌었으면 그 프레임에 바로 자른다.
+        void OnWillRenderCanvases()
+        {
+            if (this == null || !isActiveAndEnabled) return;
+            if (UpdatePortraitClip(false) && portraitClip != null) portraitClip.PerformClipping();
+        }
+
+        // 대사 창에서 화면에 보이는 짙은 바탕 그림의 칸. 대사 창 안의 켜진 그림 가운데 가장 넓은 것이다(이름표와 얼굴 칸, 넘김 단추는 그보다 작다).
+        RectTransform dialogueBackground;
+
+        RectTransform FindDialogueBackground()
+        {
+            RectTransform best = null;
+            float bestArea = 0f;
+            foreach (Image image in dialogueBox.GetComponentsInChildren<Image>(false))
+            {
+                if (!image.enabled || image.color.a <= 0.001f) continue;
+                Rect rect = image.rectTransform.rect;
+                float area = rect.width * rect.height;
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    best = image.rectTransform;
+                }
+            }
+            return best;
         }
 
         // 가운데 인물 그림을 자르는 칸. 인물 그림의 부모와 같은 크기이고, 대사 창이 떠 있는 동안 아래쪽을 대사 창의 위 끝까지 잘라
@@ -215,9 +245,11 @@ namespace BeforeJam.VN
 
         // 대사 창의 높이는 대사가 한 줄인지 두 줄인지에 따라 바뀌므로, 자르는 선을 매 프레임 대사 창의 지금 위 끝에 맞춘다.
         // 대사 창이 떠 있지 않으면(선택지, 끝 화면 등) 자르지 않는다.
-        void UpdatePortraitClip()
+        // forceLayout이면 대사 창의 레이아웃을 그 자리에서 다시 셈한 뒤 잰다(글이 두 줄이 되어 커진 높이가 같은 프레임에 잡힌다).
+        // 자르는 여백이 바뀌었으면 true.
+        bool UpdatePortraitClip(bool forceLayout)
         {
-            if (portraitClip == null) return;
+            if (portraitClip == null) return false;
             if (dialogueBox == null && portrait != null && portrait.enabled && Time.unscaledTime >= nextDialogueBoxSearch)
             {
                 nextDialogueBoxSearch = Time.unscaledTime + 1f;
@@ -232,7 +264,11 @@ namespace BeforeJam.VN
                 // RectMask2D의 여백은 맨 위 캔버스의 단위로 센다.
                 Canvas canvas = portrait.canvas;
                 Transform root = canvas != null ? canvas.rootCanvas.transform : portraitClipRect;
-                dialogueBox.GetWorldCorners(clipCorners);
+                if (forceLayout) LayoutRebuilder.ForceRebuildLayoutImmediate(dialogueBox);
+                if (dialogueBackground == null || !dialogueBackground.gameObject.activeInHierarchy)
+                    dialogueBackground = FindDialogueBackground();
+                // 이름표가 아니라 화면에 보이는 짙은 바탕 그림의 지금 위 끝에 맞춘다.
+                (dialogueBackground != null ? dialogueBackground : dialogueBox).GetWorldCorners(clipCorners);
                 float boxTop = root.InverseTransformPoint(clipCorners[1]).y;
                 portraitClipRect.GetWorldCorners(clipCorners);
                 float clipBottom = root.InverseTransformPoint(clipCorners[0]).y;
@@ -244,7 +280,9 @@ namespace BeforeJam.VN
             {
                 padding.y = cut; // 여백의 y가 아래쪽이다.
                 portraitClip.padding = padding;
+                return true;
             }
+            return false;
         }
 
         void UpdateShake()
