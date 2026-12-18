@@ -72,7 +72,7 @@ MonoBehaviour:
   - {r: 0.2118, g: 0.1412, b: 0.3843, a: 1}
   - {r: 0.1647, g: 0.1098, b: 0.3137, a: 1}
   - {r: 0.1176, g: 0.0863, b: 0.251, a: 1}
-  furSplit: 1
+  furSplit: 0
   furSplitHeight: -0.12
   furSplitBump: 0.12
   furSplitBumpCells: 5
