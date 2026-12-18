@@ -111,7 +111,7 @@ title: RibbonChoice
 고양이: 가기 전에 하나만 부탁한다냥. 날 묶고 있는 이 하얀 리본, 풀어 줄래냥?
 -> 풀어 준다
     <<sfx choice>>
-    <<portrait 고양이 noribbon>>
+    <<portrait 고양이 free>>
     고양이: 고맙다냥! 이제 자유다냥!
     <<stopbgm>>
     // 차원문을 빠져나간다. 거대해진 고양이 그림이 없어 차원문 배경을 이어 둔다.
