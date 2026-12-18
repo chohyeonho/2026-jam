@@ -161,8 +161,8 @@ public class FurShots
     }
 
     [UnityTest]
-    public IEnumerator A_Before() { yield return Run(true, true); }
+    public IEnumerator A_Before() { IEnumerator e = Run(true, true); while (e.MoveNext()) yield return e.Current; }
 
     [UnityTest]
-    public IEnumerator B_After() { yield return Run(false, false); }
+    public IEnumerator B_After() { IEnumerator e = Run(false, false); while (e.MoveNext()) yield return e.Current; }
 }
