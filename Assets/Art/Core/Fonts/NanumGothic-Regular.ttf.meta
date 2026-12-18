@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 5ff1dd6c3cc4d6149ae476ce0b0cfb3a
+guid: 630e32a2c25dac24e903647d3f79afbb
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans KR
+  - NanumGothic
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

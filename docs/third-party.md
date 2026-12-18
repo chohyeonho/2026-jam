@@ -32,13 +32,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Noto Sans KR
+## 나눔고딕 (NanumGothic)
 
-- 주소: https://github.com/notofonts/noto-cjk
-- 받은 파일: https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf (4,644,748바이트), 라이선스 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/LICENSE
+- 주소: https://github.com/google/fonts 의 `ofl/nanumgothic`
+- 받은 파일: https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Regular.ttf (2,054,744바이트), 라이선스 https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/OFL.txt (4,534바이트)
 - 받은 날: 2026-12-18 (main 가지)
-- 라이선스: SIL Open Font License 1.1. 전문은 `Assets/Art/Core/Fonts/OFL.txt`
-- 우리 파일: `Assets/Art/Core/Fonts/NotoSansKR-Regular.otf`는 받은 그대로이고, `Assets/Art/Core/Fonts/NotoSansKR-Regular SDF.asset`은 그것으로 만든 TMP 글꼴 에셋이다(Dynamic, 90pt, 여백 9, SDFAA, 1024x1024).
+- 라이선스: SIL Open Font License 1.1, Copyright (c) 2010, NHN Corporation. 전문은 `Assets/Art/Core/Fonts/OFL.txt`
+- 우리 파일: `Assets/Art/Core/Fonts/NanumGothic-Regular.ttf`는 받은 그대로이고, `Assets/Art/Core/Fonts/NanumGothic-Regular SDF.asset`은 그것으로 만든 TMP 글꼴 에셋이다(Dynamic, 90pt, 여백 9, SDFAA, 1024x1024).
 
 ## TextMeshPro 기본 자원
 
