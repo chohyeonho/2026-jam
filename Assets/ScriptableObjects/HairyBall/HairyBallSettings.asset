@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: HairyBallSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
   hairCount: 800
-  strandsPerBundle: 3
-  hairLength: 0.38
-  hairWidth: 0.05
-  bundleSpread: 0.025
-  strandCurl: 0.3
-  spikeStrandCount: 6
-  spikeLengthScale: 1.3
+  strandsPerBundle: 2
+  hairLength: 0.22
+  hairWidth: 0.08
+  bundleSpread: 0.03
+  strandCurl: 0.2
+  spikeStrandCount: 4
+  spikeLengthScale: 0.6
   spikeFan: 0.45
-  spikeWidth: 0.045
+  spikeWidth: 0.06
   bodyMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f63, type: 2}
   furMaterial: {fileID: 2100000, guid: 7a3c1e5f9b2d4c6e8f0a1b2c3d4e5f64, type: 2}
   standUpLength: 0.4
