@@ -1,0 +1,117 @@
+// order 289 temp check, branch tportal3 only, never merged.
+// Taken from origin/tportalcrop (f914204) Assets/Editor/Tests/PortalPicShot.cs of this repository; two shots a second apart and the fx lines differ.
+// call: unity-test <worktree> EditMode PortalSuckShot TestName
+using System;
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using BeforeJam.VN;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Yarn.Unity;
+
+public class PortalSuckShot
+{
+    const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
+    const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
+    static string Report => Folder + "빨려듦_look.txt";
+
+    static void Append(string line)
+    {
+        try { File.AppendAllText(Report, line + "\n"); } catch (Exception) { }
+    }
+
+    static IEnumerator Wait(double seconds)
+    {
+        double t = EditorApplication.timeSinceStartup;
+        while (EditorApplication.timeSinceStartup - t < seconds) yield return null;
+    }
+
+    static bool LookTexts(string when, string target)
+    {
+        bool found = false;
+        foreach (TMP_Text t in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (string.IsNullOrEmpty(t.text)) continue;
+            if (t.text.Contains(target)) found = true;
+        }
+        Append(when + " found=" + found);
+        return found;
+    }
+
+    static void LookFx(string when)
+    {
+        PortalSuckFx fx = UnityEngine.Object.FindFirstObjectByType<PortalSuckFx>();
+        if (fx == null) { Append(when + " fx none"); return; }
+        var rect = (RectTransform)fx.transform;
+        var c = new Vector3[4];
+        rect.GetWorldCorners(c);
+        Append(when + " fx motes " + fx.MoteCount + " clock " + fx.Clock.ToString("0.00") + " parent " + fx.transform.parent.name
+            + " world corners " + c[0] + " " + c[2] + " Screen " + Screen.width + "x" + Screen.height);
+        var p = (RectTransform)fx.transform.parent;
+        p.GetWorldCorners(c);
+        Append(when + " background world corners " + c[0] + " " + c[2]);
+    }
+
+    static IEnumerator Snap(string file)
+    {
+        string path = Folder + file;
+        if (File.Exists(path)) File.Delete(path);
+        ScreenCapture.CaptureScreenshot(path);
+        for (int w = 0; w < 300 && !File.Exists(path); w++) yield return null;
+        Append(file + " exists " + File.Exists(path));
+    }
+
+    [UnityTest]
+    public IEnumerator Shot()
+    {
+        LogAssert.ignoreFailingMessages = true;
+        if (!EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        yield return Wait(2);
+
+        DialogueRunner runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+        Append("runner=" + (runner != null));
+        if (runner != null)
+        {
+            const string node = "Floor1_After";
+            const string target = "차원문이 열렸다냥";
+            runner.Stop();
+            for (int i = 0; i < 300 && runner.IsDialogueRunning; i++) yield return null;
+            yield return Wait(0.5);
+            runner.StartDialogue(node);
+            yield return Wait(4);
+            bool found = LookTexts("first", target);
+            MethodInfo next = runner.GetType().GetMethod("RequestNextLine", Type.EmptyTypes);
+            for (int a = 0; a < 14 && !found && next != null; a++)
+            {
+                next.Invoke(runner, null);
+                yield return Wait(2.5);
+                found = LookTexts("advance " + (a + 1), target);
+            }
+            if (found)
+            {
+                yield return Wait(1);
+                LookFx("shot 1");
+                yield return Snap("빨려듦_1.png");
+                yield return Wait(1);
+                LookFx("shot 2");
+                yield return Snap("빨려듦_2.png");
+                for (int w = 0; w < 4; w++) yield return null;
+            }
+        }
+        yield return new ExitPlayMode();
+        Append("end");
+    }
+}
