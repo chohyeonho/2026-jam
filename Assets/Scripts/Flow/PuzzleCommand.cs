@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BeforeJam.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,10 @@ namespace BeforeJam.Flow
         [Tooltip("퍼즐 중에 끌 VN 카메라")]
         [SerializeField] Camera[] vnCameras = new Camera[0];
 
+        // 퍼즐 씬이 덧붙어 열리는 동안 끈 AudioListener들. 퍼즐이 끝나면 이것만 다시 켠다(원래 꺼져 있던 것은 켜지 않는다).
+        readonly List<AudioListener> mutedListeners = new List<AudioListener>();
+        string loadingScene;
+
         void Awake()
         {
             // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는
@@ -32,6 +37,8 @@ namespace BeforeJam.Flow
 
         void OnDestroy()
         {
+            SceneManager.sceneLoaded -= OnPuzzleSceneLoaded;
+            RestoreListeners();
             if (runner != null)
             {
                 runner.RemoveCommandHandler(CommandName);
@@ -64,6 +71,9 @@ namespace BeforeJam.Flow
                 SetVnShown(false);
                 PuzzleFlow.Begin(number);
 
+                // 씬이 붙는 그 프레임(sceneLoaded, 그 씬의 Awake와 OnEnable 뒤, 첫 프레임 전)에 리스너를 하나로 줄인다.
+                loadingScene = scene;
+                SceneManager.sceneLoaded += OnPuzzleSceneLoaded;
                 AsyncOperation load = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
                 if (load == null)
                 {
@@ -90,9 +100,57 @@ namespace BeforeJam.Flow
             finally
             {
                 PuzzleFlow.Finished -= onFinished;
+                SceneManager.sceneLoaded -= OnPuzzleSceneLoaded;
+                loadingScene = null;
+                RestoreListeners();
                 SetVnShown(true);
                 await ScreenFade.Instance.FadeIn();
             }
+        }
+
+        void OnPuzzleSceneLoaded(Scene loaded, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Additive || loaded.name != loadingScene) return;
+            SceneManager.sceneLoaded -= OnPuzzleSceneLoaded;
+            KeepOnlyListenerOf(loaded);
+        }
+
+        /// <summary>
+        /// 퍼즐 씬에 켜진 AudioListener가 있으면 그것 하나만 남기고, VN 카메라 쪽과 DontDestroyOnLoad 쪽(SoundManager 등)의
+        /// 켜진 리스너를 끈다. 퍼즐 씬에 없으면 아무것도 끄지 않아 VN 쪽 리스너로 계속 들린다.
+        /// Camera.enabled를 꺼도 같은 오브젝트의 AudioListener는 켜진 채라서 따로 끈다.
+        /// </summary>
+        void KeepOnlyListenerOf(Scene puzzleScene)
+        {
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+            bool puzzleHasListener = false;
+            foreach (AudioListener listener in listeners)
+            {
+                if (listener != null && listener.isActiveAndEnabled && listener.gameObject.scene == puzzleScene)
+                {
+                    puzzleHasListener = true;
+                    break;
+                }
+            }
+
+            if (!puzzleHasListener) return;
+
+            foreach (AudioListener listener in listeners)
+            {
+                if (listener == null || listener.gameObject.scene == puzzleScene || !listener.isActiveAndEnabled) continue;
+                listener.enabled = false;
+                mutedListeners.Add(listener);
+            }
+        }
+
+        void RestoreListeners()
+        {
+            foreach (AudioListener listener in mutedListeners)
+            {
+                if (listener != null) listener.enabled = true;
+            }
+
+            mutedListeners.Clear();
         }
 
         void SetVnShown(bool shown)
