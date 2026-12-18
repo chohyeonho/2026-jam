@@ -154,6 +154,8 @@ namespace BeforeJam.HairyBall
             if (screen.z <= 0f) return;
             // 한 칸을 화면의 픽셀 격자 한 칸에 맞춘다(격자를 모르면 빗 배율의 절반).
             int scale = SpikeExclaimLogic.MarkScale(CombCursor.ScaleFor(brush), Screen.width, GridWidth(cam));
+            // 고양이 커지기: 느낌표는 고양이에 붙은 것이라 같은 배율로 함께 커진다(정수 칸으로 맞춘다).
+            scale = Mathf.Max(1, Mathf.RoundToInt(scale * CatGrowLogic.Of(brush)));
             Vector2 size = new Vector2(ArtWidth, ArtHeight) * scale;
             float ballPixels = Mathf.Max(0f, CombCursor.BallScreenDiameter(brush));
             Vector2 ballScreen = cam.WorldToScreenPoint(ball.position);

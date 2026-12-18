@@ -324,3 +324,18 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 - 붙이기(`SpikeExclaimBootstrap`): 씬이 열릴 때 `HairyBallBrush`가 든 공이 있으면 스스로 붙는다. 고양이용 `HairSurface`가 있는 씬에는 붙지 않는다. 씬 파일은 그대로다.
 - 확인: `Assets/Editor/Tests/SpikeExclaimLogicTests.cs`(EditMode).
 
+## 고양이 커지기 (진행률이 오를수록 고양이만 화면에서 커진다)
+
+1층 고양이(`BallCatSandbox`, 값 에셋 `BallCatSettings`)에서만 켠다. 2층(`HairyBallSettings`)은 꺼져 있어 그대로다.
+
+- 무엇이 커지나: 고양이뿐이다. 공, 털, 얼굴, 귀, 꼬리, 꼬리 효과, 바닥 그림자, 느낌표. 고양이는 그대로이고 카메라가 다가가는 느낌이다.
+- 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 체력 막대, 빗 그림(마우스 포인터).
+- 곡선(`CatGrowLogic.Scale`, 순수 함수): 배율 = 1 + (`catGrowFullScale` - 1) x 보이는 진행률^`catGrowSteepness`. 값은 1.55와 4다. 0%에서 1배, 50%에서 1.03배, 90%에서 1.36배, 100%에서 1.55배(공이 화면 높이를 거의 채운다). 진행률은 화면에 보이는 값(`HairyBallGoal.Achievement`)이다. 진행률이 내려가면 같은 곡선으로 작아지고, 정리가 끝난 뒤(꼬리 당기기 동안)에는 100%의 크기에 머문다.
+- 길(`OrbitCamera`): 고양이 오브젝트는 키우지 않고, 카메라가 휠로 정한 거리를 배율로 나눈 거리에 선다(`CatGrowLogic.Distance`, `OrbitCamera.GrowScale`). 휠 줌은 그 위에 전처럼 곱해진다. 털 획, 얼굴, 귀, 꼬리가 다가간 만큼 크게 보이고 픽셀 칸의 화면 크기는 그대로다. 배경 판(`BallBackdrop`)은 카메라 앞에 화면을 덮게 놓이므로 다가가도 확대되지 않는다.
+- 빗 그림(`CombCursor.ScaleFor`): 빗 너비는 공의 화면 지름의 40%로 정하는데, 그 지름을 배율로 나눠 커지기 전의 지름으로 셈한다. 그래서 진행률이 올라도 빗 그림은 화면에서 같은 크기다(휠 줌에는 전처럼 따라간다).
+- 빗이 미는 범위(`HairyBallBrush.Stroke`): 붓 반지름 `brushRadius`와 번짐은 공 겉의 각도(라디안)라 화면 크기와 무관하다. 고양이가 화면에서 커지면 밀리는 자리도 화면에서 그만큼 크게 보일 뿐 몸의 같은 넓이를 민다. 바꾼 것이 없다.
+- 스파크 간격(`CombSpark`): 빗이 화면에서 간 칸 수를 배율로 나눠 세어, 몸 기준으로 같은 간격마다 하나가 난다.
+- 느낌표(`SpikeExclaim`): 한 칸의 화면 크기에 배율을 곱해(정수로 반올림) 함께 커진다.
+- 값(`HairyBallSettings`): `catGrowEnabled`(켬/끔), `catGrowFullScale`(100%에서의 배율), `catGrowSteepness`(곡선의 가파름).
+- 확인: `Assets/Editor/Tests/CatGrowLogicTests.cs`(EditMode).
+

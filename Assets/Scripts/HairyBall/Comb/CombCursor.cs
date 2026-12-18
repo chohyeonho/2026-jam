@@ -176,6 +176,8 @@ namespace BeforeJam.HairyBall.Comb
         {
             float d = BallScreenDiameter(brush);
             if (d <= 0f) return Mathf.Max(2, Mathf.RoundToInt(Screen.height / 180f));
+            // 고양이 커지기로 커진 몫은 뺀다: 빗 그림은 진행률이 올라도 화면에서 같은 크기다.
+            d /= CatGrowLogic.Of(brush);
             return Mathf.Max(2, Mathf.RoundToInt(d * CombShareOfBall / CombArt.CombWidth));
         }
     }

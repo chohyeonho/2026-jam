@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f8a2c61d03b4e7fa9c5b8e1d6a27f41, type: 3}
   m_Name: BallCatSettings
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.HairyBallSettings
+  catGrowEnabled: 1
+  catGrowFullScale: 1.55
+  catGrowSteepness: 4
   hairCount: 4000
   strandsPerBundle: 1
   hairLength: 0.075
