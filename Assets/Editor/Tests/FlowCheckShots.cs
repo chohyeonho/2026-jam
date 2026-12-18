@@ -314,11 +314,14 @@ public class FlowCheckShots
         Next();
         yield return AdvanceUntil(() => LineText().Contains("출근 안 해도") || GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the last line");
         yield return Wait(1);
-        Append("5 release last line: node=" + CurrentNode() + " line=" + LineText());
+        Append("5 release last line: node=" + CurrentNode() + " line=" + LineText()
+            + " background=" + (Stage() != null ? Stage().CurrentBackground : "") + " portalwarp seen=" + (Stage() != null && Stage().PortalWarpEffect != null));
         Append("5 release " + BackgroundInfo());
         yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the end screen");
         yield return Wait(3.5);
-        Append("5 release end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0));
+        Append("5 release end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0)
+            + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+        Append("FLOW release: 차원문 배경 → 리본 → 일렁임(portalwarp) → 엔딩, see lines 4, 5");
         yield return Shot("리본_풀어줌_끝.png");
 
         // 6. back to the main menu by hand, then continue: must land right before the ribbon options
@@ -348,10 +351,13 @@ public class FlowCheckShots
             Next();
             yield return AdvanceUntil(() => CurrentNode() == "Ending" || GameObject.Find("Ending Screen") != null, 60, "7 keep: lines to node Ending");
             yield return Wait(3.5);
-            Append("7 keep: node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+            Append("7 keep: node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : "")
+                + " portalwarp seen=" + (Stage() != null && Stage().PortalWarpEffect != null));
             yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 240, "7 keep: lines to the end screen");
             yield return Wait(3.5);
-            Append("7 keep end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0));
+            Append("7 keep end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0)
+                + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+            Append("FLOW keep: 차원문 배경 → 리본 → 일렁임(portalwarp) → 엔딩, see lines 6, 7");
         }
         else Append("6 SKIPPED: continue cannot be pressed");
 
