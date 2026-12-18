@@ -1,53 +1,58 @@
-# 연출 (juice)
+# 연출: 코드 없이 인스펙터에서 쌓기
 
-코드 없이 인스펙터에서 움직임, 크기, 색, 흔들림, 소리를 차례로 쌓고, 플레이를 누르지 않고 에디터에서 바로 미리 본다.
-쓰는 도구는 둘이다.
+움직임, 크기, 색, 흔들림, 소리를 인스펙터에서 차례로 쌓고, 플레이를 누르지 않고 에디터에서 바로 본다.
+쓰는 도구는 무료 DOTween과 그 위에 얹은 Animation Sequencer다.
 
-- [DOTween](https://dotween.demigiant.com/) 무료판: 트윈 엔진. OpenUPM의 `com.demigiant.dotween`으로 들어온다.
-- [Animation Sequencer](https://github.com/brunomikoski/Animation-Sequencer): DOTween 트윈을 인스펙터에서 단계로 쌓는 컴포넌트. MIT.
+## 넣은 판
 
-둘 다 `Packages/manifest.json`에 들어 있으니 따로 설치할 것은 없다.
+| 도구 | 판 | 어디에 |
+|---|---|---|
+| DOTween(무료) | 1.3.045 | `Assets/Plugins/Demigiant/DOTween`. 공식 저장소 https://github.com/Demigiant/dotween 의 커밋 bfb02b05 에서 옮겼다. OpenUPM은 라이선스 문제로 이 패키지를 막아 두어 `manifest.json`으로는 받을 수 없다. |
+| DOTween.Modules | 위와 같음 | `Assets/Plugins/Demigiant/DOTween/Modules/DOTween.Modules.asmdef`. DOTween Utility Panel의 Create ASMDEF가 만드는 것과 같은 내용이다. |
+| Animation Sequencer | 0.5.5 | `Packages/manifest.json`의 `https://github.com/brunomikoski/Animation-Sequencer.git#v0.5.5` |
+| Cinemachine | 6.7.0 | `Packages/manifest.json` |
+
+DOTween을 새 판으로 바꿀 때는 `Assets/Plugins/Demigiant/DOTween` 폴더를 새 판으로 덮어쓰고, `Modules/DOTween.Modules.asmdef`는 남긴다.
+Animation Sequencer는 처음 열 때 `DOTWEEN_ENABLED` 정의를 Player Settings에 스스로 더한다. 그 뒤 한 번 더 컴파일된다.
 
 ## 1. 붙이기
 
-1. 연출할 오브젝트(또는 그 부모)를 고른다.
-2. Add Component에서 `Animation Sequencer`를 붙인다.
+1. 움직일 오브젝트를 고른다.
+2. Add Component에서 `Animation Sequencer Controller`를 붙인다.
+3. `Autoplay Mode`로 언제 틀지 고른다. 처음부터는 `Awake`, 켜질 때마다는 `OnEnable`, 버튼이나 사건에서만은 `Nothing`.
 
 ## 2. 단계 쌓기
 
-`Animation Steps` 아래 <kbd>+</kbd>로 단계를 더한다. 단계는 위에서 아래로 차례로 돈다. 단계마다 Flow Type을 `Join`으로 두면 바로 위 단계와 함께 돈다.
+`Animation Steps` 아래 `+`로 단계를 더한다. 단계는 위에서 아래로 차례로 돈다. `Flow Type`을 `Join`으로 두면 바로 앞 단계와 함께 돈다.
 
-| 하고 싶은 것 | 단계 | 동작 (Add Actions) |
-| --- | --- | --- |
-| 움직임 | Tween Target | DOMove, UI면 DOAnchoredPosition, 회전은 DORotate |
-| 크기 | Tween Target | DOScale |
-| 색 | Tween Target | Color Graphic (UI Image, Text), 투명도는 DOFade |
-| 흔들림 | Tween Target | DOShake (Position, Rotation, Scale), 툭 치기는 DOPunch |
-| 소리 | Invoke Callback | 칸에 AudioSource를 끌어 넣고 `AudioSource.Play` 또는 `PlayOneShot` |
+움직임, 크기, 색, 흔들림은 `Tween Target` 단계에 `Target`을 넣고 `Add Actions`로 고른다. 한 단계 안의 동작은 함께 돈다.
 
-Tween Target 단계는 대상(Target)을 고른 뒤 <kbd>Add Actions</kbd>로 동작을 하나 이상 더한다. 시간(Duration), 늦춤(Delay), 곡선(Ease)은 단계와 동작마다 인스펙터에서 바꾼다.
+| 하고 싶은 것 | 고를 것 |
+|---|---|
+| 움직임 | `Move To Position`, UI는 `Move To Anchored Position` |
+| 크기 | `Scale to Size`, 튀는 느낌은 `Punch Scale` |
+| 색 | UI는 `Color Graphic`, 사라지기는 `Fade Graphic`, `Fade Canvas Group` |
+| 흔들림 | `Shake Scale`, `Shake Rotation`, `Punch Position` |
+| 소리 | `Invoke Callback` 단계에 `AudioSource.Play`를 건다 |
+| 쉬기 | `Wait for Interval` 단계 |
 
-SpriteRenderer의 색은 기본 동작에 없다. Invoke Callback 단계로 색을 바꾸는 메서드를 부르거나, UI Image로 만든다.
+단계마다 `Duration`과 `Delay`를, 동작마다 `Ease`와 `Direction`(`To`는 지금 값에서 목표로, `From`은 목표에서 지금 값으로)을 정한다.
 
-## 3. 플레이 없이 미리 보기
+## 3. 미리보기 막대
 
-Animation Sequencer 인스펙터 위쪽의 미리보기 막대에서 재생을 누르면 에디터에서 바로 돈다. 막대로 앞뒤로 훑을 수도 있다. 미리보기가 끝나면 값은 처음으로 돌아간다.
+컴포넌트 위쪽 미리보기 막대의 재생 단추를 누르면 플레이 없이 씬 뷰에서 돈다. 진행 막대로 원하는 때를 보고, 시간 배율로 느리게 본다.
+멈춤을 누르면 미리보기 전 값으로 돌아간다. 저장하기 전에 멈춤을 누른다.
 
-## 4. 틀기
+## 4. 버튼이나 사건에서 틀기
 
-- 버튼: Button의 `OnClick ()`에 <kbd>+</kbd>, Animation Sequencer가 붙은 오브젝트를 끌어 넣고 `AnimationSequencerController.Play`를 고른다.
-- 다른 UnityEvent도 같다: 이벤트 칸에 끌어 넣고 `Play`.
-- Autoplay Mode는 처음에 Awake라 씬이 켜지면 저절로 돈다. 버튼이나 이벤트로만 틀려면 Nothing으로 바꾼다. 켜질 때마다 틀려면 OnEnable.
-- 코드에서는 `animationSequencer.Play();`
+- 버튼: `On Click ()`의 `+`를 누르고, 컨트롤러가 붙은 오브젝트를 끌어 놓은 뒤 `AnimationSequencerController > Play ()`를 고른다.
+- 다른 UnityEvent도 같다. 되감아 틀기는 `PlayBackwards`.
+- 끝난 뒤 할 일은 `On Finished Event`에 건다.
 
-## 5. 카메라 흔들림
+## 5. 카메라 흔들림은 Cinemachine Impulse로
 
-카메라는 Animation Sequencer의 DOShake로 흔들지 않는다. Cinemachine 카메라가 위치를 덮어쓰기 때문이다. Cinemachine Impulse를 쓴다.
+카메라 흔들림은 Animation Sequencer가 아니라 Cinemachine Impulse로 건다.
 
-1. Cinemachine 카메라에 `Cinemachine Impulse Listener`를 붙인다.
-2. 흔들림을 낼 오브젝트에 `Cinemachine Impulse Source`를 붙이고 세기와 모양을 고른다.
-3. Animation Sequencer의 Invoke Callback 단계에 그 Impulse Source를 끌어 넣고 `GenerateImpulse`를 고른다.
-
-## 문제가 나면
-
-- `No DOTween found, animation sequencer will be disabled` 경고나 `'CanvasGroup' does not contain a definition for 'DOFade'` 같은 오류: DOTween 모듈 어셈블리 `DOTween.Modules`를 찾지 못한 것이다. 패키지를 다시 받으려면 Package Manager에서 DOTween을 다시 들이거나 Library 폴더를 지운다.
+1. CinemachineCamera에 `Cinemachine Impulse Listener`를 붙인다.
+2. 흔들림을 낼 오브젝트에 `Cinemachine Impulse Source`를 붙이고 세기와 모양을 정한다.
+3. `CinemachineImpulseSource > GenerateImpulse ()`를 `Invoke Callback` 단계나 버튼의 `On Click ()`에 건다.
