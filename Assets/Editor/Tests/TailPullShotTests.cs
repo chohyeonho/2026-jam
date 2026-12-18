@@ -206,6 +206,16 @@ public class TailPullShotTests
                 spill.SetValue(settings, false);
             }
             Append("combSpill field " + (spill != null) + " before " + spillBefore);
+            var hs = settings as HairyBallSettings;
+            if (hs != null)
+            {
+                Append("settings: name " + hs.name + " path '" + AssetDatabase.GetAssetPath(hs) + "' tailPullEnabled " + hs.tailPullEnabled + " tailPullEffect " + hs.tailPullEffect + " hint " + (hs.tailPullHintEffect != null ? hs.tailPullHintEffect.name : "null") + " burst " + (hs.tailPullBurstEffect != null ? hs.tailPullBurstEffect.name : "null")
+                    + " hintSize " + hs.tailPullHintSize + " burstSize " + hs.tailPullBurstSize + " dirty " + EditorUtility.IsDirty(hs));
+                var fx = AssetDatabase.LoadAssetAtPath<Jam.Core.Effects.PixelFxAsset>("Assets/ScriptableObjects/Effects/TopDown/collect-burst.asset");
+                Append("collect-burst loads " + (fx != null) + " guid " + AssetDatabase.AssetPathToGUID("Assets/ScriptableObjects/Effects/TopDown/collect-burst.asset") + " frames " + (fx != null ? fx.FrameCount : -1));
+                string[] found = AssetDatabase.FindAssets("t:HairyBallSettings");
+                foreach (string g in found) Append("settings asset: " + AssetDatabase.GUIDToAssetPath(g));
+            }
 
             if (cursor != null)
             {
