@@ -15,8 +15,8 @@ namespace BeforeJam.HairyBall
         /// <summary>집는 점을 두는 자리(공 반지름 배). 윤곽 바로 바깥이다.</summary>
         public const float PinchRadius = 1.15f;
 
-        // 집는 점 둘의 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸).
-        static readonly Vector3[] PinchShapes = { new Vector3(14f, 9f, 16f), new Vector3(9f, 12f, 20f) };
+        // 집는 점 둘의 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸), 그 점으로 조여드는 몫.
+        static readonly Vector4[] PinchShapes = { new Vector4(30f, 22f, 36f, 0.8f), new Vector4(22f, 26f, 40f, 0.6f) };
 
         static readonly int BallId = Shader.PropertyToID("_WarpBall");
         static readonly int ParamsId = Shader.PropertyToID("_WarpParams");
@@ -24,6 +24,8 @@ namespace BeforeJam.HairyBall
         static readonly int RimId = Shader.PropertyToID("_WarpRim");
         static readonly int PinchId = Shader.PropertyToID("_WarpPinch");
         static readonly int PinchShapeId = Shader.PropertyToID("_WarpPinchShape");
+        static readonly int ExtraId = Shader.PropertyToID("_WarpExtra");
+        static readonly int ShiftId = Shader.PropertyToID("_WarpShift");
 
         BallBackdrop backdrop;
         SphereField field;
@@ -146,9 +148,18 @@ namespace BeforeJam.HairyBall
                 Vector2 position = ballCenter + shownOffset[i] * ballRadius;
                 Vector2 direction = shownDirection[i].sqrMagnitude > 1e-8f ? shownDirection[i].normalized : Vector2.right;
                 pinch[i] = new Vector4(position.x, position.y, direction.x, direction.y);
-                Vector3 shape = PinchShapes[i];
-                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, 0f);
+                Vector4 shape = PinchShapes[i];
+                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, shape.w * scale * shownWeight[i]);
             }
+
+            // 잡음을 느리게 옮겨 일그러짐이 꿈틀거린다. 꺼 두면 화면에 고정된다.
+            float drift = settings.backdropWarpWobble ? Time.time * Mathf.Max(0f, settings.backdropWarpWobbleSpeed) : 0f;
+            material.SetVector(ExtraId, new Vector4(
+                Mathf.Clamp01(settings.backdropWarpFarShare),
+                Mathf.Max(0f, settings.backdropWarpNoiseShare),
+                settings.backdropWarpTurnDegrees * Mathf.Deg2Rad,
+                0f));
+            material.SetVector(ShiftId, new Vector4(drift, drift * 0.7f, 0f, 0f));
 
             material.SetVector(BallId, new Vector4(ballCenter.x, ballCenter.y, ballRadius, Level));
             material.SetVector(ParamsId, new Vector4(
