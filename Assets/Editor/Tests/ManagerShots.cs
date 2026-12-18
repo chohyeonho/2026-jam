@@ -21,7 +21,7 @@ public class ManagerShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "초상네모_점장_look.txt";
+    static string Report => Folder + "가게앞_대사_look.txt";
 
     static void Append(string line)
     {
@@ -84,7 +84,7 @@ public class ManagerShots
     {
         foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (m != null && m.GetType().Name == "VisualNovelStage") return m;
+            if (m != null && m.GetType().FullName == "BeforeJam.VN.VisualNovelStage") return m;
         }
         return null;
     }
@@ -220,31 +220,29 @@ public class ManagerShots
         var done = new HashSet<string>();
         bool heroShot = false;
         double began = EditorApplication.timeSinceStartup;
-        while (done.Count < want.Count && EditorApplication.timeSinceStartup - began < 150)
+        while (done.Count < 1 && EditorApplication.timeSinceStartup - began < 150)
         {
             yield return Wait(0.5);
             string cur = Get(Stage(), "CurrentPortrait") as string ?? "";
             string file = null;
-            if (want.ContainsKey(cur) && !done.Contains(cur)) file = want[cur];
-            else if (!heroShot && cur.StartsWith("주인공")) file = "초상네모_주인공.png";
+            if (done.Count == 0 && cur.StartsWith("점장")) file = "가게앞_대사.png";
             if (file != null)
             {
                 yield return Wait(2.0);
                 Append("portrait '" + cur + "' line: " + LineText());
                 Append("   " + PortraitInfo());
                 yield return Shot(file);
-                if (want.ContainsKey(cur)) done.Add(cur); else heroShot = true;
+                done.Add(cur);
             }
             Next();
         }
         Append("shot " + done.Count + " of " + want.Count + " manager faces, hero shot " + heroShot
             + ", seconds " + (EditorApplication.timeSinceStartup - began).ToString("0.0"));
-        Sheet(new[] { "초상네모_점장_평상시.png", "초상네모_점장_썩소.png", "초상네모_점장_시무룩.png", "초상네모_주인공.png" });
 
         Application.logMessageReceived -= OnLog;
         PlayerPrefs.DeleteKey(VnContinue.Key);
         PlayerPrefs.Save();
         yield return new ExitPlayMode();
-        Assert.AreEqual(want.Count, done.Count, "not every manager face was shot");
+        Assert.AreEqual(1, done.Count, "no manager line was shot");
     }
 }
