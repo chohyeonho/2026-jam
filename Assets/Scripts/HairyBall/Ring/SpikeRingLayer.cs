@@ -1,4 +1,4 @@
-// 털을 모을 곳(꼬리 자리, HairyBallGoal.TailDirection)에 픽셀 동그라미(흰 고리에 어두운 외곽선, 속은 투명) 하나를 고정해 띄운다. 공 겉에 붙어 공과 함께 돌고, 그 자리가 공 뒤쪽이면 띄우지 않는다.
+// 털을 모을 곳(꼬리 자리, HairyBallGoal.TailDirection)에 픽셀 동그라미(가는 흰 선 한 줄, 속은 투명) 하나를 고정해 띄운다. 공 겉에 붙어 공과 함께 돌고, 그 자리가 공 뒤쪽이면 띄우지 않는다.
 // 털이 뾰족하게 솟는 지점을 어디로 모아야 하는지 처음부터 끝까지 보이는 표시이고, 꼬리가 이 동그라미 속에서 나온다.
 // F1로 켜고 끄는 확인용 점(DebugMarkersToggle)과는 따로다. 자리는 SpikeRingLogic이 세고, 여기서는 카메라를 보는 사각형을 한 메시로 매 프레임 다시 놓는다.
 // 씬 파일은 고치지 않는다. SpikeRingBootstrap이 씬이 열릴 때 ZeroFinder를 찾아 붙인다.
@@ -15,8 +15,7 @@ namespace BeforeJam.HairyBall
         /// <summary>화살표 겹보다 뒤에 그려 그 위에 온다.</summary>
         public const int RenderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 20;
         static readonly Color32 White = new Color32(255, 255, 255, 255);
-        static readonly Color32 Outline = new Color32(0x30, 0x1F, 0x32, 255);
-        static readonly Color32 Clear = new Color32(0x30, 0x1F, 0x32, 0);
+        static readonly Color32 Clear = new Color32(255, 255, 255, 0);
 
         ZeroFinder finder;
         HairyBallGoal goal;
@@ -64,7 +63,7 @@ namespace BeforeJam.HairyBall
             meshRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        /// <summary>흰 고리에 어두운(#301F32) 외곽선, 속과 바깥은 투명한 그림. 필터는 Point다.</summary>
+        /// <summary>가는 흰 선 한 줄의 고리, 속과 바깥은 투명한 그림. 필터는 Point다.</summary>
         public static Texture2D BuildTexture()
         {
             int size = SpikeRingLogic.TextureSize;
@@ -80,7 +79,7 @@ namespace BeforeJam.HairyBall
                 for (int x = 0; x < size; x++)
                 {
                     int kind = SpikeRingLogic.RingPixel(x, y);
-                    pixels[y * size + x] = kind == 2 ? White : kind == 1 ? Outline : Clear;
+                    pixels[y * size + x] = kind == 2 ? White : Clear;
                 }
             }
             tex.SetPixels32(pixels);

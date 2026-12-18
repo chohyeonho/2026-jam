@@ -73,8 +73,8 @@ namespace BeforeJam.HairyBall
         [Min(0f)] public float smallVectorThreshold = 0.05f;
 
         [Header("꼬리 목표")]
-        [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
-        public Vector3 tailDirection = new Vector3(0f, -0.2f, -1f).normalized;
+        [Tooltip("꼬리 자리. 구 중심에서 본 방향(장의 로컬 좌표). 얼굴(로컬 -z 앞면 가운데)을 가리지 않게 오른쪽 아래 옆구리에 둔다(앞에서 오른쪽으로 62도쯤, BallCatSettings와 같다). 처음 장의 영점(fieldAxis 두 끝)과 겹치지 않게 둔다.")]
+        public Vector3 tailDirection = new Vector3(0.85145f, -0.25043f, -0.46078f).normalized;
         [Tooltip("영점이 꼬리 방향에서 이 각도(도) 안에 들면 닿은 것으로 본다. 모든 영점이 닿으면 정리 끝이다.")]
         [Range(1f, 90f)] public float goalRadiusDegrees = 15f;
         [Tooltip("꼬리 목표 반경 안에서 빗질과 끌기의 효과를 줄이는 몫 0~1. 들어온 털이 뾰족하게 솟는 지점이 쉽게 빠져나가지 않게 한다. 너무 느슨 0.2(살짝 빗어도 빠져나간다), 너무 빡빡 0.95(목표 안 털이 거의 안 움직여 둘째 지점을 넣을 때 막힌 듯하다), 중간 0.6.")]
