@@ -117,3 +117,5 @@ MonoBehaviour:
   meteorBoomColor: {r: 0.93, g: 0.88, b: 1, a: 1}
   meteorBoomSeconds: 0.8
   meteorSeed: 0
+  meteorFaceStyle: 1
+  meteorFaceSeconds: 0.5
