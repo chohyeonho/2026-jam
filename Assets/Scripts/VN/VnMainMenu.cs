@@ -40,6 +40,8 @@ namespace BeforeJam.VN
         /// <summary>'처음부터' 단추.</summary>
         public void StartNew()
         {
+            // 처음부터 하면 이어하기의 저장을 지운다.
+            VnContinue.Clear();
             Begin(runner != null ? runner.startNode : null);
         }
 
@@ -97,7 +99,8 @@ namespace BeforeJam.VN
             }
         }
 
-        static Button MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
+        // 게임 오버 화면의 '메인화면으로' 단추도 이것으로 만든다(VisualNovelStage).
+        internal static Button MakeButton(Transform parent, string label, Vector2 position, FadePauseSettings settings, UnityAction onClick)
         {
             var go = new GameObject(label, typeof(RectTransform));
             go.transform.SetParent(parent, false);
