@@ -191,11 +191,11 @@ public class MeteorFinalShots
             Time.timeScale = 0.25f;
             lf = Time.frameCount;
             while (Time.time - landed < 0.13f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("고리2_1", "ring early, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
+            yield return TakeFrozen("고리3_1", "ring early, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
 
             lf = Time.frameCount;
-            while (Time.time - landed < 0.24f && Time.frameCount - lf < 4000) yield return null;
-            yield return TakeFrozen("고리2_2", "ring midway, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
+            while (Time.time - landed < 0.3f && Time.frameCount - lf < 4000) yield return null;
+            yield return TakeFrozen("고리3_2", "ring late, since landing " + (Time.time - landed).ToString("0.000") + "s | ringing " + meteor.IsRinging + " bumping " + meteor.IsBumping + " | " + State(goal, meteor, face, landed));
             Time.timeScale = scale0;
 
             for (int w = 0; w < 30; w++) yield return NextFrame();
