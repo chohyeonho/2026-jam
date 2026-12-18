@@ -85,14 +85,13 @@ title: Floor1_Battle
 
 title: Floor1_After
 ---
-// 1층 퍼즐(털난 공)이 성공으로 끝난 바로 뒤. 정지 일러스트 한 장을 화면 가득 띄우고 한 줄을 읽힌 뒤 1층 배경으로 돌아간다.
+// 1층 퍼즐(털난 공)이 성공으로 끝난 바로 뒤. 차원문 그림을 화면 가득 띄우고, 그 배경 그대로 대사를 주고받아 리본 물음까지 간다(1층 배경으로 돌아가지 않는다).
 // 앞 대목에서 올라와 있는 인물 그림이 일러스트를 가리지 않게 먼저 내린다.
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
 <<sfx portal>>
 <<portrait 고양이 happy>>
 고양이: 차원문이 열렸다냥!
-<<background floor1>>
 <<portrait 주인공 smile>>
 이정: 됐다. 오늘은 일찍 퇴근이다.
 <<jump RibbonChoice>>
@@ -101,29 +100,33 @@ title: Floor1_After
 title: RibbonChoice
 ---
 // 엔딩 갈림. 차원문이 열린 뒤, 이정이 나가기 전에 고양이가 리본을 풀어 달라고 한다.
-// 풀어 준다: 엔딩 2(ending2 배경, <<ending second>>). 풀어 주지 않는다: Ending 노드(점장과의 대화, 엔딩 1).
+// 두 길 모두 차원문 배경에서 고르고, 고른 쪽의 대사가 끝나면 <<portalwarp>>(차원문을 빠져나가는 일렁이는 전환) 뒤에 엔딩으로 간다.
+// 풀어 준다: 끝 그림은 거대해진 고양이(그림이 오기 전에는 차원문 배경을 이어 두고 엔딩 하나 끝 화면 <<ending main>>을 임시로 둔다).
+// 풀어 주지 않는다: <<portalwarp morning>>으로 아침 가게 앞에 들어가 Ending 노드(점장과의 대화), 끝 화면은 엔딩 2 그림(<<ending second>>).
 // 엔딩을 본 뒤의 이어하기(ContinueBeforeBranch)도 이 노드의 첫 줄로 온다.
 <<portrait 고양이 normal>>
 고양이: 가기 전에 하나만 부탁한다냥. 날 묶고 있는 이 하얀 리본, 풀어 줄래냥?
 -> 풀어 준다
     <<sfx choice>>
-    <<background ribbonfree>>
     <<portrait 고양이 noribbon>>
     고양이: 고맙다냥! 이제 자유다냥!
     <<stopbgm>>
-    <<background ending2>>
+    // 차원문을 빠져나간다. 거대해진 고양이 그림이 없어 차원문 배경을 이어 둔다.
+    <<portalwarp cat_portal_enter>>
     <<portrait 주인공 smile>>
     이정: 내일부터 출근 안 해도 되겠는데?
-    <<ending second>>
+    // 거대해진 고양이 그림이 오면 바꾼다
+    <<ending main>>
     <<stop>>
 -> 풀어 주지 않는다
     <<sfx choice>>
+    // 차원문을 빠져나가 아침 가게 앞으로 간다.
+    <<portalwarp morning>>
     <<jump Ending>>
 ===
 
 title: Ending
 ---
-<<background opening>>
 <<background morning>>
 <<stopbgm>>
 <<portrait 주인공 smile>>
@@ -167,15 +170,16 @@ title: Ending
 이정: 그럼 수고하세요~!
 <<background morning>>
 이정: 이야~ 상쾌한 아침이다!
-<<ending main>>
+// 리본을 풀어 주지 않은 길의 끝 화면: 엔딩 2 그림(해 질 녘 거리에서 주먹을 치켜든 이정).
+<<ending second>>
 ===
 
 title: ContinueBeforeBranch
 ---
 // 엔딩을 본 뒤 메인화면의 이어하기가 시작하는 곳. 미니게임 성공 뒤 스토리에서 갈래가 나뉘기 바로 앞이다.
-// 갈래는 RibbonChoice의 선택지(리본을 풀어 준다 / 풀어 주지 않는다)다. 미니게임을 이미 깬 것으로 놓고, 1층 배경에서 그 선택지를 묻는 줄로 간다.
+// 갈래는 RibbonChoice의 선택지(리본을 풀어 준다 / 풀어 주지 않는다)다. 미니게임을 이미 깬 것으로 놓고, 차원문 배경(cat_portal_enter)에서 그 선택지를 묻는 줄로 간다.
 <<set $puzzle_cleared = true>>
-<<background floor1>>
+<<background cat_portal_enter>>
 <<jump RibbonChoice>>
 ===
 
