@@ -31,7 +31,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 - 퍼즐 씬이 VN 씬 위에 더해 열리고(Additive), 그동안 VN의 캔버스와 카메라는 꺼진다.
 - 퍼즐 씬에 켜진 AudioListener가 있으면 그것 하나만 남기고 VN 쪽(카메라와 DontDestroyOnLoad)의 켜진 리스너를 끈다. 퍼즐이 끝나면 끈 것만 다시 켠다. 퍼즐 씬에 리스너가 없으면 VN 쪽 것이 그대로 들린다.
 - 퍼즐이 끝나면 그 씬만 닫히고, 대화는 `<<puzzle>>` 다음 줄에서 잇는다.
-- 퍼즐이 배경음을 멈췄으면(털난 공의 정리 끝) 씬을 닫은 뒤 `SoundConfig`의 기본 배경음(`vnDefaultBgm`)을 처음부터 다시 튼다. 배경음이 돌고 있으면 그대로 둔다.
+- 배경음: 퍼즐 씬을 열기 전 화면이 어두운 동안 `PuzzleFlowSettings`의 그 번호 곡(`floor1Bgm`~`floor3Bgm`)으로 넘긴다. 비어 있으면 VN 배경음이 이어진다. 지금은 1번 `bgmPuzzleFloor1.ogg`(Kitty Yarn Play), 2번 `bgmPuzzleFloor2.ogg`(Trotting Along), 3번 `bgmPuzzleFloor3.ogg`(Rabbit Bop)이다. 층이 오를수록 빨라지게 사용자가 2026-12-19에 골랐고, 그날 대본은 1번 퍼즐만 부른다(2층과 3층 노드는 05:01 `7bef1e4`에서 지워졌다). 씬을 닫은 뒤에는 퍼즐 곡이 돌든 퍼즐이 배경음을 멈췄든(털난 공의 정리 끝) `SoundConfig`의 기본 배경음(`vnDefaultBgm`)으로 돌아간다.
 - 결과는 bool 변수 `$puzzle_cleared`에 들어간다. 노드 앞에서 `<<declare $puzzle_cleared = false>>`로 둔다.
 
 ```
