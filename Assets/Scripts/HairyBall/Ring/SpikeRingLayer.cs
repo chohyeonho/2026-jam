@@ -1,4 +1,5 @@
-// 털이 모여 뾰족하게 솟는 지점 가운데 털이 가장 많이 모인 한 곳에만 픽셀 동그라미(흰 고리에 어두운 외곽선, 속은 투명)를 띄운다. 그 지점이 공 뒤쪽이면 띄우지 않는다. 플레이어가 끌어야 할 자리를 한눈에 찾게 하는 늘 보이는 표시다.
+// 털을 모을 곳(꼬리 자리, HairyBallGoal.TailDirection)에 픽셀 동그라미(흰 고리에 어두운 외곽선, 속은 투명) 하나를 고정해 띄운다. 공 겉에 붙어 공과 함께 돌고, 그 자리가 공 뒤쪽이면 띄우지 않는다.
+// 털이 뾰족하게 솟는 지점을 어디로 모아야 하는지 처음부터 끝까지 보이는 표시이고, 꼬리가 이 동그라미 속에서 나온다.
 // F1로 켜고 끄는 확인용 점(DebugMarkersToggle)과는 따로다. 자리는 SpikeRingLogic이 세고, 여기서는 카메라를 보는 사각형을 한 메시로 매 프레임 다시 놓는다.
 // 씬 파일은 고치지 않는다. SpikeRingBootstrap이 씬이 열릴 때 ZeroFinder를 찾아 붙인다.
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace BeforeJam.HairyBall
 {
-    [DefaultExecutionOrder(1000)] // ZeroFinder가 LateUpdate에서 영점을 다시 센 뒤에 따라간다
+    [DefaultExecutionOrder(1000)] // 공 돌리기가 끝난 뒤의 자리에 놓는다
     public class SpikeRingLayer : MonoBehaviour
     {
         /// <summary>화살표 겹보다 뒤에 그려 그 위에 온다.</summary>
@@ -18,7 +19,6 @@ namespace BeforeJam.HairyBall
         static readonly Color32 Clear = new Color32(0x30, 0x1F, 0x32, 0);
 
         ZeroFinder finder;
-        HairyBallBrush brush;
         HairyBallGoal goal;
         // 2층 고양이: 같은 오브젝트나 부모에 HairSurface가 있으면 동그라미를 구 위가 아닌 고양이 겉에 띄운다. 없으면(공) 그대로다.
         BeforeJam.HairyCat.HairSurface surface;
@@ -27,49 +27,24 @@ namespace BeforeJam.HairyBall
         Material material;
         Texture2D texture;
         readonly List<SpikeRing> rings = new List<SpikeRing>();
-        // 가장 털이 모인 한 지점 고르기: 장을 읽는 함수는 Init에서 한 번만 만들어 두고, 모인 정도 목록과 지난 프레임에 고른 자리를 기억한다.
-        SphereField field;
-        System.Func<Vector3, Vector3> readField;
-        readonly List<float> gathering = new List<float>();
-        readonly List<float> facing = new List<float>();
-        bool hasPicked;
-        Vector3 pickedLocal;
-        int pickedZero = -1;
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<Color32> colors = new List<Color32>();
         readonly List<int> triangles = new List<int>();
 
         public ZeroFinder Finder => finder;
-        /// <summary>지금 그리는 동그라미 목록.</summary>
+        /// <summary>지금 그리는 동그라미 목록. 0개(털을 모을 곳이 공 뒤쪽이거나 목표가 아직 없다) 또는 1개다.</summary>
         public IReadOnlyList<SpikeRing> Rings => rings;
-        /// <summary>지금 고른(가장 털이 모인) 지점의 영점 목록 차례. 없으면 -1. 공 뒤쪽이라 동그라미가 없을 때도 차례는 있다.</summary>
-        public int PickedZero => pickedZero;
-        /// <summary>영점마다의 모인 정도(SpikeRingLogic.Gathering). 확인용이다.</summary>
-        public IReadOnlyList<float> GatheringValues => gathering;
         /// <summary>재질이 쓰는 셰이더 이름. 확인용이다.</summary>
         public string ShaderName => material != null && material.shader != null ? material.shader.name : string.Empty;
 
         public void Init(ZeroFinder finder)
         {
             this.finder = finder;
-            brush = finder != null ? finder.GetComponent<HairyBallBrush>() : null;
             surface = finder != null ? finder.GetComponentInParent<BeforeJam.HairyCat.HairSurface>() : null;
-            field = finder != null ? finder.GetComponent<SphereField>() : null;
-            if (field == null && finder != null) field = finder.GetComponentInParent<SphereField>();
-            if (field == null && finder != null) field = finder.GetComponentInChildren<SphereField>();
-            readField = field != null ? ReadField : (System.Func<Vector3, Vector3>)null;
-            hasPicked = false;
-            pickedZero = -1;
             goal = null;
             goalLookFrame = -1000;
             Build();
-        }
-
-        // 장이 아직 준비되지 않았으면 털결이 없는 것으로 읽는다.
-        Vector3 ReadField(Vector3 dirOnSphere)
-        {
-            return field != null && field.IsReady ? field.Evaluate(dirOnSphere) : Vector3.zero;
         }
 
         void Build()
@@ -149,24 +124,18 @@ namespace BeforeJam.HairyBall
             Refresh(cam);
         }
 
-        /// <summary>지금 영점 목록과 카메라로 동그라미를 다시 놓는다. LateUpdate가 매 프레임 부른다.</summary>
+        /// <summary>지금 공의 돌림과 카메라로 동그라미를 털을 모을 곳에 다시 놓는다. LateUpdate가 매 프레임 부른다. 목표(HairyBallGoal)를 아직 찾지 못했으면 동그라미가 없다.</summary>
         public void Refresh(Camera cam)
         {
             if (mesh == null || finder == null || cam == null) return;
             Transform ball = finder.transform;
             float radius = ball.lossyScale.x;
             Transform view = cam.transform;
-            bool cleared = goal != null && goal.IsCleared;
-            int grabbed = brush != null ? SpikeRingLogic.GrabbedIndex(finder.Zeros, brush.IsGrabbing, brush.GrabbedZero) : -1;
-            // 지점마다 모인 정도를 재어 가장 모인 한 곳을 고른다. 고른 자리를 기억해 근소한 차이로는 옮기지 않는다.
-            SpikeRingLogic.Gathering(finder.Zeros, readField, gathering);
-            // 모인 정도가 비기면 앞에서 보이는 지점을 고르게, 지점마다 카메라 쪽을 보는 정도도 잰다.
-            SpikeRingLogic.Facing(finder.Zeros, ball.position, ball.rotation, radius, view.position, view.forward, cam.orthographic, facing);
-            pickedZero = SpikeRingLogic.Pick(finder.Zeros, gathering, hasPicked, pickedLocal, facing);
-            hasPicked = pickedZero >= 0;
-            if (hasPicked) pickedLocal = finder.Zeros[pickedZero].position;
-            SpikeRingLogic.Visible(finder.Zeros, ball.position, ball.rotation, radius, view.position, view.forward,
-                cam.orthographic, cleared, grabbed, pickedZero, rings);
+            // 털을 모을 곳은 공의 로컬 방향 하나다. 솟는 지점이 어디에 있든, 정리가 끝났든 자리는 그대로다.
+            if (goal != null)
+                SpikeRingLogic.Visible(goal.TailDirection, ball.position, ball.rotation, radius, view.position, view.forward, cam.orthographic, rings);
+            else
+                rings.Clear();
 
             vertices.Clear();
             uvs.Clear();
@@ -178,7 +147,7 @@ namespace BeforeJam.HairyBall
             {
                 Vector3 c = rings[i].world;
                 if (surface != null) c = surface.RingPoint(c);
-                float h = half * rings[i].scale;
+                float h = half;
                 int start = vertices.Count;
                 vertices.Add(c - right * h - up * h);
                 vertices.Add(c - right * h + up * h);

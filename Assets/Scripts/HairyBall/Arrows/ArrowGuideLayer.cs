@@ -12,6 +12,8 @@ namespace BeforeJam.HairyBall
     {
         // 화살표 자리 수. 너무 느슨 40(앞 반구에 20개뿐이라 빈 곳이 많다), 너무 빡빡 160(화살표끼리 닿아 털을 가린다), 중간 80(앞 반구에 40개쯤).
         public const int ArrowCount = 80;
+        /// <summary>화살표 겹을 끄는 칸. 기본으로 꺼져 있다(털의 방향은 방향 획 겹이 보여 준다). 꺼져 있으면 화살표를 만들지도 그리지도 않는다.</summary>
+        public static bool Enabled = false;
         // 화살표 사각형 한 변(구 반지름 1 기준). 정면 카메라 거리 4, FOV 40도, 144칸 격자에서 0.2가 7칸쯤이다.
         // 너무 느슨 0.1(3~4칸이라 화살표 모양이 뭉개진다), 너무 빡빡 0.35(이웃 화살표와 닿고 털을 가린다), 중간 0.2.
         public const float ArrowSize = 0.2f;
@@ -167,6 +169,10 @@ namespace BeforeJam.HairyBall
 
         void LateUpdate()
         {
+            // 끄는 칸이 꺼져 있으면 이미 만든 겹도 그리지 않는다.
+            var shownRenderer = GetComponent<MeshRenderer>();
+            if (shownRenderer != null && shownRenderer.enabled != Enabled) shownRenderer.enabled = Enabled;
+            if (!Enabled) return;
             if (field == null || !field.IsReady || points == null) return;
             if (builtForVertices != field.Vertices.Count) FindTriangles();
             if (goal == null) goal = FindFirstObjectByType<HairyBallGoal>();
@@ -258,6 +264,7 @@ namespace BeforeJam.HairyBall
 
         public static void Attach()
         {
+            if (!ArrowGuideLayer.Enabled) return;
             SphereField[] fields = Object.FindObjectsByType<SphereField>(FindObjectsSortMode.None);
             for (int i = 0; i < fields.Length; i++)
             {
