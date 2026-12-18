@@ -1,5 +1,6 @@
 # before-2026-jam
 
+Agent guide for this repository: [AGENTS.md](AGENTS.md)
 코드 편집기: [docs/editor.md](docs/editor.md)
 카메라와 에셋 참조: [docs/camera-assets.md](docs/camera-assets.md)
 인스펙터 읽기 전용 표시: [docs/editor-attributes.md](docs/editor-attributes.md)
