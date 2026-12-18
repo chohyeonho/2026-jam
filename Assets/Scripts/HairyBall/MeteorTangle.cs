@@ -9,6 +9,7 @@
 // 그림은 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
 // 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 것은 공 전체보다 카메라 쪽에 두어 털에 묻히지 않고, 프레임마다 그 점을 다시 찾아 놓으므로 공이 돌면 같이 돈다.
 // 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
+using BeforeJam.Core;
 using BeforeJam.HairyBall.Comb;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -181,6 +182,9 @@ namespace BeforeJam.HairyBall
             EnsureMeteor(settings);
             meteor.gameObject.SetActive(true);
             PlaceMeteor(0f, settings);
+
+            MeteorSoundSettings sound = MeteorSoundSettings.Current;
+            SoundManager.PlaySfx(sound.FlyClip, sound.FlyVolume);
         }
 
         void LateUpdate()
@@ -247,6 +251,9 @@ namespace BeforeJam.HairyBall
             HideMeteor();
             Fallen++;
             bumpCenter = target;
+
+            MeteorSoundSettings sound = MeteorSoundSettings.Current;
+            SoundManager.PlaySfx(sound.LandClip, sound.LandVolume);
 
             EnsurePop(settings);
             pop.gameObject.SetActive(true);
