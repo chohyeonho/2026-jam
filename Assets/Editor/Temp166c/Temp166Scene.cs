@@ -87,8 +87,8 @@ static class Temp166Scene
         root = Path.GetDirectoryName(Application.dataPath).Replace('\\', '/');
         try
         {
-            if (File.Exists(Report) && File.ReadAllText(Report).Contains("run 2")) { sb.AppendLine("run 2 done already, nothing made"); return; }
-            sb.AppendLine("run 2");
+            if (File.Exists(Report) && File.ReadAllText(Report).Contains("run 3")) { sb.AppendLine("run 3 done already, nothing made"); return; }
+            sb.AppendLine("run 3");
             Make();
         }
         catch (Exception e) { sb.AppendLine("error " + e); }
@@ -98,9 +98,18 @@ static class Temp166Scene
     static void Make()
     {
         // 새 씬을 먼저 연다. Single로 열면 앞서 읽은 에셋이 내려가므로 에셋은 그 뒤에 읽는다.
+        // 같은 경로의 씬이 열려 있으면 그 위에 저장할 수 없으므로 빈 씬 하나만 남기고 닫는다.
+        bool pathOpen = false;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+        {
+            var open = SceneManager.GetSceneAt(i);
+            sb.AppendLine("open scene " + i + " '" + open.path + "' loaded " + open.isLoaded);
+            if (open.path == ScenePath) pathOpen = true;
+        }
         var before = SceneManager.GetActiveScene();
         Scene scene;
-        try { scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); sb.AppendLine("new scene additive"); }
+        if (pathOpen) { scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); sb.AppendLine("scene path was open, new scene single"); }
+        else try { scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); sb.AppendLine("new scene additive"); }
         catch (Exception e) { sb.AppendLine("additive failed " + e.Message); scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
         SceneManager.SetActiveScene(scene);
 
