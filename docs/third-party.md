@@ -167,6 +167,15 @@ SOFTWARE.
   - 받은 파일: `189677__sangtao__hair-brush.wav`, 755,760바이트, SHA-256 2c591faa04c679ab05a1fc288c55ba9d5275df1b14f41362835aa2be09c51e50
   - 가공: ffmpeg 8.1.1로 되풀이해 틀기 좋게 앞뒤 조용한 데를 잘라 0.2~4.15초만 남기고, 이음새가 튀지 않게 앞뒤 0.03초를 페이드하고, 8.0 dB 키웠다. 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 3.95초, 스테레오, -20.0 LUFS. Unity 가져오기 설정의 Normalize는 전화 소리와 같이 껐다.
 
+## Freesound VN 배경음
+
+2026-12-19 Freesound에서 받았다. 라이선스는 CC0 1.0(http://creativecommons.org/publicdomain/zero/1.0/)이고 출처 표기는 의무가 아니다. 쓰는 곳은 VNMain 기본 배경음(`SoundConfig`의 `vnDefaultBgm`)이다.
+
+- 배경음 `Assets/Audio/Stage/VN/bgmCalmPiano.ogg`
+  - 원본: 「Calming Piano Loop 60bpm」, 지은이 Seth_Makes_Sounds, https://freesound.org/people/Seth_Makes_Sounds/sounds/679738/
+  - 받은 파일: `679738__seth_makes_sounds__calming-piano-loop-60bpm.wav`, 28,842,136바이트, SHA-256 058d0598db304744663b60cb1495b98387d3401cd33a70158b1e17990aee0b97
+  - 가공: 원본은 48초 악절을 두 번 치고 96초에 첫 화음을 한 번 더 친 뒤 11초 동안 잦아든다. 96초 지점이 0초와 같은 소리라(1초 구간 상관 0.991) 0~96초(4,233,600샘플)만 남겨 되풀이할 때 이음새가 없게 했고, 6 dB 줄였다. ffmpeg 8.1.1로 했고 태그는 담을 때 모두 뗐다(`-map_metadata -1`). 96.0초, 스테레오, -18.0 LUFS. Unity 가져오기 설정은 Normalize를 끄고 Streaming으로 읽는다.
+
 ## VN 임시 배경과 엔딩
 
 - `Assets/Art/Stage/VN/Bg_Floor1Sketch.png`: 팀 에셋 담당이 그린 1층 시안 스케치. 2026-12-18 카카오톡으로 받은 그대로이고 2048x1633이다.
