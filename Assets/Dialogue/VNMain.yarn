@@ -62,6 +62,7 @@ title: Floor1_After
 // 다시 도전하다 온 때 남아 있는 인물 그림이 일러스트를 가리지 않게 먼저 내린다.
 <<portrait 주인공 hide>>
 <<background cat_portal_enter>>
+<<sfx portal>>
 주인공: 들어간다.
 <<background floor1>>
 <<portrait 주인공 smile>>
