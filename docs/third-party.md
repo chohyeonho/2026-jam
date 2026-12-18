@@ -257,17 +257,17 @@ SOFTWARE.
 
 ## Freesound 퍼즐 배경음
 
-2026-12-19 Freesound에서 받았다. 라이선스는 셋 다 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 퍼즐 번호마다 트는 곡 `PuzzleFlowSettings.floor1Bgm`~`floor3Bgm`이다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다. 가공(ffmpeg 8.1.1)은 길이를 그대로 두고 크기만 지금 배경음 `bgmCalmPiano.ogg`와 같은 -18 LUFS로 맞춘 것이다. Ogg Vorbis(품질 6)로 담고 태그를 뗐다. 가져오기 설정은 `bgmCalmPiano.ogg.meta`를 따랐다.
+2026-12-19 Freesound에서 받았다. 라이선스는 셋 다 CC0 1.0이고 페이지에서 확인했다. 쓰는 곳은 도전 횟수마다 트는 퍼즐 곡 `PuzzleFlowSettings.attemptBgms`다. 원본 파일이 아니라 미리듣기(HQ mp3)를 받았다. 가공(ffmpeg 8.1.1)은 길이를 그대로 두고 크기만 지금 배경음 `bgmCalmPiano.ogg`와 같은 -18 LUFS로 맞춘 것이다. Ogg Vorbis(품질 6)로 담고 태그를 뗐다. 가져오기 설정은 `bgmCalmPiano.ogg.meta`를 따랐다.
 
-- 1번 `Assets/Audio/Stage/VN/bgmPuzzleFloor1.ogg`
+- 첫 도전 `Assets/Audio/Stage/VN/bgmPuzzleTry1.ogg`
   - 원본: 「Joyful Game Loop - Kitty Yarn Play」, 지은이 Venus17, https://freesound.org/people/Venus17/sounds/840648/
   - 받은 파일: `840648_18297633-hq.mp3`(미리듣기), 1,699,606바이트, SHA-256 8f3bfa345acc6a3e429f97b11b2c8717ab70ad588b23bbbd629cda24b79a662a
   - 가공: 3.6 dB 줄임.
-- 2번 `Assets/Audio/Stage/VN/bgmPuzzleFloor2.ogg`
+- 두 번째 도전 `Assets/Audio/Stage/VN/bgmPuzzleTry2.ogg`
   - 원본: 「Trotting Along」, 지은이 code_box, https://freesound.org/people/code_box/sounds/614726/
   - 받은 파일: `614726_10962806-hq.mp3`(미리듣기), 828,245바이트, SHA-256 fcec1c2c31f14a3c52c2dc05f84adc297525e0a5db67df4450aacd4997bd13a3
   - 가공: 1.7 dB 줄임.
-- 3번 `Assets/Audio/Stage/VN/bgmPuzzleFloor3.ogg`
+- 세 번째 도전부터 `Assets/Audio/Stage/VN/bgmPuzzleTry3.ogg`
   - 원본: 「Rabbit Bop」, 지은이 code_box, https://freesound.org/people/code_box/sounds/575759/
   - 받은 파일: `575759_10962806-hq.mp3`(미리듣기), 919,483바이트, SHA-256 6745d58d67b08e45d7cab77c259f1ce78ad71008a9906bb76a42598d6663aec4
   - 가공: 0.5 dB 줄임.
