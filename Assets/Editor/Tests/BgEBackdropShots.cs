@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 public class BgEBackdropShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "배경E";
+    const string Tag = "배경F";
     const string CatScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const int DragCap = 600;
     const float DragHalfDegrees = 15f;
