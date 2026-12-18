@@ -56,7 +56,7 @@ namespace BeforeJam.HairyBall
                 if (goal == null) goal = gameObject.AddComponent<HairyBallGoal>();
                 goal.Init(field, zeroFinder, hair, settings);
             }
-            if (hud != null) hud.Init(zeroFinder, goal);
+            if (hud != null) hud.Init(zeroFinder, goal, settings.showMathHud);
             // 확인용 점은 평소에 숨기고 F1로 켜고 끈다. 표지는 장 오브젝트 아래에 생긴다.
             if (field.GetComponent<DebugMarkersToggle>() == null) field.gameObject.AddComponent<DebugMarkersToggle>();
         }

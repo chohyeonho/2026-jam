@@ -12,6 +12,8 @@ namespace BeforeJam.HairyBall
         [SerializeField] ZeroFinder finder;
 
         HairyBallGoal goal;
+        // 수학 값과 확인용 줄(영점 수, 지수 합)을 보일지. 값 에셋의 showMathHud를 받는다. 기본은 끔이다.
+        bool showMathHud;
 
         // 조작 안내 줄(씬의 ControlsLabel)은 공과 겹치지 않게 화면 왼쪽 아래 구석에 둔다.
         // 기준 해상도 1920x1080에서 왼쪽과 아래 여백 24픽셀이다.
@@ -46,6 +48,12 @@ namespace BeforeJam.HairyBall
 
         public void Init(ZeroFinder finder, HairyBallGoal goal)
         {
+            Init(finder, goal, false);
+        }
+
+        public void Init(ZeroFinder finder, HairyBallGoal goal, bool showMathHud)
+        {
+            this.showMathHud = showMathHud;
             if (this.finder != null) this.finder.Found -= Refresh;
             if (this.goal != null)
             {
@@ -78,9 +86,23 @@ namespace BeforeJam.HairyBall
         public void Refresh()
         {
             if (label == null || finder == null) return;
-            string text = Format(finder.ZeroCount, finder.IndexSum);
-            if (goal != null) text += "\n" + FormatGoal(goal.Progress, goal.IsCleared);
-            label.text = text;
+            label.text = Compose(showMathHud, finder.ZeroCount, finder.IndexSum, goal != null,
+                goal != null ? goal.Progress : 0f, goal != null && goal.IsCleared);
+        }
+
+        /// <summary>
+        /// 화면 글 전체. 수학 값 줄("영점 N개, 지수 합 +S")은 showMath일 때만 맨 위에 넣고,
+        /// 플레이어용 달성도 줄(FormatGoal)은 목표가 있으면 늘 넣는다.
+        /// </summary>
+        public static string Compose(bool showMath, int count, int indexSum, bool hasGoal, float progress, bool cleared)
+        {
+            string text = showMath ? Format(count, indexSum) : "";
+            if (hasGoal)
+            {
+                if (text.Length > 0) text += "\n";
+                text += FormatGoal(progress, cleared);
+            }
+            return text;
         }
 
         public static string Format(int count, int indexSum)
