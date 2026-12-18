@@ -60,6 +60,30 @@ public class MeteorTangleLogicTests
     }
 
     [Test]
+    public void 빗긴_장에_떨어지면_진행률_셈이_내려간다()
+    {
+        // 다 빗긴 장(모든 털이 꼬리 쪽)에 반지름 0.8, 세기 0.9로 떨어지면 꼬리 목표의 구역 셈(HairyBallGoal.RegionAchievement)이 내려간다.
+        Vector3 tail = new Vector3(0f, 0f, -1f);
+        Vector3[] points = Points(2000);
+        var vectors = new Vector3[points.Length];
+        for (int i = 0; i < points.Length; i++) vectors[i] = TowardTail(points[i], tail);
+        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
+        int[] regionOf = HairyBallGoal.AssignRegions(points, centers, tail, HairyBallGoal.DefaultPoleDegrees);
+        var shares = new float[centers.Length];
+        var counts = new int[centers.Length];
+        HairyBallGoal.CountRegionShares(points, vectors, regionOf, tail, HairyBallGoal.DefaultAngleDegrees, HairyBallGoal.DefaultMinLength, shares, counts);
+        float before = HairyBallGoal.RegionAchievement(shares, HairyBallGoal.DefaultRegionShare);
+
+        Vector3 center = new Vector3(1f, 0f, 0f);
+        for (int i = 0; i < points.Length; i++) vectors[i] = MeteorTangleLogic.Scrambled(points[i], vectors[i], center, 0.8f, 0.9f, 1f, out bool _);
+        HairyBallGoal.CountRegionShares(points, vectors, regionOf, tail, HairyBallGoal.DefaultAngleDegrees, HairyBallGoal.DefaultMinLength, shares, counts);
+        float after = HairyBallGoal.RegionAchievement(shares, HairyBallGoal.DefaultRegionShare);
+
+        Assert.AreEqual(1f, before, 1e-4f);
+        Assert.Less(after, before - 0.015f, "before " + before + " after " + after);
+    }
+
+    [Test]
     public void 반지름_밖의_털은_그대로다()
     {
         Vector3 v = new Vector3(0f, 1f, 0f);

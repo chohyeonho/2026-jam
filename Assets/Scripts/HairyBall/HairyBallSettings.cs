@@ -314,6 +314,8 @@ namespace BeforeJam.HairyBall
         [Range(0f, 0.6f)] public float meteorBumpHeight = 0.14f;
         [Tooltip("뽈록이 부풀었다 가라앉는 데 걸리는 시간(초). 너무 느슨 2(느릿하게 숨 쉬는 것 같다), 너무 빡빡 0.1(깜박임으로만 보인다), 중간 0.6.")]
         [Range(0.05f, 3f)] public float meteorBumpSeconds = 0.6f;
+        [Tooltip("뽈록이 솟는 둘레의 반지름(닿은 자리에서 잰 각거리, 라디안). 뭉치는 반지름보다 크면 뭉치는 반지름까지만 솟는다. 0이면 뭉치는 반지름과 같다. 너무 느슨 0.15(털 몇 올만 솟는다), 너무 빡빡 1(공의 위쪽 절반이 통째로 부푼다), 중간 0.45.")]
+        [Range(0f, 2f)] public float meteorBumpRadius = 0.45f;
         [Tooltip("날아오는 것의 효과(픽셀 효과 에셋, 되풀이 재생). 비우면 보이지 않고 닿기만 한다.")]
         public Jam.Core.Effects.PixelFxAsset meteorEffect;
         [Tooltip("닿는 순간 터지는 효과(픽셀 효과 에셋, 한 번 재생). 비우면 나오지 않는다.")]

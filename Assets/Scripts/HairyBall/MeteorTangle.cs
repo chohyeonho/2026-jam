@@ -167,7 +167,7 @@ namespace BeforeJam.HairyBall
                     bumpTime = -1f;
                     if (hair != null) hair.Bump(bumpCenter, 0f, 0f); // 한 번 더 그려 제 꼴로 돌린다
                 }
-                else if (hair != null) hair.Bump(bumpCenter, settings.meteorRadius, settings.meteorBumpHeight * MeteorTangleLogic.BumpCurve(k));
+                else if (hair != null) hair.Bump(bumpCenter, settings.meteorBumpRadius > 0f ? Mathf.Min(settings.meteorBumpRadius, settings.meteorRadius) : settings.meteorRadius, settings.meteorBumpHeight * MeteorTangleLogic.BumpCurve(k)); // 뽈록은 뭉치는 둘레보다 좁게, 닿은 자리 둘레에서만 솟는다
             }
         }
 

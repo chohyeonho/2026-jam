@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class MeteorShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별2";
+    const string Tag = "별똥별3";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
