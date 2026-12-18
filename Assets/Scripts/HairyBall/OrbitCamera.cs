@@ -24,6 +24,12 @@ namespace BeforeJam.HairyBall
         [Tooltip("고정 시점의 내려다보는 각(도). 바닥의 그림자가 납작한 타원으로 보일 만큼만 둔다.")]
         [SerializeField] float pitch = 8f;
 
+        HairyBallGoal goal;
+        int goalLookFrame = -1000;
+
+        /// <summary>고양이 커지기의 지금 배율(1이 처음 크기). 카메라가 휠 거리를 이 값으로 나눈 거리에 선다.</summary>
+        public float GrowScale { get; private set; } = 1f;
+
         public Transform Target
         {
             get => target;
@@ -67,8 +73,16 @@ namespace BeforeJam.HairyBall
             }
             distance = Mathf.Clamp(distance, minDistance, maxDistance);
 
+            // 고양이 커지기: 휠로 정한 거리를 진행률의 배율로 나눠 다가간다(CatGrowLogic). 휠 줌은 그 위에 그대로 곱해진다. 값 에셋에서 꺼져 있으면 1배다.
+            if (goal == null && target != null && Time.frameCount - goalLookFrame >= 30)
+            {
+                goalLookFrame = Time.frameCount;
+                goal = target.GetComponentInChildren<HairyBallGoal>();
+            }
+            GrowScale = CatGrowLogic.Of(goal);
+
             Vector3 center = target != null ? target.position : Vector3.zero;
-            transform.SetPositionAndRotation(center - view * Vector3.forward * distance, view);
+            transform.SetPositionAndRotation(center - view * Vector3.forward * CatGrowLogic.Distance(distance, GrowScale), view);
         }
     }
 }
