@@ -6,6 +6,7 @@
 // BallCatBootstrap이 꼬리(BallCatParts)를 붙이는 공에 함께 붙인다. 씬 파일은 고치지 않는다.
 using System;
 using Jam.Core.Effects;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,6 +16,9 @@ namespace BeforeJam.HairyBall
     {
         public const string HintName = "Tail Pull Hint";
         public const string BurstName = "Tail Pull Burst";
+        /// <summary>조작 안내 줄의 이름(씬의 글 상자)과, 정리가 끝난 뒤 그 줄에 넣는 글.</summary>
+        public const string ControlsLabelName = "ControlsLabel";
+        public const string ControlsText = "왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기 / 휠: 가깝게";
         /// <summary>다 뽑은 뒤 퍼즐을 닫기까지 두는 시간(초). 터지는 효과가 보일 틈이다.</summary>
         public const float FinishDelaySeconds = 1f;
 
@@ -26,6 +30,7 @@ namespace BeforeJam.HairyBall
         PixelFxPlayer hint;
         PixelFxPlayer burst;
         bool hintOn;
+        bool controlsSet;
         int lookFrame = -1000;
 
         /// <summary>당기기가 켜져 있는지(정리가 끝났고 설정이 켜져 있다).</summary>
@@ -89,6 +94,15 @@ namespace BeforeJam.HairyBall
             goal.HoldFinish = on && !state.IsOut;
             state.Enabled = on && goal.IsCleared;
             if (!state.Enabled && state.Grabbing) state.End();
+            if (state.Enabled && !controlsSet) SetControlsText();
+        }
+
+        // 정리가 끝난 뒤에는 맨 아래 조작 안내 줄(씬의 ControlsLabel)을 꼬리 당기기 글로 바꾼다. 한 번만 한다.
+        void SetControlsText()
+        {
+            controlsSet = true;
+            foreach (TMP_Text text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (text.name == ControlsLabelName) text.text = ControlsText;
         }
 
         // 당긴 양을 꼬리 길이와 빗질 막기에 옮긴다.
@@ -230,6 +244,7 @@ namespace BeforeJam.HairyBall
         PixelFxPlayer MakeFx(string fxName)
         {
             var go = new GameObject(fxName);
+            go.layer = gameObject.layer;
             var spriteRenderer = go.AddComponent<SpriteRenderer>();
             spriteRenderer.sortingOrder = 10;
             var player = go.AddComponent<PixelFxPlayer>();
