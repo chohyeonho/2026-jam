@@ -1,6 +1,6 @@
 // 털난 공의 꼬리 목표. 털이 서는 점(영점)을 모두 꼬리 자리 둘레로 옮기면 정리가 끝난다.
 // 영점 찾기가 다시 셀 때마다 영점과 꼬리의 각거리를 재어 진척(0~1)을 알리고, 정리 끝은 한 번만 처리한다.
-// 퍼즐로 열렸으면(PuzzleFlow.IsRunning) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
+// 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 꼬리가 다 자란 뒤(TailPopped 뒤, 늦어도 정리 끝에서 1.5초 뒤) PuzzleFlow.Finish(true)를 부르고, 샌드박스로 혼자 열었으면 화면 글만 바뀐다.
 using System;
 using System.Collections.Generic;
 using BeforeJam.Flow;
@@ -46,19 +46,40 @@ namespace BeforeJam.HairyBall
 
         bool tailPopped;
 
+        /// <summary>정리가 끝난 뒤 꼬리가 다 자라기를 기다리는 가장 긴 시간(초). 이 안에 TailPopped가 안 오면 그때 퍼즐을 닫는다.</summary>
+        public const float FinishWaitSeconds = 1.5f;
+
+        bool finishPending;
+        float finishWaited;
+
         /// <summary>달성도 셈. 진척을 0~1로 자른 값이고, 정리가 끝났으면 1이다.</summary>
         public static float AchievementOf(float progress, bool cleared) => cleared ? 1f : Mathf.Clamp01(progress);
 
-        void Update() => Tick(Time.deltaTime);
+        void Update() => Tick(Time.deltaTime, Time.unscaledDeltaTime);
 
         /// <summary>보이는 꼬리 길이를 deltaSeconds만큼 달성도 쪽으로 옮기고, 끝에 닿으면 TailPopped를 한 번 울린다. Update가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
-        public void Tick(float deltaSeconds)
+        public void Tick(float deltaSeconds) => Tick(deltaSeconds, deltaSeconds);
+
+        /// <summary>Tick과 같고, 퍼즐을 닫기까지 기다린 시간은 waitSeconds로 센다(Update는 timeScale에 묶이지 않는 시간을 준다).</summary>
+        public void Tick(float deltaSeconds, float waitSeconds)
         {
             TailShown = BallCatLogic.TailFollow(TailShown, Achievement, deltaSeconds);
             if (!tailPopped && TailShown >= 1f)
             {
                 tailPopped = true;
                 RaiseTailPopped();
+            }
+
+            // 퍼즐 닫기: 정리가 끝난 뒤 TailPopped가 울린 다음에, 안 울려도 FinishWaitSeconds 뒤에는 꼭 부른다.
+            // 꼬리 메시(BallCatParts)가 없는 씬에서도 이 Tick이 돌므로 같은 길로 닫힌다.
+            if (finishPending)
+            {
+                finishWaited += Mathf.Max(0f, waitSeconds);
+                if (tailPopped || finishWaited >= FinishWaitSeconds)
+                {
+                    finishPending = false;
+                    if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
+                }
             }
         }
 
@@ -75,6 +96,8 @@ namespace BeforeJam.HairyBall
             FarthestDegrees = -1f;
             TailShown = 0f;
             tailPopped = false;
+            finishPending = false;
+            finishWaited = 0f;
             PlaceMarker();
             if (hair != null) hair.SetProgress(0f);
             if (finder != null) finder.Found += OnFound;
@@ -140,7 +163,12 @@ namespace BeforeJam.HairyBall
             Progress = 1f;
             if (hair != null) hair.SetProgress(1f);
             Cleared?.Invoke();
-            if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
+            // 바로 닫지 않는다: 꼬리가 다 자라 TailPopped가 울린 뒤(늦어도 FinishWaitSeconds 뒤) Tick이 PuzzleFlow.Finish(true)를 부른다.
+            if (PuzzleFlow.IsRunning)
+            {
+                finishPending = true;
+                finishWaited = 0f;
+            }
         }
 
         // 꼬리 자리와 방향을 월드로 바꿔 TailPopped를 울린다. 듣는 쪽에서 예외가 나도 다음 프레임은 이어진다.
