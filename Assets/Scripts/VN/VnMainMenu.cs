@@ -21,7 +21,7 @@ namespace BeforeJam.VN
     public sealed class VnMainMenu : MonoBehaviour
     {
         /// <summary>바탕 그림의 이름. VisualNovelStage의 배경 목록(대본의 background 명령이 쓰는 이름)에서 찾는다.</summary>
-        public const string BackgroundName = "opening";
+        public const string BackgroundName = "mainmenu";
 
         /// <summary>제목.</summary>
         public const string TitleText = "털난 고양이";
@@ -29,9 +29,7 @@ namespace BeforeJam.VN
         const int SortingOrder = 20000;
         const float InputDelay = 0.2f;
 
-        // 바탕 그림을 어둡게 까는 색(그림에 곱한다).
-        static readonly Color BackgroundTint = new Color(0.62f, 0.6f, 0.7f, 1f);
-        // 그림이 없을 때와 그림 뒤의 바탕색, 왼쪽 그러데이션의 색.
+        // 그림이 없을 때와 그림 뒤의 바탕색.
         static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
         static readonly Color ShadowColor = new Color(0.16f, 0.1f, 0.32f, 1f);
@@ -39,7 +37,6 @@ namespace BeforeJam.VN
 
         DialogueRunner runner;
         GameObject root;
-        Texture2D gradient;
         Color buttonFill;
         float inputReadyAt;
 
@@ -94,21 +91,8 @@ namespace BeforeJam.VN
             if (root == null || runner == null || string.IsNullOrEmpty(node)) return;
             Destroy(root);
             root = null;
-            DropGradient();
             StartedNode = node;
             runner.StartDialogue(node);
-        }
-
-        void OnDestroy()
-        {
-            DropGradient();
-        }
-
-        void DropGradient()
-        {
-            if (gradient == null) return;
-            Destroy(gradient);
-            gradient = null;
         }
 
         void Update()
@@ -193,6 +177,7 @@ namespace BeforeJam.VN
             back.color = DarkColor;
 
             // 바탕 그림. 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다.
+            // 그림이 이미 밤이고 왼쪽이 어둡게 비어 있어, 어둡게 덮지도 그러데이션을 깔지도 않는다.
             Sprite picture = FindPicture();
             if (picture != null)
             {
@@ -201,20 +186,12 @@ namespace BeforeJam.VN
                 Stretch((RectTransform)pictureGo.transform);
                 var image = pictureGo.AddComponent<Image>();
                 image.sprite = picture;
-                image.color = BackgroundTint;
+                image.color = Color.white;
                 image.raycastTarget = false;
                 var fitter = pictureGo.AddComponent<AspectRatioFitter>();
                 fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
                 fitter.aspectRatio = picture.rect.height > 0f ? picture.rect.width / picture.rect.height : 16f / 9f;
             }
-
-            // 글자가 읽히게 왼쪽을 어둡게 덮는 그러데이션. 왼쪽이 짙고 오른쪽으로 투명해진다.
-            var shadeGo = new GameObject("Left Shade", typeof(RectTransform));
-            shadeGo.transform.SetParent(root.transform, false);
-            Stretch((RectTransform)shadeGo.transform);
-            var shade = shadeGo.AddComponent<RawImage>();
-            shade.texture = MakeGradient();
-            shade.raycastTarget = false;
 
             // 제목. 짙은 남보라 그림자 위에 크림색 글자.
             MakeText(root.transform, "Title Shadow", TitleText, font, 150f, ShadowColor,
@@ -271,23 +248,6 @@ namespace BeforeJam.VN
             VisualNovelStage stage = GetComponent<VisualNovelStage>();
             if (stage == null) stage = FindFirstObjectByType<VisualNovelStage>();
             return stage != null ? stage.BackgroundSprite(BackgroundName) : null;
-        }
-
-        Texture2D MakeGradient()
-        {
-            const int width = 64;
-            gradient = new Texture2D(width, 1, TextureFormat.RGBA32, false);
-            gradient.wrapMode = TextureWrapMode.Clamp;
-            gradient.filterMode = FilterMode.Bilinear;
-            gradient.hideFlags = HideFlags.DontSave;
-            for (int x = 0; x < width; x++)
-            {
-                float t = x / (float)(width - 1);
-                float alpha = 0.92f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.7f)));
-                gradient.SetPixel(x, 0, WithAlpha(DarkColor, alpha));
-            }
-            gradient.Apply();
-            return gradient;
         }
 
         // 자리는 화면 왼쪽 위에서 잰다(오른쪽으로 +x, 아래로 -y).
