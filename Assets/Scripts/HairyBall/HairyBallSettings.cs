@@ -153,32 +153,62 @@ namespace BeforeJam.HairyBall
         [Header("배경 일그러짐 (방 그림이 털 방향대로 밀린다)")]
         [Tooltip("방 그림 배경을 털 방향대로 일그러뜨릴지. 끄면 그림이 그대로다. 세기는 공간의 왜곡 정도(warpByProgress 곡선에서 나온 값)와 같고, warpHealthEnabled를 끄면 진행도에서 같은 꼴로 따로 센다. 털을 건드리지 않은 처음에는 전혀 일그러지지 않는다.")]
         public bool backdropWarpEnabled = true;
-        [Tooltip("왜곡 값 1에서 공 둘레의 털 방향 쪽으로 그림을 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 왜곡 값 0.45에서는 이 값의 0.45배다. 너무 느슨 8(나란히 놓고 봐야 안다), 너무 빡빡 50(방이 뭉개져 방으로 안 읽힌다), 중간 24.")]
-        [Range(0f, 60f)] public float backdropWarpHairCells = 24f;
-        [Tooltip("집는 점 둘(털이 솟는 지점 쪽 윤곽 바깥)이 그림을 더 밀고 그 점으로 조이는 세기의 배수. 1이면 30칸과 22칸을 밀고 둘레 그림이 그 점으로 조여든다. 너무 느슨 0.3(집힌 자리가 안 보인다), 너무 빡빡 2.5(그림이 찢긴 듯 겹친다), 중간 1.")]
+        [Tooltip("왜곡 값 1에서 공 둘레의 그림을 털 방향 앞뒤로 미는 칸 수(최종 픽셀 한 칸, 화면 세로 240칸 기준). 자리마다 앞으로도 뒤로도 밀려 방이 제자리에서 울퉁불퉁 휜다(공 쪽으로 끌리지 않는다). 세기는 왜곡 값의 제곱근이라 왜곡 값 0.45에서는 이 값의 0.67배다. 너무 느슨 6(나란히 놓고 봐야 안다), 너무 빡빡 24(가구가 뭉개져 안 읽힌다), 중간 16.")]
+        [Range(0f, 60f)] public float backdropWarpHairCells = 16f;
+        [Tooltip("집는 점 둘(털이 솟는 지점 쪽 윤곽 바깥)이 그림을 털 방향으로 엇갈려 미는 세기의 배수. 1이면 그 점의 양옆을 30칸과 22칸 폭으로 서로 반대로 밀어 그림이 거기서 꺾인다. 그 점으로 조이지는 않는다. 너무 느슨 0.3(꺾인 자리가 안 보인다), 너무 빡빡 2.5(그림이 찢긴 듯 겹친다), 중간 1.")]
         [Range(0f, 3f)] public float backdropWarpPinchScale = 1f;
         [Tooltip("공 중심에서 이 거리(공 반지름 배)까지는 온전히 밀린다. 바깥 거리까지 부드럽게 줄어든다.")]
         [Range(1f, 3f)] public float backdropWarpReachInner = 1.15f;
         [Tooltip("공 중심에서 이 거리(공 반지름 배) 밖은 backdropWarpFarShare 몫만 밀린다. 너무 느슨 1.6(공 바로 옆만 세다), 너무 빡빡 4(화면 전체가 똑같이 밀린다), 중간 2.6.")]
         [Range(1.1f, 5f)] public float backdropWarpReachOuter = 2.6f;
-        [Tooltip("닿는 거리 밖(방 가장자리)에 남는 밀림의 몫 0~1. 0이면 가장자리는 그대로고, 1이면 방 전체가 공 둘레만큼 밀린다. 너무 느슨 0.1(벽과 선반이 거의 그대로다), 너무 빡빡 0.9(가장자리까지 뭉개진다), 중간 0.45.")]
-        [Range(0f, 1f)] public float backdropWarpFarShare = 0.45f;
+        [Tooltip("닿는 거리 밖(방 가장자리)에 남는 밀림의 몫 0~1. 0이면 가장자리는 그대로고, 1이면 방 전체가 공 둘레만큼 밀린다. 너무 느슨 0.1(벽과 선반이 거의 그대로다), 너무 빡빡 1(가장자리 윤곽이 크게 출렁인다), 중간 0.7(방 전체가 고르게 휜다).")]
+        [Range(0f, 1f)] public float backdropWarpFarShare = 0.7f;
         [Tooltip("털 방향과 상관없이 잡음 덩어리만으로 미는 몫(backdropWarpHairCells의 배). 털이 화면에서 짧게 보이는 쪽도 울퉁불퉁하게 일그러진다. 너무 느슨 0.1(털 방향으로만 고르게 휜다), 너무 빡빡 1.2(털 방향이 안 읽힌다), 중간 0.5.")]
         [Range(0f, 2f)] public float backdropWarpNoiseShare = 0.5f;
         [Tooltip("잡음 덩어리가 미는 방향을 트는 가장 큰 각도(도). 클수록 줄이 꺾이고 접힌다. 너무 느슨 10(깔끔하게 휜다), 너무 빡빡 120(방향이 제멋대로다), 중간 50.")]
         [Range(0f, 180f)] public float backdropWarpTurnDegrees = 50f;
         [Tooltip("일그러짐이 시간에 따라 아주 느리게 꿈틀거릴지. 끄면 화면에 고정된다.")]
-        public bool backdropWarpWobble = true;
+        public bool backdropWarpWobble = false;
         [Tooltip("꿈틀거리는 빠르기(초당 잡음 간격의 배). 너무 느슨 0.01(멈춘 것 같다), 너무 빡빡 0.5(물결처럼 흐른다), 중간 0.05.")]
         [Range(0f, 1f)] public float backdropWarpWobbleSpeed = 0.05f;
         [Tooltip("밀림을 고르지 않게 하는 잡음 덩어리의 간격(칸). 이 간격의 잔 덩어리에 2.7배 간격의 큰 덩어리가 겹친다. 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
         [Range(2f, 64f)] public float backdropWarpNoiseCells = 16f;
         [Tooltip("배경 그림만 팔레트 맞춤을 건너뛰고 칸 평균(픽셀화)만 받게 할지. 켜면 그림의 색이 그대로 보인다. 끄면 배경도 털과 같은 14색으로 떨어진다. 칸 안에 공이나 빗이 조금이라도 있으면 그 칸은 늘 팔레트로 간다.")]
         public bool backdropKeepsColor = true;
+        [Tooltip("방 그림을 키우는 배율. 1이면 그림이 화면 안에 다 들어오는 크기(16:9 화면에서는 좌우에 어두운 빈 곳이 넓게 남는다)이고, 클수록 그림이 커져 위아래가 잘린다. 가로세로 비율은 늘 지킨다. 너무 느슨 1(좌우가 빈다), 너무 빡빡 2(가구가 화면 밖으로 나간다), 중간 1.5(방의 양쪽 벽 바깥 끝이 화면 양 끝에 닿는다).")]
+        [Range(1f, 3f)] public float backdropZoom = 1.5f;
+        [Tooltip("키운 방 그림의 세로 자리. 화면 가운데에 오는 그림의 자리를 그림 높이의 몫으로 옮긴다. 양수면 그림의 더 위쪽(문과 뒷벽)이 보이고 음수면 더 아래쪽이 보인다. 그림 밖은 보지 않게 묶인다. 너무 아래 -0.15(뒷벽이 다 잘린다), 너무 위 0.15(앞쪽 가구가 잘린다), 중간 -0.03.")]
+        [Range(-0.5f, 0.5f)] public float backdropOffsetY = -0.03f;
+        [Tooltip("배경의 색이 일그러짐과 함께 털난 공의 팔레트 쪽으로 넘어갈지. 켜면 왜곡 값 0(진행률 0~5%, 95~100%)에서는 방 그림의 원래 색이고, 왜곡 값이 커질수록 칸마다 원래 색과 팔레트로 맞춘 색(점무늬 디더 포함)을 그 값만큼 섞는다. 끄면 늘 원래 색이다. backdropKeepsColor가 켜져 있을 때만 쓴다.")]
+        public bool backdropTintByWarp = true;
+        [Tooltip("왜곡 값 1(진행률 50% 쯤)에서 팔레트 색이 섞이는 몫 0~1. 1이면 배경이 온전히 팔레트 색이 된다. 너무 느슨 0.3(색이 거의 안 바뀐다), 너무 빡빡 없음(1이 끝), 중간 0.8(공의 밝은 가장자리가 노란 바닥에 덜 묻히고 벽과 카펫의 분홍이 남는다).")]
+        [Range(0f, 1f)] public float backdropTintMax = 0.8f;
 
         [Header("바닥 줄")]
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
         public bool stageFloorLine = false;
+
+        [Header("겉모습 (털 색, 두 색 나눔, 귀 안쪽, 얼굴 꼴, 리본)")]
+        [Tooltip("털 색 아홉 가지, 밝은 쪽부터 어두운 쪽으로. 비워 두면(아홉보다 적으면) 셰이더의 주황 여섯 색과 화면 팔레트를 그대로 쓴다(2층 털난 공). 채우면 털과 귀와 꼬리가 이 색을 쓰고 화면 팔레트의 털 색도 이 색으로 바뀐다. 빛 쪽 여섯 띠가 앞의 여섯 색이고, 두 색 나눔의 어두운 쪽은 furSplitBands만큼 뒤의 색을 쓴다.")]
+        public Color[] furRamp = new Color[0];
+        [Tooltip("털을 두 색으로 나눌지(위는 밝은 쪽, 아래는 어두운 쪽). 나눔은 공에 붙어 있어 공을 돌리면 같이 돈다. furRamp가 채워져 있을 때만 먹는다.")]
+        public bool furSplit = false;
+        [Tooltip("나눔의 높이(공 로컬 y, -1 바닥 ~ 1 꼭대기). 이보다 아래가 어두운 쪽이다. 얼굴(눈 높이 0.12)은 밝은 쪽에, 리본은 경계쯤에 오게 둔다. 너무 느슨 -0.6(어두운 쪽이 바닥에만 남는다), 너무 빡빡 0.3(얼굴이 어두운 쪽에 든다), 중간 -0.12.")]
+        [Range(-1f, 1f)] public float furSplitHeight = -0.12f;
+        [Tooltip("경계가 울퉁불퉁한 정도(공 로컬 높이로 위아래 이만큼 흔들린다). 너무 느슨 0(자로 그은 줄), 너무 빡빡 0.4(두 색이 얼룩처럼 섞인다), 중간 0.12.")]
+        [Range(0f, 0.5f)] public float furSplitBump = 0.12f;
+        [Tooltip("울퉁불퉁한 덩어리의 수(공 반지름 하나에 드는 덩어리 수). 너무 느슨 2(크게 한 번 휜 줄), 너무 빡빡 16(자글자글한 톱니), 중간 5.")]
+        [Range(1f, 20f)] public float furSplitBumpCells = 5f;
+        [Tooltip("어두운 쪽이 밝은 쪽보다 몇 색 뒤(어두운 쪽)를 쓰는지. 너무 느슨 1(두 색으로 안 갈린다), 너무 빡빡 4(어두운 쪽 그늘이 한 색으로 뭉친다), 중간 3.")]
+        [Range(0, 4)] public int furSplitBands = 3;
+        [Tooltip("귀 안쪽(얼굴 쪽 면)에 분홍 세모를 둘지. 귀를 그리는 씬(BallCat)에서만 먹는다.")]
+        public bool earInner = false;
+        [Tooltip("귀 안쪽의 색.")]
+        public Color earInnerColor = new Color(0.9333f, 0.5882f, 0.7451f, 1f);
+        [Tooltip("얼굴 꼴. 끄면 큰 눈(반짝임)과 입과 볼, 켜면 반짝임 없는 작은 세로 타원 눈 둘과 점 하나인 코(입과 볼 없음).")]
+        public bool catFace = false;
+        [Tooltip("얼굴 밑에 흰 리본을 달지. catFace가 켜져 있을 때만 먹는다. 리본은 얼굴과 같은 틀에 붙어 함께 돌고 함께 숨는다. 털을 빗는 것은 막지 않는다.")]
+        public bool ribbon = false;
 
         [Header("털 꼬리 (꼬리의 굵기 윤곽과 겉의 털 올)")]
         [Tooltip("꼬리 뿌리(공에 붙는 자리)의 굵기 배율(꼬리 반지름에 곱한다). 공의 털이 모여 솟은 것처럼 넓게 퍼진다. 너무 느슨 1(뿌리가 가운데와 같아 대롱이 꽂힌 것 같다), 너무 빡빡 2.4(뿌리가 동그라미 밖으로 넘친다), 중간 1.5.")]
@@ -247,5 +277,13 @@ namespace BeforeJam.HairyBall
         [Range(0f, 5f)] public float tailPullHintPause = 0.5f;
         [Tooltip("다 뽑는 순간 터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 1(되풀이 효과와 구별이 안 된다), 너무 빡빡 5(화면을 덮는다), 중간 2.6.")]
         [Range(0.2f, 8f)] public float tailPullBurstSize = 2.6f;
+
+        [Header("고양이 커지기 (진행률이 오를수록 카메라가 다가가 고양이만 화면에서 커진다)")]
+        [Tooltip("켜면 보이는 진행률이 오를수록 카메라가 공에 다가가 고양이(공, 털, 얼굴, 귀, 꼬리, 느낌표)가 화면에서 커진다. 배경 방, 화면 글, 체력 막대, 빗 그림은 그대로다. 빗이 미는 범위는 공 겉의 각도라 몸 기준으로 그대로다. 끄면 언제나 지금 크기다. 1층 고양이(BallCatSettings)에서만 켠다.")]
+        public bool catGrowEnabled = false;
+        [Tooltip("진행률 100%에서의 화면 배율(0%가 1배). 1.58이면 공이 화면 높이를 거의 다 채운다. 너무 느슨 1.1(커진 줄 모른다), 너무 빡빡 2.2(공이 화면 밖으로 넘쳐 귀와 꼬리가 잘린다), 중간 1.58.")]
+        [Range(1f, 3f)] public float catGrowFullScale = 1.58f;
+        [Tooltip("곡선의 가파름. 배율 = 1 + (100%에서의 배율 - 1) x 진행률^이 값. 클수록 처음에는 그대로다가 끝에서 한꺼번에 커진다. 너무 느슨 1(처음부터 고르게 커진다), 너무 빡빡 8(95%까지 거의 그대로다가 마지막에 튄다), 중간 6(50%에서 커질 몫의 2%, 90%에서 53%).")]
+        [Range(1f, 8f)] public float catGrowSteepness = 6f;
     }
 }

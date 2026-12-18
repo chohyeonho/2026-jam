@@ -15,8 +15,8 @@ namespace BeforeJam.HairyBall
         /// <summary>집는 점을 두는 자리(공 반지름 배). 윤곽 바로 바깥이다.</summary>
         public const float PinchRadius = 1.15f;
 
-        // 집는 점 둘의 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸), 그 점으로 조여드는 몫.
-        static readonly Vector4[] PinchShapes = { new Vector4(30f, 22f, 36f, 0.8f), new Vector4(22f, 26f, 40f, 0.6f) };
+        // 집는 점 둘의 엇갈려 미는 칸 수, 털 방향 쪽 퍼짐, 옆쪽 퍼짐(칸). 그 점으로 조이지 않는다(조이면 방이 공 쪽으로 오그라든다).
+        static readonly Vector4[] PinchShapes = { new Vector4(30f, 22f, 36f, 0f), new Vector4(22f, 26f, 40f, 0f) };
 
         static readonly int BallId = Shader.PropertyToID("_WarpBall");
         static readonly int ParamsId = Shader.PropertyToID("_WarpParams");
@@ -26,6 +26,9 @@ namespace BeforeJam.HairyBall
         static readonly int PinchShapeId = Shader.PropertyToID("_WarpPinchShape");
         static readonly int ExtraId = Shader.PropertyToID("_WarpExtra");
         static readonly int ShiftId = Shader.PropertyToID("_WarpShift");
+        /// <summary>픽셀 처리 셰이더가 읽는 전역 값: 배경뿐인 칸에서 팔레트로 맞춘 색을 섞는 몫 0~1.</summary>
+        public const string TintProperty = "_HairyBackdropTint";
+        static readonly int TintId = Shader.PropertyToID(TintProperty);
 
         BallBackdrop backdrop;
         SphereField field;
@@ -77,6 +80,9 @@ namespace BeforeJam.HairyBall
             return BackdropWarpLogic.LevelFor(true, goal != null ? goal.Achievement : 0f);
         }
 
+        // 이 판이 사라지면 다른 화면의 배경 색이 물들지 않게 값을 0으로 돌린다.
+        void OnDisable() => Shader.SetGlobalFloat(TintId, 0f);
+
         void LateUpdate() => Push(Time.deltaTime);
 
         /// <summary>둘레 표본과 집는 점을 다시 읽어 배경 재질에 넘긴다. LateUpdate가 부른다.</summary>
@@ -88,6 +94,9 @@ namespace BeforeJam.HairyBall
             // 왜곡 층의 값은 이미 부드럽다. 여기서 한 번 더 따라가면 두 번 늦어지니 그대로 쓴다. 옛 셈일 때만 따라간다.
             float wanted = WantedLevel();
             Level = ReadsWarpLevel ? wanted : BackdropWarpLogic.Follow(Level, wanted, deltaSeconds);
+            // 배경 색이 팔레트 쪽으로 넘어가는 몫: 일그러짐과 같은 값(Level)을 따라 함께 세지고 함께 풀린다. 픽셀 처리(HairyBallPixelCells)가 읽는다.
+            bool tints = settings != null && settings.backdropTintByWarp && settings.backdropKeepsColor;
+            Shader.SetGlobalFloat(TintId, tints ? Mathf.Clamp01(Level) * Mathf.Clamp01(settings.backdropTintMax) : 0f);
             if (Level < 0.001f || field == null || !field.IsReady || cam == null)
             {
                 material.SetVector(BallId, Vector4.zero);
@@ -149,7 +158,7 @@ namespace BeforeJam.HairyBall
                 Vector2 direction = shownDirection[i].sqrMagnitude > 1e-8f ? shownDirection[i].normalized : Vector2.right;
                 pinch[i] = new Vector4(position.x, position.y, direction.x, direction.y);
                 Vector4 shape = PinchShapes[i];
-                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, shape.w * scale * shownWeight[i]);
+                pinchShape[i] = new Vector4(shape.x * scale * shownWeight[i], shape.y, shape.z, 0f);
             }
 
             // 잡음을 느리게 옮겨 일그러짐이 꿈틀거린다. 꺼 두면 화면에 고정된다.
@@ -161,7 +170,8 @@ namespace BeforeJam.HairyBall
                 0f));
             material.SetVector(ShiftId, new Vector4(drift, drift * 0.7f, 0f, 0f));
 
-            material.SetVector(BallId, new Vector4(ballCenter.x, ballCenter.y, ballRadius, Level));
+            // 미는 세기는 왜곡 값의 제곱근이다(BackdropWarpLogic.Strength): 꼭대기에서도 가구가 읽힌다.
+            material.SetVector(BallId, new Vector4(ballCenter.x, ballCenter.y, ballRadius, BackdropWarpLogic.Strength(Level)));
             material.SetVector(ParamsId, new Vector4(
                 settings.backdropWarpHairCells,
                 settings.backdropWarpReachInner,

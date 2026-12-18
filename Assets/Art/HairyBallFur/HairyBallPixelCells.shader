@@ -29,6 +29,13 @@ Shader "Raster/HairyBallPixelCells"
 
         float _GridWidth;
         float _Dither;
+        // A palette handed in by the scene's settings (HairyBallLook.Apply): when _HairyPixelCount is above 0 its
+        // colours (sRGB, 0 to 1) stand in for the seven fur colours of HAIRY_PALETTE, and the other seven stay.
+        // A colour whose w is 1 is a candidate only for a cell nearly that colour, as the cheek pink is.
+        float4 _HairyPixelPalette[16];
+        float _HairyPixelCount;
+        // Global, not a material property: how far a cell of the backdrop alone goes toward its palette colour.
+        float _HairyBackdropTint;
 
         // Light FFE09B FFBC72, orange F28B53 D85D45, shade A13F50 653149, rising hair 301F32,
         // background 101325 1A2035, comb 74D9F5 318BD1 244378, white, cheek F28B9B.
@@ -132,22 +139,49 @@ Shader "Raster/HairyBallPixelCells"
                 int2 cell = clamp(RasterCellOf(input.positionCS), int2(0, 0), RasterCellsGridSize() - 1);
                 float3 bytes = RasterCellBytesAt(cell);
                 // A cell of the backdrop alone (alpha 0 in every source pixel) keeps its mean colour: no palette.
-                if (RasterCellLoad(cell).a < 0.5 / 255.0)
+                // _HairyBackdropTint (0 to 1, the warp level, set by BallBackdropWarp.cs) mixes the palette colour, dither and all, into it.
+                bool backdropAlone = RasterCellLoad(cell).a < 0.5 / 255.0;
+                float tint = saturate(_HairyBackdropTint);
+                if (backdropAlone && tint <= 0.0)
                     return float4(bytes / 255.0, 1.0);
                 float3 weight = float3(2.0, 3.0, 1.0);
                 float3 first = RasterHex(HAIRY_PALETTE[0]);
                 float3 second = first;
                 float best = 3.402823466e+38;
                 float next = 3.402823466e+38;
-                [loop] for (int i = 0; i < 14; i++)
+                int handed = (int)(_HairyPixelCount + 0.5);
+                [loop] for (int i = 0; i < 23; i++)
                 {
-                    float3 color = RasterHex(HAIRY_PALETTE[i]);
+                    // Slots 0 to 15 are the handed palette, 16 to 22 the last seven of HAIRY_PALETTE (background,
+                    // comb, white, cheek); with none handed, slots 0 to 13 are HAIRY_PALETTE as before.
+                    float3 color = 0.0;
+                    bool nearOnly = false;
+                    if (handed > 0)
+                    {
+                        if (i < 16)
+                        {
+                            if (i >= handed) continue;
+                            color = floor(_HairyPixelPalette[i].rgb * 255.0 + 0.5);
+                            nearOnly = _HairyPixelPalette[i].a > 0.5;
+                        }
+                        else
+                        {
+                            color = RasterHex(HAIRY_PALETTE[i - 9]);
+                            nearOnly = i == 22;
+                        }
+                    }
+                    else
+                    {
+                        if (i >= 14) continue;
+                        color = RasterHex(HAIRY_PALETTE[i]);
+                        nearOnly = i == 13;
+                    }
                     float3 d = bytes - color;
                     float distance = dot(d * d, weight);
                     // The cheek pink (the last colour) lies near the fur orange F28B53, differing in blue alone,
                     // so it was the second nearest colour of most orange cells and the dither sowed pink dots
                     // over the fur. It is a candidate only for a cell that is nearly the cheek pink itself.
-                    if (i == 13 && distance > HAIRY_CHEEK_NEAR) distance = 3.402823466e+38;
+                    if (nearOnly && distance > HAIRY_CHEEK_NEAR) distance = 3.402823466e+38;
                     if (distance < best)
                     {
                         next = best;
@@ -169,6 +203,8 @@ Shader "Raster/HairyBallPixelCells"
                 int slot = (cell.y % 4) * 4 + (cell.x % 4);
                 float limit = lerp(1.0, (HAIRY_BAYER[slot] + 0.5) / 16.0, saturate(_Dither));
                 float3 choice = along > limit ? second : first;
+                // A backdrop cell goes from its own colour toward the palette colour by the warp level, with no step.
+                if (backdropAlone) choice = floor(lerp(bytes, choice, tint) + 0.5);
                 // The chosen colour's bytes, which an 8-bit UNorm texture holds exactly.
                 return float4(choice / 255.0, 1.0);
             }

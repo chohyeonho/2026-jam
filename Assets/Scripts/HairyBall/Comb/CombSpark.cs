@@ -77,7 +77,8 @@ namespace BeforeJam.HairyBall.Comb
             Vector2 at = new Vector2(screen.x, screen.y) / cell;
             bool enabledNow = settings.combSparkEnabled && settings.combSparkEffect != null;
             bool cleared = goal != null && goal.IsCleared;
-            if (CombSparkLogic.Step(ref state, enabledNow, cleared, brush.IsCombing, furMoved, at,
+            if (CombSparkLogic.Step(ref state, enabledNow, cleared, brush.IsCombing, furMoved, at / CatGrowLogic.Of(brush), // 간격은 몸 기준: 고양이가 커진 만큼 화면에서 더 가야 하나가 난다
+               
                 settings.combSparkEveryCells, settings.combSparkMax, Active))
                 Emit(cam, settings, at, cell);
         }

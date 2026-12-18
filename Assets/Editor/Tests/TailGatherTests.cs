@@ -242,65 +242,30 @@ public class TailGatherTests
     }
 
     [Test]
-    public void FaceRegions_WithTheRealFace_AreFew_AndHoldTheRegionFarthestFromTail()
+    public void NextRegion_WithTheRealFace_TreatsTheFaceRegionLikeAnyOther()
     {
-        // 꼬리 자리는 얼굴의 정반대라, 꼬리에서 가장 먼 구역이 곧 얼굴 한가운데의 구역이다.
+        // 꼬리 자리는 얼굴의 정반대라, 꼬리에서 가장 먼 구역이 곧 얼굴 한가운데의 구역이다. 그 구역도 다른 구역과 똑같이 고른다.
         Vector3 tail = BallFaceLogic.TailDirection;
         Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
-        BallFaceLogic.Zone(0f, out Vector3 faceCenter, out float faceRadius);
-        bool[] face = HairyBallGoal.FaceRegions(centers, faceCenter, faceRadius + HairyBallGoal.FaceMarkMarginDegrees);
-        Assert.AreEqual(centers.Length, face.Length);
-        // 눈과 볼이 든 구역(그 부분 방향에 가장 가까운 구역)은 모두 미루는 구역이다.
-        for (int part = 0; part < BallFaceLogic.PartCount; part++)
-        {
-            Vector3 at = BallFaceLogic.BaseLocal((BallFacePart)part);
-            int nearest = 0;
-            for (int r = 1; r < centers.Length; r++)
-                if (Vector3.Dot(centers[r], at) > Vector3.Dot(centers[nearest], at)) nearest = r;
-            Assert.IsTrue(face[nearest], (BallFacePart)part + " 이 든 구역 " + nearest + " 이 얼굴 구역이 아니다");
-        }
-        int count = 0, far = 0;
+        int far = 0;
         for (int r = 0; r < centers.Length; r++)
-        {
-            if (face[r]) count++;
             if (Vector3.Angle(centers[r], tail) > Vector3.Angle(centers[far], tail)) far = r;
-        }
-        Assert.GreaterOrEqual(count, 1);
-        Assert.LessOrEqual(count, 3);
-        Assert.IsTrue(face[far], "꼬리에서 가장 먼 구역 " + far + " 이 얼굴 구역이 아니다");
 
-        // 처음처럼 모든 구역이 비슷하게 헝클어져 있으면: 예전 규칙은 얼굴 구역을 고르고, 얼굴 구역을 미루면 얼굴 밖의 구역을 고른다.
+        // 처음처럼 모든 구역이 비슷하게 헝클어져 있으면 꼬리에서 가장 먼 구역(얼굴 한가운데)을 고른다.
         var shares = new float[centers.Length];
         for (int r = 0; r < shares.Length; r++) shares[r] = 0.25f + (r % 3) * 0.02f;
         Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f));
-        int next = HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f, face);
-        Assert.GreaterOrEqual(next, 0);
-        Assert.IsFalse(face[next], "얼굴 구역 " + next + " 을 먼저 골랐다");
-    }
 
-    [Test]
-    public void NextRegion_PutsFaceRegionsLast_ButStillPointsAtThemWhenOnlyTheyAreLeft()
-    {
-        Vector3[] centers = HairyBallGoal.BuildRegionCenters(HairyBallGoal.DefaultRegionCount);
-        FarAndNear(centers, out int far, out int near);
-        var last = new bool[centers.Length];
-        last[far] = true;
-        float[] shares = AllCombedShares(centers.Length);
-
-        // 미룬 구역이 훨씬 더 헝클어져 있어도(0.05 와 0.5) 다른 구역이 남아 있으면 그쪽이 다음이다.
+        // 얼굴 한가운데 구역이 제일 헝클어져 있으면(0.05 와 0.5) 다른 구역이 남아 있어도 바로 그 구역이다.
+        for (int r = 0; r < shares.Length; r++) shares[r] = 0.5f;
         shares[far] = 0.05f;
-        shares[near] = 0.5f;
-        Assert.AreEqual(near, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
-        // 미루지 않으면 예전대로 가장 헝클어진 구역이다.
-        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, null));
+        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f));
 
-        // 다른 구역이 다 빗어지면 미룬 구역이 다음이다(느낌표가 없어지지 않고 마지막 남은 곳을 가리킨다).
-        shares[near] = 0.7f;
-        Assert.AreEqual(far, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
-
-        // 미룬 구역도 빗어지면 없다.
-        shares[far] = 0.6f;
-        Assert.AreEqual(-1, HairyBallGoal.NextRegionOf(shares, centers, Tail, Need, 0.1f, last));
+        // 얼굴 한가운데 구역이 빗어지고 다른 구역이 남으면 그 다른 구역 가운데에서 고른다.
+        shares[far] = 0.7f;
+        int next = HairyBallGoal.NextRegionOf(shares, centers, tail, Need, 0.1f);
+        Assert.GreaterOrEqual(next, 0);
+        Assert.AreNotEqual(far, next);
     }
 
     [Test]
@@ -494,8 +459,9 @@ public class TailGatherTests
         Assert.AreEqual(0.9f, settings.clearAtAchievement, 0.0001f);
         Assert.AreEqual(0.9f, HairyBallGoal.DefaultClearAt, 0.0001f);
         Object.DestroyImmediate(settings);
-        // '꼬리 100%'는 정리가 끝났을 때만 보인다.
-        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.998f, false));
+        // 글의 숫자는 판정과 같은 값(ShownPercent)이다: 99로 보이는 값은 정리 끝이 아니다.
+        Assert.AreEqual("꼬리 99%", ZeroHud.FormatGoal(0.99f, false));
+        Assert.IsFalse(HairyBallGoal.IsClearAt(0.99f));
         Assert.AreEqual("꼬리 50%", ZeroHud.FormatGoal(0.5f, false));
     }
 
@@ -661,7 +627,7 @@ public class TailGatherTests
             if (followNext)
             {
                 int lastRegion = -1, repeats = 0;
-                while (!goal.IsCleared && result.drags < BotDragLimit && goal.TryGetNextRegion(out Vector3 center))
+                while (!goal.IsCleared && result.drags < BotDragLimit && goal.TryGetNextMark(out Vector3 center))
                 {
                     repeats = goal.NextRegion == lastRegion ? repeats + 1 : 0;
                     lastRegion = goal.NextRegion;
@@ -711,12 +677,238 @@ public class TailGatherTests
     }
 
     [Test]
+    public void Bot_FromMarkStraightToTail_Measures()
+    {
+        string report = RunStamp() + "\n" + RunMarkToTailBot(out BotResult bot);
+        Debug.Log(report);
+        // 일 기록 폴더가 있는 기계에서는 거기에 남긴다. 없으면 넘어간다.
+        try
+        {
+            const string orderFolder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
+            if (System.IO.Directory.Exists(orderFolder))
+                System.IO.File.WriteAllText(System.IO.Path.Combine(orderFolder, "봇_느낌표에서_꼬리쪽.txt"), report);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("봇 숫자를 일 기록 폴더에 남기지 못했다: " + e.Message);
+        }
+        // 느낌표 자리에서 꼬리 쪽으로만 그어도 체력이 남은 채 클리어해야 한다.
+        Assert.IsTrue(bot.cleared, report);
+        Assert.Greater(bot.health, 0f, report);
+        Assert.AreEqual(0, bot.deadAt, report);
+    }
+
+    // 이 실행의 커밋 짧은 id 와 시각 한 줄. 봇 숫자 파일의 첫 줄에 넣어 어느 커밋의 숫자인지 알게 한다.
+    // 프로젝트 폴더의 .git(폴더, 또는 worktree 의 .git 파일이 가리키는 곳)의 HEAD 를 파일로 읽는다. 못 읽으면 '커밋 모름'이다.
+    static string RunStamp()
+    {
+        string commit = "커밋 모름";
+        try
+        {
+            string project = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."));
+            string git = System.IO.Path.Combine(project, ".git");
+            string gitDir = null;
+            if (System.IO.Directory.Exists(git)) gitDir = git;
+            else if (System.IO.File.Exists(git))
+            {
+                string line = System.IO.File.ReadAllText(git).Trim();
+                if (line.StartsWith("gitdir:"))
+                {
+                    string path = line.Substring("gitdir:".Length).Trim();
+                    gitDir = System.IO.Path.IsPathRooted(path) ? path : System.IO.Path.GetFullPath(System.IO.Path.Combine(project, path));
+                }
+            }
+            if (gitDir != null)
+            {
+                string head = System.IO.File.ReadAllText(System.IO.Path.Combine(gitDir, "HEAD")).Trim();
+                if (head.StartsWith("ref:"))
+                {
+                    string name = head.Substring("ref:".Length).Trim();
+                    string common = gitDir;
+                    string commonFile = System.IO.Path.Combine(gitDir, "commondir");
+                    if (System.IO.File.Exists(commonFile))
+                    {
+                        string path = System.IO.File.ReadAllText(commonFile).Trim();
+                        common = System.IO.Path.IsPathRooted(path) ? path : System.IO.Path.GetFullPath(System.IO.Path.Combine(gitDir, path));
+                    }
+                    string refFile = System.IO.Path.Combine(gitDir, name);
+                    if (!System.IO.File.Exists(refFile)) refFile = System.IO.Path.Combine(common, name);
+                    head = System.IO.File.Exists(refFile) ? System.IO.File.ReadAllText(refFile).Trim() : "";
+                }
+                if (head.Length >= 7) commit = head.Substring(0, 7);
+            }
+        }
+        catch (System.Exception)
+        {
+            commit = "커밋 모름";
+        }
+        return "커밋 " + commit + ", " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    }
+
+    [Test]
+    public void MarkSpot_WholeRegionUncombed_IsTheRegionsFarEndFromTheTail()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Mark Spot Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(settings.gatherRegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(vertices, centers, tail, settings.gatherPoleDegrees);
+            const int region = 5;
+            var vectors = new Vector3[vertices.Count];
+            float regionFar = -1f;
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                // 구역 전체가 꼬리 반대쪽을 본다.
+                vectors[i] = regionOf[i] == region ? -TowardTail(vertices[i], tail) : TowardTail(vertices[i], tail);
+                if (regionOf[i] == region) regionFar = Mathf.Max(regionFar, Vector3.Angle(vertices[i], tail));
+            }
+            Vector3 spot = HairyBallGoal.MarkSpotOf(vertices, vectors, regionOf, region, centers[region], tail, settings.gatherAngleDegrees, 0.01f);
+            Assert.AreEqual(1f, spot.magnitude, 0.0001f);
+            // 꼬리에서 구역의 가장 먼 털만큼 떨어져 있고, 구역 가운데보다 꼬리에서 멀다.
+            Assert.AreEqual(regionFar, Vector3.Angle(spot, tail), 0.05f);
+            Assert.Greater(Vector3.Angle(spot, tail), Vector3.Angle(centers[region], tail));
+            // 안 향한 털이 없으면 구역 가운데다.
+            for (int i = 0; i < vertices.Count; i++) vectors[i] = TowardTail(vertices[i], tail);
+            Vector3 none = HairyBallGoal.MarkSpotOf(vertices, vectors, regionOf, region, centers[region], tail, settings.gatherAngleDegrees, 0.01f);
+            Assert.Less(Vector3.Angle(none, centers[region]), 0.01f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [Test]
+    public void MarkSpot_PartlyCombedRegion_MovesToTheHairStillLeft()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Mark Spot Left Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(settings.gatherRegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(vertices, centers, tail, settings.gatherPoleDegrees);
+            const int region = 5;
+            float middle = Vector3.Angle(centers[region], tail);
+            var vectors = new Vector3[vertices.Count];
+            float regionFar = -1f, leftFar = -1f;
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                // 구역의 꼬리에서 먼 절반은 이미 빗겼고, 꼬리 쪽 절반만 꼬리 반대쪽을 본다.
+                float theta = Vector3.Angle(vertices[i], tail);
+                bool left = regionOf[i] == region && theta < middle;
+                vectors[i] = left ? -TowardTail(vertices[i], tail) : TowardTail(vertices[i], tail);
+                if (regionOf[i] == region) regionFar = Mathf.Max(regionFar, theta);
+                if (left) leftFar = Mathf.Max(leftFar, theta);
+            }
+            Assert.Greater(leftFar, 0f);
+            Vector3 spot = HairyBallGoal.MarkSpotOf(vertices, vectors, regionOf, region, centers[region], tail, settings.gatherAngleDegrees, 0.01f);
+            // 남은 털 가운데 꼬리에서 가장 먼 털만큼만 떨어져 있다: 구역의 먼 쪽 끝이 아니다.
+            Assert.AreEqual(leftFar, Vector3.Angle(spot, tail), 0.05f);
+            Assert.Less(Vector3.Angle(spot, tail), regionFar - 1f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    // 대본 넷째: 매 빗질마다 느낌표가 뜬 자리(goal.TryGetNextMark: 느낌표 구역에서 아직 꼬리 쪽을 안 향한 털들의, 꼬리에서 가장 먼 쪽 끝)에서 시작해, 그 자리에서 꼬리 자리로 가는 가장 짧은 길(대원)로 30도만 끈다.
+    // 다른 꾀(옆으로 비키기, 띠 차례, 구역 훑기, 여러 방향)는 없다. 공 겉의 자리로 Stroke 를 직접 부르므로 공을 돌리는 것은 셈에 영향이 없다.
+    static string RunMarkToTailBot(out BotResult result)
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Mark Bot Ball");
+        result = new BotResult();
+        result.health = settings.playerHealthTotal;
+        var visited = new List<int>();
+        var text = new System.Text.StringBuilder();
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var brush = ball.AddComponent<HairyBallBrush>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            brush.Init(field, settings, null, null);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+            Vector3 other = Vector3.Cross(tail, side).normalized;
+            while (!goal.IsCleared && result.drags < BotDragLimit && goal.TryGetNextMark(out Vector3 center))
+            {
+                visited.Add(goal.NextRegion);
+                float theta = Vector3.Angle(center, tail);
+                float phi = Mathf.Atan2(Vector3.Dot(center, other), Vector3.Dot(center, side)) * Mathf.Rad2Deg;
+                result.strokes += Drag(brush, goal, settings, theta, theta - 2f * BotDragHalfDegrees, phi);
+                result.drags++;
+                BotDrain(ref result, goal, settings);
+            }
+            result.cleared = goal.IsCleared;
+            result.achievement = goal.Achievement;
+            result.raw = goal.RawAchievement;
+
+            text.Append("느낌표 자리에서 꼬리 쪽으로만 긋는 봇(기본값, 빗질 번짐 켬, 빗질 한 번은 느낌표 자리에서 꼬리 쪽 대원으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n");
+            text.Append("결과: " + result + "\n");
+            if (!goal.IsCleared && result.drags < BotDragLimit) text.Append("한도 전에 멈춤: 느낌표가 가리킬 구역이 없어졌다\n");
+            text.Append("느낌표가 오간 구역 차례(앞 60개):");
+            for (int i = 0; i < visited.Count && i < 60; i++) text.Append(" " + visited[i]);
+            text.Append("\n구역마다 꼬리에서의 각도(처음 나온 차례, 번호(각도, 느낌표가 뜬 횟수)):");
+            var counts = new int[goal.RegionCount];
+            for (int i = 0; i < visited.Count; i++) counts[visited[i]]++;
+            var seen = new bool[goal.RegionCount];
+            for (int i = 0; i < visited.Count; i++)
+            {
+                int r = visited[i];
+                if (seen[r]) continue;
+                seen[r] = true;
+                text.Append(" " + r + "(" + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, " + counts[r] + "번)");
+            }
+            text.Append("\n");
+            if (!goal.IsCleared)
+            {
+                var late = new int[goal.RegionCount];
+                int from = Mathf.Max(0, visited.Count - 100);
+                for (int i = from; i < visited.Count; i++) late[visited[i]]++;
+                text.Append("끝 100번 동안 오간 구역(번호: 횟수, 꼬리에서의 각도, 끝의 몫, 기준 " + settings.gatherRegionShare.ToString("0.00") + "):\n");
+                for (int r = 0; r < late.Length; r++)
+                    if (late[r] > 0)
+                        text.Append("  " + r + ": " + late[r] + "번, " + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, 몫 " + goal.RegionShare(r).ToString("0.000") + "\n");
+                text.Append("끝에 기준 밑인 구역(번호: 꼬리에서의 각도, 몫):");
+                for (int r = 0; r < goal.RegionCount; r++)
+                    if (!goal.IsRegionCombed(r))
+                        text.Append(" " + r + "(" + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, " + goal.RegionShare(r).ToString("0.000") + ")");
+                text.Append("\n");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+        return text.ToString();
+    }
+
+    [Test]
     public void Bot_CombingFromFarToTail_ClearsTheStartField()
     {
         BotResult far = RunBot(BotFarFirst);
         BotResult middle = RunBot(BotMiddleFirst);
         BotResult next = RunBot(BotFollowNext);
-        string report = "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 날것 0.9, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
+        string report = RunStamp() + "\n" + "꼬리 봇(기본값, 빗질 번짐 켬, 클리어 기준 화면에 보이는 숫자 100, 빗질 한 번은 꼬리 쪽으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n"
             + "꼬리에서 먼 곳부터 띠로: " + far + "\n"
             + "가운데 띠부터: " + middle + "\n"
             + "느낌표(NextRegion) 따라: " + next + "\n";
@@ -745,5 +937,93 @@ public class TailGatherTests
         }
         // 재기만 한다: 클리어하지 못해도 실패시키지 않는다.
         Assert.Pass(report);
+    }
+
+    // 이상적인 장: 털이 꼬리 반대 극(얼굴 한가운데)에서 고르게 바깥으로 퍼져, 칸마다 그 칸 자리에서 꼬리 쪽으로 가는 겉면 위 방향을 향한다.
+    // 실제 장(SphereField)의 칸에 넣고 구역마다 몫을 잰다. 재는 법이 맞다면 얼굴 구역을 포함해 모든 구역이 1이어야 한다.
+    [Test]
+    public void IdealField_SpreadingFromTheFacePole_FillsEveryRegion_FaceRegionToo()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Ideal Ball");
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            IReadOnlyList<Vector3> vertices = field.Vertices;
+            Vector3[] centers = HairyBallGoal.BuildRegionCenters(settings.gatherRegionCount);
+            int[] regionOf = HairyBallGoal.AssignRegions(vertices, centers, tail, settings.gatherPoleDegrees);
+            var counts = new int[centers.Length];
+            int left = 0;
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                if (regionOf[i] < 0) left++;
+                else counts[regionOf[i]]++;
+            }
+            int far = 0;
+            for (int r = 0; r < centers.Length; r++)
+                if (Vector3.Angle(centers[r], tail) > Vector3.Angle(centers[far], tail)) far = r;
+
+            // 견줄 값: 털을 공 전체에서 어느 한 방향으로만 다 눕혔을 때 얼굴 한가운데 구역의 몫(36 방향 가운데 가장 높은 값).
+            float oneWayBest = 0f;
+            var oneWay = new Vector3[vertices.Count];
+            var oneShares = new float[centers.Length];
+            var oneCounts = new int[centers.Length];
+            Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+            for (int k = 0; k < 36; k++)
+            {
+                Vector3 way = Quaternion.AngleAxis(k * 10f, tail) * side;
+                for (int i = 0; i < vertices.Count; i++) oneWay[i] = Vector3.ProjectOnPlane(way, vertices[i]);
+                HairyBallGoal.CountRegionShares(vertices, oneWay, regionOf, tail, settings.gatherAngleDegrees, 0.01f, oneShares, oneCounts);
+                oneWayBest = Mathf.Max(oneWayBest, oneShares[far]);
+            }
+
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 toward = Vector3.ProjectOnPlane(tail, vertices[i]);
+                // 두 극 바로 위의 칸은 꼬리 쪽 방향이 없다. 그 칸은 구역 셈에서 빠지는 칸이라 아무 방향이나 둔다.
+                field.SetVector(i, toward.sqrMagnitude > 1e-8f ? toward.normalized : Vector3.ProjectOnPlane(Vector3.up, vertices[i]).normalized);
+            }
+            goal.Recount();
+
+            var report = new System.Text.StringBuilder();
+            report.Append("이상적인 장(칸마다 그 칸 자리에서 꼬리 쪽으로 가는 겉면 위 방향), 실제 장의 칸 " + vertices.Count + "개, 구역 " + centers.Length
+                + "개, 두 극 둘레 " + settings.gatherPoleDegrees.ToString("0") + "도 안이라 세지 않는 칸 " + left + "개\n");
+            report.Append("구역 번호, 꼬리에서의 각도(도), 칸 수, 몫\n");
+            float lowest = 1f;
+            for (int r = 0; r < centers.Length; r++)
+            {
+                float share = goal.RegionShare(r);
+                lowest = Mathf.Min(lowest, share);
+                report.Append(r + ", " + Vector3.Angle(centers[r], tail).ToString("0.0") + ", " + counts[r] + ", " + share.ToString("0.000")
+                    + (r == far ? " (얼굴 한가운데 구역)" : "") + "\n");
+            }
+            report.Append("가장 낮은 몫 " + lowest.ToString("0.000") + ", 얼굴 한가운데 구역 " + far + "번의 몫 " + goal.RegionShare(far).ToString("0.000")
+                + ", 날것 진행률 " + goal.RawAchievement.ToString("0.000") + ", 클리어 " + goal.IsCleared + "\n");
+            report.Append("견줌: 털을 어느 한 방향으로만 다 눕혔을 때 얼굴 한가운데 구역의 몫은 가장 높아도 " + oneWayBest.ToString("0.000") + "\n");
+            Debug.Log(report.ToString());
+            // 일 기록 폴더가 있는 기계에서는 거기에 남긴다. 없으면 넘어간다.
+            try
+            {
+                const string orderFolder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
+                if (System.IO.Directory.Exists(orderFolder))
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(orderFolder, "얼굴구역_이상장.txt"), report.ToString());
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("이상적인 장의 숫자를 일 기록 폴더에 남기지 못했다: " + e.Message);
+            }
+
+            for (int r = 0; r < centers.Length; r++) Assert.AreEqual(1f, goal.RegionShare(r), 0.0001f, "region " + r + "\n" + report);
+            Assert.IsTrue(goal.IsCleared);
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
     }
 }

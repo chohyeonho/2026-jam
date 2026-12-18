@@ -86,6 +86,8 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
+            YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
+            YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -104,9 +106,11 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "ending");
             YarnCommands.Unbind(this, "gameover");
             YarnCommands.Unbind(this, "sfx");
+            YarnCommands.Unbind(this, "hold");
+            YarnCommands.Unbind(this, "stopbgm");
         }
 
-        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;wait 초&gt;&gt;를 쓴다.</summary>
+        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;hold 초&gt;&gt;를 쓴다.</summary>
         public void PlaySound(string name)
         {
             AudioClip clip = soundSettings != null ? soundSettings.Find(name) : null;
@@ -116,6 +120,18 @@ namespace BeforeJam.VN
                 return;
             }
             SoundManager.PlaySfx(clip);
+        }
+
+        /// <summary>
+        /// 정한 초만큼 기다렸다 다음 줄로 간다. Yarn의 &lt;&lt;wait&gt;&gt;와 달리 넘김 입력으로 줄지 않는다.
+        /// 이 프로젝트의 Yarn은 UniTask로 기다리는데, &lt;&lt;wait&gt;&gt; 중에 넘김 입력이 오면 취소 예외가 나 대화가 멈춘다.
+        /// </summary>
+        public async YarnTask Hold(float seconds)
+        {
+            if (seconds > 0f)
+            {
+                await YarnTask.Delay(TimeSpan.FromSeconds(seconds));
+            }
         }
 
         /// <summary>
@@ -287,6 +303,7 @@ namespace BeforeJam.VN
         }
 
         // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
+        // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 어두운 바탕으로 둔다.
         public void ShowBackground(string name)
         {
             Sprite sprite = Find(backgrounds, name);
@@ -302,19 +319,69 @@ namespace BeforeJam.VN
             }
             background.sprite = sprite;
             background.enabled = true;
-            CoverScreen(background, sprite);
+            bool fitHeight = FitsHeight(sprite.name);
+            ShowBackdrop(fitHeight);
+            CoverScreen(background, sprite, fitHeight);
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
             CurrentBackground = name;
         }
 
-        static void CoverScreen(Image image, Sprite sprite)
+        /// <summary>
+        /// 그림 이름에 CatPortal이 든 배경(고양이 차원문)은 화면 높이에 맞춰 잘리지 않게 띄운다.
+        /// 그 밖의 배경은 화면을 꽉 채우고 넘치는 쪽을 자른다.
+        /// </summary>
+        public static bool FitsHeight(string spriteName)
+        {
+            return !string.IsNullOrEmpty(spriteName) && spriteName.Contains("CatPortal");
+        }
+
+        // 높이에 맞춘 그림의 좌우 빈 곳에 까는 어두운 바탕. 그림 가장자리의 바탕색과 같은 색이다.
+        static readonly Color BackdropColor = new Color32(32, 32, 32, 255);
+        Image backdrop;
+
+        void ShowBackdrop(bool show)
+        {
+            if (backdrop == null)
+            {
+                if (!show) return;
+                backdrop = AddFullScreen<Image>(background.transform.parent, "Background Backdrop");
+                backdrop.color = BackdropColor;
+                backdrop.raycastTarget = false;
+                backdrop.transform.SetSiblingIndex(background.transform.GetSiblingIndex());
+            }
+            backdrop.enabled = show;
+        }
+
+        static void CoverScreen(Image image, Sprite sprite, bool fitHeight)
         {
             var fitter = image.GetComponent<AspectRatioFitter>();
             if (fitter == null) fitter = image.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             Rect r = sprite.rect;
-            fitter.aspectRatio = r.height > 0f ? r.width / r.height : 16f / 9f;
+            float aspect = r.height > 0f ? r.width / r.height : 16f / 9f;
+            if (fitHeight)
+            {
+                // 위아래를 부모에 붙여 높이를 화면 높이와 같게 하고, 너비는 비율대로 따라오게 한다.
+                // 맞춤 부품을 끈 동안 칸을 잡는다. 켜 둔 채로 쓰면 부품이 쥐고 있던 값으로 되돌아가 높이가 전 배경의 것으로 남는다.
+                fitter.enabled = false;
+                fitter.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                fitter.aspectRatio = aspect;
+                RectTransform rect = image.rectTransform;
+                rect.anchorMin = new Vector2(0.5f, 0f);
+                rect.anchorMax = new Vector2(0.5f, 1f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                var parent = rect.parent as RectTransform;
+                float height = parent != null ? parent.rect.height : 1080f;
+                rect.sizeDelta = new Vector2(height * aspect, 0f);
+                fitter.enabled = true;
+            }
+            else
+            {
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fitter.aspectRatio = aspect;
+                fitter.enabled = true;
+            }
         }
 
         public void ShowPortrait(string who, string state)
