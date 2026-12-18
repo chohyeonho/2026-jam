@@ -21,6 +21,8 @@ namespace BeforeJam.HairyBall
         const float RepeatSeconds = 3f;
         const float HopSeconds = 0.25f;
         const int HopPixels = 3;
+        /// <summary>솟는 지점에서 위로 띄우는 거리 / 공 지름. 이 값의 절반만큼 지점 위에 놓는다.</summary>
+        const float AboveSpotPerBall = 0.2f;
         public const int ArtWidth = 5;
         public const int ArtHeight = 9;
 
@@ -201,10 +203,10 @@ namespace BeforeJam.HairyBall
                 markImage.enabled = false;
                 return;
             }
-            // 빗과 같은 픽셀 배율. 동그라미(공 지름의 DiameterPerBall) 바로 위에 놓는다.
+            // 빗과 같은 픽셀 배율. 솟는 지점 바로 위(공 지름의 AboveSpotPerBall 절반)에 놓는다.
             int scale = CombCursor.ScaleFor(brush);
             float ballPixels = Mathf.Max(0f, CombCursor.BallScreenDiameter(brush));
-            float above = ballPixels * SpikeRingLogic.DiameterPerBall * 0.5f + 2f * scale;
+            float above = ballPixels * AboveSpotPerBall * 0.5f + 2f * scale;
             // 나타날 때 한 번 살짝 튀어 오른다(픽셀 칸 단위).
             float t = Mathf.Clamp01((now - shownAt) / HopSeconds);
             float hop = Mathf.Round(Mathf.Sin(t * Mathf.PI) * HopPixels) * scale;
