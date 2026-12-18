@@ -63,9 +63,11 @@ public class SettingsCoreTests
         Assert.AreEqual(0f, silent[1]);
     }
 
+    // Toggle 키 = F (GameSettingsRunner.FullscreenToggleKey).
     [Test]
-    public void NextFullscreen_ToggleKeyFlips()
+    public void NextFullscreen_ToggleKeyF_Flips()
     {
+        Assert.AreEqual(UnityEngine.InputSystem.Key.F, GameSettingsRunner.FullscreenToggleKey);
         Assert.IsTrue(GameSettings.NextFullscreen(false, ScreenKey.Toggle));
         Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Toggle));
     }
@@ -75,6 +77,22 @@ public class SettingsCoreTests
     {
         Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Escape));
         Assert.IsFalse(GameSettings.NextFullscreen(false, ScreenKey.Escape));
+    }
+
+    // Alt+Enter 는 막혀 있다: ScreenKey 에 Alt+Enter 값이 없고, 뒤집는 키는 Toggle(F) 하나, Escape 는 풀기만 한다.
+    [Test]
+    public void NextFullscreen_OnlyToggleFFlips_AltEnterHasNoKey()
+    {
+        CollectionAssert.AreEquivalent(new[] { ScreenKey.Toggle, ScreenKey.Escape }, Enum.GetValues(typeof(ScreenKey)));
+        Assert.AreEqual(UnityEngine.InputSystem.Key.F, GameSettingsRunner.FullscreenToggleKey);
+        Assert.AreNotEqual(UnityEngine.InputSystem.Key.Enter, GameSettingsRunner.FullscreenToggleKey);
+        Assert.AreNotEqual(UnityEngine.InputSystem.Key.NumpadEnter, GameSettingsRunner.FullscreenToggleKey);
+
+        foreach (ScreenKey key in Enum.GetValues(typeof(ScreenKey)))
+        {
+            bool flipsBothWays = GameSettings.NextFullscreen(false, key) && !GameSettings.NextFullscreen(true, key);
+            Assert.AreEqual(key == ScreenKey.Toggle, flipsBothWays, key.ToString());
+        }
     }
 
     [Test]
