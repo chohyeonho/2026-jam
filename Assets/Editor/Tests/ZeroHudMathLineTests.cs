@@ -1,52 +1,45 @@
-// 화면 글에서 수학 값 줄("영점 N개, 지수 합 +S")은 설정 showMathHud가 켜졌을 때만 나오고,
-// 플레이어용 달성도 줄은 늘 나오는지 확인한다. 설정의 기본값은 끔이다.
+// 화면 글에는 달성도 줄("꼬리 P%", 끝나면 "정리 끝")만 있고,
+// 수학 값 줄("영점 N개, 지수 합 +S")은 어떤 경우에도 없는지 확인한다.
 using BeforeJam.HairyBall;
 using NUnit.Framework;
-using UnityEngine;
 
 public class ZeroHudMathLineTests
 {
-    [Test]
-    public void Settings_ShowMathHud_DefaultsToOff()
+    static void AssertNoMathWords(string text)
     {
-        HairyBallSettings settings = ScriptableObject.CreateInstance<HairyBallSettings>();
-        try
-        {
-            Assert.IsFalse(settings.showMathHud);
-        }
-        finally
-        {
-            Object.DestroyImmediate(settings);
-        }
+        StringAssert.DoesNotContain("영점", text);
+        StringAssert.DoesNotContain("지수", text);
     }
 
     [Test]
-    public void Off_HasNoMathLine_OnlyGoalLine()
+    public void Goal_TextIsGoalLineOnly()
     {
-        string text = ZeroHud.Compose(false, 2, 2, true, 0.5f, false);
-        StringAssert.DoesNotContain(ZeroHud.Format(2, 2), text);
+        string text = ZeroHud.Compose(true, 0.5f, false);
         Assert.AreEqual(ZeroHud.FormatGoal(0.5f, false), text);
+        AssertNoMathWords(text);
     }
 
     [Test]
-    public void On_HasMathLineAboveGoalLine()
+    public void Cleared_TextIsGoalLineOnly()
     {
-        string text = ZeroHud.Compose(true, 2, 2, true, 0.5f, false);
-        Assert.AreEqual(ZeroHud.Format(2, 2) + "\n" + ZeroHud.FormatGoal(0.5f, false), text);
+        string text = ZeroHud.Compose(true, 1f, true);
+        Assert.AreEqual(ZeroHud.FormatGoal(1f, true), text);
+        AssertNoMathWords(text);
     }
 
     [Test]
-    public void GoalLine_IsThereEitherWay_ClearedToo()
+    public void NoGoal_TextIsEmpty()
     {
-        string goalLine = ZeroHud.FormatGoal(1f, true);
-        StringAssert.Contains(goalLine, ZeroHud.Compose(false, 4, 2, true, 1f, true));
-        StringAssert.Contains(goalLine, ZeroHud.Compose(true, 4, 2, true, 1f, true));
+        Assert.AreEqual("", ZeroHud.Compose(false, 0f, false));
     }
 
     [Test]
-    public void NoGoal_OffIsEmpty_OnIsMathLineOnly()
+    public void GoalLine_HasNoMathWords_AtAnyProgress()
     {
-        Assert.AreEqual("", ZeroHud.Compose(false, 2, 2, false, 0f, false));
-        Assert.AreEqual(ZeroHud.Format(2, 2), ZeroHud.Compose(true, 2, 2, false, 0f, false));
+        for (int i = 0; i <= 10; i++)
+        {
+            AssertNoMathWords(ZeroHud.FormatGoal(i / 10f, false));
+            AssertNoMathWords(ZeroHud.FormatGoal(i / 10f, true));
+        }
     }
 }
