@@ -29,12 +29,12 @@
 털은 세 층이다. 색은 털 팔레트 여섯 색(#FFE09B #FFBC72 #F28B53 #D85D45 #A13F50 #653149)이고 빛은 화면 왼쪽 위에서 온다고 두어 왼쪽 위가 밝고 오른쪽 아래가 어둡다. 굵은 외곽선은 없다.
 
 - 바탕 털: 공 몸(Body)에 `HairyBallBody.mat`(`FurBody.shader`)을 입힌다. 텍스처 없이 셰이더가 다섯 띠 색에 작은 점과 짧은 획을 찍는다. `HairRenderer.ApplyBodyMaterial`이 실행 때 입히고 씬 파일은 그대로다.
-- 털결 다발: 뿌리 `hairCount`(800)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(3)개가 나란히 벡터장 쪽으로 눕는다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휘고 끝으로 갈수록 가늘다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
-- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 어두운(#301F32) 긴 가닥 `spikeStrandCount`(6)개가 한 점에서 바깥으로 벌어지며 솟는다. 여덟 지점까지 그린다.
+- 털결 다발: 뿌리 `hairCount`(800)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(1)개가 벡터장 쪽으로 표면에 눕는다. 가닥은 짧고 굵은 뭉툭한 획이다(길이 0.28, 뿌리 너비 0.075, 끝 너비는 뿌리의 0.7배. 가로 144칸 격자에서 두 칸 굵기쯤). 길이가 뿌리 간격(0.125쯤)의 두 배를 넘어 같은 털결에 놓인 획들이 이어져 줄로 읽힌다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휜다. 털끝은 길이의 0.06만큼만 들린다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
+- 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 어두운(#301F32) 짧은 가닥 `spikeStrandCount`(4)개가 한 점에서 바깥으로 벌어지는 술이 된다. 한 가닥 길이는 0.15를 넘지 않아(`SpikeMaxLength` 0.13에 가닥마다 0.85~1.15배) 지점 동그라미(반지름 0.2) 안에 든다. 여덟 지점까지 그린다.
 
-길이와 너비의 한도: 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlHeightScale`)은 곱하지 않고 큰 것 하나만 쓴다. 가닥이 뻗는 길이는 털끝 들림까지 셈해 기본 길이의 1.5배를, 너비는 1.3배를 넘지 않는다(`HairRenderer`의 `MaxReachScale`, `MaxWidthScale`). 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
+높이와 너비의 한도: 털결 가닥은 마디마다 표면에서 0.08(`HairRenderer`의 `MaxHeight`, 격자 두 칸쯤)보다 높이 나가지 않아 공의 윤곽이 둥글게 남는다. 솟는 가닥의 높이 한도는 0.12(`SpikeMaxHeight`)다. 털은 표면에 눕고, 털이 뾰족하게 솟는 지점 둘레 `swirlRadiusDegrees` 안에서만 벡터가 짧은 만큼 조금(`SwirlStand` 0.4까지) 일어선다. 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlWidthScale`)은 길이가 아니라 너비를 늘리고, 너비는 1.3배를 넘지 않는다(`MaxWidthScale`). `swirlHeightScale`은 털끝이 모이는 꼭짓점 높이에만 쓰이고 그 높이도 0.08 안이다. 벡터가 길 때 길이는 1.2배까지만 는다(`MaxLengthScale`). 아래 '서는 털' 설명과 값 표의 높이, 길이 배율 설명보다 이 문단이 지금 코드에 맞다. 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
 
-표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 spikeLengthScale 1.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다.
+표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 hairCount 800, strandsPerBundle 1, hairLength 0.28, hairWidth 0.075, bundleSpread 0.03, strandCurl 0.2, spikeStrandCount 4, spikeLengthScale 0.6, spikeWidth 0.06, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다. 가닥 재질 `HairyBallFur.mat`의 `_Jitter`는 1이다(다발마다 색 띠가 어긋나 밝은 줄과 어두운 줄이 번갈아 나온다).
 
 ## 털이 뾰족하게 솟는 지점과 그 지점 끌기
 
