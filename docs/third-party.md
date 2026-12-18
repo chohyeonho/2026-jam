@@ -229,3 +229,25 @@ SOFTWARE.
 원본 `README.md:342-353`의 Credits 절에는 파일 목록이 없고, 게임 안 Credits 패널에 넣을 갈래만 적혀 있다. 원본 Credits 패널 글은 `Scenes/01_MainMenu.unity:6524-6527`에 있고, 끝에 "Based on Game Jam Starter Kit by Ville Seppänen"이 붙는다. 우리 Credits에도 이 세 이름을 적는다.
 
 02_Game이 쓰는 소리 중 guid로 확인한 것: 적의 피해 소리 `damageSound` guid `67bb228e4a06b4c46b84b69e974b1d84`(`Prefabs/Gameplay/ChaserEnemy.prefab:203`), 동전 소리 `pickupSound` guid `16f86728e25e69848933de9d38c856e8`(`Prefabs/Gameplay/CoinPickup.prefab:147`). 이 guid가 어느 파일의 `.meta`인지, 그리고 02_Game과 그 프리팹이 쓰는 그림 파일 하나하나는 2단계에서 파일을 들일 때 `.meta`의 guid로 짝지어 이 표에 파일 이름으로 더한다.
+
+### 들인 그림과 소리
+
+원본 `Scenes/02_Game.unity`와 그것이 쓰는 프리팹(`Prefabs/Gameplay/CoinPickup.prefab`, `ChaserEnemy.prefab`, `DamageZone.prefab`, `HealthPickup.prefab`, `Prefabs/Core/Core.prefab`, `Prefabs/Player/Player.prefab`)이 guid로 가리키는 파일만 들였다. 파일과 `.meta`는 바이트 그대로이고 GUID도 원본과 같다. 원본 경로는 `Assets/_TopDownStarter/` 아래, 우리 경로는 `Art/`가 `Assets/Art/Samples/TopDown/`, `Audio/`가 `Assets/Audio/Samples/TopDown/`이다.
+
+| 우리 파일 | 원본 파일 | GUID | 만든 이, 라이선스 | 쓰는 곳(원본) |
+| --- | --- | --- | --- | --- |
+| `Assets/Art/Samples/TopDown/Sprites/coin.psd` | `Art/Sprites/coin.psd` | 07fd899db4be2ed43905d1429666f476 | surt, CC0 | `CoinPickup.prefab` |
+| `Assets/Art/Samples/TopDown/Sprites/enemy.psd` | `Art/Sprites/enemy.psd` | 4280ad884519cb54db2e051bdeed4f6d | surt, CC0 | `02_Game.unity` |
+| `Assets/Art/Samples/TopDown/Sprites/health.psd` | `Art/Sprites/health.psd` | 81281d0249db2054c8b46305a9a47d2b | surt, CC0 | `HealthPickup.prefab` |
+| `Assets/Art/Samples/TopDown/Sprites/player.psd` | `Art/Sprites/player.psd` | 974a9faad024a65488cc1ffe73bec8b9 | surt, CC0 | `02_Game.unity` |
+| `Assets/Art/Samples/TopDown/Sprites/slime.psd` | `Art/Sprites/slime.psd` | a843ed3f8dde03f47ad24a061fdfe9f8 | surt, CC0 | `02_Game.unity` |
+| `Assets/Art/Samples/TopDown/Sprites/spikeball.psd` | `Art/Sprites/spikeball.psd` | 2908cb0b01710be44aec3f07fdfc305b | surt, CC0 | `DamageZone.prefab` |
+| `Assets/Art/Samples/TopDown/UI/button.psd` | `Art/UI/button.psd` | 63a6757793936b34a87d15d53dd70606 | surt, CC0 | `02_Game.unity` |
+| `Assets/Audio/Samples/TopDown/Chasersgaming/music/resow.mp3.mp3` | `Audio/Chasersgaming/music/resow.mp3.mp3` | 7f3b287f958ae9f44bc934f048483537 | Chasersgaming, CC0 | `02_Game.unity` |
+| `Assets/Audio/Samples/TopDown/OwlishMedia/8-Bit-Sound-Effect-Pack/collect2.wav` | `Audio/OwlishMedia/8-Bit-Sound-Effect-Pack/collect2.wav` | 16f86728e25e69848933de9d38c856e8 | OwlishMedia, CC0 | `CoinPickup.prefab` (pickupSound) |
+| `Assets/Audio/Samples/TopDown/OwlishMedia/8-Bit-Sound-Effect-Pack/collect4.wav` | `Audio/OwlishMedia/8-Bit-Sound-Effect-Pack/collect4.wav` | 895230f4ed060c243aab9be7ab036e4e | OwlishMedia, CC0 | `HealthPickup.prefab` |
+| `Assets/Audio/Samples/TopDown/OwlishMedia/8-Bit-Sound-Effect-Pack/ouch.wav` | `Audio/OwlishMedia/8-Bit-Sound-Effect-Pack/ouch.wav` | 67bb228e4a06b4c46b84b69e974b1d84 | OwlishMedia, CC0 | `ChaserEnemy.prefab` (damageSound) |
+| `Assets/Audio/Samples/TopDown/OwlishMedia/8-Bit-Sound-Effect-Pack/plop.wav` | `Audio/OwlishMedia/8-Bit-Sound-Effect-Pack/plop.wav` | 41c81a925139a49499fe1bb8354a7807 | OwlishMedia, CC0 | `02_Game.unity` |
+| `Assets/Art/Samples/TopDown/Art_info.txt` | `Art/Art_info.txt` | 원본 .meta 그대로 | 출처 글 | |
+| `Assets/Audio/Samples/TopDown/Chasersgaming/Chasersgaming_info.txt` | `Audio/Chasersgaming/Chasersgaming_info.txt` | 원본 .meta 그대로 | 출처 글 | |
+| `Assets/Audio/Samples/TopDown/OwlishMedia/OwlishMedia_info.txt` | `Audio/OwlishMedia/OwlishMedia_info.txt` | 원본 .meta 그대로 | 출처 글 | |
