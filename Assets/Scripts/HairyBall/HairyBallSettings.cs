@@ -8,9 +8,11 @@ namespace BeforeJam.HairyBall
     public class HairyBallSettings : ScriptableObject
     {
         [Header("털")]
-        [Min(1)] public int hairCount = 1500;
+        [Tooltip("털 수. 너무 느슨 1000(털 사이로 몸통이 비어 보인다), 너무 빡빡 4000(털끼리 뭉쳐 털결이 안 보이고 다시 셈이 무겁다), 중간 2000.")]
+        [Min(1)] public int hairCount = 2000;
         [Min(0f)] public float hairLength = 0.12f;
-        [Min(0f)] public float hairWidth = 0.01f;
+        [Tooltip("털 리본 너비(구 반지름 1 기준). 픽셀화 격자 한 칸보다 굵어야 보인다(정면 카메라 거리 4, FOV 40도에서 0.025는 144칸에 0.9칸, 320칸에 2칸쯤). 너무 느슨 0.01(144칸에서 0.37칸이라 안 보인다), 너무 빡빡 0.05(털이 겹쳐 덩어리로 보인다), 중간 0.025.")]
+        [Min(0f)] public float hairWidth = 0.025f;
 
         [Header("가마에서 서는 털")]
         [Tooltip("벡터 길이(평균 길이에 대한 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 일어선다. 0이면 눕기만 한다. 너무 느슨 0.8(가마에서 먼 털까지 서서 공이 뻣뻣해 보인다), 너무 빡빡 0.15(가마 바로 위 털만 서서 거의 안 보인다), 중간 0.4.")]

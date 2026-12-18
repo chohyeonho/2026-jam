@@ -16,17 +16,30 @@
 - 오른쪽 끌기: 공 둘레로 돌기
 - 휠: 가까이, 멀리
 
+## 가마에서 서는 털과 가마 끌기
+
+- 서는 털: 벡터가 짧아져도 털 길이는 기본 길이 아래로 줄지 않는다. 짧을수록 털 끝이 법선 쪽으로 일어나 가마 자리에서 곧게 선다. 가마 둘레 `swirlRadiusDegrees` 안의 털은 더 굵고 높게 선다.
+- 가마 끌기: 빗질을 가마에서 `grabRadius` 안에서 시작하면 그 가마를 잡는다. 끄는 동안은 빗지 않고, 가마를 빗질만큼 옮긴 자리 둘레(붓 반지름)의 장을 돌려 실어 섞어 영점이 따라오게 한다. 단추를 놓으면 놓는다. 코드로는 `HairyBallBrush.BeginStroke(자리)`, `Stroke(앞, 뒤)`, `EndStroke()`로 부른다.
+- 꼬리 붙잡기: 꼬리 목표 반경 안의 털은 빗질과 끌기 효과가 `goalHoldFactor`만큼 준다. 들어온 가마가 쉽게 빠져나가지 않는다.
+- 칸마다 '너무 느슨, 너무 빡빡, 중간' 세 값을 툴팁에 적었고 에셋은 중간 값이다.
+
 ## 값 에셋
 
 `Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset`. 길이와 붓 반지름은 구 반지름 1 기준이다. 화면은 1920x1080 기준이다.
 
 | 칸 | 뜻 | 기본값 |
 |---|---|---|
-| hairCount | 털 수 | 1500 |
+| hairCount | 털 수 | 2000 |
 | hairLength | 털 기본 길이 | 0.12 |
-| hairWidth | 털 리본 너비 | 0.01 |
+| hairWidth | 털 리본 너비. 픽셀화 격자 한 칸보다 굵어야 보인다 | 0.025 |
+| standUpLength | 벡터 길이(평균 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 선다 | 0.4 |
+| swirlRadiusDegrees | 가마 둘레 이 각도(도) 안의 털을 굵고 높게 세운다 | 7 |
+| swirlWidthScale | 가마 둘레 털 너비 배율 | 2.5 |
+| swirlHeightScale | 가마 둘레 털 높이 배율 | 1.8 |
 | brushRadius | 붓 반지름(각거리 라디안) | 0.35 |
 | brushStrength | 붓 세기 0~1 | 0.6 |
+| grabRadius | 빗질을 가마에서 이 각도(도) 안에서 시작하면 가마를 잡는다 | 12 |
+| grabStrength | 잡은 가마가 빗질을 따라가는 세기 0~1 | 0.7 |
 | icosphereSubdivisions | 아이코스피어 세분 | 3 |
 | fieldAxis | 처음 장 Cross(축, 법선)의 축 | (0.28, 0.94, 0.19) |
 | boundarySamplesPerEdge | 감김수를 잴 때 변마다 샘플 수 | 4 |
@@ -34,6 +47,7 @@
 | smallVectorThreshold | 이보다 짧은 벡터가 있으면 더 나눠 본다(평균 길이 비율) | 0.05 |
 | tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
 | goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
+| goalHoldFactor | 꼬리 목표 반경 안에서 빗질과 끌기 효과를 줄이는 몫 0~1 | 0.6 |
 | tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
 
