@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 static class Px1LookCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "pal1";
+    const string Tag = "pal2";
     const string StateKey = "Px1LookCheck.State";
     const int WaitFrames = 10;
 
