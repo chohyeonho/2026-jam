@@ -1,0 +1,50 @@
+using UnityEngine;
+
+// 여러 갈래가 함께 쓰는 값(GameTimer, AudioManager, 카메라). 숫자는 모두 원본 villesepp/UnityGameJamTemplate @16aa09c의 값 그대로다.
+[CreateAssetMenu(menuName = "Settings/Core Settings", fileName = "CoreSettings")]
+public class CoreSettings : ScriptableObject
+{
+    [Header("Timer")]
+    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:7
+    [Tooltip("판의 시간(초). 0이 되면 시간이 다 된다. 원본 60.")]
+    [SerializeField] private float startTime = 60f;
+
+    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:8
+    [Tooltip("씬이 시작하자마자 시계를 돌릴지. 원본 켬.")]
+    [SerializeField] private bool startTimerAutomatically = true;
+
+    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:9
+    [Tooltip("시간이 다 되면 게임 오버로 보낼지. 원본 켬.")]
+    [SerializeField] private bool gameOverWhenTimeRunsOut = true;
+
+    [Header("Camera")]
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:1350 (원본 카메라 스크립트의 smoothTime). 우리 씬에서는 CinemachinePositionComposer의 Damping에 넣는다.
+    [Tooltip("카메라가 플레이어를 따라오는 늦춤(초). 원본 0.1.")]
+    [SerializeField] private float cameraDamping = 0.1f;
+
+    [Header("Volume")]
+    // 원본 Assets/_TopDownStarter/Scripts/Audio/AudioManager.cs:19 (ResetVolumeSettings :152도 같다)
+    [Tooltip("전체 소리 크기 기본값(0~1). 원본 1.")]
+    [Range(0f, 1f)] [SerializeField] private float masterVolume = 1f;
+
+    // 원본 Assets/_TopDownStarter/Scripts/Audio/AudioManager.cs:22 (:153)
+    [Tooltip("음악 크기 기본값(0~1). 원본 0.7.")]
+    [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.7f;
+
+    // 원본 Assets/_TopDownStarter/Scripts/Audio/AudioManager.cs:25 (:154)
+    [Tooltip("효과음 크기 기본값(0~1). 원본 1.")]
+    [Range(0f, 1f)] [SerializeField] private float sfxVolume = 1f;
+
+    // 원본 Assets/_TopDownStarter/Scripts/Audio/AudioManager.cs:28 (:155)
+    [Tooltip("UI 소리 크기 기본값(0~1). 원본 1.")]
+    [Range(0f, 1f)] [SerializeField] private float uiVolume = 1f;
+
+    public float StartTime => startTime;
+    public bool StartTimerAutomatically => startTimerAutomatically;
+    public bool GameOverWhenTimeRunsOut => gameOverWhenTimeRunsOut;
+    public float CameraDamping => cameraDamping;
+    public float MasterVolume => masterVolume;
+    public float MusicVolume => musicVolume;
+    public float SFXVolume => sfxVolume;
+    public float UIVolume => uiVolume;
+}

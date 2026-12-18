@@ -1,28 +1,56 @@
-# 참고한 바깥 저장소
+# 바깥에서 가져온 것
 
-바깥 저장소는 옮겨 들이지 않았다. 읽고 동작과 값을 참고해 우리 구조로 새로 지었다. 파일이나 폴더를 통째로 들인 것은 없다.
+## UnityGameJamTemplate (탑다운 샘플의 코드)
 
-| 저장소 | 커밋 | 라이선스 | 참고한 것 |
-| --- | --- | --- | --- |
-| [villesepp/UnityGameJamTemplate](https://github.com/villesepp/UnityGameJamTemplate) | 16aa09c3e52611fe6adddb87e8118a91aa6e2182 | 코드 MIT, Copyright (c) 2026 villesepp. 원본 임시 그림 CC0, 외부 소리 CC0(이 샘플은 그림과 소리를 가져오지 않았다) | 8방향 이동, 따라오는 적과 닿으면 깎는 피해, 체력 아이템, 카운트다운 타이머, 지는 조건, 카메라 따라가기의 동작과 값 |
-| [Unity-Technologies/UnityPlayground](https://github.com/Unity-Technologies/UnityPlayground) | 받아 둔 복사본(tmp/clones/UnityPlayground) | MIT, Unity Technologies | 인스펙터만으로 값을 고치게 하는 짜임(Move, CameraFollow, HealthSystem, 아이템). 값은 가져오지 않았다 |
+- 원본: https://github.com/villesepp/UnityGameJamTemplate
+- 커밋: 16aa09c3e52611fe6adddb87e8118a91aa6e2182
+- 라이선스: 코드는 MIT, Copyright (c) 2026 villesepp. 그림과 소리는 CC0(원본 LICENSE:3 "Third-party CC0 audio: CC0, credited in README and in-game Credits").
+- 원본 LICENSE 전문: 아직 옮겨 적지 않았다. 원본 저장소의 `LICENSE`(위 커밋)를 그대로 아래에 옮겨 적는 일이 남아 있다(MIT 본문만이 아니라 CC0 소리 줄까지 있는 파일이다).
 
-## 가져온 값과 출처
+원본 프로젝트를 통째로 들이지 않았다. 코드는 원본 파일 하나를 우리 파일 하나로, 로직 그대로 베껴 적었고, 원본 안의 숫자는 갈래마다 값 에셋 클래스의 칸으로 뺐다. 베낀 파일마다 머리 주석에 원본 경로가 있다.
 
-원본 프리팹이나 씬에 저장된 값이 코드 기본값을 덮을 때는 그 저장된 값을 원본 값으로 삼았다. 파일은 모두 UnityGameJamTemplate @16aa09c 안의 경로다.
+### 베낀 파일(우리 파일 <- 원본 파일, 원본은 모두 `Assets/_TopDownStarter/` 아래)
 
-| 값 | 원본 파일:줄 | 우리 에셋의 칸 |
+| 우리 파일 | 원본 파일 | 바꾼 것 |
 | --- | --- | --- |
-| 플레이어 이동 속도 5 | Assets/_TopDownStarter/Prefabs/Player/Player.prefab:218 (코드 기본값도 5, Scripts/Player/TopDownPlayerController.cs:8) | PlayerStats.asset Move Speed |
-| 플레이어 최대 체력 3 | Assets/_TopDownStarter/Prefabs/Player/Player.prefab:232 | PlayerStats.asset Max Health |
-| 적 속도 2 | Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:185 (코드 기본값도 2, Scripts/Gameplay/ChaserEnemy.cs:11) | EnemyStats.asset Move Speed |
-| 적이 멈추는 거리 0.1 | Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:186 (Scripts/Gameplay/ChaserEnemy.cs:12) | EnemyStats.asset Stopping Distance |
-| 적이 닿으면 깎는 체력 1 | Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:199 (DamageZone, 코드 기본값 Scripts/Gameplay/DamageZone.cs:8) | EnemyStats.asset Contact Damage |
-| 다시 깎기까지 1초 | Assets/_TopDownStarter/Prefabs/Gameplay/ChaserEnemy.prefab:200 (Scripts/Gameplay/DamageZone.cs:9) | EnemyStats.asset Damage Cooldown |
-| 아이템이 채우는 체력 1 | Assets/_TopDownStarter/Prefabs/Gameplay/HealthPickup.prefab:144 (Scripts/Gameplay/HealthPickup.cs:7) | ItemStats.asset Heal Amount |
-| 판의 시간 60초 | Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:7 (02_Game.unity에서 덮지 않음) | GameRules.asset Start Time |
-| 시간이 다 되면 진다(켜짐) | Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:9 | GameRules.asset Lose When Time Runs Out |
-| 카메라 감쇠 0.1초 | Assets/_TopDownStarter/Scenes/02_Game.unity:1350 (TopDownCameraFollow smoothTime, 코드 기본값 0.15는 Scripts/Camera/TopDownCameraFollow.cs:9) | 씬 Follow Camera의 CinemachinePositionComposer Damping x, y = 0.1, z = 0 |
+| `Assets/Scripts/Player/TopDownPlayerController.cs` | `Scripts/Player/TopDownPlayerController.cs` | 빠르기를 PlayerMoveSettings에서 읽음 |
+| `Assets/Scripts/Player/PlayerDeathHandler.cs` | `Scripts/Player/PlayerDeathHandler.cs` | Health.Died C# event 구독 |
+| `Assets/Scripts/Player/PauseInput.cs` | `Scripts/Player/PauseInput.cs` | 튜토리얼 검사(:29-30) 뺌 |
+| `Assets/Scripts/Enemy/ChaserEnemy.cs` | `Scripts/Gameplay/ChaserEnemy.cs` | 값을 ChaserSettings에서 읽음 |
+| `Assets/Scripts/Enemy/DamageZone.cs` | `Scripts/Gameplay/DamageZone.cs` | 값을 ChaserSettings에서 읽음 |
+| `Assets/Scripts/Item/HealthPickup.cs` | `Scripts/Gameplay/HealthPickup.cs` | 값을 PickupSettings에서 읽음 |
+| `Assets/Scripts/Core/Health.cs` | `Scripts/Gameplay/Health.cs` | UnityEvent를 C# event HealthChanged, Died로, 최대 체력은 Init으로 받음 |
+| `Assets/Scripts/Core/GameTimer.cs` | `Scripts/Gameplay/GameTimer.cs` | UnityEvent를 C# event TimeChanged, Finished로, 값을 CoreSettings에서 읽음 |
+| `Assets/Scripts/Core/GameManager.cs` | `Scripts/Core/GameManager.cs` | UnityEvent를 C# event StateChanged로 |
+| `Assets/Scripts/Core/AudioManager.cs` | `Scripts/Audio/AudioManager.cs` | 소리 크기 기본값을 CoreSettings에서 읽음 |
+| `Assets/Scripts/Bootstrap/TopDownBootstrap.cs` | `Scripts/Core/Bootstrapper.cs` | 이름 바꿈, 값 에셋 Init을 더함 |
+| `Assets/ScriptableObjects/Player/TopDownControls.inputactions` | `Settings/TopDownControls.inputactions` | 그대로 |
 
-- 카메라: 원본은 Vector3.SmoothDamp의 smoothTime으로 x, y를 부드럽게 따라간다. Position Composer의 Damping도 목표에 닿는 데 걸리는 대략의 시간(초)이라 가장 가까운 칸이다. 2D라 깊이(z)는 0으로 둔다. 원본엔 Dead Zone이 없으니 두지 않는다.
-- 이기는 규칙(아이템을 모두 주우면 승리)은 원본에 없고 이 샘플이 정한 것이다.
+아직 베끼지 않은 것: `Scripts/Gameplay/CoinPickup.cs`, `ScoreManager.cs`, `CollectAllObjective.cs`, `Scripts/UI/HealthDisplay.cs`, `ScoreDisplay.cs`, `TimerDisplay.cs`, `GameOverUI.cs`, `VictoryUI.cs`, `PauseMenuButton.cs`.
+
+### 값의 출처
+
+| 칸 | 원본 값 | 원본 파일:줄 |
+| --- | --- | --- |
+| PlayerMoveSettings.MoveSpeed | 5 | `Prefabs/Player/Player.prefab:218` |
+| PlayerMoveSettings.MaxHealth | 3 | `Prefabs/Player/Player.prefab:232` |
+| ChaserSettings.MoveSpeed | 2 | `Prefabs/Gameplay/ChaserEnemy.prefab:185` |
+| ChaserSettings.StoppingDistance | 0.1 | `Prefabs/Gameplay/ChaserEnemy.prefab:186` |
+| ChaserSettings.DamageAmount | 1 | `Prefabs/Gameplay/ChaserEnemy.prefab:199` |
+| ChaserSettings.DamageCooldown | 1 | `Prefabs/Gameplay/ChaserEnemy.prefab:200` |
+| ChaserSettings.DamageRepeatedly | 켬 | `Scripts/Gameplay/DamageZone.cs:10` (프리팹 대조 전) |
+| ChaserSettings.DamageImmediatelyOnEnter | 켬 | `Scripts/Gameplay/DamageZone.cs:11` (프리팹 대조 전) |
+| PickupSettings.HealAmount | 1 | `Prefabs/Gameplay/HealthPickup.prefab:144` |
+| PickupSettings.DestroyOnPickup | 켬 | `Scripts/Gameplay/HealthPickup.cs:8` (프리팹 대조 전) |
+| CoreSettings.StartTime | 60 | `Scripts/Gameplay/GameTimer.cs:7` |
+| CoreSettings.StartTimerAutomatically | 켬 | `Scripts/Gameplay/GameTimer.cs:8` |
+| CoreSettings.GameOverWhenTimeRunsOut | 켬 | `Scripts/Gameplay/GameTimer.cs:9` |
+| CoreSettings.CameraDamping | 0.1 | `Scenes/02_Game.unity:1350` (smoothTime) |
+| CoreSettings.MasterVolume | 1 | `Scripts/Audio/AudioManager.cs:19` |
+| CoreSettings.MusicVolume | 0.7 | `Scripts/Audio/AudioManager.cs:22` |
+| CoreSettings.SFXVolume | 1 | `Scripts/Audio/AudioManager.cs:25` |
+| CoreSettings.UIVolume | 1 | `Scripts/Audio/AudioManager.cs:28` |
+
+### 2단계에 들일 그림과 소리
+
+원본의 그림과 소리는 CC0이고, 출처는 원본 `README.md`의 "Sound effect credits"(README.md:349 근처)와 게임 안 Credits 패널에 적혀 있다. 그 목록과 원본 경로를 읽어 여기에 옮겨 적는 일이 남아 있다. 그림은 `Assets/_TopDownStarter/Art/Sprites/` 아래에 있다(예: `spikeball.psd`).
