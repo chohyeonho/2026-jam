@@ -20,7 +20,7 @@ public class MenuShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const string OldKey = "menushots.old";
-    static string Report => Folder + "메인화면_간격_look.txt";
+    static string Report => Folder + "가게앞_밤_look.txt";
 
     static void Append(string line)
     {
@@ -133,19 +133,34 @@ public class MenuShots
         yield return Wait(2);
 
         Look("first");
-        yield return Snap("메인화면_간격.png");
+        yield return Snap("메인화면_밤하늘뒤.png");
         for (int w = 0; w < 4; w++) yield return null;
 
-        // a save value, then the scene again so the menu is built with it
-        PlayerPrefs.SetInt(VnContinue.Key, VnContinue.EndingSeen);
-        PlayerPrefs.Save();
-        EditorSceneManager.LoadSceneInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-        yield return Wait(2);
+        // 메뉴는 StartNew 로 넘기고, 무대는 global::BeforeJam.VN.VisualNovelStage 로 찾는다.
         VnMainMenu menu = ShownMenu();
-        if (menu != null) menu.Select(1);
-        yield return Wait(0.5);
-        Look("continue");
-        yield return Snap("메인화면_간격_이어하기.png");
+        Append("menu for StartNew " + (menu != null));
+        if (menu != null) menu.StartNew();
+        global::BeforeJam.VN.VisualNovelStage stage = null;
+        string bg = null;
+        double until = EditorApplication.timeSinceStartup + 20;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            stage = UnityEngine.Object.FindFirstObjectByType<global::BeforeJam.VN.VisualNovelStage>();
+            if (stage != null)
+            {
+                var p = typeof(global::BeforeJam.VN.VisualNovelStage).GetProperty("CurrentBackground", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static);
+                bg = p != null ? p.GetValue(p.GetGetMethod(true).IsStatic ? null : stage) as string : "no property";
+                if (bg == "opening") break;
+            }
+            yield return null;
+        }
+        Append("stage " + (stage != null) + " background " + bg);
+        yield return Wait(1.5);
+        VnSkyLayer sky = stage != null ? stage.GetComponent<VnSkyLayer>() : null;
+        Append("sky layer " + (sky != null) + (sky != null ? " shown=" + sky.Shown + " sky=" + (sky.Sky != null && sky.Sky.sprite != null ? sky.Sky.sprite.name : "none") + " amplitude=" + VnSkyLayerSettings.Amplitude : ""));
+        yield return Snap("가게앞_밤_1.png");
+        yield return Wait(2);
+        yield return Snap("가게앞_밤_2.png");
         for (int w = 0; w < 4; w++) yield return null;
 
         int old = SessionState.GetInt(OldKey, VnContinue.None);
