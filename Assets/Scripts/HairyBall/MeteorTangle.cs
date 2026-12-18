@@ -17,6 +17,274 @@ namespace BeforeJam.HairyBall
     [DefaultExecutionOrder(1000)] // 털(HairRenderer.LateUpdate)이 이번 프레임의 털을 그린 뒤에 뽈록을 얹는다
     public class MeteorTangle : MonoBehaviour
     {
+        // tsparkle 임시(합치지 않는다): 후보 번호. 0이면 원래 그림, 1~3이면 네모 줄기와 쾅 대신 반짝이를 그린다.
+        // 1: 닿을 때 pixelfx pickups/collect-burst, 2: pixelfx ice/snowflake-burst, 3: 코드로 그린 작은 별 다섯 개. 떨어지는 것은 셋 다 코드로 그린 흰 십자 반짝이와 가루.
+        public static int SparkleCandidate;
+        public static string SparkleNote = "";
+        const int TrailCount = 8;
+        static Sprite[] sparkleTwinkle;
+        static readonly Sprite[][] sparkleSheets = new Sprite[3][];
+        Transform sparkleRoot;
+        SpriteRenderer sparkleHead;
+        SpriteRenderer[] sparkleTrail;
+        float[] trailAge;
+        Vector3[] trailAt;
+        int trailNext;
+        float trailTimer;
+        SpriteRenderer[] sparklePops;
+        float popTime = -1f;
+        int popKind;
+        int seenFallen;
+        float sparkleClock;
+
+        static Sprite[] SparkleTwinkle()
+        {
+            if (sparkleTwinkle != null && sparkleTwinkle.Length > 0 && sparkleTwinkle[0] != null) return sparkleTwinkle;
+            int[] arms = { 1, 2, 3, 4, 3, 2 };
+            const int n = 11;
+            const int mid = 5;
+            sparkleTwinkle = new Sprite[arms.Length];
+            Color white = Color.white;
+            Color tip = new Color(1f, 1f, 0.8f, 1f);
+            Color edge = new Color(0.27f, 0.16f, 0.42f, 0.9f);
+            Color none = new Color(0f, 0f, 0f, 0f);
+            for (int frame = 0; frame < arms.Length; frame++)
+            {
+                int a = arms[frame];
+                var px = new Color[n * n];
+                for (int i = 0; i < px.Length; i++) px[i] = none;
+                for (int d = -a; d <= a; d++)
+                {
+                    Color col = Mathf.Abs(d) == a && a > 1 ? tip : white;
+                    px[mid * n + mid + d] = col;
+                    px[(mid + d) * n + mid] = col;
+                }
+                if (a >= 3)
+                {
+                    px[(mid + 1) * n + mid + 1] = white;
+                    px[(mid + 1) * n + mid - 1] = white;
+                    px[(mid - 1) * n + mid + 1] = white;
+                    px[(mid - 1) * n + mid - 1] = white;
+                }
+                var outlined = (Color[])px.Clone();
+                for (int y = 0; y < n; y++)
+                {
+                    for (int x = 0; x < n; x++)
+                    {
+                        if (px[y * n + x].a > 0f) continue;
+                        bool near = (x > 0 && px[y * n + x - 1].a > 0f) || (x < n - 1 && px[y * n + x + 1].a > 0f) || (y > 0 && px[(y - 1) * n + x].a > 0f) || (y < n - 1 && px[(y + 1) * n + x].a > 0f);
+                        if (near) outlined[y * n + x] = edge;
+                    }
+                }
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                tex.filterMode = FilterMode.Point;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.SetPixels(outlined);
+                tex.Apply();
+                sparkleTwinkle[frame] = Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), n);
+            }
+            return sparkleTwinkle;
+        }
+
+        // 받은 pixelfx 그림(저장소 뿌리의 ThirdParty/pixelfx, Unity가 들이지 않는 곳)을 읽어 칸으로 자른다. 칸 크기는 공개 목록의 크기다.
+        static Sprite[] SparkleSheet(int which)
+        {
+            if (sparkleSheets[which] != null && (sparkleSheets[which].Length == 0 || sparkleSheets[which][0] != null)) return sparkleSheets[which];
+            string name = which == 1 ? "collect-burst" : "snowflake-burst";
+            int fw = which == 1 ? 112 : 140;
+            int fh = which == 1 ? 108 : 120;
+            sparkleSheets[which] = new Sprite[0];
+            try
+            {
+                string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "ThirdParty", "pixelfx", name + ".png");
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!tex.LoadImage(System.IO.File.ReadAllBytes(path)) || tex.width < fw || tex.height < fh)
+                {
+                    SparkleNote += name + ".png not usable " + tex.width + "x" + tex.height + "; ";
+                    return sparkleSheets[which];
+                }
+                tex.filterMode = FilterMode.Point;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                int cols = tex.width / fw;
+                int rows = tex.height / fh;
+                var list = new Sprite[cols * rows];
+                for (int r = 0; r < rows; r++)
+                    for (int c = 0; c < cols; c++)
+                        list[r * cols + c] = Sprite.Create(tex, new Rect(c * fw, tex.height - (r + 1) * fh, fw, fh), new Vector2(0.5f, 0.5f), fh);
+                sparkleSheets[which] = list;
+                SparkleNote += name + ".png " + tex.width + "x" + tex.height + " -> " + cols + "x" + rows + " frames of " + fw + "x" + fh + " (left over " + (tex.width % fw) + "," + (tex.height % fh) + "); ";
+            }
+            catch (System.Exception e)
+            {
+                SparkleNote += name + " failed: " + e.Message + "; ";
+            }
+            return sparkleSheets[which];
+        }
+
+        SpriteRenderer NewSparkle(string name, int order)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(sparkleRoot, false);
+            go.layer = brush.gameObject.layer;
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.sortingOrder = order;
+            renderer.enabled = false;
+            return renderer;
+        }
+
+        void EnsureSparkle()
+        {
+            if (sparkleRoot != null) return;
+            EnsureRoot();
+            var go = new GameObject("Sparkle");
+            go.transform.SetParent(root, false);
+            sparkleRoot = go.transform;
+            sparkleHead = NewSparkle("Head", SortingOrder + 3);
+            sparkleTrail = new SpriteRenderer[TrailCount];
+            trailAge = new float[TrailCount];
+            trailAt = new Vector3[TrailCount];
+            for (int i = 0; i < TrailCount; i++)
+            {
+                sparkleTrail[i] = NewSparkle("Dust", SortingOrder + 2);
+                trailAge[i] = -1f;
+            }
+            sparklePops = new SpriteRenderer[6];
+            for (int i = 0; i < sparklePops.Length; i++) sparklePops[i] = NewSparkle("Pop", SortingOrder + 4);
+        }
+
+        // 후보 그림을 그린다. LateUpdate의 나는 셈과 닿는 셈 뒤에 부른다.
+        void SparkleTick(HairyBallSettings settings)
+        {
+            if (SparkleCandidate <= 0)
+            {
+                if (sparkleRoot != null && sparkleRoot.gameObject.activeSelf) sparkleRoot.gameObject.SetActive(false);
+                seenFallen = Fallen;
+                return;
+            }
+            EnsureSparkle();
+            if (!sparkleRoot.gameObject.activeSelf) sparkleRoot.gameObject.SetActive(true);
+            if (meteor != null && meteor.gameObject.activeSelf) meteor.gameObject.SetActive(false);
+            if (boom != null)
+            {
+                var boomRenderer = boom.GetComponent<SpriteRenderer>();
+                if (boomRenderer != null) boomRenderer.enabled = false;
+            }
+
+            Camera cam = CombCursor.ViewCamera(brush);
+            Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
+            Vector3 side = cam != null ? cam.transform.right : Vector3.right;
+            Vector3 up = cam != null ? cam.transform.up : Vector3.up;
+            float radius = Mathf.Max(CombCursor.BallWorldRadius(brush), 1e-4f);
+            float dt = Time.deltaTime;
+            sparkleClock += dt;
+            Sprite[] tw = SparkleTwinkle();
+            float headSize = radius * 0.3f;
+
+            if (flying)
+            {
+                float k = Mathf.Clamp01(flightTime / Mathf.Max(settings.meteorFlightSeconds, 0.05f));
+                Vector3 end = ImpactWorld(target);
+                Vector3 head = Vector3.Lerp(end + startOffset, end, k);
+                sparkleHead.enabled = true;
+                sparkleHead.sprite = tw[(int)(sparkleClock * 12f) % tw.Length];
+                Transform ht = sparkleHead.transform;
+                ht.position = head;
+                ht.rotation = facing;
+                ht.localScale = Vector3.one * headSize;
+                trailTimer += dt;
+                if (trailTimer >= 0.07f)
+                {
+                    trailTimer = 0f;
+                    float jx = ((trailNext * 37) % 11 - 5) / 5f;
+                    float jy = ((trailNext * 53) % 7 - 3) / 3f;
+                    trailAt[trailNext % TrailCount] = head + (side * jx + up * jy) * (headSize * 0.45f);
+                    trailAge[trailNext % TrailCount] = 0f;
+                    trailNext++;
+                }
+            }
+            else sparkleHead.enabled = false;
+
+            for (int i = 0; i < TrailCount; i++)
+            {
+                SpriteRenderer dust = sparkleTrail[i];
+                if (trailAge[i] < 0f) { dust.enabled = false; continue; }
+                trailAge[i] += dt;
+                float life = trailAge[i] / 0.5f;
+                if (life >= 1f) { trailAge[i] = -1f; dust.enabled = false; continue; }
+                dust.enabled = true;
+                dust.sprite = tw[((int)(sparkleClock * 12f) + i * 2) % tw.Length];
+                dust.color = new Color(1f, 1f, 1f, 1f - life * 0.6f);
+                Transform dt2 = dust.transform;
+                dt2.position = trailAt[i];
+                dt2.rotation = facing;
+                dt2.localScale = Vector3.one * (headSize * Mathf.Lerp(0.55f, 0.2f, life));
+            }
+
+            if (Fallen != seenFallen)
+            {
+                seenFallen = Fallen;
+                popTime = 0f;
+                popKind = SparkleCandidate;
+            }
+            if (popTime < 0f)
+            {
+                for (int i = 0; i < sparklePops.Length; i++) sparklePops[i].enabled = false;
+                return;
+            }
+            popTime += dt;
+            Vector3 popAt = BoomWorld(bumpCenter, out float shrink);
+            float unit = radius * shrink;
+            Sprite[] sheet = popKind == 1 ? SparkleSheet(1) : popKind == 2 ? SparkleSheet(2) : null;
+            if (sheet != null && sheet.Length > 0)
+            {
+                for (int i = 1; i < sparklePops.Length; i++) sparklePops[i].enabled = false;
+                int at = (int)(popTime * 15f);
+                if (at >= sheet.Length)
+                {
+                    popTime = -1f;
+                    sparklePops[0].enabled = false;
+                    return;
+                }
+                sparklePops[0].enabled = true;
+                sparklePops[0].sprite = sheet[at];
+                sparklePops[0].color = Color.white;
+                Transform st = sparklePops[0].transform;
+                st.position = popAt;
+                st.rotation = facing;
+                st.localScale = Vector3.one * (unit * 1.1f);
+                return;
+            }
+            float p = popTime / 0.45f;
+            if (p >= 1f)
+            {
+                popTime = -1f;
+                for (int i = 0; i < sparklePops.Length; i++) sparklePops[i].enabled = false;
+                return;
+            }
+            for (int i = 0; i < sparklePops.Length; i++)
+            {
+                SpriteRenderer star = sparklePops[i];
+                star.enabled = true;
+                star.sprite = tw[((int)(popTime * 14f) + i) % tw.Length];
+                star.color = new Color(1f, 1f, 1f, 1f - p * p);
+                Transform pt = star.transform;
+                pt.rotation = facing;
+                if (i == 0)
+                {
+                    pt.position = popAt;
+                    pt.localScale = Vector3.one * (unit * 0.34f * Mathf.Lerp(1.3f, 0.6f, p));
+                }
+                else
+                {
+                    float angle = (i - 1) * (Mathf.PI * 2f / (sparklePops.Length - 1)) + 0.5f;
+                    float dist = unit * 0.55f * (1f - (1f - p) * (1f - p));
+                    float hop = unit * 0.18f * Mathf.Sin(p * Mathf.PI);
+                    pt.position = popAt + (side * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * dist + up * hop;
+                    pt.localScale = Vector3.one * (unit * 0.2f * Mathf.Lerp(1f, 0.5f, p));
+                }
+            }
+        }
+
         const int SortingOrder = 100;
         // 보이는 면에 닿을 때 효과를 공 겉의 그 점보다 이만큼(공 반지름 배) 카메라 쪽에 두어 털에 묻히지 않게 한다. 화면 위 자리는 그대로다.
         const float DepthLift = 0.3f;
@@ -168,6 +436,8 @@ namespace BeforeJam.HairyBall
                 if (settings.meteorBoomSeconds > 0f && boomTime >= settings.meteorBoomSeconds) boom.FadeOut(BoomFade);
                 AnchorBoom();
             }
+
+            SparkleTick(settings);
 
             if (bumpTime >= 0f)
             {

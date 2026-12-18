@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 public class MeteorShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "별똥별4";
+    const string Tag = "별똥별_반짝";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -185,12 +185,40 @@ public class MeteorShots
             Append("before the meteor: " + extra + " more drags around the spot, progress " + (before * 100f).ToString("0.0") + "% raw " + goal.RawAchievement.ToString("0.000"));
             Append("impact spot on screen: x " + impactScreen.x.ToString("0") + " from left, y " + (Screen.height - impactScreen.y).ToString("0") + " from top (picture coordinates), of " + Screen.width + "x" + Screen.height);
 
-            meteor.Launch(spot);
+            string[] used =
+            {
+                "후보1: 떨어짐 = 코드로 그린 흰 십자 반짝이(11x11, 6프레임)와 같은 반짝이 가루 8개 | 닿음 = pixelfx pickups/collect-burst https://raw.githubusercontent.com/BaronCyrus/PixelEffects/main/Packages/com.baroncyrus.pixelfx/Effects/pickups/collect-burst.png (받은 날 2026-12-19)",
+                "후보2: 떨어짐 = 후보1과 같음 | 닿음 = pixelfx ice/snowflake-burst https://raw.githubusercontent.com/BaronCyrus/PixelEffects/main/Packages/com.baroncyrus.pixelfx/Effects/ice/snowflake-burst.png (받은 날 2026-12-19)",
+                "후보3: 떨어짐 = 후보1과 같음 | 닿음 = 코드로 그린 작은 흰 별 다섯 개가 퐁 튀고 가운데 반짝임 하나 (받은 자산 없음)",
+            };
+            for (int candidate = 1; candidate <= 3; candidate++)
+            {
+                MeteorTangle.SparkleCandidate = candidate;
+                Append(used[candidate - 1]);
+                meteor.Launch(spot);
+                float flew = Time.time;
+                int cf = Time.frameCount;
+                while (meteor.IsFlying && Time.time - flew < settings.meteorFlightSeconds * 0.8f && Time.frameCount - cf < 2000) yield return null;
+                yield return Take("후보" + candidate + "_떨어짐", "flying " + meteor.IsFlying + " since launch " + (Time.time - flew).ToString("0.000") + "s");
+                cf = Time.frameCount;
+                while (meteor.IsFlying && Time.frameCount - cf < 4000) yield return null;
+                float hitAt = Time.time;
+                cf = Time.frameCount;
+                while (Time.time - hitAt < 0.1f && Time.frameCount - cf < 2000) yield return null;
+                yield return Take("후보" + candidate + "_닿음", "fallen " + meteor.Fallen + " bumping " + meteor.IsBumping + " since landing " + (Time.time - hitAt).ToString("0.000") + "s progress " + (goal.Progress * 100f).ToString("0.0") + "%");
+                cf = Time.frameCount;
+                while (Time.time - hitAt < 2.5f && Time.frameCount - cf < 4000) yield return null;
+            }
+            Append("sheets: " + MeteorTangle.SparkleNote);
+            MeteorTangle.SparkleCandidate = 0;
             float launched = Time.time;
             int lf = Time.frameCount;
-            while (meteor.IsFlying && Time.time - launched < settings.meteorFlightSeconds * 0.5f && Time.frameCount - lf < 2000) yield return null;
+            float landed = Time.time;
+            if (launched < 0f)
+            {
             yield return Take("1날아옴", "flying " + meteor.IsFlying + " since launch " + (Time.time - launched).ToString("0.000") + "s");
-
+            }
+            /*
             lf = Time.frameCount;
             while (meteor.IsFlying && Time.frameCount - lf < 4000) yield return null;
             float landed = Time.time;
@@ -202,6 +230,7 @@ public class MeteorShots
             while (Time.time - landed < Mathf.Max(settings.meteorBumpSeconds * 0.5f, 0.3f) && Time.frameCount - lf < 2000) yield return null;
             yield return Take("3뽈록", "bumping " + meteor.IsBumping + " since landing " + (Time.time - landed).ToString("0.000") + "s progress " + (goal.Progress * 100f).ToString("0.0") + "%");
 
+            */
             for (int w = 0; w < 60; w++) yield return NextFrame();
             Append("after: progress " + (goal.Progress * 100f).ToString("0.0") + "% raw " + goal.RawAchievement.ToString("0.000") + " (before " + (before * 100f).ToString("0.0") + "%, down by " + ((before - goal.Progress) * 100f).ToString("0.0") + " points) bumping " + meteor.IsBumping + " fallen " + meteor.Fallen);
             settings.meteorIntervalSeconds = interval;
