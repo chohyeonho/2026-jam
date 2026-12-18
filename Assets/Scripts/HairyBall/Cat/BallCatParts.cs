@@ -111,6 +111,15 @@ namespace BeforeJam.HairyBall
             {
                 earsMesh = ToMesh(BallCatLogic.EarsMesh(look), "BallCatEars");
                 ears = MakePart(EarsName, earsMesh, material);
+                // 귀 안쪽의 분홍 세모(값 에셋의 earInner). 귀의 자식이라 귀와 함께 사라진다.
+                HairyBallSettings settings = goal != null ? goal.Settings : null;
+                if (settings != null && settings.earInner)
+                {
+                    Drop(earInnerMesh);
+                    earInnerMesh = ToMesh(EarInnerMesh(look), "BallCatEarInner");
+                    GameObject inner = MakePart(EarInnerName, earInnerMesh, material);
+                    inner.transform.SetParent(ears.transform, false);
+                }
             }
 
             tailMesh = ToMesh(BallCatLogic.TailMesh(look, tailDirection, shown), "BallCatTail");
@@ -254,6 +263,7 @@ namespace BeforeJam.HairyBall
                 tailFurRenderer.shadowCastingMode = ShadowCastingMode.Off;
                 tailFurRenderer.receiveShadows = false;
                 tailFurRenderer.sharedMaterial = FurMaterial();
+                SetTone(tailFurRenderer, 1f); // 꼬리의 털 올은 두 색 나눔에서 늘 밝은 쪽이다
             }
             Drop(tailFurMesh);
             furCapacity = capacity;
@@ -327,7 +337,59 @@ namespace BeforeJam.HairyBall
             partRenderer.sharedMaterial = material;
             partRenderer.shadowCastingMode = ShadowCastingMode.Off;
             partRenderer.receiveShadows = false;
+            // 두 색 나눔에서 조각이 받는 쪽(셰이더의 _Tone): 귀 겉은 늘 어두운 쪽, 꼬리는 늘 밝은 쪽, 귀 안쪽은 제 색 한 가지.
+            SetTone(partRenderer, partName == EarsName ? -1f : partName == TailName ? 1f : partName == EarInnerName ? 2f : 0f);
             return part;
+        }
+
+        /// <summary>귀 안쪽 분홍 세모의 오브젝트 이름. 귀('Cat Ears')의 자식이다.</summary>
+        public const string EarInnerName = "Cat Ear Inner";
+        static readonly int ToneId = Shader.PropertyToID("_Tone");
+        Mesh earInnerMesh;
+
+        // 재질은 몸과 같은 것을 쓰고(실행 때 바뀌어도 따라간다) 조각마다의 값만 따로 넣는다.
+        static void SetTone(Renderer target, float tone)
+        {
+            if (target == null || Mathf.Approximately(tone, 0f)) return;
+            var block = new MaterialPropertyBlock();
+            block.SetFloat(ToneId, tone);
+            target.SetPropertyBlock(block);
+        }
+
+        // 귀 안쪽의 세모 둘(공 로컬). 귀 원뿔의 얼굴 쪽(-z) 겉면에 살짝 띄워 놓는다. 앞뒤 어느 쪽에서도 보이게 두 면으로 감는다.
+        static BallCatMeshData EarInnerMesh(BallCatLook look)
+        {
+            var data = new BallCatMeshData { vertices = new Vector3[6], normals = new Vector3[6], triangles = new int[12] };
+            float height = Mathf.Max(look.earHeight, 1e-3f);
+            float radius = Mathf.Max(look.earRadius, 1e-3f);
+            const float low = 0.3f, high = 0.8f; // 세모의 아래 변과 꼭짓점의 높이 몫
+            float lift = radius * 0.12f;
+            for (int e = 0; e < 2; e++)
+            {
+                Vector3 axis = BallCatLogic.EarDirection(look, e == 0 ? -1 : 1);
+                Vector3 front = Vector3.back - axis * Vector3.Dot(Vector3.back, axis);
+                front = front.sqrMagnitude > 1e-6f ? front.normalized : Vector3.back;
+                Vector3 side = Vector3.Cross(axis, front).normalized;
+                Vector3 baseCenter = axis * (1f - BallCatLogic.EarSink);
+                Vector3 lowMid = baseCenter + axis * (height * low) + front * (radius * (1f - low) * 0.85f + lift);
+                Vector3 top = baseCenter + axis * (height * high) + front * (radius * (1f - high) + lift);
+                float half = radius * (1f - low) * 0.55f;
+                int v = e * 3, t = e * 6;
+                data.vertices[v] = lowMid - side * half;
+                data.vertices[v + 1] = top;
+                data.vertices[v + 2] = lowMid + side * half;
+                data.normals[v] = data.normals[v + 1] = data.normals[v + 2] = front;
+                data.triangles[t] = v; data.triangles[t + 1] = v + 1; data.triangles[t + 2] = v + 2;
+                data.triangles[t + 3] = v; data.triangles[t + 4] = v + 2; data.triangles[t + 5] = v + 1;
+            }
+            return data;
+        }
+
+        // (아래 닫는 괄호는 EarInnerMesh가 아니라 이 줄의 것이다) 쓰지 않는 조각의 메시를 버린다.
+        void DropEarInner()
+        {
+            Drop(earInnerMesh);
+            earInnerMesh = null;
         }
 
         static Mesh ToMesh(BallCatMeshData data, string meshName)

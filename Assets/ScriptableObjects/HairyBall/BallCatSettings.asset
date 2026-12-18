@@ -59,6 +59,25 @@ MonoBehaviour:
   tailSwayStepsPerSecond: 120
   tailSwayMaxSteps: 8
   stageFloorLine: 0
+  furRamp:
+  - {r: 0.8706, g: 0.7843, b: 0.9725, a: 1}
+  - {r: 0.7843, g: 0.6745, b: 0.9333, a: 1}
+  - {r: 0.6902, g: 0.5647, b: 0.8784, a: 1}
+  - {r: 0.5882, g: 0.4549, b: 0.8, a: 1}
+  - {r: 0.4863, g: 0.3608, b: 0.7059, a: 1}
+  - {r: 0.3843, g: 0.2824, b: 0.5961, a: 1}
+  - {r: 0.2902, g: 0.2196, b: 0.4784, a: 1}
+  - {r: 0.2118, g: 0.1647, b: 0.3686, a: 1}
+  - {r: 0.149, g: 0.1176, b: 0.2667, a: 1}
+  furSplit: 1
+  furSplitHeight: -0.12
+  furSplitBump: 0.12
+  furSplitBumpCells: 5
+  furSplitBands: 3
+  earInner: 1
+  earInnerColor: {r: 0.9333, g: 0.5882, b: 0.7451, a: 1}
+  catFace: 1
+  ribbon: 1
   combSparkEnabled: 1
   combSparkEveryCells: 10
   combSparkMax: 2

@@ -180,6 +180,28 @@ namespace BeforeJam.HairyBall
         [Tooltip("공 아래를 지나는 가로 바닥 줄을 그릴지. 방 그림의 바닥과 어긋나 보여 꺼 둔다. 공 아래 타원 그림자는 이 값과 상관없이 그려진다.")]
         public bool stageFloorLine = false;
 
+        [Header("겉모습 (털 색, 두 색 나눔, 귀 안쪽, 얼굴 꼴, 리본)")]
+        [Tooltip("털 색 아홉 가지, 밝은 쪽부터 어두운 쪽으로. 비워 두면(아홉보다 적으면) 셰이더의 주황 여섯 색과 화면 팔레트를 그대로 쓴다(2층 털난 공). 채우면 털과 귀와 꼬리가 이 색을 쓰고 화면 팔레트의 털 색도 이 색으로 바뀐다. 빛 쪽 여섯 띠가 앞의 여섯 색이고, 두 색 나눔의 어두운 쪽은 furSplitBands만큼 뒤의 색을 쓴다.")]
+        public Color[] furRamp = new Color[0];
+        [Tooltip("털을 두 색으로 나눌지(위는 밝은 쪽, 아래는 어두운 쪽). 나눔은 공에 붙어 있어 공을 돌리면 같이 돈다. furRamp가 채워져 있을 때만 먹는다.")]
+        public bool furSplit = false;
+        [Tooltip("나눔의 높이(공 로컬 y, -1 바닥 ~ 1 꼭대기). 이보다 아래가 어두운 쪽이다. 얼굴(눈 높이 0.12)은 밝은 쪽에, 리본은 경계쯤에 오게 둔다. 너무 느슨 -0.6(어두운 쪽이 바닥에만 남는다), 너무 빡빡 0.3(얼굴이 어두운 쪽에 든다), 중간 -0.12.")]
+        [Range(-1f, 1f)] public float furSplitHeight = -0.12f;
+        [Tooltip("경계가 울퉁불퉁한 정도(공 로컬 높이로 위아래 이만큼 흔들린다). 너무 느슨 0(자로 그은 줄), 너무 빡빡 0.4(두 색이 얼룩처럼 섞인다), 중간 0.12.")]
+        [Range(0f, 0.5f)] public float furSplitBump = 0.12f;
+        [Tooltip("울퉁불퉁한 덩어리의 수(공 반지름 하나에 드는 덩어리 수). 너무 느슨 2(크게 한 번 휜 줄), 너무 빡빡 16(자글자글한 톱니), 중간 5.")]
+        [Range(1f, 20f)] public float furSplitBumpCells = 5f;
+        [Tooltip("어두운 쪽이 밝은 쪽보다 몇 색 뒤(어두운 쪽)를 쓰는지. 너무 느슨 1(두 색으로 안 갈린다), 너무 빡빡 4(어두운 쪽 그늘이 한 색으로 뭉친다), 중간 3.")]
+        [Range(0, 4)] public int furSplitBands = 3;
+        [Tooltip("귀 안쪽(얼굴 쪽 면)에 분홍 세모를 둘지. 귀를 그리는 씬(BallCat)에서만 먹는다.")]
+        public bool earInner = false;
+        [Tooltip("귀 안쪽의 색.")]
+        public Color earInnerColor = new Color(0.9333f, 0.5882f, 0.7451f, 1f);
+        [Tooltip("얼굴 꼴. 끄면 큰 눈(반짝임)과 입과 볼, 켜면 반짝임 없는 작은 세로 타원 눈 둘과 점 하나인 코(입과 볼 없음).")]
+        public bool catFace = false;
+        [Tooltip("얼굴 밑에 흰 리본을 달지. catFace가 켜져 있을 때만 먹는다. 리본은 얼굴과 같은 틀에 붙어 함께 돌고 함께 숨는다. 털을 빗는 것은 막지 않는다.")]
+        public bool ribbon = false;
+
         [Header("털 꼬리 (꼬리의 굵기 윤곽과 겉의 털 올)")]
         [Tooltip("꼬리 뿌리(공에 붙는 자리)의 굵기 배율(꼬리 반지름에 곱한다). 공의 털이 모여 솟은 것처럼 넓게 퍼진다. 너무 느슨 1(뿌리가 가운데와 같아 대롱이 꽂힌 것 같다), 너무 빡빡 2.4(뿌리가 동그라미 밖으로 넘친다), 중간 1.5.")]
         [Range(0.2f, 3f)] public float tailFurRootWidth = 1.5f;
