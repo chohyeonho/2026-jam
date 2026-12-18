@@ -18,7 +18,7 @@ public class PickupSettings : ScriptableObject
     [Tooltip("동전 하나가 더하는 점수. 원본 씬 02_Game의 100.")]
     [SerializeField] private int coinScoreValue = 100;
 
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/Pickup.cs:8 코드 기본값(CoinPickup.prefab의 값은 아직 대조하지 않았다)
+    // 원본 Assets/_TopDownStarter/Prefabs/Gameplay/CoinPickup.prefab:145 (02_Game.unity의 동전은 덮지 않는다. 코드 기본값 Scripts/Gameplay/Pickup.cs:8도 켬)
     [Tooltip("동전을 주우면 없앨지(켬), 끄기만 할지(끔). 원본 켬.")]
     [SerializeField] private bool coinDestroyOnPickup = true;
 

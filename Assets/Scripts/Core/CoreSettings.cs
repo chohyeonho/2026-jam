@@ -5,15 +5,15 @@ using UnityEngine;
 public class CoreSettings : ScriptableObject
 {
     [Header("Timer")]
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:7
-    [Tooltip("판의 시간(초). 0이 되면 시간이 다 된다. 원본 60.")]
-    [SerializeField] private float startTime = 60f;
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:5014 (씬이 코드 기본값 Scripts/Gameplay/GameTimer.cs:7의 60을 덮는다)
+    [Tooltip("판의 시간(초). 0이 되면 시간이 다 된다. 원본 씬 02_Game의 15.")]
+    [SerializeField] private float startTime = 15f;
 
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:8
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:5015 (코드 기본값 Scripts/Gameplay/GameTimer.cs:8도 켬)
     [Tooltip("씬이 시작하자마자 시계를 돌릴지. 원본 켬.")]
     [SerializeField] private bool startTimerAutomatically = true;
 
-    // 원본 Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:9
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:5016 (코드 기본값 Scripts/Gameplay/GameTimer.cs:9도 켬)
     [Tooltip("시간이 다 되면 게임 오버로 보낼지. 원본 켬.")]
     [SerializeField] private bool gameOverWhenTimeRunsOut = true;
 
@@ -57,15 +57,15 @@ public class CoreSettings : ScriptableObject
     [SerializeField] private bool scoreSnapDownwardChanges = true;
 
     [Header("Timer Display")]
-    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:13 코드 기본값(03_Tutorial.unity:6364도 10, 02_Game.unity의 값은 아직 대조하지 않았다)
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:4655 (코드 기본값 Scripts/UI/TimerDisplay.cs:13도 10)
     [Tooltip("남은 초가 이만큼 이하이면 경고 색으로 보인다. 원본 10.")]
     [SerializeField] private int timerWarningThresholdSeconds = 10;
 
-    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:14 코드 기본값
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:4656 (코드 기본값 Scripts/UI/TimerDisplay.cs:14도 흰색)
     [Tooltip("평소 시간 글자 색. 원본 흰색.")]
     [SerializeField] private Color timerNormalColor = Color.white;
 
-    // 원본 Assets/_TopDownStarter/Scripts/UI/TimerDisplay.cs:15 코드 기본값
+    // 원본 Assets/_TopDownStarter/Scenes/02_Game.unity:4657 (코드 기본값 Scripts/UI/TimerDisplay.cs:15도 빨간색)
     [Tooltip("경고일 때 시간 글자 색. 원본 빨간색.")]
     [SerializeField] private Color timerWarningColor = Color.red;
 
