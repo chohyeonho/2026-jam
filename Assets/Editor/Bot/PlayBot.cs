@@ -202,7 +202,9 @@ namespace EditorBot
         private Keyboard _previousKeyboard;
         private InputSettings _originalSettings;
         private InputSettings _settingsCopy;
+        private bool _settingsChanged;
         private bool _oldRunInBackground;
+        private bool _runInBackgroundChanged;
         private bool _done;
         private int _lastFrame = -1;
         private int _step;
@@ -237,15 +239,30 @@ namespace EditorBot
             }
 
             // Input in an unfocused editor: a DontSave copy of the settings, so the project's settings asset is never changed.
-            _originalSettings = InputSystem.settings;
-            _settingsCopy = Object.Instantiate(_originalSettings);
+            // The Input System's InputManager.settings setter destroys the settings it replaces when they are HideAndDontSave, the
+            // temporary ones it makes when the project has no settings asset; so a project asset is kept as it is to set back, and
+            // temporary settings are kept as a DontSave copy of their own values, made before they are replaced.
+            InputSettings current = InputSystem.settings;
+            if (EditorUtility.IsPersistent(current))
+            {
+                _originalSettings = current;
+            }
+            else
+            {
+                _originalSettings = Object.Instantiate(current);
+                _originalSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+
+            _settingsCopy = Object.Instantiate(current);
             _settingsCopy.hideFlags = HideFlags.HideAndDontSave;
             _settingsCopy.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             _settingsCopy.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             InputSystem.settings = _settingsCopy;
+            _settingsChanged = true;
 
             // Writes PlayerSettings.runInBackground in editor play, so it is set back at the end before anything saves it.
             _oldRunInBackground = Application.runInBackground;
+            _runInBackgroundChanged = true;
             Application.runInBackground = true;
 
             // A keyboard of the bot's own: the native one is never written, so no key stays held on it.
@@ -436,13 +453,41 @@ namespace EditorBot
                 _previousKeyboard.MakeCurrent();
             }
 
-            if (_originalSettings != null)
+            // Each is set back on its own, so one that cannot be never keeps another as the bot left it; the line is always written.
+            string settingsRestored = "input settings not changed";
+            if (_settingsChanged)
             {
-                InputSystem.settings = _originalSettings;
-                Object.DestroyImmediate(_settingsCopy);
-                Application.runInBackground = _oldRunInBackground;
-                Line("input settings and runInBackground restored: background " + InputSystem.settings.backgroundBehavior + ", editor play input " + InputSystem.settings.editorInputBehaviorInPlayMode + ", runInBackground " + Application.runInBackground);
+                if (_originalSettings != null)
+                {
+                    // The setter destroys the bot's HideAndDontSave copy itself; it is destroyed here only when it still stands.
+                    bool asset = EditorUtility.IsPersistent(_originalSettings);
+                    InputSystem.settings = _originalSettings;
+                    settingsRestored = "input settings restored from " + (asset ? "the project asset " + AssetDatabase.GetAssetPath(_originalSettings) : "a DontSave copy of the temporary settings")
+                        + " (background " + InputSystem.settings.backgroundBehavior + ", editor play input " + InputSystem.settings.editorInputBehaviorInPlayMode + ")";
+                }
+                else
+                {
+                    settingsRestored = "input settings not restored: the kept settings were destroyed";
+                }
+
+                if (_settingsCopy != null && !ReferenceEquals(InputSystem.settings, _settingsCopy))
+                {
+                    Object.DestroyImmediate(_settingsCopy);
+                }
+
+                _settingsCopy = null;
+                _settingsChanged = false;
             }
+
+            string runRestored = "runInBackground not changed";
+            if (_runInBackgroundChanged)
+            {
+                Application.runInBackground = _oldRunInBackground;
+                _runInBackgroundChanged = false;
+                runRestored = "runInBackground restored to " + Application.runInBackground;
+            }
+
+            Line("restored: " + settingsRestored + "; " + runRestored);
 
             PlayBot.WriteResult(_resultPath, text + "log:\n" + _log);
             if (success)
