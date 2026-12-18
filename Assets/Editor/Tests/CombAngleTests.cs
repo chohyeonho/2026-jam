@@ -64,4 +64,75 @@ public class CombAngleTests
         float next = CombAngle.Next(350f, move, 5f / CombAngle.MaxDegreesPerSecond);
         Assert.AreEqual(355f, next, Tolerance);
     }
+
+    const float Frame = 0.01f;
+
+    [Test]
+    public void ZeroMove_NeverChangesAngle()
+    {
+        CombTurn turn = CombTurn.At(37f);
+        for (int i = 0; i < 200; i++)
+        {
+            turn = CombAngle.Step(turn, Vector2.zero, Frame);
+            Assert.AreEqual(37f, turn.angle);
+        }
+    }
+
+    [Test]
+    public void MoveBelowThreshold_NeverChangesAngle_EvenWhenRepeated()
+    {
+        // 문턱 아래의 떨림이 멈춤을 사이에 두고 거듭 와도 모이지 않는다.
+        var jitter = new Vector2(CombAngle.MoveThresholdPixels * 0.4f, 0f);
+        CombTurn turn = CombTurn.At(37f);
+        for (int round = 0; round < 10; round++)
+        {
+            turn = CombAngle.Step(turn, jitter, Frame);
+            Assert.AreEqual(37f, turn.angle);
+            for (int i = 0; i < 20; i++) turn = CombAngle.Step(turn, Vector2.zero, Frame);
+            Assert.AreEqual(37f, turn.angle);
+            Assert.AreEqual(Vector2.zero, turn.pending);
+        }
+    }
+
+    [Test]
+    public void From359To1_TurnsTwoDegrees_NotTheLongWay()
+    {
+        float rad = (1f - 90f) * Mathf.Deg2Rad;
+        var move = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * 20f;
+        // 한도가 넉넉하면 1도에 닿고, 돈 양은 2도다.
+        CombTurn turn = CombAngle.Step(CombTurn.At(359f), move, 1f);
+        Assert.AreEqual(1f, turn.angle, Tolerance);
+        Assert.AreEqual(2f, Mathf.DeltaAngle(359f, turn.angle), Tolerance);
+        // 한도가 1도면 359에서 0으로 간다(358이 아니다).
+        turn = CombAngle.Step(CombTurn.At(359f), move, 1f / CombAngle.MaxDegreesPerSecond);
+        Assert.AreEqual(1f, Mathf.DeltaAngle(359f, turn.angle), Tolerance);
+    }
+
+    [Test]
+    public void AfterPointerStops_TargetBecomesCurrentAngle_AndAngleStaysStill()
+    {
+        // 0도에서 위(180도)로 세 프레임 끈다: 아직 목표에 닿지 못했다.
+        CombTurn turn = CombTurn.At(0f);
+        for (int i = 0; i < 3; i++) turn = CombAngle.Step(turn, new Vector2(0f, 20f), Frame);
+        Assert.AreEqual(180f, turn.target, Tolerance);
+        Assert.Less(Mathf.Abs(Mathf.DeltaAngle(0f, turn.angle)), 90f);
+        // 멈춤 판정(StillSeconds)까지 멈춘다.
+        int frames = Mathf.CeilToInt(CombAngle.StillSeconds / Frame) + 1;
+        for (int i = 0; i < frames; i++) turn = CombAngle.Step(turn, Vector2.zero, Frame);
+        Assert.AreEqual(turn.angle, turn.target);
+        Assert.AreNotEqual(180f, turn.angle);
+        float stopped = turn.angle;
+        for (int i = 0; i < 200; i++)
+        {
+            turn = CombAngle.Step(turn, Vector2.zero, Frame);
+            Assert.AreEqual(stopped, turn.angle);
+        }
+    }
+
+    [Test]
+    public void WhileMoving_OneLongFrame_NeverPassesTarget()
+    {
+        CombTurn turn = CombAngle.Step(CombTurn.At(80f), new Vector2(20f, 0f), 5f);
+        Assert.AreEqual(90f, turn.angle, Tolerance);
+    }
 }
