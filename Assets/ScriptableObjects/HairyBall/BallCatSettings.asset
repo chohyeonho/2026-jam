@@ -112,7 +112,7 @@ MonoBehaviour:
   meteorBumpHeight: 0.5
   meteorBumpSeconds: 0.6
   meteorBumpRadius: 0.45
-  meteorSparkleSize: 0.31
+  meteorSparkleSize: 0.45
   meteorDustCount: 6
   meteorPopSize: 0.42
   meteorPopStars: 5

@@ -91,7 +91,7 @@ namespace BeforeJam.HairyBall
         void DrowsyEyes(float radius)
         {
             if (!cat || !spots[0].visible || vertices.Count < 8) return;
-            if (CombFaceLogic.Look(combing, sinceComb, CombHold(), false) != CombFaceLogic.Drowsy) return;
+            if (CombFaceLogic.Look(combing, sinceComb, CombHold(), IsStartled) != CombFaceLogic.Drowsy) return;
             RectInt cells = CombFaceLogic.DrowsyEyeCells;
             float u0 = (float)cells.xMin / BallCatFaceLogic.AtlasWidth, u1 = (float)cells.xMax / BallCatFaceLogic.AtlasWidth;
             float v0 = (float)cells.yMin / BallCatFaceLogic.AtlasHeight, v1 = (float)cells.yMax / BallCatFaceLogic.AtlasHeight;
