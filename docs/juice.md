@@ -7,13 +7,15 @@
 
 | 도구 | 판 | 어디에 |
 |---|---|---|
-| DOTween(무료) | 1.3.045 | `Assets/Plugins/Demigiant/DOTween`. 공식 저장소 https://github.com/Demigiant/dotween 의 커밋 bfb02b05 에서 옮겼다. OpenUPM은 라이선스 문제로 이 패키지를 막아 두어 `manifest.json`으로는 받을 수 없다. |
+| DOTween(무료) | 1.3.030 | `Assets/Plugins/Demigiant/DOTween`. 공식 저장소 https://github.com/Demigiant/dotween 의 커밋 bfb02b05 의 `UnityTests.Unity6000.3`에서 옮겼다. 판은 편집기에서 읽은 `DOTween.Version` 값이다. 같은 커밋의 소스 `_DOTween.Assembly/DOTween/DOTween.cs:37`은 1.3.045를 적지만, 거기 든 dll은 그보다 앞서 빌드된 1.3.030이다. OpenUPM은 라이선스 문제로 이 패키지를 막아 두어 `manifest.json`으로는 받을 수 없다. |
 | DOTween.Modules | 위와 같음 | `Assets/Plugins/Demigiant/DOTween/Modules/DOTween.Modules.asmdef`. DOTween Utility Panel의 Create ASMDEF가 만드는 것과 같은 내용이다. |
 | Animation Sequencer(MIT) | develop 26d5395(`package.json` 판 0.5.5) | `Assets/Plugins/BrunoMikoski/AnimationSequencer`. 원본 저장소 https://github.com/brunomikoski/Animation-Sequencer 의 develop 커밋 26d5395855eff17671788a7740496d320345308f 에서 `Scripts` 폴더와 `LICENSE`를 `.meta`와 함께 바이트 그대로 옮겼다. `package.json` 판은 0.5.5이지만 v0.5.5 태그(1ed78c4c69ccf295d02098da2ae31e44a5dd16fa)보다 13커밋 뒤라, 태그에 없는 `TMP_FadeDOTweenAction.cs` 같은 파일이 더 들어 있다. `manifest.json`의 Git 줄로는 패키지는 받아졌지만 그 어셈블리가 컴파일 목록에 생기지 않았다. 원본과 다른 곳은 한 줄이다: 6000.7에서 오류(CS0619)인 `AdvancedDropdownItem.children`을 Unity 안내(UnityUpgradable)대로 `childList`로 바꿈(`Scripts/Editor/Core/DOTweenActions/DOTweenActionsAdvancedDropdown.cs:45`). 새 판으로 덮어쓸 때 원본이 아직 `children`이면 다시 바꾼다. |
 | Cinemachine | 6.7.0 | `Packages/manifest.json` |
 
 DOTween을 새 판으로 바꿀 때는 `Assets/Plugins/Demigiant/DOTween` 폴더를 새 판으로 덮어쓰고, `Modules/DOTween.Modules.asmdef`는 남긴다.
 `DOTWEEN_ENABLED` 정의는 Player Settings의 Standalone, Android, WebGL에 이미 켜 두었다. Animation Sequencer의 DOTween 동작은 이 정의가 있어야 컴파일된다.
+Setup 결과가 저장소에 들어 있어 따로 누를 필요가 없다. 모듈 Audio, Physics, Physics2D, Sprites, UI가 켜져 있다(`Assets/Resources/DOTweenSettings.asset`, 정의 `DOTWEEN`).
+새 모듈을 켤 때는 Tools > Demigiant > DOTween Utility Panel > Setup DOTween에서 고르고 Apply한 뒤 바뀐 파일을 커밋한다.
 Animation Sequencer를 새 판으로 바꿀 때는 `Assets/Plugins/BrunoMikoski/AnimationSequencer` 아래를 원본의 `Scripts`와 `LICENSE`로 덮어쓰고, 이 표의 커밋을 고친다.
 
 ## 1. 붙이기
