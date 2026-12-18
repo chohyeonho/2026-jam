@@ -193,6 +193,13 @@ namespace BeforeJam.HairyBall
         [Header("겉모습 (털 색, 두 색 나눔, 귀 안쪽, 얼굴 꼴, 리본)")]
         [Tooltip("털 색 아홉 가지, 밝은 쪽부터 어두운 쪽으로. 비워 두면(아홉보다 적으면) 셰이더의 주황 여섯 색과 화면 팔레트를 그대로 쓴다(2층 털난 공). 채우면 털과 귀와 꼬리가 이 색을 쓰고 화면 팔레트의 털 색도 이 색으로 바뀐다. 빛 쪽 여섯 띠가 앞의 여섯 색이고, 두 색 나눔의 어두운 쪽은 furSplitBands만큼 뒤의 색을 쓴다.")]
         public Color[] furRamp = new Color[0];
+        [Tooltip("배경의 색 변환이 넘어가는 색 띠, 밝은 쪽부터 어두운 쪽으로(많아야 열여섯). 털 색(furRamp)과 따로라, 털이 보라여도 방은 이 주황으로 물든다. 기본값은 주황 공의 화면 팔레트 일곱 색(FFE09B, FFBC72, F28B53, D85D45, A13F50, 653149, 301F32)이다. 비우면 셰이더에 든 같은 주황을 쓴다. 세기는 backdropTintMax 가 정한다.")]
+        public Color[] backdropRamp =
+        {
+            new Color32(0xFF, 0xE0, 0x9B, 255), new Color32(0xFF, 0xBC, 0x72, 255), new Color32(0xF2, 0x8B, 0x53, 255),
+            new Color32(0xD8, 0x5D, 0x45, 255), new Color32(0xA1, 0x3F, 0x50, 255), new Color32(0x65, 0x31, 0x49, 255),
+            new Color32(0x30, 0x1F, 0x32, 255),
+        };
         [Tooltip("털을 두 색으로 나눌지(위는 밝은 쪽, 아래는 어두운 쪽). 나눔은 공에 붙어 있어 공을 돌리면 같이 돈다. furRamp가 채워져 있을 때만 먹는다.")]
         public bool furSplit = false;
         [Tooltip("나눔의 높이(공 로컬 y, -1 바닥 ~ 1 꼭대기). 이보다 아래가 어두운 쪽이다. 얼굴(눈 높이 0.12)은 밝은 쪽에, 리본은 경계쯤에 오게 둔다. 너무 느슨 -0.6(어두운 쪽이 바닥에만 남는다), 너무 빡빡 0.3(얼굴이 어두운 쪽에 든다), 중간 -0.12.")]
