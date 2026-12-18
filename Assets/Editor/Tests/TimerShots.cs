@@ -1,5 +1,6 @@
 // order 278 temp check, branch ttimer only, never merged.
 // The way of shooting and combing follows origin/tspot (efa41aa) Assets/Editor/Tests/MarkSpotShots.cs of this repository.
+// comment only, to make the check editor compile again (1).
 // call: unity-test <worktree> EditMode TimerShots TestName (as the first call after a new commit's compile)
 using System;
 using System.Collections;
