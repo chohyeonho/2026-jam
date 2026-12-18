@@ -38,19 +38,27 @@ namespace BeforeJam.VN
         [Tooltip("타원 안에만 그리는 UI 셰이더(BeforeJam/VN/PortalSuckFx)")]
         public Shader shader;
         [Tooltip("한꺼번에 떠 있는 빛의 수")]
-        [Range(1, 64)] public int count = 14;
+        [Range(1, 64)] public int count = 40;
         [Tooltip("빛 하나가 둘레에서 가운데까지 가는 데 걸리는 초")]
-        [Min(0.05f)] public float travelSeconds = 1.8f;
+        [Min(0.05f)] public float travelSeconds = 2.4f;
         [Tooltip("가운데로 가는 동안 도는 바퀴 수. 0이면 곧게 들어간다")]
-        public float swirlTurns = 0.4f;
+        public float swirlTurns = 1.25f;
+        [Tooltip("가운데로 갈수록 빨라지는 정도. 1이면 고른 빠르기, 클수록 둘레에서 느리고 가운데에서 빠르다")]
+        [Range(1f, 5f)] public float accelerate = 2.5f;
+        [Tooltip("빛 하나 뒤에 끌리는 꼬리의 칸 수. 0이면 꼬리가 없다")]
+        [Range(0, 24)] public int tailSegments = 14;
+        [Tooltip("꼬리의 길이(가는 길의 비율). 지나온 길을 따라 놓이므로 휘어 보인다")]
+        [Range(0f, 0.5f)] public float tailLength = 0.1f;
+        [Tooltip("꼬리 한 칸의 크기. 타원 높이에 대한 비율. 꼬리는 이 크기의 모눈에 맞춰 끊겨 놓인다")]
+        [Range(0.002f, 0.05f)] public float pixelCell = 0.011f;
         [Tooltip("빛이 나타나는 자리. 1이 타원 둘레, 0이 가운데")]
         [Range(0f, 1.5f)] public float startRadius = 0.95f;
         [Tooltip("빛이 사라지는 자리. 1이 타원 둘레, 0이 가운데")]
         [Range(0f, 1f)] public float endRadius = 0.04f;
         [Tooltip("빛 하나의 그림 높이. 타원 높이에 대한 비율")]
-        [Min(0.01f)] public float moteSize = 0.4f;
+        [Min(0.01f)] public float moteSize = 0.22f;
         [Tooltip("가운데에 닿을 때의 크기 배율. 1보다 작으면 들어가며 작아진다")]
-        [Range(0.05f, 1f)] public float endScale = 0.3f;
+        [Range(0.05f, 1f)] public float endScale = 0.4f;
         [Tooltip("효과의 어느 프레임부터 쓸지(0은 첫 프레임, 1은 마지막)")]
         [Range(0f, 1f)] public float frameFrom = 0f;
         [Tooltip("효과의 어느 프레임까지 쓸지. 둘레에서 가운데로 가며 frameFrom 에서 여기까지 넘어간다")]
@@ -58,13 +66,17 @@ namespace BeforeJam.VN
         [Tooltip("그림의 오른쪽을 가는 길의 뒤쪽에 맞춘 뒤 더 돌리는 각도, 도")]
         public float spriteAngleOffset = 0f;
         [Tooltip("나타날 때 서서히 켜지는 구간(가는 길의 비율)")]
-        [Range(0f, 0.5f)] public float fadeIn = 0.12f;
+        [Range(0f, 0.5f)] public float fadeIn = 0.08f;
         [Tooltip("가운데에서 서서히 꺼지는 구간(가는 길의 비율)")]
-        [Range(0f, 0.5f)] public float fadeOut = 0.2f;
-        [Tooltip("색상환에서 돌리는 각도, 도")]
-        [Range(-180f, 180f)] public float hueShift = 150f;
+        [Range(0f, 0.5f)] public float fadeOut = 0.15f;
+        [Tooltip("색상환에서 돌리는 각도, 도. whiten 이 1이면 쓰이지 않는다")]
+        [Range(-180f, 180f)] public float hueShift = 0f;
+        [Tooltip("빛의 빛깔. 그림의 보라와 갈리게 밝은 연보라 흰색")]
+        public Color glowColor = new Color(0.93f, 0.86f, 1f, 1f);
+        [Tooltip("효과 그림의 제 색을 버리고 위 빛깔로 칠하는 정도. 1이면 다 그 빛깔이다")]
+        [Range(0f, 1f)] public float whiten = 1f;
         [Tooltip("밝기")]
-        [Min(0f)] public float intensity = 1f;
+        [Min(0f)] public float intensity = 1.5f;
 
         public bool Matches(Sprite sprite)
         {
@@ -90,6 +102,8 @@ namespace BeforeJam.VN
         static readonly int FeatherId = Shader.PropertyToID("_Feather");
         static readonly int HueShiftId = Shader.PropertyToID("_HueShift");
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
+        static readonly int WhitenId = Shader.PropertyToID("_Whiten");
 
         static PortalSuckFxSettings loaded;
         static bool looked;
@@ -97,6 +111,8 @@ namespace BeforeJam.VN
         PortalSuckFxSettings settings;
         RectTransform rect;
         Image[] motes = new Image[0];
+        Image[] tails = new Image[0]; // 빛 하나마다 tailPer 칸씩, 머리에 가까운 칸부터
+        int tailPer;
         Material material;
         float clock;
         readonly Vector3[] corners = new Vector3[4];
@@ -159,25 +175,38 @@ namespace BeforeJam.VN
                 material = new Material(settings.shader) { hideFlags = HideFlags.HideAndDontSave };
             }
             int want = Mathf.Clamp(settings.count, 1, 64);
-            if (motes.Length != want)
+            int wantTail = Mathf.Clamp(settings.tailSegments, 0, 24);
+            if (motes.Length != want || tailPer != wantTail)
             {
                 for (int i = 0; i < motes.Length; i++)
                     if (motes[i] != null) Remove(motes[i].gameObject);
+                for (int i = 0; i < tails.Length; i++)
+                    if (tails[i] != null) Remove(tails[i].gameObject);
+                tailPer = wantTail;
+                // 꼬리를 먼저 만들어 머리가 그 위에 그려지게 한다.
+                tails = new Image[want * tailPer];
+                for (int i = 0; i < tails.Length; i++) tails[i] = NewImage("Tail");
                 motes = new Image[want];
-                for (int i = 0; i < want; i++)
-                {
-                    var go = new GameObject("Mote", typeof(RectTransform));
-                    go.layer = gameObject.layer;
-                    go.transform.SetParent(transform, false);
-                    var r = (RectTransform)go.transform;
-                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-                    Image image = go.AddComponent<Image>();
-                    image.raycastTarget = false;
-                    image.material = material;
-                    motes[i] = image;
-                }
+                for (int i = 0; i < want; i++) motes[i] = NewImage("Mote");
             }
+            for (int i = 0; i < motes.Length; i++)
+                if (motes[i] != null) motes[i].material = material;
+            for (int i = 0; i < tails.Length; i++)
+                if (tails[i] != null) tails[i].material = material;
             Apply();
+        }
+
+        Image NewImage(string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = gameObject.layer;
+            go.transform.SetParent(transform, false);
+            var r = (RectTransform)go.transform;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+            Image image = go.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.material = material;
+            return image;
         }
 
         void OnDestroy() => DropMaterial();
@@ -193,7 +222,7 @@ namespace BeforeJam.VN
         void Update()
         {
             if (settings == null) return;
-            if (motes.Length != Mathf.Clamp(settings.count, 1, 64)) Build(settings);
+            if (motes.Length != Mathf.Clamp(settings.count, 1, 64) || tailPer != Mathf.Clamp(settings.tailSegments, 0, 24)) Build(settings);
             clock += Time.deltaTime;
             Apply();
         }
@@ -237,6 +266,27 @@ namespace BeforeJam.VN
                 Sprite sprite = frame >= 0 ? effect.frames[frame] : null;
                 float fade = Mathf.SmoothStep(0f, 1f, settings.fadeIn > 0f ? p / settings.fadeIn : 1f)
                     * (1f - Mathf.SmoothStep(0f, 1f, settings.fadeOut > 0f ? (p - (1f - settings.fadeOut)) / settings.fadeOut : 0f));
+                // 꼬리: 머리가 지나온 길 위에 칸을 놓는다. 길이 휘므로 꼬리도 휜다. 자리는 모눈에 맞춰 끊고, 칸은 돌리지 않는다.
+                float cellSize = Mathf.Max(1f, area.height * settings.pixelCell);
+                for (int k = 0; k < tailPer; k++)
+                {
+                    Image seg = tails[i * tailPer + k];
+                    if (seg == null) continue;
+                    float q = p - settings.tailLength * (k + 1) / tailPer;
+                    float segFade = fade * (1f - (float)k / tailPer);
+                    bool segShow = q > 0f && segFade > 0.001f;
+                    if (seg.enabled != segShow) seg.enabled = segShow;
+                    if (!segShow) continue;
+                    Vector2 where = Point(q, angle, halfW, halfH);
+                    where.x = Mathf.Round(where.x / cellSize) * cellSize;
+                    where.y = Mathf.Round(where.y / cellSize) * cellSize;
+                    float side = cellSize * (k * 3 < tailPer ? 2f : 1f);
+                    RectTransform sr = seg.rectTransform;
+                    sr.sizeDelta = new Vector2(side, side);
+                    sr.anchoredPosition = where;
+                    seg.color = new Color(1f, 1f, 1f, segFade);
+                }
+
                 bool show = sprite != null && fade > 0.001f;
                 if (image.enabled != show) image.enabled = show;
                 if (!show) continue;
@@ -272,12 +322,14 @@ namespace BeforeJam.VN
             material.SetFloat(FeatherId, settings.feather);
             material.SetFloat(HueShiftId, settings.hueShift);
             material.SetFloat(IntensityId, settings.intensity);
+            material.SetColor(GlowColorId, settings.glowColor);
+            material.SetFloat(WhitenId, settings.whiten);
         }
 
-        // 가는 길: 갈수록 빨라지며(p 제곱) 둘레에서 가운데로, 돌면서 들어간다.
+        // 가는 길: 갈수록 빨라지며(p 의 accelerate 제곱) 둘레에서 가운데로, 돌면서 들어간다.
         Vector2 Point(float p, float angle, float halfW, float halfH)
         {
-            float eased = p * p;
+            float eased = Mathf.Pow(Mathf.Clamp01(p), Mathf.Max(1f, settings.accelerate));
             float radius = Mathf.Lerp(settings.startRadius, settings.endRadius, eased);
             float a = angle + settings.swirlTurns * Mathf.PI * 2f * eased;
             return new Vector2(Mathf.Cos(a) * radius * halfW, Mathf.Sin(a) * radius * halfH);

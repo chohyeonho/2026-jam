@@ -10,6 +10,8 @@ Shader "BeforeJam/VN/PortalSuckFx"
         _Color ("Tint", Color) = (1,1,1,1)
         _Intensity ("Intensity", Range(0, 8)) = 1
         _HueShift ("Hue Shift (degrees)", Range(-180, 180)) = 0
+        _GlowColor ("Glow Color", Color) = (0.93,0.86,1,1)
+        _Whiten ("Whiten (0 sheet color, 1 glow color)", Range(0, 1)) = 1
         _EllipseCenter ("Ellipse Center (world)", Vector) = (0,0,0,0)
         _EllipseAxisX ("Ellipse Axis X / r^2 (world)", Vector) = (1,0,0,0)
         _EllipseAxisY ("Ellipse Axis Y / r^2 (world)", Vector) = (0,1,0,0)
@@ -76,6 +78,8 @@ Shader "BeforeJam/VN/PortalSuckFx"
             fixed4 _Color;
             half _Intensity;
             half _HueShift;
+            fixed4 _GlowColor;
+            half _Whiten;
             float4 _EllipseCenter;
             float4 _EllipseAxisX;
             float4 _EllipseAxisY;
@@ -104,6 +108,9 @@ Shader "BeforeJam/VN/PortalSuckFx"
             {
                 half4 c = tex2D(_MainTex, IN.texcoord);
                 c.rgb = max(Hue(c.rgb, _HueShift), 0.0);
+                // 시트의 색을 버리고 한 가지 빛깔로 칠한다(_Whiten 이 1이면 다). 덮인 만큼은 알파와 가장 밝은 채널 중 큰 쪽으로 본다.
+                half cover = max(c.a, max(c.r, max(c.g, c.b)));
+                c.rgb = lerp(c.rgb, _GlowColor.rgb * cover, _Whiten);
                 c.rgb *= IN.color.rgb * (IN.color.a * _Intensity);
                 c.a *= IN.color.a;
                 // 타원 판정: 가운데에서 0, 둘레에서 1. 둘레 가까이에서 부드럽게 사라지고 밖은 0이다.

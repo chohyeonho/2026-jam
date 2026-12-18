@@ -20,17 +20,23 @@ MonoBehaviour:
   feather: 0.15
   effect: {fileID: 11400000, guid: 6c468b6197c04ad49be7805c4b1e98eb, type: 2}
   shader: {fileID: 4800000, guid: 7b2c9d14e6a84f03b5d1c08e9a3f6247, type: 3}
-  count: 14
-  travelSeconds: 1.8
-  swirlTurns: 0.4
+  count: 40
+  travelSeconds: 2.4
+  swirlTurns: 1.25
+  accelerate: 2.5
+  tailSegments: 14
+  tailLength: 0.1
+  pixelCell: 0.011
   startRadius: 0.95
   endRadius: 0.04
-  moteSize: 0.4
-  endScale: 0.3
+  moteSize: 0.22
+  endScale: 0.4
   frameFrom: 0
   frameTo: 0.6
   spriteAngleOffset: 0
-  fadeIn: 0.12
-  fadeOut: 0.2
-  hueShift: 150
-  intensity: 1
+  fadeIn: 0.08
+  fadeOut: 0.15
+  hueShift: 0
+  glowColor: {r: 0.93, g: 0.86, b: 1, a: 1}
+  whiten: 1
+  intensity: 1.5
