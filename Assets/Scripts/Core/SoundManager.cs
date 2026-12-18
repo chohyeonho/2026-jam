@@ -35,6 +35,7 @@ namespace BeforeJam.Core
         AudioMixer mixer;
         readonly AudioSource[] bgmSources = new AudioSource[2];
         readonly float[] bgmFade = new float[2];
+        float bgmDuck = 1f;
         readonly Tween[] bgmTweens = new Tween[2];
         int currentBgm;
         AudioSource sfxSource;
@@ -198,7 +199,17 @@ namespace BeforeJam.Core
             // 퍼즐 씬이 Additive로 열려도 여기서는 아무것도 하지 않으므로 배경음이 이어진다.
             if (!string.IsNullOrEmpty(config.vnSceneName) && scene.name == config.vnSceneName)
             {
-                PlayBgmInternal(VnDefaultBgm());
+                PlayBgmInternal(config.vnOpeningBgm != null ? config.vnOpeningBgm : VnDefaultBgm());
+            }
+        }
+
+        /// <summary>VNMain 기본 배경음(SoundConfig.vnDefaultBgm, 비었으면 보기 소리)으로 짧게 넘긴다. 같은 곡이면 잇는다.</summary>
+        public static void PlayVnDefaultBgm()
+        {
+            var m = Instance;
+            if (m != null)
+            {
+                m.PlayBgmInternal(m.VnDefaultBgm());
             }
         }
 
@@ -262,6 +273,25 @@ namespace BeforeJam.Core
             {
                 int i = m.currentBgm;
                 m.FadeBgm(i, 0f, () => m.bgmSources[i].Stop());
+            }
+        }
+
+        /// <summary>배경음 크기에 곱하는 배율(0~1, 기본 1). 설정의 볼륨과 따로 둔다. 저장하지 않는다.</summary>
+        public static float BgmDuck
+        {
+            get
+            {
+                var m = Instance;
+                return m != null ? m.bgmDuck : 1f;
+            }
+            set
+            {
+                var m = Instance;
+                if (m != null)
+                {
+                    m.bgmDuck = Mathf.Clamp01(value);
+                    m.ApplyVolumes();
+                }
             }
         }
 
@@ -358,6 +388,26 @@ namespace BeforeJam.Core
             }
         }
 
+        /// <summary>효과음 갈래에서 지금 소리가 나고 있으면 참.</summary>
+        public static bool SfxPlaying
+        {
+            get
+            {
+                var m = instance;
+                return m != null && m.sfxSource != null && m.sfxSource.isPlaying;
+            }
+        }
+
+        /// <summary>효과음 갈래에서 나고 있는 소리를 끊는다. 대사의 자동 넘김 줄(전화 연결음)이 넘어갈 때 쓴다.</summary>
+        public static void StopSfx()
+        {
+            var m = instance;
+            if (m != null && m.sfxSource != null)
+            {
+                m.sfxSource.Stop();
+            }
+        }
+
         /// <summary>효과음을 SFX 갈래로 크기 volumeScale(0~1)을 곱해 한 번 낸다.</summary>
         public static void PlaySfx(AudioClip clip, float volumeScale)
         {
@@ -444,7 +494,7 @@ namespace BeforeJam.Core
                 {
                     if (bgmSources[i] != null)
                     {
-                        bgmSources[i].volume = bgmFade[i];
+                        bgmSources[i].volume = bgmFade[i] * bgmDuck;
                     }
                 }
 
@@ -460,7 +510,7 @@ namespace BeforeJam.Core
             {
                 if (bgmSources[i] != null)
                 {
-                    bgmSources[i].volume = bgmFade[i] * bgmVolume * masterVolume;
+                    bgmSources[i].volume = bgmFade[i] * bgmDuck * bgmVolume * masterVolume;
                 }
             }
 

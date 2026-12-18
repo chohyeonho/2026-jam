@@ -22,6 +22,9 @@ namespace BeforeJam.Core
         [Tooltip("VNMain 기본 배경음. 비우면 코드로 만든 짧은 사인파 고리를 쓴다")]
         public AudioClip vnDefaultBgm;
 
+        [Tooltip("VNMain이 열릴 때(메인화면과 첫 장면, 백화점에 들어가기 전) 트는 곡. 비우면 vnDefaultBgm이다. 대본의 <<bgm default>>나 이어하기에서 vnDefaultBgm으로 넘긴다")]
+        public AudioClip vnOpeningBgm;
+
         [Header("효과음")]
         [Tooltip("막대를 움직일 때 들려 줄 효과음. 비우면 코드로 만든 삑 소리를 쓴다")]
         public AudioClip previewSfx;
