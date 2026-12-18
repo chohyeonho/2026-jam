@@ -29,11 +29,12 @@ static class Temp208bCopy
 
     static Temp208bCopy()
     {
-        if (File.Exists(Report)) return;
+        if (File.Exists(Report + ".done2")) return;
         var log = new StringBuilder();
         try { Run(log); }
         catch (Exception e) { log.AppendLine("ERROR " + e); }
         File.WriteAllText(Report, log.ToString(), new UTF8Encoding(false));
+        File.WriteAllText(Report + ".done2", "once");
         EditorApplication.delayCall += () =>
         {
             if (SceneManager.GetActiveScene().isDirty)
@@ -72,7 +73,7 @@ static class Temp208bCopy
 
     static void Run(StringBuilder log)
     {
-        string src = Path.Combine(Clone, "Samples~", "3D Samples");
+        string src = Path.Combine(Clone, "Samples~");
         string samples = Path.Combine(Mine, "Assets", "Samples");
         string dst = Path.Combine(samples, "Cinemachine3D");
         Directory.CreateDirectory(dst);
