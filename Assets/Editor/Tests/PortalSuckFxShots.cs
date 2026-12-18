@@ -1,4 +1,5 @@
-// order 289 temp check, branch tportal only, never merged.
+// order 289 temp check, branch tportal2 only, never merged.
+// The way of shooting (VNMain in Play, DialogueRunner on Floor1_After, ScreenCapture) follows origin/tcatline (1d01941) Assets/Editor/Tests/CatLineShot.cs of this repository.
 // call: unity-test <worktree> EditMode PortalSuckFxShots TestName
 using System;
 using System.Collections;
@@ -13,12 +14,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using Yarn.Unity;
 
 public class PortalSuckFxShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string Attachment = @"C:\Users\robor\Documents\GitHub\DJ\tmp\attachments\031839_orca-paste-1797617914351-9aeb3581-679c-4dd6-b21a-597338f6e927.png";
-    const string PortalPng = "Assets/Art/Stage/VN/Bg_CatPortalEnterSketch.png";
+    const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
     static string Report => Folder + "차원문효과_look.txt";
@@ -28,144 +30,103 @@ public class PortalSuckFxShots
         try { File.AppendAllText(Report, line + "\n"); } catch (Exception) { }
     }
 
-    static void Shoot(Camera cam, Image background, string name, float time)
+    static IEnumerator Wait(double seconds)
     {
-        Canvas.ForceUpdateCanvases();
-        Transform t = background.transform.Find(PortalSuckFx.ObjectName);
-        PortalSuckFx fx = t != null ? t.GetComponent<PortalSuckFx>() : null;
-        if (fx != null) fx.SetTime(time);
-        Canvas.ForceUpdateCanvases();
-        RenderTexture rt = cam.targetTexture;
-        cam.Render();
-        RenderTexture before = RenderTexture.active;
-        RenderTexture.active = rt;
-        var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-        tex.Apply();
-        RenderTexture.active = before;
+        double t = EditorApplication.timeSinceStartup;
+        while (EditorApplication.timeSinceStartup - t < seconds) yield return null;
+    }
+
+    static IEnumerator Shoot(string name)
+    {
         string path = Folder + name + ".png";
-        File.WriteAllBytes(path, tex.EncodeToPNG());
-        var fxRect = t as RectTransform;
-        var bgRect = background.rectTransform;
-        Append("shot " + name + ": time " + time + " fx " + (fx != null) + " motes " + (fx != null ? fx.MoteCount : 0)
-            + " background rect " + bgRect.rect.size.ToString("0") + " fx rect " + (fxRect != null ? fxRect.rect.size.ToString("0") : "none")
-            + " exists " + File.Exists(path));
+        if (File.Exists(path)) File.Delete(path);
+        PortalSuckFx fx = UnityEngine.Object.FindFirstObjectByType<PortalSuckFx>();
+        ScreenCapture.CaptureScreenshot(path);
+        for (int w = 0; w < 300 && !File.Exists(path); w++) yield return null;
+        string line = "shot " + name + ": exists " + File.Exists(path) + " Screen " + Screen.width + "x" + Screen.height + " fx " + (fx != null);
         if (fx != null)
         {
             int shown = 0;
-            foreach (Image image in t.GetComponentsInChildren<Image>())
+            foreach (Image image in fx.GetComponentsInChildren<Image>())
                 if (image.enabled) shown++;
-            Append("  motes shown " + shown);
+            var fxRect = (RectTransform)fx.transform;
+            var bgRect = (RectTransform)fx.transform.parent;
+            line += " clock " + fx.Clock.ToString("0.00") + " motes " + fx.MoteCount + " shown " + shown
+                + " background rect " + bgRect.rect.size.ToString("0") + " fx rect " + fxRect.rect.size.ToString("0");
         }
+        Append(line);
+        for (int w = 0; w < 3; w++) yield return null;
     }
 
     [UnityTest]
     public IEnumerator Shots()
     {
         LogAssert.ignoreFailingMessages = true;
-        Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-        string guid = AssetDatabase.AssetPathToGUID(PortalPng);
-        string scenePath = null;
-        foreach (string g in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
+        if (!EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            string path = AssetDatabase.GUIDToAssetPath(g);
-            try
-            {
-                if (File.ReadAllText(path).Contains(guid)) { scenePath = path; break; }
-            }
-            catch (Exception) { }
+            Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Append("opened " + SceneManager.GetActiveScene().path);
         }
-        Append("portal guid " + guid + " first scene naming it " + scenePath);
-        string stageGuid = AssetDatabase.AssetPathToGUID("Assets/Scripts/VN/VisualNovelStage.cs");
-        var candidates = new List<string>();
-        foreach (string g in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
-        {
-            string path = AssetDatabase.GUIDToAssetPath(g);
-            try
-            {
-                string text = File.ReadAllText(path);
-                if (text.Contains(guid)) candidates.Insert(0, path);
-                else if (text.Contains(stageGuid)) candidates.Add(path);
-            }
-            catch (Exception) { }
-        }
-        VisualNovelStage stage = null;
-        foreach (string path in candidates)
-        {
-            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-            yield return null;
-            VisualNovelStage found = UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(FindObjectsInactive.Include);
-            Append("scene " + path + " stage " + (found != null));
-            if (found != null && typeof(VisualNovelStage).GetField("background", Any).GetValue(found) as Image != null)
-            {
-                stage = found;
-                break;
-            }
-        }
-        Assert.IsNotNull(stage, "no VisualNovelStage");
-        var background = (Image)typeof(VisualNovelStage).GetField("background", Any).GetValue(stage);
-        var list = (List<VisualNovelStage.NamedSprite>)typeof(VisualNovelStage).GetField("backgrounds", Any).GetValue(stage);
-        string portalName = null, otherName = null;
-        foreach (VisualNovelStage.NamedSprite entry in list)
-        {
-            if (entry.sprite == null) continue;
-            if (AssetDatabase.GetAssetPath(entry.sprite) == PortalPng) portalName = entry.name;
-            else if (otherName == null) otherName = entry.name;
-        }
-        Append("portal background name " + portalName + " other " + otherName + " settings "
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        Append("in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name);
+        yield return Wait(2);
+
+        DialogueRunner runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+        VisualNovelStage stage = UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(FindObjectsInactive.Include);
+        Append("runner=" + (runner != null) + " stage=" + (stage != null) + " settings="
             + (Resources.Load<PortalSuckFxSettings>(PortalSuckFxSettings.ResourcePath) != null));
-
-        var camGo = new GameObject("tportal cam");
-        Camera cam = camGo.AddComponent<Camera>();
-        cam.orthographic = true;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = Color.black;
-        cam.nearClipPlane = 0.1f;
-        cam.farClipPlane = 100f;
-        cam.targetTexture = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
-        foreach (Canvas c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        if (runner != null)
         {
-            if (!c.isRootCanvas) continue;
-            Append("canvas " + c.name + " mode " + c.renderMode + " order " + c.sortingOrder);
-            c.renderMode = RenderMode.ScreenSpaceCamera;
-            c.worldCamera = cam;
-            c.planeDistance = 5f;
+            runner.Stop();
+            for (int i = 0; i < 300 && runner.IsDialogueRunning; i++) yield return null;
+            yield return Wait(0.5);
+            runner.StartDialogue("Floor1_After");
+            Append("started Floor1_After");
         }
-        yield return null;
-        yield return null;
-
-        if (portalName != null)
+        PortalSuckFx fx = null;
+        double t0 = EditorApplication.timeSinceStartup;
+        while (fx == null && EditorApplication.timeSinceStartup - t0 < 8)
         {
-            stage.ShowBackground(portalName);
             yield return null;
-            Shoot(cam, background, "차원문효과_스케치", 0.5f);
+            fx = UnityEngine.Object.FindFirstObjectByType<PortalSuckFx>();
         }
+        Append("fx after Floor1_After: " + (fx != null) + " background " + (stage != null ? stage.CurrentBackground : "?"));
+        yield return Wait(1.5);
+        // 게임이 지금 저장소의 차원문 그림으로 띄우는 모습
+        yield return Shoot("차원문효과_게임_1");
+        yield return Wait(0.6);
+        yield return Shoot("차원문효과_게임_2");
 
-        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        tex.LoadImage(File.ReadAllBytes(Attachment));
-        int x0 = Mathf.RoundToInt(tex.width * 706f / 2421f), x1 = Mathf.RoundToInt(tex.width * 1714f / 2421f);
-        Sprite real = Sprite.Create(tex, new Rect(x0, 0, x1 - x0, tex.height), new Vector2(0.5f, 0.5f), 100f);
-        real.name = "Bg_CatPortalEnter_real";
-        list.Add(new VisualNovelStage.NamedSprite { name = "tportal_real", sprite = real });
-        stage.ShowBackground("tportal_real");
-        yield return null;
-        Append("real art " + tex.width + "x" + tex.height + " crop " + x0 + ".." + x1 + " current " + stage.CurrentBackground);
-        // 게임이 지금 띄우는 방식(화면을 꽉 채우고 넘치는 쪽을 자른다)
-        Shoot(cam, background, "차원문효과_채움_1", 0.5f);
-        Shoot(cam, background, "차원문효과_채움_2", 1.0f);
-        // 그림 전체가 보이게(화면 높이에 맞춤): 타원 밖으로 새는지 보는 그림
-        var fitter = background.GetComponent<AspectRatioFitter>();
-        if (fitter != null) fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-        yield return null;
-        Shoot(cam, background, "차원문효과_1", 0.5f);
-        Shoot(cam, background, "차원문효과_2", 1.0f);
-
-        if (otherName != null)
+        if (stage != null)
         {
-            stage.ShowBackground(otherName);
-            yield return null;
-            Append("after other background '" + otherName + "': fx child " + (background.transform.Find(PortalSuckFx.ObjectName) != null));
+            var background = (Image)typeof(VisualNovelStage).GetField("background", Any).GetValue(stage);
+            var list = (List<VisualNovelStage.NamedSprite>)typeof(VisualNovelStage).GetField("backgrounds", Any).GetValue(stage);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex.LoadImage(File.ReadAllBytes(Attachment));
+            int x0 = Mathf.RoundToInt(tex.width * 706f / 2421f), x1 = Mathf.RoundToInt(tex.width * 1714f / 2421f);
+            Sprite real = Sprite.Create(tex, new Rect(x0, 0, x1 - x0, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            real.name = "Bg_CatPortalEnter_real";
+            list.Add(new VisualNovelStage.NamedSprite { name = "tportal_real", sprite = real });
+            stage.ShowBackground("tportal_real");
+            Append("real art " + tex.width + "x" + tex.height + " crop " + x0 + ".." + x1 + " current " + stage.CurrentBackground);
+            yield return Wait(1.2);
+            // 게임이 지금 띄우는 방식(화면을 꽉 채우고 넘치는 쪽을 자른다)
+            yield return Shoot("차원문효과_채움_1");
+            yield return Wait(0.6);
+            yield return Shoot("차원문효과_채움_2");
+            // 그림 전체가 보이게(화면 높이에 맞춤): 타원 밖으로 새는지 보는 그림
+            var fitter = background.GetComponent<AspectRatioFitter>();
+            Append("fitter " + (fitter != null) + (fitter != null ? " mode " + fitter.aspectMode + " ratio " + fitter.aspectRatio : ""));
+            if (fitter != null) fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            yield return Wait(0.6);
+            yield return Shoot("차원문효과_1");
+            yield return Wait(0.6);
+            yield return Shoot("차원문효과_2");
         }
         Append("end");
+        yield return new ExitPlayMode();
+        Append("back in edit mode: isPlaying=" + EditorApplication.isPlaying);
     }
 }
