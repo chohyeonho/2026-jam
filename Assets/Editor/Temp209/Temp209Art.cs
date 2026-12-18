@@ -14,7 +14,7 @@ using UnityEngine;
 static class Temp209Art
 {
     // 1: build everything. 2: re-export the sheet with walk_1's beak recoloured and compare ids.
-    const int Phase = 1;
+    const int Phase = 2;
     // a new tag runs the same phase once more
     const string Tag = "b";
     const string Mine = @"C:\Users\robor\orca\workspaces\before-2026-jam\consumer-worker-183433-8";
