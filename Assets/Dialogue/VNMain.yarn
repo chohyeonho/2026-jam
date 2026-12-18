@@ -74,9 +74,6 @@ title: Floor1_Battle
     <<jump Floor1_After>>
 <<else>>
     <<detour LoseLife>>
-    <<if $game_over>>
-        <<jump Retry>>
-    <<endif>>
     <<jump Floor1_Battle>>
 <<endif>>
 ===
@@ -92,75 +89,6 @@ title: Floor1_After
 <<background floor1>>
 <<portrait 주인공 smile>>
 주인공: 됐다. 오늘은 일찍 퇴근이다.
-// 스테이지 2와 3을 흐름에서 뺐다(노드는 아래에 그대로 남아 있다). 되돌리려면 아래 세 줄을 살리고 <<jump Ending>>을 지운다.
-// <<portrait 주인공 sad>>
-// 주인공: ...아직 2층이 남았지.
-// <<jump Floor2>>
-<<jump Ending>>
-===
-
-title: Floor2
----
-<<set $checkpoint = "Floor2">>
-<<move floor2>>
-<<sfx cat>>
-<<portrait 주인공 normal>>
-주인공: 2층이다. 저건 고양이인가.
-고양이: 빗질은 살살 해 달라냥!
-고양이: 내 몸은 부품이 빠진다냥. 하나씩 잡아서 빗겨 달라냥!
-<<jump Floor2_Battle>>
-===
-
-title: Floor2_Battle
----
-<<puzzle 2>>
-<<if $puzzle_cleared>>
-    <<jump Floor2_After>>
-<<else>>
-    <<detour LoseLife>>
-    <<if $game_over>>
-        <<jump Retry>>
-    <<endif>>
-    <<jump Floor2_Battle>>
-<<endif>>
-===
-
-title: Floor2_After
----
-<<portrait 주인공 smile>>
-주인공: 또 하나 숨겼다. 이제 3층.
-<<jump Floor3>>
-===
-
-title: Floor3
----
-<<set $checkpoint = "Floor3">>
-<<portrait 주인공 normal>>
-주인공: 3층이다. 여기만 끝내면 퇴근.
-<<portrait 주인공 hide>>
-점장: 마지막 녀석은 한 번에 안 빗겨져. 끊어서 여러 번 빗어.
-점장: 찌릿할 수 있으니까 조심하고.
-<<jump Floor3_Battle>>
-===
-
-title: Floor3_Battle
----
-<<puzzle 3>>
-<<if $puzzle_cleared>>
-    <<jump Floor3_After>>
-<<else>>
-    <<detour LoseLife>>
-    <<if $game_over>>
-        <<jump Retry>>
-    <<endif>>
-    <<jump Floor3_Battle>>
-<<endif>>
-===
-
-title: Floor3_After
----
-<<portrait 주인공 smile>>
-주인공: 끝났다.
 <<jump Ending>>
 ===
 
@@ -237,18 +165,4 @@ title: LoseLife
 주인공: 남은 목숨 {$lives}개.
 주인공: 안 맞네. 처음부터 다시 해야겠다.
 <<return>>
-===
-
-title: Retry
----
-// 게임 오버 뒤. 목숨을 채우고 마지막에 도착한 층($checkpoint)의 도착 장면부터 다시 한다.
-<<set $lives = 3>>
-<<set $game_over = false>>
-<<if $checkpoint == "Floor3">>
-    <<jump Floor3>>
-<<elseif $checkpoint == "Floor2">>
-    <<jump Floor2>>
-<<else>>
-    <<jump Floor1>>
-<<endif>>
 ===
