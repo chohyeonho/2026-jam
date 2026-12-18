@@ -4,7 +4,7 @@
 // 털이 흐트러지면 진행률은 꼬리 목표(HairyBallGoal)가 여느 때처럼 다시 세어 내려간다. 느낌표 규칙은 그대로다. 정리가 끝나면(IsCleared) 더 띄우지 않고 날던 것도 거둔다.
 // 언제, 어디에, 어떻게 흐트러지는가의 셈은 MeteorTangleLogic(순수 함수)에 있다. 값은 HairyBallSettings의 meteor 칸들이다.
 // 효과는 빗질 스파크(CombSpark)와 같은 길로 띄운다: 공 앞의 월드에 카메라를 보는 스프라이트라 픽셀 처리 앞에 그려지고, 공 뒤로 가면 공에 가려진다.
-// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 그림은 공 전체보다 카메라 쪽에 두어 어느 쪽도 공이나 털에 묻히지 않고, 효과 캔버스의 한가운데가 닿은 자리에 온다. 게임 시간으로 프레임이 넘어가고, 밝기(meteorBoomIntensity)와 색(meteorBoomColor, 흰 라벤더)을 곱하고, meteorBoomSeconds 뒤에 스러진다.
+// 닿는 자리는 공 겉의 그 점이 화면에 보이는 바로 그 자리다(깊이만 카메라 쪽으로 당긴다). 터지는 그림은 공 전체보다 카메라 쪽에 두어 어느 쪽도 공이나 털에 묻히지 않고, 효과의 원점(부딪는 점)이 닿은 자리에 온다. 게임 시간으로 프레임이 넘어가고, 밝기(meteorBoomIntensity)와 색(meteorBoomColor, 흰 라벤더)을 곱하고, meteorBoomSeconds 뒤에 스러진다.
 // 씬 파일은 고치지 않는다. MeteorTangleWatch가 빗(HairyBallBrush)이 있는 씬에서 meteorEnabled가 켜져 있으면 붙인다.
 using System.Collections.Generic;
 using BeforeJam.HairyBall.Comb;
@@ -236,19 +236,17 @@ namespace BeforeJam.HairyBall
             return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
         }
 
-        // 터지는 그림을 닿은 자리에 맞춘다: 효과 캔버스의 한가운데가 화면에서 닿은 자리에 온다.
+        // 터지는 그림을 닿은 자리에 맞춘다: 효과의 원점(부딪는 점)이 화면에서 닿은 자리에 온다.
         void AnchorBoom()
         {
             if (boom == null) return;
             Transform t = boom.transform;
             Camera cam = CombCursor.ViewCamera(brush);
             if (cam != null) t.rotation = cam.transform.rotation;
-            // 프레임마다 피벗이 효과의 원점이라, 캔버스 한가운데(원점에서 잰 자리)는 모든 프레임에서 같다. 그래서 그림이 프레임마다 튀지 않는다.
-            Vector2 c = boom.Effect != null ? (Vector2)boom.Effect.LocalBounds.center : Vector2.zero;
+            // 모든 프레임의 피벗이 효과의 원점(부딪는 점)이다. 그 점을 닿은 자리에 두면 번쩍임이 바로 그 자리에서 나고 터지는 덩이가 거기서 위로 솟는다.
             Vector3 at = BoomWorld(bumpCenter, out float shrink);
-            float scale = boomScale * shrink;
-            t.localScale = Vector3.one * scale;
-            t.position = at - t.right * (c.x * scale) - t.up * (c.y * scale);
+            t.localScale = Vector3.one * (boomScale * shrink);
+            t.position = at;
         }
 
         // 터지는 그림을 놓는 곳. 보이는 면이면 화면에서 닿은 자리 그대로이고, 깊이는 공 전체보다 카메라 쪽(공 중심에서 반지름의 BoomLift배 앞)이라 그림의 어느 쪽도 공이나 털에 묻히지 않는다.
