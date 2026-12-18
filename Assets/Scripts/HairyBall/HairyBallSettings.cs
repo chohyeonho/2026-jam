@@ -168,7 +168,7 @@ namespace BeforeJam.HairyBall
         [Tooltip("잡음 덩어리가 미는 방향을 트는 가장 큰 각도(도). 클수록 줄이 꺾이고 접힌다. 너무 느슨 10(깔끔하게 휜다), 너무 빡빡 120(방향이 제멋대로다), 중간 50.")]
         [Range(0f, 180f)] public float backdropWarpTurnDegrees = 50f;
         [Tooltip("일그러짐이 시간에 따라 아주 느리게 꿈틀거릴지. 끄면 화면에 고정된다.")]
-        public bool backdropWarpWobble = true;
+        public bool backdropWarpWobble = false;
         [Tooltip("꿈틀거리는 빠르기(초당 잡음 간격의 배). 너무 느슨 0.01(멈춘 것 같다), 너무 빡빡 0.5(물결처럼 흐른다), 중간 0.05.")]
         [Range(0f, 1f)] public float backdropWarpWobbleSpeed = 0.05f;
         [Tooltip("밀림을 고르지 않게 하는 잡음 덩어리의 간격(칸). 이 간격의 잔 덩어리에 2.7배 간격의 큰 덩어리가 겹친다. 작을수록 잘게 울퉁불퉁하다. 너무 느슨 48(고르게 밀려 깔끔하게 휜다), 너무 빡빡 4(자글자글한 잡티로 보인다), 중간 16.")]
