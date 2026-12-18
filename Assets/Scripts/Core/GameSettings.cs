@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace BeforeJam.Core
 {
-    /// <summary>전체 화면 단축키로 들어온 키.</summary>
+    /// <summary>전체 화면 단축키로 들어온 키. Toggle 이 어느 키인지는 GameSettingsRunner 의 상수가 정한다.</summary>
     public enum ScreenKey
     {
-        F11,
+        Toggle,
         Escape
     }
 
@@ -84,10 +84,10 @@ namespace BeforeJam.Core
             return PercentToGain(masterPercentValue) * PercentToGain(groupPercentValue);
         }
 
-        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. F11 은 뒤집고, Esc 는 전체 화면을 풀기만 한다.</summary>
+        /// <summary>지금 전체 화면인지와 누른 키로 다음 상태를 정한다. 뒤집는 키(Toggle)는 뒤집고, Esc 는 전체 화면을 풀기만 한다.</summary>
         public static bool NextFullscreen(bool fullscreenNow, ScreenKey key)
         {
-            if (key == ScreenKey.F11)
+            if (key == ScreenKey.Toggle)
             {
                 return !fullscreenNow;
             }

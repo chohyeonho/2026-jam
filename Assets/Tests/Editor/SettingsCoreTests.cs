@@ -69,10 +69,10 @@ public class SettingsCoreTests
     }
 
     [Test]
-    public void NextFullscreen_F11Toggles()
+    public void NextFullscreen_ToggleKeyFlips()
     {
-        Assert.IsTrue(GameSettings.NextFullscreen(false, ScreenKey.F11));
-        Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.F11));
+        Assert.IsTrue(GameSettings.NextFullscreen(false, ScreenKey.Toggle));
+        Assert.IsFalse(GameSettings.NextFullscreen(true, ScreenKey.Toggle));
     }
 
     [Test]
