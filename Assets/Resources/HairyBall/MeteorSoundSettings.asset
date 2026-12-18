@@ -15,4 +15,4 @@ MonoBehaviour:
   flyClip: {fileID: 8300000, guid: 049d58bcdbba47a68fbd2cb493dd8fe6, type: 3}
   flyVolume: 0.35
   landClip: {fileID: 8300000, guid: 9aebab492f4348c5afd2f65de036c471, type: 3}
-  landVolume: 1
+  landVolume: 0.85
