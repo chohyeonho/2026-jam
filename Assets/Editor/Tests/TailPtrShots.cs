@@ -20,7 +20,7 @@ using UnityEngine.TestTools;
 public class TailPtrShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "꼬리포인터2";
+    const string Tag = "꼬리포인터3";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
@@ -185,14 +185,16 @@ public class TailPtrShots
                 Vector2 centre = cam.WorldToScreenPoint(ball.position);
                 float radius = ((Vector2)cam.WorldToScreenPoint(ball.position + cam.transform.up * Mathf.Abs(ball.lossyScale.x)) - centre).magnitude;
                 bool has = layer.TryGetTailOnScreen(out Vector2 root, out Vector2 restTip);
-                Vector2 grab = Vector2.Lerp(root, restTip, 0.5f);
+                Vector2 grab = Vector2.Lerp(root, restTip, 0.3f);
                 bool grabbed = layer.Begin(grab);
                 Vector2 direction = directions[s] == Vector2.zero ? (centre - root).normalized : directions[s];
-                Vector2 target = Clamp(root + direction * lengths[s]);
+                float thresholdPx = (settings != null ? settings.tailPullDistance : 0.25f) * cam.pixelHeight;
+                // the pointer ends as far from the root as the grab was plus the whole threshold; the drag stops before, at Pulled about 0.9
+                Vector2 target = Clamp(root + direction * ((grab - root).magnitude + thresholdPx));
                 Vector2 pointer = grab;
                 bool popped = false;
                 // drag in small steps, one per frame, as a mouse would; stop just before the tail comes out
-                for (int i = 1; i <= 60 && !popped && layer.Pulled < 0.8f; i++)
+                for (int i = 1; i <= 60 && !popped && layer.Pulled < 0.88f; i++)
                 {
                     pointer = Vector2.Lerp(grab, target, i / 60f);
                     popped = layer.Drag(pointer);
@@ -228,6 +230,47 @@ public class TailPtrShots
                 yield return Frames(45);
                 layer.TryGetTailOnScreen(out Vector2 _, out Vector2 tipBack);
                 Append("released " + names[s] + ": Pulled " + layer.Pulled.ToString("0.000") + " tail tip " + tipBack.ToString("0.0") + " rest tip before " + restTip.ToString("0.0") + " px apart " + (tipBack - restTip).magnitude.ToString("0.0"));
+            }
+
+            // the count now: Pulled = clamp01(max(|tip - root| - |grab point - root|, 0) / threshold), on the plane made at the press
+            yield return Frames(30);
+            if (layer.TryGetTailOnScreen(out Vector2 r2, out Vector2 t2))
+            {
+                float threshold2 = (settings != null ? settings.tailPullDistance : 0.25f) * cam.pixelHeight;
+                // toward the root: Pulled stays 0
+                Vector2 g2 = Vector2.Lerp(r2, t2, 0.6f);
+                bool grabbed2 = layer.Begin(g2);
+                float maxPulled = 0f;
+                Vector2 near = Vector2.Lerp(r2, t2, 0.1f);
+                for (int i = 1; i <= 30; i++)
+                {
+                    layer.Drag(Vector2.Lerp(g2, near, i / 30f));
+                    maxPulled = Mathf.Max(maxPulled, layer.Pulled);
+                    yield return NextFrame();
+                }
+                Append("toward the root: root " + r2.ToString("0.0") + " grabbed " + grabbed2 + " at " + g2.ToString("0.0") + " dragged to " + near.ToString("0.0") + " (px toward the root " + (g2 - near).magnitude.ToString("0.0") + ") | largest Pulled on the way " + maxPulled.ToString("0.000") + " IsOut " + layer.IsOut);
+                layer.End();
+                yield return Frames(45);
+
+                // past the threshold: the tail comes out
+                layer.TryGetTailOnScreen(out r2, out t2);
+                g2 = Vector2.Lerp(r2, t2, 0.3f);
+                grabbed2 = layer.Begin(g2);
+                Vector2 away = new Vector2(-1f, 0.1f).normalized;
+                Vector2 p2 = g2;
+                bool cameOut = false;
+                float pulledBefore = 0f;
+                for (int i = 1; i <= 400 && !cameOut; i++)
+                {
+                    pulledBefore = layer.Pulled;
+                    p2 = g2 + away * (i * 3f);
+                    cameOut = layer.Drag(p2);
+                    yield return NextFrame();
+                }
+                bool onScreen = p2.x >= 0f && p2.y >= 0f && p2.x <= Screen.width && p2.y <= Screen.height;
+                Append("past the threshold: root " + r2.ToString("0.0") + " grabbed " + grabbed2 + " at " + g2.ToString("0.0") + " (px from the root " + (g2 - r2).magnitude.ToString("0.0") + ") | pointer when it came out " + p2.ToString("0.0") + (onScreen ? " (on the screen)" : " (OFF the screen)")
+                    + " | dragged px " + (p2 - g2).magnitude.ToString("0.0") + " | farther from the root than the grab px " + ((p2 - r2).magnitude - (g2 - r2).magnitude).ToString("0.0") + " | threshold px " + threshold2.ToString("0.0")
+                    + " | Pulled the step before " + pulledBefore.ToString("0.000") + " | came out " + cameOut + " IsOut " + layer.IsOut + " Pulled " + layer.Pulled.ToString("0.000"));
             }
         }
         yield return new ExitPlayMode();
