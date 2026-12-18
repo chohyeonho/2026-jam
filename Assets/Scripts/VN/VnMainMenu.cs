@@ -40,10 +40,10 @@ namespace BeforeJam.VN
         Color buttonFill;
         float inputReadyAt;
 
-        readonly Button[] buttons = new Button[2];
-        readonly Image[] frames = new Image[2];
-        readonly Image[] fills = new Image[2];
-        readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[2];
+        readonly Button[] buttons = new Button[3];
+        readonly Image[] frames = new Image[3];
+        readonly Image[] fills = new Image[3];
+        readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
 
         /// <summary>메인화면이 떠 있으면 참.</summary>
         public bool IsShown => root != null;
@@ -54,7 +54,17 @@ namespace BeforeJam.VN
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
 
-        /// <summary>지금 고른 단추. 0은 처음부터, 1은 이어하기.</summary>
+        /// <summary>설정 창이 떠 있으면 참.</summary>
+        public bool IsSettingsShown => SettingsPanel.IsOpen;
+
+        /// <summary>'설정' 단추. 설정 창을 띄운다. 메인화면이 떠 있을 때만 듣는다.</summary>
+        public void OpenSettings()
+        {
+            if (root == null) return;
+            SettingsPanel.Open();
+        }
+
+        /// <summary>지금 고른 단추. 0은 처음부터, 1은 이어하기, 2는 설정.</summary>
         public int Selected { get; private set; }
 
         public void Init(DialogueRunner dialogueRunner)
@@ -98,7 +108,7 @@ namespace BeforeJam.VN
         void Update()
         {
             if (root == null) return;
-            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading) return;
+            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading || IsSettingsShown) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
 
@@ -113,7 +123,10 @@ namespace BeforeJam.VN
             else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
                      || keyboard.spaceKey.wasPressedThisFrame)
             {
+                // Alt+Enter 는 전체 화면 단축키라 단추를 누른 것으로 치지 않는다.
+                if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) return;
                 if (Selected == 0) StartNew();
+                else if (Selected == 2) OpenSettings();
                 else Continue();
             }
         }
@@ -202,6 +215,7 @@ namespace BeforeJam.VN
             MakeButton(0, "처음부터", new Vector2(140f, -470f), font, StartNew);
             MakeButton(1, "이어하기", new Vector2(140f, -610f), font, Continue);
             buttons[1].interactable = CanContinue;
+            MakeButton(2, "설정", new Vector2(140f, -750f), font, OpenSettings);
 
             Selected = 0;
             Refresh();

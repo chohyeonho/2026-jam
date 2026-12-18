@@ -264,6 +264,20 @@ namespace BeforeJam.Core
             Changed?.Invoke();
         }
 
+        static int escapeUsedFrame = -1;
+
+        /// <summary>이 프레임의 Esc 를 전체 화면을 푸는 데 썼으면 참.</summary>
+        public static bool EscapeUsedThisFrame => escapeUsedFrame == Time.frameCount;
+
+        /// <summary>
+        /// Esc 누름이 일시 정지 메뉴를 여닫아도 되는지. 전체 화면일 때의 Esc 는 창 모드로 푸는 일만 하므로,
+        /// 지금 전체 화면이거나 이 프레임의 Esc 가 이미 전체 화면을 푸는 데 쓰였으면 거짓이다(누가 먼저 도는지에 기대지 않는다).
+        /// </summary>
+        public static bool EscapeOpensPause(bool fullscreenNow, bool escapeUsedThisFrame)
+        {
+            return !fullscreenNow && !escapeUsedThisFrame;
+        }
+
         public static void ToggleFullscreen()
         {
             SetFullscreen(!IsFullscreen);
@@ -274,6 +288,11 @@ namespace BeforeJam.Core
         {
             bool now = IsFullscreen;
             bool next = NextFullscreen(now, key);
+            if (key == ScreenKey.Escape && now)
+            {
+                escapeUsedFrame = Time.frameCount;
+            }
+
             if (next != now)
             {
                 SetFullscreen(next);
