@@ -16,7 +16,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - `Assets/Dialogue`에 `.yarn`을 둔다. `Assets/Dialogue/VNMain.yarnproject`가 이 폴더 아래의 `.yarn`을 모두 모은다.
 - 시작 노드는 `Start`(`Assets/Dialogue/VNMain.yarn`)다.
-- 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다. 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다. 16:9 그림이면 잘리는 곳이 없다. 지금 대본은 첫 장면(Start)에서 `<<background opening>>`을 띄운다.
+- 화면 명령: `<<background 이름>>`, `<<portrait 인물 표정>>`(표정이 `hide`면 내린다). 이름과 그림의 짝은 VisualNovelStage의 목록에 둔다. 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽은 가운데를 기준으로 잘린다. 16:9 그림이면 잘리는 곳이 없다. 지금 대본은 첫 장면(Start)에서 `<<background opening>>`을 띄운다. 1층 퍼즐이 성공으로 끝난 바로 뒤(Floor1_After 첫머리)에는 `<<background cat_portal_enter>>`로 정지 일러스트(임시 스케치 `Assets/Art/Stage/VN/Bg_CatPortalEnterSketch.png`)를 띄우고 대사 한 줄 뒤 `<<background floor1>>`로 돌아간다.
 - 장소 이동: `<<move 장소>>`. 문 소리와 발소리와 함께 화면이 어두워지고, 배경을 그 장소로 바꾸고 떠 있던 인물을 모두 내린 뒤 밝아진다. 밝아질 때까지 다음 줄로 가지 않는다. 장소 이름은 배경 목록의 이름이다. 새 장소에서 인물이 나오면 다음 줄에 `<<portrait …>>`를 쓴다.
 - 문 소리, 문 소리 뒤 첫 발까지의 시간, 발소리와 그 수, 간격은 `Assets/ScriptableObjects/Flow/VnMoveSettings.asset`(Create > BeforeJam > VN Move Settings)에서 바꾼다. 이 시간과 간격은 시간 배율을 따라 일시 정지 중에는 멈춘다.
 - 효과음: `<<sfx 이름>>`. 그 이름의 소리를 한 번 내고 기다리지 않고 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 다음 줄에 Yarn의 `<<wait 초>>`를 쓴다. 이름과 소리의 짝은 `Assets/ScriptableObjects/Flow/VnSoundSettings.asset`(Create > BeforeJam > VN Sound Settings)에 둔다. 지금은 엔딩의 전화 연결음 `ringback`과 전화 너머 펑 소리 `explosion`이 있다.
