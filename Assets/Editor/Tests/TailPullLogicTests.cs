@@ -164,9 +164,9 @@ public class TailPullLogicTests
     }
 
     [Test]
-    public void PullOnPlane_CountsFromGrabPoint_AnyDirection()
+    public void RayOnPlane_MeetsPlane_IgnoresBall()
     {
-        // 누른 순간 만든 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 누른 순간의 교점에서 지금 교점까지의 길이로 센다.
+        // 누른 순간 만든 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행)과 마우스 광선이 만나는 점.
         var eye = new Vector3(0f, 0f, -10f);
         var root = new Vector3(0f, 0f, -1f);
         Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(0f, 1f, 9f), root, Vector3.forward, out Vector3 grab));
@@ -174,11 +174,6 @@ public class TailPullLogicTests
         // 포인터가 공 위에 있어도 재는 점은 평면 위다(공 겉으로 당기지 않는다).
         Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(-2f, 1f, 9f), root, Vector3.forward, out Vector3 left));
         Assert.AreEqual(-1f, left.z, 1e-4f);
-        Assert.AreEqual(0.5f, TailPullLogic.PulledOnPlane(grab, left, 4f), 1e-4f);
-        Assert.IsTrue(TailPullLogic.RayOnPlane(eye, new Vector3(0f, -1f, 9f), root, Vector3.forward, out Vector3 down));
-        Assert.AreEqual(0.5f, TailPullLogic.PulledOnPlane(grab, down, 4f), 1e-4f);
-        Assert.AreEqual(0f, TailPullLogic.PulledOnPlane(grab, grab, 4f), 1e-6f);
-        Assert.AreEqual(1f, TailPullLogic.PulledOnPlane(grab, grab + Vector3.right * 9f, 4f), 1e-6f);
         // 평면과 나란한 광선은 만나지 않는다(부르는 쪽이 마지막 값을 쥔다).
         Assert.IsFalse(TailPullLogic.RayOnPlane(eye, Vector3.up, root, Vector3.forward, out Vector3 _));
     }
@@ -186,11 +181,15 @@ public class TailPullLogicTests
     [Test]
     public void PullFromRoot_TowardRootIsZero_AwayGrows_AnyDirection()
     {
-        // 드래그 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 꼬리 끝이 뿌리에서 쉬는 길이(1)보다 멀어진 거리로 센다. 4만큼 더 멀어지면 다 뽑힌다.
+        // 드래그 평면(뿌리 (0, 0, -1)을 지나고 카메라 화면과 평행) 위에서, 꼬리 끝이 뿌리에서, 잡은 순간 포인터와 뿌리의 거리(1)보다 더 멀어진 거리로 센다. 4만큼 더 멀어지면 다 뽑힌다.
         var root = new Vector3(0f, 0f, -1f);
-        const float rest = 1f;
+        const float rest = 1f; // 잡은 순간 포인터의 평면 위 점과 뿌리의 거리
         const float full = 4f;
-        // 뿌리 쪽으로(쉬는 길이 안쪽으로) 끌면 0이다. 뿌리 위여도 0이다.
+        // 뿌리 쪽으로(잡은 자리보다 안쪽으로) 끌면 0이다. 뿌리 위여도 0이다.
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(1f, 0f, -1f), rest, full), 1e-6f);
+        // 옆으로 돌아가기만 하면(뿌리와의 거리가 그대로면) 0이고, 돌아가며 멀어지면 는다.
+        Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 1f, -1f), rest, full), 1e-6f);
+        Assert.AreEqual(0.25f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 2f, -1f), rest, full), 1e-5f);
         Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(0f, 0.5f, -1f), rest, full), 1e-6f);
         Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, root, rest, full), 1e-6f);
         Assert.AreEqual(0f, TailPullLogic.PulledFromRoot(root, new Vector3(-1f, 0f, -1f), rest, full), 1e-6f);
