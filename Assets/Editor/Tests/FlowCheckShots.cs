@@ -177,7 +177,7 @@ public class FlowCheckShots
 
     static string BackgroundInfo()
     {
-        VisualNovelStage stage = Stage();
+        var stage = Stage();
         Image bg = Get(stage, "background") as Image;
         string rect = "";
         if (bg != null)
@@ -457,7 +457,7 @@ public class FlowCheckShots
         if (leave != null) { leave.onClick.Invoke(); Append("5 pressed the button 메인화면으로"); }
         else
         {
-            VisualNovelStage st = Stage();
+            var st = Stage();
             MethodInfo lg = st != null ? st.GetType().GetMethod("LeaveGameOver", Any, null, Type.EmptyTypes, null) : null;
             Append("5 no button found; LeaveGameOver by reflection found=" + (lg != null));
             if (lg != null) { try { lg.Invoke(st, null); } catch (Exception e) { Append("   " + e.Message); } }
