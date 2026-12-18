@@ -304,11 +304,13 @@ namespace BeforeJam.HairyBall
             return new Vector3(x, y, -Mathf.Sqrt(Mathf.Max(0f, 1f - x * x - y * y)));
         }
 
-        /// <summary>부분의 그림 자리(칸): 눈 4x7, 코 2x1, 리본 31x20.</summary>
+        /// <summary>부분의 그림 자리(칸): 눈 4x7, 코 2x2, 리본 31x20.</summary>
         public static RectInt Cells(int part)
         {
             if (part <= 1) return new RectInt(0, 0, 4, 7);
-            if (part == Nose) return new RectInt(5, 0, 2, 1);
+            // 코는 2x2다. 2x1 일 때는 세로가 화면 한 칸(픽셀 격자)을 겨우 넘어, 어느 칸도 다 덮지 못하고 털 색과 평균돼
+            // 중간 보라의 얼룩이 됐고 더 많이 덮인 한쪽 칸만 어두워 치우쳐 보였다. 2x2 면 가로세로 화면 두 칸 반이라 적어도 한 칸은 온전히 어둡다.
+            if (part == Nose) return new RectInt(5, 0, 2, 2);
             if (part >= LeftCheek) return new RectInt(0, 9, 5, 4); // 볼: 예전 볼과 같은 5x4
             return new RectInt(8, 0, 31, 20);
         }
@@ -350,7 +352,7 @@ namespace BeforeJam.HairyBall
                 if (y > 6) return 0;
                 return (x == 0 || x == 3) && (y == 0 || y == 6) ? 0 : 1;
             }
-            if (x == 5 || x == 6) return y == 0 ? 1 : 0; // 코: 점 하나
+            if (x == 5 || x == 6) return y <= 1 ? 1 : 0; // 코: 어두운 점 하나(2x2)
             if (x >= 8 && x <= 38) return RibbonTexel(Mathf.Abs(x - 8 - KnotX), y);
             return 0;
         }
