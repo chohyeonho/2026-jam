@@ -291,5 +291,31 @@ namespace BeforeJam.HairyBall
         [Header("느낌표 (다음에 빗을 자리)")]
         [Tooltip("느낌표가 가리키는 자리가 공 뒤쪽일 때, 화면에서 본 공의 테두리(털 길이까지 든 반지름)에서 느낌표 그림 가운데까지의 거리. 그림 높이에 대한 비율이다. 보이는 면일 때는 쓰지 않는다(그림의 아래 끝이 그 자리에 온다). 너무 느슨 1.5(공에서 떨어져 따로 떠 보인다), 너무 빡빡 0(그림의 절반이 털에 묻힌다), 중간 0.5(그림이 테두리 바로 밖에 붙는다).")]
         [Range(0f, 3f)] public float exclaimRimGap = 0.5f;
+
+        [Header("별똥별 (주기적으로 랜덤한 곳에 떨어져 털이 다시 뭉친다)")]
+        [Tooltip("켜면 처음 빗은 뒤부터 주기마다 공의 랜덤한 한 곳(보이는 면이든 뒤쪽이든)에 별똥별이 떨어져 그 둘레 털이 다시 뭉치고 진행률이 내려간다. 정리가 끝나면 더 떨어지지 않는다. 1층 고양이(BallCatSettings)에서만 켠다.")]
+        public bool meteorEnabled = false;
+        [Tooltip("떨어지는 주기(초). 처음 빗은 뒤 이 시간마다 하나가 날아오기 시작한다. 너무 느슨 20(한 판에 두세 번이라 있는 줄 모른다), 너무 빡빡 3(빗는 것보다 빨리 뭉쳐 끝낼 수 없다), 중간 8.")]
+        [Min(0.5f)] public float meteorIntervalSeconds = 8f;
+        [Tooltip("화면 밖에서 닿을 자리까지 날아오는 시간(초). 어디 떨어질지 보이는 시간이다. 너무 느슨 3(느릿해 긴장이 없다), 너무 빡빡 0.2(어디 떨어지는지 못 본다), 중간 1.")]
+        [Range(0.05f, 5f)] public float meteorFlightSeconds = 1f;
+        [Tooltip("뭉치는 반지름(닿은 자리에서 잰 각거리, 라디안. 붓 반지름과 같은 단위). 너무 느슨 0.2(붓보다 작아 한 번 빗으면 사라진다), 너무 빡빡 1.2(공의 3분의 1이 한 번에 뭉친다), 중간 0.5.")]
+        [Range(0.05f, 2f)] public float meteorRadius = 0.5f;
+        [Tooltip("흐트러지는 세기 0~1. 닿은 자리 한가운데의 털이 이만큼, 반지름 끝에서 0만큼 흐트러진다. 너무 느슨 0.3(털이 조금 틀어질 뿐 진행률이 거의 안 내려간다), 너무 빡빡 없음(1이 끝), 중간 0.9.")]
+        [Range(0f, 1f)] public float meteorStrength = 0.9f;
+        [Tooltip("뽈록: 닿은 자리 털끝이 잠깐 솟는 높이(구 반지름 1 기준). 너무 느슨 0.04(솟은 줄 모른다), 너무 빡빡 0.4(가시처럼 뻗친다), 중간 0.14.")]
+        [Range(0f, 0.6f)] public float meteorBumpHeight = 0.14f;
+        [Tooltip("뽈록이 부풀었다 가라앉는 데 걸리는 시간(초). 너무 느슨 2(느릿하게 숨 쉬는 것 같다), 너무 빡빡 0.1(깜박임으로만 보인다), 중간 0.6.")]
+        [Range(0.05f, 3f)] public float meteorBumpSeconds = 0.6f;
+        [Tooltip("날아오는 것의 효과(픽셀 효과 에셋, 되풀이 재생). 비우면 보이지 않고 닿기만 한다.")]
+        public Jam.Core.Effects.PixelFxAsset meteorEffect;
+        [Tooltip("닿는 순간 터지는 효과(픽셀 효과 에셋, 한 번 재생). 비우면 나오지 않는다.")]
+        public Jam.Core.Effects.PixelFxAsset meteorBoomEffect;
+        [Tooltip("날아오는 것의 크기(효과 그림 높이, 공 반지름 1 기준). 너무 느슨 0.3(240칸 화면에서 점 몇 개), 너무 빡빡 2(공을 가린다), 중간 0.9.")]
+        [Range(0.1f, 4f)] public float meteorSize = 0.9f;
+        [Tooltip("터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준). 너무 느슨 0.6(날아오는 것과 구별이 안 된다), 너무 빡빡 4(화면을 덮는다), 중간 1.6.")]
+        [Range(0.2f, 8f)] public float meteorBoomSize = 1.6f;
+        [Tooltip("랜덤의 씨앗. 0이면 판마다 다른 자리에 떨어지고, 0이 아니면 늘 같은 차례로 같은 자리에 떨어진다(확인용).")]
+        public int meteorSeed = 0;
     }
 }
