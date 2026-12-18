@@ -135,23 +135,14 @@ namespace BeforeJam.VN
         /// </summary>
         public void Continue()
         {
-            VnContinue.Spot spot = VnContinue.LoadSpot();
-            if (spot != null && root != null && runner != null)
-            {
-                // 대본에 없는 노드가 적혀 있으면(대본이 바뀌었다) 그 자리를 버리고 진행값으로 간다.
-                bool known = runner.Dialogue != null && runner.Dialogue.NodeExists(spot.node);
-                VnContinue.ClearSpot();
-                if (known)
-                {
-                    VisualNovelStage stage = GetComponent<VisualNovelStage>();
-                    if (stage != null) stage.RestoreSpot(spot);
-                    Begin(spot.node);
-                    return;
-                }
-            }
-            // 이어하기는 백화점에 들어간 뒤의 층에서 시작하므로, 메인화면의 첫 장면 곡에서 기본 배경음으로 넘긴다.
-            // 선택지 저장점이 있으면 그것이 더 나중 것이다(진행 저장이 적힐 때 지워진다). 그 선택지 화면으로 바로 간다.
+            // 이어하기 저장점(메인화면으로 나간 그 줄, 또는 선택지)이 있으면 그것이 더 나중 것이다(진행 저장이 적힐 때 지워진다).
+            // 그 노드를 빨리 넘겨 그 줄이나 그 선택지 화면에서 멈춘다. 대본에 없는 노드가 적혀 있으면(대본이 바뀌었다) 버리고 진행값으로 간다.
             VnChoicePoint choice = VnChoiceSave.Load();
+            if (choice != null && root != null && runner != null && (runner.Dialogue == null || !runner.Dialogue.NodeExists(choice.node)))
+            {
+                VnChoiceSave.Clear();
+                choice = null;
+            }
             if (choice != null && root != null && runner != null)
             {
                 VnChoiceWatch watch = GetComponent<VnChoiceWatch>();

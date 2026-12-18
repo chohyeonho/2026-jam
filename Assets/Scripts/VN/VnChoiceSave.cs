@@ -5,7 +5,8 @@ using UnityEngine;
 namespace BeforeJam.VN
 {
     /// <summary>
-    /// 선택지 저장점. 선택지 창이 뜨는 순간 VnChoiceWatch가 적고, 메인화면의 '이어하기'가 그 선택지 화면으로 돌아갈 때 읽는다.
+    /// 이어하기 저장점. 선택지 창이 뜨는 순간과 일시정지의 '메인화면'으로 나가는 순간 VnChoiceWatch가 적고,
+    /// 메인화면의 '이어하기'가 그 선택지 화면이나 그 대사 줄로 돌아갈 때 읽는다.
     /// 담는 것: 노드, 그 노드가 시작할 때의 변수, 그 노드 안에서 앞서 고른 선택지, 몇 번째 선택지인지, 선택지 앞까지 온 대사 줄 수와 마지막 줄,
     /// 그리고 그때의 배경, 초상(올라온 차례대로), 배경음. PlayerPrefs의 글 하나(JSON)로 둔다.
     /// 진행 저장(VnContinue)과는 더 나중 것이 이긴다: 진행 저장이 적히면 이것을 지우고, 이것이 적히면 이것이 이어하기 자리다.
@@ -55,6 +56,9 @@ namespace BeforeJam.VN
     public sealed class VnChoicePoint
     {
         public string node;
+        // 참이면 일시정지의 '메인화면'으로 나간 자리다: 선택지가 아니라 lineCount 번째 대사 줄(그 줄이 보이는 화면)로 돌아간다.
+        // 털 빗기 도중 나갔으면 미니게임을 여는 명령 바로 앞의 줄이다. 그 줄을 넘기면 미니게임이 처음부터 다시 열린다.
+        public bool atLine;
         // 이 노드 안에서 몇 번째 선택지 창인가(0부터). 앞의 것들에서 고른 선택지의 번호가 picks에 있다(모르면 빈 글).
         public int optionIndex;
         public List<string> picks = new List<string>();

@@ -220,49 +220,16 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
-        /// 지금 자리(노드, 배경, 인물, 배경음, 변수)를 이어하기의 그 자리로 적는다. 일시정지의 '메인화면'이 나가기 바로 앞에 부른다.
-        /// 대화가 돌지 않거나(메인화면) 엔딩 화면이면 적지 않는다. 미니게임 도중이면 미니게임을 연 노드가 적힌다.
+        /// 지금 보이는 대사 줄을 이어하기 저장점(VnChoiceSave, 선택지 저장점과 같은 그릇)으로 적는다. 일시정지의 '메인화면'이 나가기 바로 앞에 부른다.
+        /// 이어하기는 그 노드를 빨리 넘겨 그 줄이 보이는 화면에서 멈춘다(VnChoiceWatch). 미니게임 도중이면 미니게임을 여는 명령 바로 앞 줄이 적힌다.
+        /// 대화가 돌지 않거나(메인화면) 엔딩 화면이나 게임 오버 화면(같은 endScreen)이면 적지 않는다. 그때는 진행값의 이어하기가 그대로 쓰인다.
         /// </summary>
         public void SaveSpot()
         {
             if (runner == null || !runner.IsDialogueRunning || string.IsNullOrEmpty(currentNode)) return;
             if (endScreen != null && endScreen.activeInHierarchy) return;
-            var spot = new VnContinue.Spot { node = currentNode, background = CurrentBackground ?? "", bgm = CurrentBgm ?? "" };
-            spot.portraitWho.AddRange(shownWho);
-            spot.portraitState.AddRange(shownState);
-            if (runner.VariableStorage != null)
-            {
-                var (floats, strings, bools) = runner.VariableStorage.GetAllVariables();
-                foreach (KeyValuePair<string, float> pair in floats) { spot.floatNames.Add(pair.Key); spot.floatValues.Add(pair.Value); }
-                foreach (KeyValuePair<string, string> pair in strings) { spot.stringNames.Add(pair.Key); spot.stringValues.Add(pair.Value); }
-                foreach (KeyValuePair<string, bool> pair in bools) { spot.boolNames.Add(pair.Key); spot.boolValues.Add(pair.Value); }
-            }
-            VnContinue.SaveSpot(spot);
-        }
-
-        /// <summary>
-        /// 적힌 그 자리의 변수, 배경, 인물, 배경음을 되살린다. 그 노드의 대화는 부른 쪽(메인화면의 이어하기)이 시작한다.
-        /// </summary>
-        public void RestoreSpot(VnContinue.Spot spot)
-        {
-            if (spot == null) return;
-            if (runner != null && runner.VariableStorage != null)
-            {
-                var floats = new Dictionary<string, float>();
-                var strings = new Dictionary<string, string>();
-                var bools = new Dictionary<string, bool>();
-                for (int i = 0; i < spot.floatNames.Count && i < spot.floatValues.Count; i++) floats[spot.floatNames[i]] = spot.floatValues[i];
-                for (int i = 0; i < spot.stringNames.Count && i < spot.stringValues.Count; i++) strings[spot.stringNames[i]] = spot.stringValues[i];
-                for (int i = 0; i < spot.boolNames.Count && i < spot.boolValues.Count; i++) bools[spot.boolNames[i]] = spot.boolValues[i];
-                runner.VariableStorage.SetAllVariables(floats, strings, bools, true);
-            }
-            if (!string.IsNullOrEmpty(spot.background)) ShowBackground(spot.background);
-            for (int i = 0; i < spot.portraitWho.Count && i < spot.portraitState.Count; i++) ShowPortrait(spot.portraitWho[i], spot.portraitState[i]);
-            CurrentBgm = spot.bgm ?? "";
-            if (CurrentBgm == VnContinue.BgmStopped) SoundManager.StopBgm();
-            else if (!string.IsNullOrEmpty(CurrentBgm)) PlayBgm(CurrentBgm);
-            // 첫 장면은 메인화면과 같은 곡이 이어진다. 그 뒤의 장면이면 기본 배경음으로 넘긴다.
-            else if (runner == null || spot.node != runner.startNode) SoundManager.PlayVnDefaultBgm();
+            VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
+            if (watch != null) watch.SaveLine();
         }
 
         void OnDestroy()

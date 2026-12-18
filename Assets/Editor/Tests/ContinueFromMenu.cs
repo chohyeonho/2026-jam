@@ -78,6 +78,12 @@ public class ContinueFromMenu
         return null;
     }
 
+    static string LineText()
+    {
+        TMP_Text t = Line();
+        return t == null ? "" : t.text;
+    }
+
     static int OptionCount()
     {
         int n = 0;
@@ -160,7 +166,7 @@ public class ContinueFromMenu
         yield return WaitFor(() => ShownMenu() != null && Runner() != null, 20);
         yield return Wait(1);
         if (ShownMenu() == null) { failures.Add(name + ": 메인화면이 뜨지 않았다"); yield break; }
-        Append("   적힌 자리: " + PlayerPrefs.GetString(VnContinue.SpotKey, "(없음)"));
+        Append("   적힌 자리: " + PlayerPrefs.GetString(VnChoiceSave.Key, "(없음)"));
         Button cont = FindButton("이어하기");
         if (cont == null) { failures.Add(name + ": 메인화면에 '이어하기' 단추가 없다"); yield break; }
         if (!cont.interactable) { failures.Add(name + ": '이어하기' 단추가 꺼져 있다"); yield break; }
@@ -204,7 +210,7 @@ public class ContinueFromMenu
         try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
         Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ContinueFromMenu");
         int keptProgress = PlayerPrefs.GetInt(VnContinue.Key, VnContinue.None);
-        string keptSpot = PlayerPrefs.GetString(VnContinue.SpotKey, "");
+        string keptSpot = PlayerPrefs.GetString(VnChoiceSave.Key, "");
         VnContinue.Clear();
 
         EditorSceneManager.OpenScene(ScenePath);
@@ -225,9 +231,12 @@ public class ContinueFromMenu
         yield return WalkUntil(() => ++lines > 4 && Line() != null && Line().text.Length > 0 && OptionCount() == 0 && !PuzzleFlow.IsRunning, 40, reached);
         string before = NodeName();
         string bg = Stage() != null ? Stage().CurrentBackground : "";
+        string beforeLine = LineText();
         Append("   나가기 전: " + Where());
         yield return PauseMenuContinue("대사 도중", node, true);
         Append("   돌아온 뒤: " + Where());
+        // 노드 처음이 아니라 나간 그 줄이 다시 보여야 한다.
+        if (node[0] != null && LineText() != beforeLine) failures.Add("대사 도중: 나간 줄 '" + beforeLine + "'이 아니라 '" + LineText() + "'이 보인다");
         if (node[0] != null && node[0] != before) failures.Add("대사 도중: " + before + "에서 나갔는데 " + node[0] + "로 돌아왔다");
         if (node[0] != null && Stage() != null && Stage().CurrentBackground != bg) failures.Add("대사 도중: 배경이 " + bg + "가 아니라 " + Stage().CurrentBackground);
 
@@ -240,9 +249,13 @@ public class ContinueFromMenu
         {
             yield return Wait(2);
             before = NodeName();
+            // 미니게임을 연 명령 바로 앞의 줄. 이어하기는 이 줄에서 멈추고, 넘기면 미니게임이 다시 열린다.
+            string puzzleLine = LineText();
             Append("   나가기 전: " + Where() + " 미니게임 " + PuzzleFlow.Number);
             yield return PauseMenuContinue("털 빗기 도중", node, false);
-            Append("   돌아온 뒤: " + Where());
+            Append("   돌아온 뒤: " + Where() + " 미니게임 열림=" + PuzzleFlow.IsRunning);
+            if (node[0] != null && (PuzzleFlow.IsRunning || LineText() != puzzleLine))
+                failures.Add("털 빗기 도중: 미니게임 앞 줄 '" + puzzleLine + "'이 아니라 '" + LineText() + "'(미니게임 열림=" + PuzzleFlow.IsRunning + ")");
             if (node[0] != null && node[0] != before) failures.Add("털 빗기 도중: " + before + "에서 나갔는데 " + node[0] + "로 돌아왔다");
             if (node[0] != null)
             {
@@ -262,9 +275,13 @@ public class ContinueFromMenu
         else
         {
             before = NodeName();
+            string choiceLine = LineText();
             Append("   나가기 전: " + Where() + " 선택지 " + OptionCount());
             yield return PauseMenuContinue("선택지 앞", node, false);
-            Append("   돌아온 뒤: " + Where());
+            Append("   돌아온 뒤: " + Where() + " 선택지 " + OptionCount());
+            // 선택지 화면의 줄은 선택지 창이 함께 보인다(대사 창은 빨리 넘기는 동안 꺼져 있다). 줄은 ContinueAtChoice 가 본다. 여기서는 선택지가 곧바로 보이는지 본다.
+            if (node[0] != null && OptionCount() == 0)
+                failures.Add("선택지 앞: 이어하기 뒤 선택지가 곧바로 보이지 않는다(나가기 전 줄 '" + choiceLine + "')");
             if (node[0] != null && node[0] != before) failures.Add("선택지 앞: " + before + "에서 나갔는데 " + node[0] + "로 돌아왔다");
             if (node[0] != null)
             {
@@ -276,7 +293,7 @@ public class ContinueFromMenu
 
         yield return new ExitPlayMode();
         PlayerPrefs.SetInt(VnContinue.Key, keptProgress);
-        if (string.IsNullOrEmpty(keptSpot)) PlayerPrefs.DeleteKey(VnContinue.SpotKey); else PlayerPrefs.SetString(VnContinue.SpotKey, keptSpot);
+        if (string.IsNullOrEmpty(keptSpot)) PlayerPrefs.DeleteKey(VnChoiceSave.Key); else PlayerPrefs.SetString(VnChoiceSave.Key, keptSpot);
         PlayerPrefs.Save();
         foreach (string f in failures) Append("FAIL " + f);
         Append("끝: 실패 " + failures.Count);
