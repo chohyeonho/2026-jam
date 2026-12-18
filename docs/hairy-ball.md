@@ -55,8 +55,9 @@
 
 VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal`이 `PuzzleFlow.IsRunning`을 보고 `PuzzleFlow.Finish(true)`를 불러 VN으로 돌아간다. 퍼즐로 열리지 않았으면(샌드박스) 화면 글에 '정리 끝'만 보인다.
 
-1. `PuzzleFlowSettings` 에셋에서 쓸 번호의 씬 이름을 `HairyBallSandbox`로 바꾼다.
-2. `Assets/Scenes/HairyBallSandbox.unity`를 빌드 목록(EditorBuildSettings)에 넣는다.
-3. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
+1. 지금 퍼즐 1번이 이 씬을 연다(`PuzzleFlowSettings`의 floor1Scene, 빌드 목록에 들어 있다).
+2. 이 씬은 그때 VN 위에 더해 열리니 EventSystem은 VN 것을 쓴다.
 
-이 씬의 EventSystem: 씬 파일 끝의 뿌리 목록(SceneRoots)은 넷이고 그 하나가 Canvas다. 씬을 만든 기록(카메라, 공, Canvas와 글)에도 EventSystem은 없다. 그러니 이 씬에는 EventSystem이 없는 것으로 본다. 나머지 셋이 무엇인지는 씬 파일 전체를 읽어 다시 확인할 일이다.
+이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
+
+이 씬의 EventSystem: 이 씬에는 EventSystem이 없으니 VN 위에 열려도 둘이 되지 않고, 따로 끄는 스크립트도 두지 않는다. AudioListener는 VN 카메라가 꺼지니 하나다. 카메라는 Skybox로 화면 전체를 그린다.
