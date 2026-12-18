@@ -1,24 +1,30 @@
-// 얼굴 달린 파란 빗과 감정 반응 그림을 실행 때 픽셀 단위로 그린다. 크기는 320x180 화면 기준이다.
-// 빗 40x18(위 10줄이 몸, 아래 8줄이 빗살), 느낌표 3x7, 땀방울 3x5, 십자 반짝이 5x5. 필터는 Point, 압축은 없다.
-// 색은 빗 #74D9F5(밝은 면), #318BD1(몸), #244378(그림자, 눈, 입, 빗살), 반짝이와 느낌표 #FFF2CE다.
+// 얼굴 달린 넓적한 파란 빗과 감정 반응 그림을 실행 때 픽셀 단위로 그린다.
+// 빗 25x11: 남색 외곽선 1칸, 위 절반(4줄 밝은 하늘색 + 1줄 중간 파랑)이 몸통과 얼굴, 아래 절반(4줄)이 빗살(남색 바탕에 밝은 세로 줄 12개).
+// 느낌표 3x7, 땀방울 3x5, 십자 반짝이 5x5. 필터는 Point, 압축은 없다.
+// 색은 #74D9F5(밝은 몸통, 빗살 줄), #318BD1(중간), #244378(외곽선, 빗살 바탕), 눈과 입 #1A2035, 눈 안 흰 점 #FFFFFF, 볼 #F28B9B, 반짝이와 느낌표 #FFF2CE다.
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace BeforeJam.HairyBall.Comb
 {
-    /// <summary>빗 얼굴. 보통(세로로 긴 눈, 작게 웃는 입), 당황(동그랗게 뜬 눈, 오므린 입), 웃음(^ ^ 눈, 활짝 웃는 입).</summary>
+    /// <summary>빗 얼굴. 보통(네모난 눈, 가로줄 입), 당황(크게 뜬 눈, 오므린 입), 웃음(^ ^ 눈, 웃는 입).</summary>
     public enum CombFace { Normal, Panic, Happy }
 
     public static class CombArt
     {
-        public const int CombWidth = 40;
-        public const int CombHeight = 18;
-        const int BodyRows = 10;
+        public const int CombWidth = 25;
+        public const int CombHeight = 11;
+        // 위에서부터: 0 외곽선, 1~4 밝은 몸통, 5 중간 파랑 띠, 6~9 빗살, 10 외곽선.
+        const int BandRow = 5;
+        const int TeethTop = 6;
 
         public static readonly Color32 Light = new Color32(0x74, 0xD9, 0xF5, 0xFF);
         public static readonly Color32 Body = new Color32(0x31, 0x8B, 0xD1, 0xFF);
         public static readonly Color32 Shade = new Color32(0x24, 0x43, 0x78, 0xFF);
         public static readonly Color32 Spark = new Color32(0xFF, 0xF2, 0xCE, 0xFF);
+        public static readonly Color32 Eye = new Color32(0x1A, 0x20, 0x35, 0xFF);
+        public static readonly Color32 Cheek = new Color32(0xF2, 0x8B, 0x9B, 0xFF);
+        public static readonly Color32 White = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
 
         // 위 줄부터 적는다. L 밝은 면, B 몸, D 그림자, S 반짝이 색, . 빈 칸.
         static readonly string[] ExclamationRows = { "SSS", "SSS", "SSS", ".S.", ".S.", "...", ".S." };
@@ -43,49 +49,46 @@ namespace BeforeJam.HairyBall.Comb
         static Color32[] DrawComb(CombFace face)
         {
             var p = new Color32[CombWidth * CombHeight];
-            // 몸: 모서리를 깎은 직사각형. 테두리는 그림자, 위와 왼쪽 안쪽 한 줄은 밝은 면, 나머지는 몸 색.
-            for (int y = 0; y < BodyRows; y++)
+            for (int y = 0; y < CombHeight; y++)
                 for (int x = 0; x < CombWidth; x++)
                 {
-                    int edgeX = Mathf.Min(x, CombWidth - 1 - x);
-                    int edgeY = Mathf.Min(y, BodyRows - 1 - y);
-                    if (edgeX + edgeY < 2) continue;
-                    Color32 c = Body;
-                    if (edgeX == 0 || edgeY == 0 || edgeX + edgeY == 2) c = Shade;
-                    else if (y == 1 || x == 1 || (x == 2 && y == 2)) c = Light;
+                    Color32 c;
+                    if (x == 0 || y == 0 || x == CombWidth - 1 || y == CombHeight - 1) c = Shade;
+                    else if (y < BandRow) c = Light;
+                    else if (y < TeethTop) c = Body;
+                    // 빗살: 남색 바탕에 한 칸 걸러 밝은 세로 줄.
+                    else c = x % 2 == 1 ? Light : Shade;
                     Set(p, CombWidth, x, y, c);
                 }
-            // 빗살: 두 칸마다 한 줄, 길이는 7과 8을 번갈아.
-            for (int x = 2; x < CombWidth - 2; x += 2)
-            {
-                int length = x % 4 == 2 ? 8 : 7;
-                for (int y = BodyRows; y < BodyRows + length; y++) Set(p, CombWidth, x, y, Shade);
-            }
+            // 얼굴은 가운데 칸(x=12)을 축으로 좌우가 같다. 볼은 눈 바깥 아래.
+            Dots(p, Cheek, 5, 4, 6, 4, 18, 4, 19, 4);
             switch (face)
             {
                 case CombFace.Panic:
-                    Ring(p, 12, 3);
-                    Ring(p, 25, 3);
-                    Dots(p, Shade, 19, 6, 20, 6, 18, 7, 21, 7, 19, 8, 20, 8);
+                    BigEye(p, 7);
+                    BigEye(p, 15);
+                    Dots(p, Eye, 12, 3, 11, 4, 13, 4, 12, 5);
                     break;
                 case CombFace.Happy:
-                    Dots(p, Shade, 13, 3, 14, 3, 12, 4, 15, 4, 25, 3, 26, 3, 24, 4, 27, 4);
-                    Dots(p, Shade, 16, 6, 23, 6, 17, 7, 18, 7, 19, 7, 20, 7, 21, 7, 22, 7, 18, 8, 19, 8, 20, 8, 21, 8);
+                    Dots(p, Eye, 7, 3, 8, 2, 9, 3, 15, 3, 16, 2, 17, 3);
+                    Dots(p, Eye, 10, 3, 11, 4, 12, 4, 13, 4, 14, 3);
                     break;
                 default:
-                    Dots(p, Shade, 13, 3, 14, 3, 13, 4, 14, 4, 13, 5, 14, 5, 25, 3, 26, 3, 25, 4, 26, 4, 25, 5, 26, 5);
-                    Dots(p, Shade, 18, 6, 21, 6, 19, 7, 20, 7);
+                    // 네모난 눈 2x2, 왼쪽 위 칸이 흰 점. 눈 사이 아래 가로줄 입.
+                    Dots(p, Eye, 8, 2, 9, 2, 8, 3, 9, 3, 15, 2, 16, 2, 15, 3, 16, 3);
+                    Dots(p, White, 8, 2, 15, 2);
+                    Dots(p, Eye, 11, 4, 12, 4, 13, 4);
                     break;
             }
             return p;
         }
 
-        // 3x3 그림자 고리, 가운데만 밝은 면. 동그랗게 뜬 눈.
-        static void Ring(Color32[] p, int x0, int y0)
+        // 3x3 어두운 눈, 가운데만 흰 점. 크게 뜬 눈.
+        static void BigEye(Color32[] p, int x0)
         {
             for (int y = 0; y < 3; y++)
                 for (int x = 0; x < 3; x++)
-                    Set(p, CombWidth, x0 + x, y0 + y, x == 1 && y == 1 ? Light : Shade);
+                    Set(p, CombWidth, x0 + x, 1 + y, x == 1 && y == 1 ? White : Eye);
         }
 
         static void Dots(Color32[] p, Color32 c, params int[] xy)
