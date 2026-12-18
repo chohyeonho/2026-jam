@@ -23,7 +23,7 @@
 1. `Assets/Prefabs/Effects/<장르>/` 의 효과 프리팹을 캐릭터의 앵커(Hit, Feet, Overhead) 아래 넣거나, 코드에서 그 자리에 둔다.
 2. 프리팹의 PixelFxPlayer는 Play On Enable이 꺼져 있다. 맞는 때에 `Play()` 를 부른다. 다른 효과는 `Play(asset)`.
 3. Sorting Layer: 바닥 효과는 FX_Back, 나머지는 FX_Front. 순서는 Background, FX_Back, Characters, FX_Front, Foreground.
-4. 카메라에 Pixel Perfect Camera(PPU 16)가 있어야 픽셀이 바르게 보인다.
+4. Pixel Perfect Camera는 두지 않는다(현호님 결정). 스프라이트는 PPU 16, Point 필터로 둔다.
 
 ### OnHit에 잇는 자리
 
