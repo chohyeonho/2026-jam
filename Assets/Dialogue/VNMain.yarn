@@ -142,8 +142,9 @@ title: Floor3_After
 
 title: Ending
 ---
+<<stopbgm>>
 <<sfx ringback>>
-<<wait 5.8>>
+<<hold 5.8>>
 <<portrait 주인공 hide>>
 점장: ...여보세요. 너 지금 몇 신 줄 알아?
 <<portrait 주인공 normal>>
@@ -153,7 +154,7 @@ title: Ending
 <<portrait 주인공 smile>>
 주인공: 네. 아주 깔끔하게요.
 <<sfx explosion>>
-<<wait 1.5>>
+<<hold 1.5>>
 <<portrait 주인공 hide>>
 점장: ...뭐야, 방금 그 소리.
 <<portrait 주인공 smile>>
