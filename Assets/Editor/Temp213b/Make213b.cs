@@ -35,6 +35,7 @@ static class Make213b
 
     const string DiagPath = OrderDir + @"\213b_diag.txt";
     static string lastWait = "";
+    static bool exitAsked;
 
     static void Diag(string what)
     {
@@ -78,8 +79,19 @@ static class Make213b
         {
             if (wait != lastWait) Diag("wait " + wait);
             lastWait = wait;
-            // 플레이 모드면 playModeStateChanged가 편집 모드로 돌아올 때 다시 부른다
-            if (wait != "playmode") EditorApplication.delayCall += Run;
+            // 확인 편집기가 앞 일에서 플레이 모드에 남아 있었다(213b_diag.txt). 지금은 이 차례이므로 플레이 모드를 끝내고,
+            // 편집 모드로 돌아오면 playModeStateChanged나 다시 읽힌 정적 생성자가 Run을 부른다.
+            if (wait == "playmode")
+            {
+                if (EditorApplication.isPlaying && !exitAsked)
+                {
+                    exitAsked = true;
+                    Diag("exit playmode asked");
+                    EditorApplication.ExitPlaymode();
+                }
+                return;
+            }
+            EditorApplication.delayCall += Run;
             return;
         }
         Diag("run");
