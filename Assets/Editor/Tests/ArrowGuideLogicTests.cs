@@ -68,4 +68,57 @@ public class ArrowGuideLogicTests
         }
         Assert.Less((sum / points.Length).magnitude, 0.05f);
     }
+
+    [Test]
+    public void ArrowGuide_ScreenDirectionSnapsToEightWays()
+    {
+        Assert.AreEqual(0, ArrowGuideLogic.ScreenDirectionIndex(Vector2.right));
+        Assert.AreEqual(1, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(1f, 1f)));
+        Assert.AreEqual(2, ArrowGuideLogic.ScreenDirectionIndex(Vector2.up));
+        Assert.AreEqual(3, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(-1f, 1f)));
+        Assert.AreEqual(4, ArrowGuideLogic.ScreenDirectionIndex(Vector2.left));
+        Assert.AreEqual(5, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(-1f, -1f)));
+        Assert.AreEqual(6, ArrowGuideLogic.ScreenDirectionIndex(Vector2.down));
+        Assert.AreEqual(7, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(1f, -1f)));
+        // 22.5도 경계 안쪽은 가까운 쪽으로 간다.
+        Assert.AreEqual(0, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(Mathf.Cos(20f * Mathf.Deg2Rad), Mathf.Sin(20f * Mathf.Deg2Rad))));
+        Assert.AreEqual(1, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(Mathf.Cos(25f * Mathf.Deg2Rad), Mathf.Sin(25f * Mathf.Deg2Rad))));
+        Assert.AreEqual(0, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(Mathf.Cos(-20f * Mathf.Deg2Rad), Mathf.Sin(-20f * Mathf.Deg2Rad))));
+        Assert.AreEqual(4, ArrowGuideLogic.ScreenDirectionIndex(new Vector2(-1f, -0.1f)));
+        Assert.AreEqual(0, ArrowGuideLogic.ScreenDirectionIndex(Vector2.zero));
+    }
+
+    [Test]
+    public void ArrowGuide_EdgePlacesDoNotFaceCamera()
+    {
+        Vector3 toCamera = Vector3.back * 4f;
+        Assert.IsTrue(ArrowGuideLogic.FacesCamera(Vector3.back, toCamera, 65f));
+        Assert.IsTrue(ArrowGuideLogic.FacesCamera(Quaternion.AngleAxis(60f, Vector3.up) * Vector3.back, toCamera, 65f));
+        Assert.IsFalse(ArrowGuideLogic.FacesCamera(Quaternion.AngleAxis(70f, Vector3.up) * Vector3.back, toCamera, 65f));
+        Assert.IsFalse(ArrowGuideLogic.FacesCamera(Vector3.forward, toCamera, 65f));
+    }
+
+    [Test]
+    public void ArrowGuide_SnapsToCellCenter()
+    {
+        Assert.AreEqual(2f, ArrowGuideLogic.SnapToCellCenter(0.3f, 4f), 1e-5f);
+        Assert.AreEqual(2f, ArrowGuideLogic.SnapToCellCenter(3.9f, 4f), 1e-5f);
+        Assert.AreEqual(6f, ArrowGuideLogic.SnapToCellCenter(4.1f, 4f), 1e-5f);
+    }
+
+    [Test]
+    public void ArrowGuide_EachDirectionPictureHasItsHeadOnItsSide()
+    {
+        // 그림마다 흰 몸의 무게중심이 그 방향 쪽으로 치우친다(머리가 넓고 꼬리가 가늘다).
+        for (int d = 0; d < ArrowGuideLogic.DirectionCount; d++)
+        {
+            Vector2 sum = Vector2.zero;
+            int count = 0;
+            for (int y = 0; y < ArrowGuideLayer.ArrowCells; y++)
+                for (int x = 0; x < ArrowGuideLayer.ArrowCells; x++)
+                    if (ArrowGuideLayer.IsBody(d, x, y)) { sum += new Vector2(x - 6f, y - 6f); count++; }
+            Assert.Greater(count, 30, "direction " + d);
+            Assert.AreEqual(d, ArrowGuideLogic.ScreenDirectionIndex(sum / count), "direction " + d);
+        }
+    }
 }
