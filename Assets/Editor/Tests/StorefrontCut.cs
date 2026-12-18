@@ -20,8 +20,8 @@ public class StorefrontCut
     const string OutLog = Dir + "창틀_견줌_수치.txt";
 
     // 1672x941 기준, 위에서부터 잰 자리 (x, y, 너비, 높이)
-    static readonly int[] LeftBox = { 140, 240, 200, 200 };   // 왼쪽 삼색 인형과 세로 창틀(x 약 230)
-    static readonly int[] RightBox = { 1340, 560, 200, 200 }; // 오른쪽 회색 인형과 세로 창틀(x 약 1443)
+    static readonly int[] LeftBox = { 120, 510, 220, 220 };   // 왼쪽 삼색 인형과 세로 창틀(x 약 230)
+    static readonly int[] RightBox = { 1330, 510, 220, 220 }; // 오른쪽 회색 인형과 세로 창틀(x 약 1443)
     const int Zoom = 3, Gap = 8;
 
     class Img { public int w, h; public Color32[] p; } // p 는 위에서 아래 줄 순서
