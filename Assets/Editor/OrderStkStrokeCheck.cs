@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 static class OrderStkStrokeCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "stk4";
+    const string Tag = "stk6";
     const string StateKey = "Order" + Tag + "Stroke.State";
     const int Passes = 6;
     const int PassFrames = 30;
