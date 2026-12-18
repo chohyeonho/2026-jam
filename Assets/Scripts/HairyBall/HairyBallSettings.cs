@@ -85,5 +85,15 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+
+        [Header("문 체력 (퍼즐 동안 장난감이 문을 친다. 다하면 퍼즐에 진다)")]
+        [Tooltip("문 체력을 쓸지. 끄면 체력이 줄지 않고 막대도 뜨지 않는다.")]
+        public bool doorHealthEnabled = true;
+        [Tooltip("문의 총 체력. 처음 값 30은 3초마다 1씩 맞아 90초에 다한다. 클리어에 드는 시간을 아직 재지 않고 둔 값이다.")]
+        [Min(1f)] public float doorHealthTotal = 30f;
+        [Tooltip("문이 한 번 맞는 간격(초). 너무 느슨 6(180초, 질 일이 없다), 너무 빡빡 1(30초, 첫 판에 거의 진다), 지금 3(재지 않고 둔 값).")]
+        [Min(0.1f)] public float doorHitInterval = 3f;
+        [Tooltip("한 번 맞을 때 줄어드는 체력.")]
+        [Min(0f)] public float doorHitDamage = 1f;
     }
 }

@@ -126,6 +126,17 @@
 
 처음 영점을 셀 때 꼬리에서 가장 먼 영점의 각거리를 D0로 둔다. 지금 가장 먼 각거리를 D, 목표 반경을 r이라 하면 진척은 (D0 - D) / (D0 - r)을 0~1로 자른 값이다. D가 r 이하이면 1이고 정리 끝이다. 셈은 영점 찾기가 다시 셀 때(빗질로 장이 바뀐 뒤)만 한다.
 
+## 문 체력
+
+퍼즐 동안 장난감이 문을 치고, 문의 체력이 다하면 퍼즐에 진다(`Assets/Scripts/HairyBall/Door/`). 플레이어의 체력이 아니다.
+
+- 셈(`DoorHealthLogic`, 순수 함수): 지난 시간을 타격 간격으로 나눈 몫이 타격 수이고, 남은 체력은 총 체력에서 타격 수 x 타격 크기를 뺀 값이다. 0 아래로 내려가지 않는다. 다하는 때는 올림(총 체력 / 타격 크기) x 간격이다.
+- 층(`DoorHealth`): `HairyBallBootstrap`이 공에 붙인다(HairyBallSandbox와 BallCatSandbox). 씬이 열린 때부터 시간이 흐르고(`Time.deltaTime`, 시간 배율을 따른다), 체력이 0이 되면 퍼즐로 열렸을 때(`PuzzleFlow.IsRunning`)만 `PuzzleFlow.Finish(false)`를 한 번 부른다. 혼자 연 씬에서는 0에서 멈추기만 한다. 정리가 끝났으면(`HairyBallGoal.IsCleared`) 더 줄지 않고 실패도 부르지 않는다.
+- 다시 도전: 상태는 컴포넌트의 칸에만 있고 static이 없다. 지고 나서 대본이 `<<puzzle N>>`을 다시 부르면 씬이 새로 열려 체력이 가득 찬 채로 시작한다.
+- 막대: 화면 오른쪽 위(1920x1080 기준 여백 24픽셀, 420x40)에 '문' 글자와 가로 막대 하나다. 글꼴과 크기는 같은 캔버스의 화면 글을 따르고, 막대는 색 사각형 둘(바탕 #301F32, 남은 몫 #FFBC72)이다. 맞을 때의 흔들림이나 깜빡임은 없다.
+- 값(`HairyBallSettings` 맨 끝): `doorHealthEnabled`(쓸지, 기본 켬), `doorHealthTotal`(총 체력 30), `doorHitInterval`(타격 간격 3초), `doorHitDamage`(타격 크기 1). 지금 값은 90초에 다한다. 클리어에 드는 시간을 재지 않고 둔 값이라 나중에 재어 맞춘다.
+- 확인: `Assets/Editor/Tests/DoorHealthLogicTests.cs`(EditMode).
+
 ## 방향 획
 
 점 결 털(바탕 털과 털결 획) 위에 그보다 밝은 짧은 픽셀 획을 얹어, 털이 어디로 휘었는지를 읽히게 한다(`Assets/Scripts/HairyBall/Strokes/`). 점 결과 점묘 명암, 팔레트, 얼굴, 빗, 동그라미는 그대로이고 그 위에 한 겹을 더한 것이다.
