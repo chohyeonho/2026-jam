@@ -23,6 +23,30 @@ namespace BeforeJam.HairyBall
         Transform ball;
         HairyBallGoal goal;
         bool cat;
+        // 별똥별이 닿을 때의 놀란 표정: 닿은 수가 늘면 남은 시간을 채우고 프레임마다 줄인다(MeteorFaceLogic).
+        MeteorTangle meteor;
+        int meteorLookFrame = -1000;
+        int lastFallen;
+        float startled;
+
+        /// <summary>놀란 표정이 남은 시간(초). 0이면 평소 얼굴이다. 얼굴이 카메라 반대쪽이어도 센다.</summary>
+        public float StartledRemaining => startled;
+        /// <summary>지금 놀란 표정인지.</summary>
+        public bool IsStartled => MeteorFaceLogic.IsStartled(startled);
+
+        void StepStartled(float deltaTime)
+        {
+            if (meteor == null && Time.frameCount - meteorLookFrame >= 30)
+            {
+                meteorLookFrame = Time.frameCount;
+                meteor = FindFirstObjectByType<MeteorTangle>();
+                lastFallen = meteor != null ? meteor.Fallen : 0;
+            }
+            int now = meteor != null ? meteor.Fallen : lastFallen;
+            HairyBallSettings settings = Settings();
+            startled = MeteorFaceLogic.Step(startled, deltaTime, lastFallen, now, settings != null ? settings.meteorFaceSeconds : 0.5f);
+            lastFallen = now;
+        }
         Mesh mesh;
         Material material;
         Texture2D texture;
@@ -67,7 +91,7 @@ namespace BeforeJam.HairyBall
         void DrowsyEyes(float radius)
         {
             if (!cat || !spots[0].visible || vertices.Count < 8) return;
-            if (CombFaceLogic.Look(combing, sinceComb, CombHold(), false) != CombFaceLogic.Drowsy) return;
+            if (CombFaceLogic.Look(combing, sinceComb, CombHold(), IsStartled) != CombFaceLogic.Drowsy) return;
             RectInt cells = CombFaceLogic.DrowsyEyeCells;
             float u0 = (float)cells.xMin / BallCatFaceLogic.AtlasWidth, u1 = (float)cells.xMax / BallCatFaceLogic.AtlasWidth;
             float v0 = (float)cells.yMin / BallCatFaceLogic.AtlasHeight, v1 = (float)cells.yMax / BallCatFaceLogic.AtlasHeight;
@@ -196,6 +220,7 @@ namespace BeforeJam.HairyBall
                 Destroy(gameObject); // 공이 사라졌다
                 return;
             }
+            StepStartled(Time.deltaTime);
             Camera cam = ViewCamera();
             if (cam == null)
             {
@@ -250,9 +275,24 @@ namespace BeforeJam.HairyBall
             {
                 // 고양이 꼴: 눈 둘, 코, 리본이 같은 틀에 놓여 함께 돌고, 얼굴 한 장의 보임(spots[0].visible)을 따라 함께 숨는다.
                 bool ribbon = settings != null && settings.ribbon;
+                // 별똥별이 닿은 뒤 잠깐은 눈만 놀란 꼴로 바꿔 그린다(꼴 2는 작은 입도). 코, 볼, 리본은 그대로다.
+                int look = MeteorFaceLogic.Look(startled, settings != null ? settings.meteorFaceStyle : MeteorFaceLogic.Squeeze);
                 for (int i = 0; i < BallCatFaceLogic.PartCount && spots[0].visible; i++)
                 {
                     if (i == BallCatFaceLogic.Ribbon && !ribbon) continue;
+                    if (i <= 1 && look != MeteorFaceLogic.Normal)
+                    {
+                        RectInt eye = look == MeteorFaceLogic.Round ? BallCatFaceLogic.RoundEyeCells : BallCatFaceLogic.SqueezeEyeCells;
+                        BallCatFaceLogic.Quad(BallCatFaceLogic.Local(i), eye, ball.position, ball.rotation, radius, corners);
+                        // 꼭 감은 눈은 왼눈이 '>', 오른눈은 좌우를 뒤집어 '<'다.
+                        AddQuad(eye, BallCatFaceLogic.AtlasWidth, BallCatFaceLogic.AtlasHeight, look == MeteorFaceLogic.Squeeze && i == 1);
+                        continue;
+                    }
+                    if (i == BallCatFaceLogic.Nose && look == MeteorFaceLogic.Round)
+                    {
+                        BallCatFaceLogic.Quad(BallCatFaceLogic.MouthLocal, BallCatFaceLogic.MouthCells, ball.position, ball.rotation, radius, corners);
+                        AddQuad(BallCatFaceLogic.MouthCells, BallCatFaceLogic.AtlasWidth, BallCatFaceLogic.AtlasHeight);
+                    }
                     BallCatFaceLogic.Quad(i, ball.position, ball.rotation, radius, corners);
                     AddQuad(BallCatFaceLogic.Cells(i), BallCatFaceLogic.AtlasWidth, BallCatFaceLogic.AtlasHeight);
                 }
@@ -276,9 +316,10 @@ namespace BeforeJam.HairyBall
         }
 
         // corners에 놓인 사각형 하나를 메시에 더한다. cells는 그림에서 그 조각의 칸이다.
-        void AddQuad(RectInt cells, int atlasWidth, int atlasHeight)
+        void AddQuad(RectInt cells, int atlasWidth, int atlasHeight, bool flip = false)
         {
             float u0 = (float)cells.xMin / atlasWidth, u1 = (float)cells.xMax / atlasWidth;
+            if (flip) { float swap = u0; u0 = u1; u1 = swap; }
             float v0 = (float)cells.yMin / atlasHeight, v1 = (float)cells.yMax / atlasHeight;
             int start = vertices.Count;
             vertices.Add(corners[0]);
@@ -342,7 +383,34 @@ namespace BeforeJam.HairyBall
         public const float RibbonScale = 1.25f;
 
         /// <summary>그림(한 장에 눈, 코, 리본을 나란히 둔다)의 가로 세로 칸 수.</summary>
-        public const int AtlasWidth = 40;
+        public const int AtlasWidth = 60;
+
+        // 별똥별이 닿을 때의 놀란 표정에 쓰는 칸들. 리본 오른쪽(가로 40칸부터)에 둔다. 평소 조각의 칸은 그대로다.
+        /// <summary>꼴 1의 눈: 꼭 감은 '&gt;' 5x7(굵기 두 칸). 오른눈은 좌우를 뒤집어 그린다.</summary>
+        public static readonly RectInt SqueezeEyeCells = new RectInt(40, 0, 5, 7);
+        /// <summary>꼴 2의 눈: 평소(4x7)보다 크고 동그란 7x8, 왼쪽 위에 흰 반짝임 2x2.</summary>
+        public static readonly RectInt RoundEyeCells = new RectInt(46, 0, 7, 8);
+        /// <summary>꼴 2의 작은 입: 가운데가 빈 동그라미 4x4.</summary>
+        public static readonly RectInt MouthCells = new RectInt(54, 0, 4, 4);
+        /// <summary>꼴 2의 입의 로컬 높이. 코 바로 아래다.</summary>
+        public const float MouthY = 0.015f;
+        /// <summary>꼴 2의 입의 방향(공 로컬 단위 구 위).</summary>
+        public static Vector3 MouthLocal => new Vector3(0f, MouthY, -Mathf.Sqrt(1f - MouthY * MouthY));
+
+        /// <summary>방향 local에 칸 cells 크기의 사각형 네 모서리(월드). 틀과 차례는 부분의 Quad와 같다. 놀란 눈과 입을 평소 눈 자리와 코 아래에 놓는 데 쓴다.</summary>
+        public static void Quad(Vector3 local, RectInt cells, Vector3 center, Quaternion rotation, float radius, Vector3[] corners)
+        {
+            if (corners == null || corners.Length < 4) return;
+            BallFaceLogic.Frame(rotation, 0f, out Vector3 right, out Vector3 up, out _);
+            Vector3 c = center + rotation * local * (radius * (1f + BallFaceLogic.Lift));
+            float texel = radius * BallFaceLogic.TexelPerRadius;
+            Vector3 hx = right * (cells.width * texel * 0.5f);
+            Vector3 hy = up * (cells.height * texel * 0.5f);
+            corners[0] = c - hx - hy;
+            corners[1] = c - hx + hy;
+            corners[2] = c + hx + hy;
+            corners[3] = c + hx - hy;
+        }
         public const int AtlasHeight = 20;
         // 리본의 매듭 가운데(리본 칸 안의 가로, 세로).
         const int KnotX = 15;
@@ -409,6 +477,31 @@ namespace BeforeJam.HairyBall
             }
             if (x == 5 || x == 6) return y <= 1 ? 1 : 0; // 코: 어두운 점 하나(2x2)
             if (x >= 8 && x <= 38) return RibbonTexel(Mathf.Abs(x - 8 - KnotX), y);
+            if (x >= 40 && x <= 44)
+            {
+                // 꼭 감은 눈 '>': 위아래 끝에서 가운데 줄로 갈수록 오른쪽으로 가는 굵기 두 칸의 꺾은선.
+                if (y > 6) return 0;
+                int start = 3 - Mathf.Abs(y - 3);
+                int lx = x - 40;
+                return lx == start || lx == start + 1 ? 1 : 0;
+            }
+            if (x >= 46 && x <= 52)
+            {
+                // 동그래진 눈 7x8: 위아래 두 줄을 둥글게 깎고, 왼쪽 위에 흰 반짝임 2x2.
+                if (y > 7) return 0;
+                int inset = y == 0 || y == 7 ? 2 : y == 1 || y == 6 ? 1 : 0;
+                int lx = x - 46;
+                if (lx < inset || lx > 6 - inset) return 0;
+                return (lx == 1 || lx == 2) && (y == 5 || y == 6) ? 2 : 1;
+            }
+            if (x >= 54 && x <= 57)
+            {
+                // 작은 입 4x4: 네 모서리를 깎고 가운데 2x2가 빈 동그라미.
+                if (y > 3) return 0;
+                int lx = x - 54;
+                bool edgeX = lx == 0 || lx == 3, edgeY = y == 0 || y == 3;
+                return edgeX && edgeY ? 0 : edgeX || edgeY ? 1 : 0;
+            }
             return 0;
         }
 
