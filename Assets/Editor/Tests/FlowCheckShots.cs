@@ -25,7 +25,7 @@ public class FlowCheckShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "흐름확인3_기록.txt";
+    static string Report => Folder + "흐름확인5_기록.txt";
 
     static void Append(string line)
     {
@@ -171,6 +171,15 @@ public class FlowCheckShots
         yield break;
     }
 
+    static IEnumerator NameShot(string file)
+    {
+        string shot = Folder + file;
+        try { if (File.Exists(shot)) File.Delete(shot); } catch (Exception) { }
+        ScreenCapture.CaptureScreenshot(shot);
+        for (int w = 0; w < 300 && !File.Exists(shot); w++) yield return null;
+        Append("   shot " + file + " exists " + File.Exists(shot) + " line=" + LineText());
+    }
+
     static string BackgroundInfo()
     {
         VisualNovelStage stage = Stage();
@@ -261,6 +270,7 @@ public class FlowCheckShots
         yield return Wait(4);
         Append("2 new game: started node=" + menu.StartedNode + " node=" + CurrentNode() + " first line=" + LineText());
         Append("2 opening " + BackgroundInfo());
+        yield return NameShot("이름_특이정_대사.png");
         yield return Shot("바깥배경_오프닝.png");
 
         // 3. to the minigame
@@ -318,6 +328,7 @@ public class FlowCheckShots
             Append("6 continue pressed: started node=" + menu.StartedNode);
             yield return Wait(3);
             Append("6 node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
+            yield return NameShot("이름_이정.png");
             yield return AdvanceUntil(() => PuzzleFlow.IsRunning, 200, "6 lines to the minigame again");
             yield return WaitFor(() => UnityEngine.Object.FindFirstObjectByType<PlayerHealth>() != null, 20);
             yield return Wait(2.5);
