@@ -47,7 +47,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - 퍼즐 쪽(털난 공, `Assets/Scenes/HairyBallSandbox.unity`)이 끝날 때 `BeforeJam.Flow.PuzzleFlow.Finish(true)`(성공) 또는 `PuzzleFlow.Finish(false)`(실패)를 한 줄 부르면 VN으로 돌아온다.
 - 지금 퍼즐 번호는 `PuzzleFlow.Number`에서 읽는다(Awake나 Start에서).
-- 흐름 확인용 개발 키: 퍼즐이 열려 있을 때 F9는 성공, F10은 실패로 끝낸다(`Assets/Scripts/VN/PuzzleDevKeys.cs`). 퍼즐이 열려 있는 동안 오른쪽 위에 이 안내가 뜬다. 편집기와 개발 빌드에서만 켜지고, 씬에 놓지 않아도 스스로 뜬다. F1(털난 공의 확인용 점)과 F2(소리 설정)는 이미 쓰인다.
+- 흐름 확인용 개발 키: 퍼즐이 열려 있을 때 F9는 성공, F10은 실패로 끝낸다(`Assets/Scripts/VN/PuzzleDevKeys.cs`). 화면에 키 안내는 띄우지 않는다. 편집기와 개발 빌드에서만 켜지고, 씬에 놓지 않아도 스스로 뜬다. F1(털난 공의 확인용 점)과 F2(소리 설정)는 이미 쓰인다.
 - 퍼즐 번호마다 여는 씬 이름은 `PuzzleFlowSettings` 에셋(Create > BeforeJam > Puzzle Flow Settings)에서 바꾼다. 1번은 `HairyBallSandbox`(털난 공), 2번은 `HairyCatSandbox`(고양이 빗질, `Assets/Scenes/HairyCatSandbox.unity`), 3번은 `PuzzleStub`이다.
 - 퍼즐 씬은 EditorBuildSettings에 넣어야 열린다. 퍼즐 씬에는 제 카메라를 두고, EventSystem은 VNMain의 것을 쓴다.
 
