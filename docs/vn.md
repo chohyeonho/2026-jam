@@ -6,7 +6,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - `Assets/Scenes/VN/VNMain.unity`를 열고 Play를 누른다. `Start` 노드부터 대화가 저절로 시작한다.
 - 퍼즐 자리 씬은 `Assets/Scenes/VN/PuzzleStub.unity`다. 성공과 실패 단추로 퍼즐을 끝낸다.
-- 빌드 목록(File > Build Profiles의 Scene List, `ProjectSettings/EditorBuildSettings.asset`)에는 `VNMain`(0번), `PuzzleStub`, `HairyBallSandbox`, `VisualNovelAlice`가 있다. 이름으로 여는 씬은 이 목록에 없으면 열리지 않는다.
+- 빌드 목록(File > Build Profiles의 Scene List, `ProjectSettings/EditorBuildSettings.asset`)에는 `VNMain`(0번), `PuzzleStub`, `HairyBallSandbox`, `HairyCatSandbox`, `VisualNovelAlice`가 있다. 이름으로 여는 씬은 이 목록에 없으면 열리지 않는다.
 - 퍼즐 번호마다 여는 씬 이름은 `Assets/ScriptableObjects/Flow/PuzzleFlowSettings.asset`에 있고, VNMain의 Puzzle Command가 이 에셋을 쓴다.
 - 선택지 단추는 Yarn의 Option Item 프리팹을 Neo둥근모로 바꾼 변형 `Assets/Prefabs/VN/Option Item NeoDunggeunmo.prefab`에서 만들어진다.
 - 씬에는 Yarn Spinner의 Dialogue Runner, 대사 창(Line Presenter), 선택지(Options Presenter), `BeforeJam.Flow.PuzzleCommand`, `BeforeJam.VN.VisualNovelStage`가 놓인다.
@@ -22,6 +22,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - 대본에서 `<<puzzle 번호>>`를 쓴다. 번호는 1, 2, 3이다.
 - 퍼즐 씬이 VN 씬 위에 더해 열리고(Additive), 그동안 VN의 캔버스와 카메라는 꺼진다.
+- 퍼즐 씬에 켜진 AudioListener가 있으면 그것 하나만 남기고 VN 쪽(카메라와 DontDestroyOnLoad)의 켜진 리스너를 끈다. 퍼즐이 끝나면 끈 것만 다시 켠다. 퍼즐 씬에 리스너가 없으면 VN 쪽 것이 그대로 들린다.
 - 퍼즐이 끝나면 그 씬만 닫히고, 대화는 `<<puzzle>>` 다음 줄에서 잇는다.
 - 결과는 bool 변수 `$puzzle_cleared`에 들어간다. 노드 앞에서 `<<declare $puzzle_cleared = false>>`로 둔다.
 
@@ -38,7 +39,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - 퍼즐 쪽(털난 공, `Assets/Scenes/HairyBallSandbox.unity`)이 끝날 때 `BeforeJam.Flow.PuzzleFlow.Finish(true)`(성공) 또는 `PuzzleFlow.Finish(false)`(실패)를 한 줄 부르면 VN으로 돌아온다.
 - 지금 퍼즐 번호는 `PuzzleFlow.Number`에서 읽는다(Awake나 Start에서).
-- 퍼즐 번호마다 여는 씬 이름은 `PuzzleFlowSettings` 에셋(Create > BeforeJam > Puzzle Flow Settings)에서 바꾼다. 1번은 `HairyBallSandbox`(털난 공), 2와 3은 `PuzzleStub`이다.
+- 퍼즐 번호마다 여는 씬 이름은 `PuzzleFlowSettings` 에셋(Create > BeforeJam > Puzzle Flow Settings)에서 바꾼다. 1번은 `HairyBallSandbox`(털난 공), 2번은 `HairyCatSandbox`(고양이 빗질, `Assets/Scenes/HairyCatSandbox.unity`), 3번은 `PuzzleStub`이다.
 - 퍼즐 씬은 EditorBuildSettings에 넣어야 열린다. 퍼즐 씬에는 제 카메라를 두고, EventSystem은 VNMain의 것을 쓴다.
 
 ## 자기 폴더
