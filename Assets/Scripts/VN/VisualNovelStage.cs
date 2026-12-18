@@ -126,6 +126,8 @@ namespace BeforeJam.VN
                 portraitSeat = portraitHome;
             }
             ApplyPortrait(false);
+            // 초상 뒤 그림자와 대사 중 배경 낮추기(값은 VnBackdropSettings). 인물 그림을 자르는 칸을 만든 뒤에 붙여 그림자도 같이 잘린다.
+            gameObject.AddComponent<VnPortraitBackdrop>().Init(portrait, background);
 
             // 대사 창(Yarn의 LinePresenter)의 글에 문장 단위 줄바꿈을 붙인다. 대본의 글은 그대로다.
             foreach (LinePresenter presenter in FindObjectsByType<LinePresenter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
