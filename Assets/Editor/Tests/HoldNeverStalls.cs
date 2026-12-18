@@ -46,7 +46,8 @@ public class HoldNeverStalls
 
     static DialogueRunner Runner() { return UnityEngine.Object.FindFirstObjectByType<DialogueRunner>(); }
 
-    static VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<VisualNovelStage>(); }
+    // 이름이 같은 다른 VisualNovelStage(전역 이름공간)가 있어 StallWalk 처럼 전체 이름으로 쓴다.
+    static global::BeforeJam.VN.VisualNovelStage Stage() { return UnityEngine.Object.FindFirstObjectByType<global::BeforeJam.VN.VisualNovelStage>(); }
 
     static VnMainMenu ShownMenu()
     {
