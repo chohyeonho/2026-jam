@@ -127,6 +127,9 @@ namespace BeforeJam.VN
                     presenter.lineText.gameObject.AddComponent<DialogueSentenceWrap>();
             }
 
+            // 줄마다 화자 이름을 받아, 초상이 없는 화자(고양이)가 말하는 동안 초상을 내린다. 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
+            gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
+
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
             if (runner != null && runner.autoStart)
@@ -750,8 +753,25 @@ namespace BeforeJam.VN
             }
         }
 
+        // 초상 그림이 없는 화자. 이 화자가 말하는 동안에는 올라와 있는 초상(주인공이든 점장이든)을 내려 둔다.
+        const string NoPortraitSpeaker = "고양이";
+        bool speakerHidesPortrait;
+
+        /// <summary>
+        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받는다. 초상이 없는 화자면 초상을 감추고,
+        /// 다른 화자가 말하거나 다음 초상 명령이 오면 올라와 있던 인물이 다시 보인다. 올라온 인물의 차례는 그대로 둔다.
+        /// </summary>
+        public void OnSpeaker(string speaker)
+        {
+            bool hide = speaker == NoPortraitSpeaker;
+            if (hide == speakerHidesPortrait) return;
+            speakerHidesPortrait = hide;
+            ApplyPortrait();
+        }
+
         public void ShowPortrait(string who, string state)
         {
+            speakerHidesPortrait = false;
             int at = shownWho.IndexOf(who);
             if (state == "hide")
             {
@@ -781,8 +801,9 @@ namespace BeforeJam.VN
 
         void ApplyPortrait(bool animate = true)
         {
-            Sprite top = shownSprite.Count == 0 ? null : shownSprite[shownSprite.Count - 1];
-            string who = shownWho.Count == 0 ? null : shownWho[shownWho.Count - 1];
+            bool none = shownSprite.Count == 0 || speakerHidesPortrait;
+            Sprite top = none ? null : shownSprite[shownSprite.Count - 1];
+            string who = none ? null : shownWho[shownWho.Count - 1];
             Set(face, top);
             if (portrait == null) return;
 
