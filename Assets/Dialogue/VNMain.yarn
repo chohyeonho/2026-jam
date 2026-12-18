@@ -37,6 +37,7 @@ title: Floor1
 <<move floor1>>
 <<portrait 주인공 normal>>
 주인공: 털 뭉치가 굴러다니네.
+고양이: 냐앙. 털이 엉켜서 답답하다냥!
 <<portrait 주인공 hide>>
 점장: 빗질해서 정리해 줘.
 <<jump Floor1_Battle>>
@@ -79,6 +80,7 @@ title: Floor2
 <<move floor2>>
 <<portrait 주인공 normal>>
 주인공: 2층이다. 저건 고양이인가.
+고양이: 빗질은 살살 해 달라냥!
 <<portrait 주인공 hide>>
 점장: 부품이 빠지는 장난감이야. 하나씩 잡아서 빗겨.
 <<jump Floor2_Battle>>
