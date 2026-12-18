@@ -160,7 +160,7 @@ MonoBehaviour:
   - name: floor2
     sprite: {fileID: 21300000, guid: 8d1381d5445a48a41bd110ab5c5315ea, type: 3}
   - name: cat_portal_enter
-    sprite: {fileID: 21300000, guid: 9c41e7a2b65d4f08a3d17e5c20b84f69, type: 3}
+    sprite: {fileID: 21300000, guid: 4b7d2e91c0a84f36b5e8d1a7f3c6092e, type: 3}
   portraits:
   - name: "\uC8FC\uC778\uACF5 normal"
     sprite: {fileID: 21300000, guid: 4e4690203447431288a741280c762e3a, type: 3}
