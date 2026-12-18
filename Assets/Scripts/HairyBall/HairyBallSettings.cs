@@ -328,6 +328,10 @@ namespace BeforeJam.HairyBall
         public bool meteorEnabled = false;
         [Tooltip("떨어지는 주기(초). 처음 빗은 뒤 이 시간마다 하나가 날아오기 시작한다. 너무 느슨 20(한 판에 두세 번이라 있는 줄 모른다), 너무 빡빡 3(빗는 것보다 빨리 뭉쳐 끝낼 수 없다), 중간 8.")]
         [Min(0.5f)] public float meteorIntervalSeconds = 8f;
+        [Tooltip("숨은 완화: 미니게임에서 시간이 다 되어 질 때마다 별똥별 간격의 하한과 상한 둘 다에 곱하는 배수. 바탕 간격은 그대로 두고 그 위에 곱한다(MeteorEasing). 플레이어에게 알리지 않는다. 1이면 완화가 없다.")]
+        [Range(1f, 2f)] public float meteorEasingStep = 1.2f;
+        [Tooltip("숨은 완화를 몇 번 진 데까지 쌓는가. 이보다 더 지면 배수가 더 커지지 않는다. 3이면 최대 1.2^3 = 1.728배.")]
+        [Range(0, 10)] public int meteorEasingMaxLosses = 3;
         [Tooltip("화면 밖에서 닿을 자리까지 날아오는 시간(초). 어디 떨어질지 보이는 시간이다. 너무 느슨 3(느릿해 긴장이 없다), 너무 빡빡 0.2(어디 떨어지는지 못 본다), 중간 1.")]
         [Range(0.05f, 5f)] public float meteorFlightSeconds = 1f;
         [Tooltip("뭉치는 반지름(닿은 자리에서 잰 각거리, 라디안. 붓 반지름과 같은 단위). 너무 느슨 0.2(붓보다 작아 한 번 빗으면 사라진다), 너무 빡빡 1.2(공의 3분의 1이 한 번에 뭉친다), 중간 0.5.")]

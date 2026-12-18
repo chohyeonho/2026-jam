@@ -126,6 +126,8 @@ namespace BeforeJam.VN
         {
             // 처음부터 하면 이어하기의 저장을 지운다.
             VnContinue.Clear();
+            // 별똥별 숨은 완화의 진 횟수도 0으로 되돌린다. 이어하기에서는 그대로 둔다.
+            BeforeJam.HairyBall.MeteorEasing.Reset();
             Begin(runner != null ? runner.startNode : null);
         }
 
