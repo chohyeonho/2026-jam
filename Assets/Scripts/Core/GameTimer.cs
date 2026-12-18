@@ -1,38 +1,100 @@
+// 원본: villesepp/UnityGameJamTemplate Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs (MIT, Copyright (c) 2026 villesepp)
 using System;
 using UnityEngine;
 
-// 남은 시간을 세는 부품이다. 시작 시간은 Init으로 받는다(GameRules 에셋에서 온다).
-// 판이 진행 중일 때만 줄고, 바뀌면 Changed, 0이 되면 Finished로 알린다.
-// 참고: github.com/villesepp/UnityGameJamTemplate @16aa09c, Assets/_TopDownStarter/Scripts/Gameplay/GameTimer.cs:37-55의 동작을 읽고 새로 지었다.
+// 거꾸로 세는 시계. 판이 Playing일 때만 줄고, 0이 되면 Finished를 알리고 설정에 따라 게임 오버로 보낸다.
+// 원본과 다른 점: 시작 시간과 두 스위치를 CoreSettings 값 에셋에서 읽고,
+// 인스펙터에서 잇던 UnityEvent OnTimeChanged, OnTimerFinished를 C# event TimeChanged, Finished로 바꿨다(UI의 TimerDisplay가 구독).
 public class GameTimer : MonoBehaviour
 {
-    public float Remaining { get; private set; }
+    [Header("값 에셋")]
+    [Tooltip("시작 시간과 시계 스위치를 담은 값 에셋. TopDownBootstrap이 Init으로 넘겨 주면 그것을 쓴다.")]
+    [SerializeField] private CoreSettings settings;
 
-    public event Action<float> Changed;
+    // 남은 시간(초)
+    public event Action<float> TimeChanged;
     public event Action Finished;
 
-    GameSession session;
-    bool running;
+    private float currentTime;
+    private bool isRunning;
+    private bool hasFinished;
 
-    public void Init(float startTime, GameSession session)
+    public float CurrentTime => currentTime;
+    public bool IsRunning => isRunning;
+
+    public void Init(CoreSettings coreSettings)
     {
-        this.session = session;
-        Remaining = startTime;
-        running = true;
-        Changed?.Invoke(Remaining);
+        settings = coreSettings;
     }
 
-    void Update()
+    private void Awake()
     {
-        if (!running || session == null || !session.IsPlaying) return;
+        currentTime = settings.StartTime;
+    }
 
-        Remaining = Mathf.Max(0f, Remaining - Time.deltaTime);
-        Changed?.Invoke(Remaining);
+    private void Start()
+    {
+        TimeChanged?.Invoke(currentTime);
 
-        if (Remaining <= 0f)
+        if (settings.StartTimerAutomatically)
         {
-            running = false;
-            Finished?.Invoke();
+            StartTimer();
+        }
+    }
+
+    private void Update()
+    {
+        if (!isRunning)
+            return;
+
+        if (GameManager.Instance != null &&
+            GameManager.Instance.CurrentState != GameState.Playing)
+            return;
+
+        currentTime -= Time.deltaTime;
+        currentTime = Mathf.Max(currentTime, 0f);
+
+        TimeChanged?.Invoke(currentTime);
+
+        if (currentTime <= 0f && !hasFinished)
+        {
+            FinishTimer();
+        }
+    }
+
+    public void StartTimer()
+    {
+        if (hasFinished)
+            return;
+
+        isRunning = true;
+    }
+
+    public void StopTimer()
+    {
+        isRunning = false;
+    }
+
+    public void ResetTimer()
+    {
+        currentTime = settings.StartTime;
+        hasFinished = false;
+        isRunning = false;
+
+        TimeChanged?.Invoke(currentTime);
+    }
+
+    private void FinishTimer()
+    {
+        hasFinished = true;
+        isRunning = false;
+
+        Debug.Log("Timer finished.");
+        Finished?.Invoke();
+
+        if (settings.GameOverWhenTimeRunsOut && GameManager.Instance != null)
+        {
+            GameManager.Instance.GameOver();
         }
     }
 }

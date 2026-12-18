@@ -1,67 +1,84 @@
+// 원본: villesepp/UnityGameJamTemplate Assets/_TopDownStarter/Scripts/Gameplay/ChaserEnemy.cs (MIT, Copyright (c) 2026 villesepp)
 using UnityEngine;
 
-// 플레이어를 따라가고, 닿아 있는 동안 쿨다운마다 체력을 깎는 적이다.
-// 값은 EnemyStats 에셋, 쫓을 대상(플레이어의 Health)과 판 상태는 TopDownBootstrap이 Init으로 넘겨 준다.
-// 태그나 FindGameObjectWithTag로 대상을 찾지 않는다.
-// 참고: github.com/villesepp/UnityGameJamTemplate @16aa09c, Assets/_TopDownStarter/Scripts/Gameplay/ChaserEnemy.cs:61-75(따라가기)와
-// Scripts/Gameplay/DamageZone.cs:24-60(닿으면 바로, 그 뒤 쿨다운마다 피해)의 동작을 읽고 새로 지었다.
+// 태그로 찾은 대상(플레이어)을 향해 곧게 쫓는다. 판이 Playing일 때만 움직인다.
+// 원본과 다른 점: 속도와 멈춤 거리를 ChaserSettings 값 에셋에서 읽는다.
 [RequireComponent(typeof(Rigidbody2D))]
 public class ChaserEnemy : MonoBehaviour
 {
-    Rigidbody2D body;
-    EnemyStats stats;
-    Health target;
-    GameSession session;
-    bool touching;
-    float nextHitTime;
+    [Header("Target")]
+    [SerializeField] private Transform target;
+    [SerializeField] private string targetTag = "Player";
 
-    public void Init(EnemyStats stats, Health target, GameSession session)
+    [Header("값 에셋")]
+    [Tooltip("속도와 멈춤 거리를 담은 값 에셋. TopDownBootstrap이 Init으로 넘겨 주면 그것을 쓴다.")]
+    [SerializeField] private ChaserSettings settings;
+
+    private Rigidbody2D rb;
+
+    public void Init(ChaserSettings chaserSettings)
     {
-        this.stats = stats;
-        this.target = target;
-        this.session = session;
+        settings = chaserSettings;
     }
 
-    void Awake()
+    private void Awake()
     {
-        body = GetComponent<Rigidbody2D>();
+        rb = GetComponent<Rigidbody2D>();
     }
 
-    void FixedUpdate()
+    private void Start()
     {
-        if (stats == null || target == null || session == null || !session.IsPlaying)
+        if (target == null)
         {
-            body.linearVelocity = Vector2.zero;
+            GameObject targetObject = GameObject.FindGameObjectWithTag(targetTag);
+
+            if (targetObject != null)
+            {
+                target = targetObject.transform;
+            }
+            else
+            {
+                Debug.LogWarning($"{gameObject.name} could not find target with tag {targetTag}.");
+            }
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (!CanMove())
+        {
+            rb.linearVelocity = Vector2.zero;
             return;
         }
 
-        Vector2 toTarget = (Vector2)target.transform.position - body.position;
-        body.linearVelocity = toTarget.magnitude <= stats.StoppingDistance
-            ? Vector2.zero
-            : toTarget.normalized * stats.MoveSpeed;
+        MoveTowardTarget();
     }
 
-    void Update()
+    private bool CanMove()
     {
-        if (!touching || stats == null || session == null || !session.IsPlaying) return;
-        if (Time.time < nextHitTime) return;
+        if (target == null || settings == null)
+            return false;
 
-        target.Damage(stats.ContactDamage);
-        nextHitTime = Time.time + stats.DamageCooldown;
+        if (GameManager.Instance != null &&
+            GameManager.Instance.CurrentState != GameState.Playing)
+            return false;
+
+        return true;
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    private void MoveTowardTarget()
     {
-        if (IsTarget(other)) touching = true;
-    }
+        Vector2 currentPosition = rb.position;
+        Vector2 targetPosition = target.position;
 
-    void OnTriggerExit2D(Collider2D other)
-    {
-        if (IsTarget(other)) touching = false;
-    }
+        Vector2 direction = targetPosition - currentPosition;
 
-    bool IsTarget(Collider2D other)
-    {
-        return target != null && other.attachedRigidbody != null && other.attachedRigidbody.gameObject == target.gameObject;
+        if (direction.magnitude <= settings.StoppingDistance)
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        rb.linearVelocity = direction.normalized * settings.MoveSpeed;
     }
 }
