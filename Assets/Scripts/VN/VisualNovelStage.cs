@@ -250,6 +250,32 @@ namespace BeforeJam.VN
             dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
         }
 
+        // 대사 창 바탕 그림(DialoguePanel.png)의 둘레에 깔린 흐린 빛의 너비(그림의 픽셀, tools/gen_dialogue_box.py의 MARGIN).
+        // 그림의 칸은 보이는 짙은 바탕보다 이만큼씩 넓다.
+        const float DialoguePanelGlow = 12f;
+        // 인물 그림을 짙은 바탕의 위 끝보다 더 내려 바탕 뒤로 넣는 길이(캔버스 단위). 바탕의 위 테가 덮어 틈이 보이지 않는다.
+        const float PortraitTuck = 2f;
+        // 대사 창이 꺼진 뒤에도 마지막 자른 선을 그대로 두는 시간(초).
+        const float CutHoldSeconds = 0.2f;
+        float heldCut;
+        float cutHeldUntil;
+
+        // 대사 창 바탕 그림의 칸의 위 끝에서, 화면에 보이는 짙은 바탕 뒤로 조금 들어간 곳까지의 길이(맨 위 캔버스의 단위).
+        // 바탕 그림이 9-slice가 아니면(둘레 빛이 없는 그림) 0.
+        float DialogueBackgroundTopInset()
+        {
+            if (dialogueBackground == null) return 0f;
+            Image image = dialogueBackground.GetComponent<Image>();
+            if (image == null || image.sprite == null || image.type != Image.Type.Sliced || image.sprite.border.w <= 0f)
+                return 0f;
+            float perUnit = image.pixelsPerUnit * image.pixelsPerUnitMultiplier;
+            if (perUnit <= 0f) return 0f;
+            Canvas canvas = portrait.canvas;
+            float rootScale = canvas != null ? canvas.rootCanvas.transform.lossyScale.y : 1f;
+            float localScale = rootScale > 0f ? dialogueBackground.lossyScale.y / rootScale : 1f;
+            return (DialoguePanelGlow / perUnit) * localScale + PortraitTuck;
+        }
+
         // 대사 창의 높이는 대사가 한 줄인지 두 줄인지에 따라 바뀌므로, 자르는 선을 매 프레임 대사 창의 지금 위 끝에 맞춘다.
         // 대사 창이 떠 있지 않으면(선택지, 끝 화면 등) 자르지 않는다.
         // forceLayout이면 대사 창의 레이아웃을 그 자리에서 다시 셈한 뒤 잰다(글이 두 줄이 되어 커진 높이가 같은 프레임에 잡힌다).
@@ -276,10 +302,17 @@ namespace BeforeJam.VN
                     dialogueBackground = FindDialogueBackground();
                 // 이름표가 아니라 화면에 보이는 짙은 바탕 그림의 지금 위 끝에 맞춘다.
                 (dialogueBackground != null ? dialogueBackground : dialogueBox).GetWorldCorners(clipCorners);
-                float boxTop = root.InverseTransformPoint(clipCorners[1]).y;
+                float boxTop = root.InverseTransformPoint(clipCorners[1]).y - DialogueBackgroundTopInset();
                 portraitClipRect.GetWorldCorners(clipCorners);
                 float clipBottom = root.InverseTransformPoint(clipCorners[0]).y;
                 cut = Mathf.Max(0f, boxTop - clipBottom);
+                heldCut = cut;
+                cutHeldUntil = Time.unscaledTime + CutHoldSeconds;
+            }
+            else if (Time.unscaledTime < cutHeldUntil)
+            {
+                // 줄 사이에 대사 창이 잠깐 꺼진 동안은 마지막 자른 선을 그대로 둔다. 그 뒤에도 꺼져 있으면 다 보인다.
+                cut = heldCut;
             }
 
             Vector4 padding = portraitClip.padding;
