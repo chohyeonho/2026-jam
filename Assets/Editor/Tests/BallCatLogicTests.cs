@@ -89,17 +89,74 @@ public class BallCatLogicTests
     }
 
     [Test]
-    public void TailPop_StartsAtZero_Overshoots_EndsAtOne()
+    public void TailLength_IsProportionalToAchievement()
     {
-        Assert.AreEqual(0f, BallCatLogic.TailPop(0f), Tolerance);
-        Assert.AreEqual(0f, BallCatLogic.TailPop(-1f), Tolerance);
-        Assert.AreEqual(1f, BallCatLogic.TailPop(BallCatLogic.TailPopSeconds), Tolerance);
-        Assert.AreEqual(1f, BallCatLogic.TailPop(10f), Tolerance);
-        float peak = 0f;
-        for (int i = 0; i <= 100; i++)
-            peak = Mathf.Max(peak, BallCatLogic.TailPop(BallCatLogic.TailPopSeconds * i / 100f));
-        Assert.Greater(peak, 1.02f);
-        Assert.Less(peak, 1.25f);
+        foreach (BallCatLook look in Looks())
+        {
+            Assert.AreEqual(0f, BallCatLogic.TailLength(look, 0f), Tolerance);
+            Assert.AreEqual(look.tailLength * 0.5f, BallCatLogic.TailLength(look, 0.5f), Tolerance);
+            Assert.AreEqual(look.tailLength, BallCatLogic.TailLength(look, 1f), Tolerance);
+            // 범위 밖 달성도는 0과 1로 자른다.
+            Assert.AreEqual(0f, BallCatLogic.TailLength(look, -1f), Tolerance);
+            Assert.AreEqual(look.tailLength, BallCatLogic.TailLength(look, 2f), Tolerance);
+        }
+    }
+
+    [Test]
+    public void TailMesh_GrowsFromRoot_WithAchievement()
+    {
+        // 곧은 꼬리(말림 0)에서 끝 점까지의 거리가 길이 몫만큼 는다. 뿌리 고리는 원점 둘레에 그대로 있다.
+        BallCatLook look = BallCatLook.Default;
+        look.tailCurl = 0f;
+        int tip = BallCatLogic.TailVertexCount - 1;
+        float half = BallCatLogic.TailMesh(look, Vector3.back, 0.5f).vertices[tip].magnitude;
+        float full = BallCatLogic.TailMesh(look, Vector3.back, 1f).vertices[tip].magnitude;
+        Assert.Greater(half, look.tailLength * 0.5f - Tolerance);
+        Assert.Less(half, look.tailLength * 0.5f + look.tailRadius);
+        Assert.Greater(full, look.tailLength - Tolerance);
+        Assert.Greater(full, half + look.tailLength * 0.4f);
+        foreach (float grow in new[] { 0.05f, 0.5f, 1f })
+        {
+            BallCatMeshData data = BallCatLogic.TailMesh(look, Vector3.back, grow);
+            AssertMeshSound(data, BallCatLogic.TailVertexCount);
+            Vector3 rootCenter = Vector3.zero;
+            for (int i = 0; i < BallCatLogic.TailSides; i++) rootCenter += data.vertices[i];
+            Assert.Less((rootCenter / BallCatLogic.TailSides).magnitude, 0.001f);
+        }
+        // 굵기 몫은 0과 1 사이에서 줄지 않고, 다 자라면 1이다.
+        Assert.AreEqual(BallCatLogic.TailThinShare, BallCatLogic.TailThickness(0f), Tolerance);
+        Assert.AreEqual(1f, BallCatLogic.TailThickness(1f), Tolerance);
+        Assert.LessOrEqual(BallCatLogic.TailThickness(0.1f), BallCatLogic.TailThickness(0.2f));
+    }
+
+    [Test]
+    public void TailFollow_ApproachesTarget_WithoutOvershoot()
+    {
+        // 올라갈 때: 늘 가까워지고 목표를 넘지 않으며, 끝내 목표에 닿는다.
+        float value = 0f;
+        for (int i = 0; i < 600; i++)
+        {
+            float next = BallCatLogic.TailFollow(value, 1f, 1f / 60f);
+            Assert.GreaterOrEqual(next, value);
+            Assert.LessOrEqual(next, 1f);
+            value = next;
+        }
+        Assert.AreEqual(1f, value);
+        // 시간 상수만큼 지나면 차이가 약 37%로 준다.
+        Assert.AreEqual(1f - Mathf.Exp(-1f), BallCatLogic.TailFollow(0f, 1f, BallCatLogic.TailFollowSeconds), 0.001f);
+        // 내려갈 때(달성도가 줄면 꼬리가 다시 들어간다)도 목표 아래로 내려가지 않는다.
+        value = 1f;
+        for (int i = 0; i < 600; i++)
+        {
+            float next = BallCatLogic.TailFollow(value, 0.3f, 1f / 60f);
+            Assert.LessOrEqual(next, value);
+            Assert.GreaterOrEqual(next, 0.3f);
+            value = next;
+        }
+        Assert.AreEqual(0.3f, value);
+        // 한 프레임이 아주 길어도 넘지 않고, 시간이 흐르지 않으면 그대로다.
+        Assert.LessOrEqual(BallCatLogic.TailFollow(0f, 1f, 100f), 1f);
+        Assert.AreEqual(0.4f, BallCatLogic.TailFollow(0.4f, 1f, 0f), Tolerance);
     }
 
     [Test]
@@ -122,15 +179,16 @@ public class BallCatLogicTests
     }
 
     [Test]
-    public void TailScale_IsZeroAtStart_AndOneAfterClear()
+    public void Achievement_IsWhatHudShows()
     {
-        // 시작 때(끝 조건이 차기 전)는 꼬리가 없다.
-        Assert.AreEqual(0f, BallCatLogic.TailScale(false, 0f), Tolerance);
-        Assert.AreEqual(0f, BallCatLogic.TailScale(false, 10f), Tolerance);
-        // 끝 조건이 찬 순간에는 0에서 시작하고, 0.35초부터 꼬리가 다 나와 있다.
-        Assert.AreEqual(0f, BallCatLogic.TailScale(true, 0f), Tolerance);
-        Assert.AreEqual(1f, BallCatLogic.TailScale(true, BallCatLogic.TailPopSeconds), Tolerance);
-        Assert.AreEqual(1f, BallCatLogic.TailScale(true, 5f), Tolerance);
+        // 달성도는 진척을 0~1로 자른 값이고 정리가 끝나면 1이다. 화면 글은 같은 값을 퍼센트로 적는다.
+        Assert.AreEqual(0f, HairyBallGoal.AchievementOf(0f, false), Tolerance);
+        Assert.AreEqual(0.5f, HairyBallGoal.AchievementOf(0.5f, false), Tolerance);
+        Assert.AreEqual(1f, HairyBallGoal.AchievementOf(0.5f, true), Tolerance);
+        Assert.AreEqual(1f, HairyBallGoal.AchievementOf(3f, false), Tolerance);
+        Assert.AreEqual("꼬리 0%", ZeroHud.FormatGoal(0f, false));
+        Assert.AreEqual("꼬리 50%", ZeroHud.FormatGoal(0.5f, false));
+        Assert.AreEqual("꼬리 100%\n정리 끝", ZeroHud.FormatGoal(1f, true));
     }
 
     [Test]
