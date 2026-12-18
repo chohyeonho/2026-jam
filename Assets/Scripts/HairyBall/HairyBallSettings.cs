@@ -127,6 +127,16 @@ namespace BeforeJam.HairyBall
         public bool warpHealthEnabled = true;
         [Tooltip("시간 제한(초). 처음 공을 빗은 순간부터 흐르고, 다 되면 게임오버다. 정리가 끝나면 멈춘다. 화면 오른쪽 위 '시간' 막대가 이 시간에 걸쳐 고르게 줄어든다.")]
         [Min(1f)] public float timeLimitSeconds = 60f;
+        [Tooltip("남은 시간이 이 초 이하가 되면 '시간' 막대가 붉게 물들었다 돌아오기를 되풀이하며 서두르라고 알린다. 0이면 알리지 않는다.")]
+        [Min(0f)] public float timeWarnSeconds = 10f;
+        [Tooltip("알리는 동안 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnBlinkHz = 1f;
+        [Tooltip("남은 시간이 이 초 이하면 더 빠르게 깜빡인다(timeWarnFastBlinkHz).")]
+        [Min(0f)] public float timeWarnFastSeconds = 3f;
+        [Tooltip("막바지에 초당 깜빡이는 횟수.")]
+        [Min(0.1f)] public float timeWarnFastBlinkHz = 2f;
+        [Tooltip("가장 붉을 때 막대가 커지는 몫(0.1이면 1.1배). 색과 함께 부드럽게 오간다. 0이면 크기는 그대로다.")]
+        [Range(0f, 0.5f)] public float timeWarnPulse = 0f;
         [Tooltip("이제 쓰지 않는다(체력은 시간 제한 timeLimitSeconds로 바뀌었다). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("이제 쓰지 않는다(일그러짐은 더는 아무것도 깎지 않는다). 에셋에 값이 남아 있어 칸만 둔다.")]
