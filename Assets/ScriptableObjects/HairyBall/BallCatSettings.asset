@@ -32,6 +32,7 @@ MonoBehaviour:
   backdropStrength: 1
   backdropAnchor: {x: 0.5, y: 0.5}
   backdropDistance: 20
+  backdropTintMax: 0.5
   standUpLength: 0.4
   swirlRadiusDegrees: 7
   swirlWidthScale: 1.3
