@@ -70,6 +70,8 @@ namespace BeforeJam.HairyBall
         [Header("붓 (구 반지름 1 기준, 각거리 라디안)")]
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
+        [Tooltip("빗는 동안(왼쪽 단추로 공 위를 끄는 동안) 고양이 얼굴의 눈이 나른한 꼴이 되고, 빗기를 멈춘 뒤 이 시간(초)이 지나면 평소 눈으로 돌아온다. 0이면 멈추자마자 돌아온다. 너무 느슨 1.5(뗀 뒤에도 한참 나른해 굳어 보인다), 너무 빡빡 0(끌다 잠깐 공 밖으로 나가도 눈이 깜박인다), 중간 0.3.")]
+        [Range(0f, 3f)] public float combFaceHoldSeconds = 0.3f;
 
         [Header("빗질이 둘레 털을 미는 것")]
         [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다.")]
