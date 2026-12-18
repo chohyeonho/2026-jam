@@ -7,12 +7,35 @@ namespace BeforeJam.HairyBall
     [CreateAssetMenu(fileName = "HairyBallSettings", menuName = "BeforeJam/Hairy Ball Settings")]
     public class HairyBallSettings : ScriptableObject
     {
-        [Header("털")]
-        [Tooltip("털 수. 너무 느슨 1000(털 사이로 몸통이 비어 보인다), 너무 빡빡 4000(털끼리 뭉쳐 털결이 안 보이고 다시 셈이 무겁다), 중간 2000.")]
-        [Min(1)] public int hairCount = 2000;
-        [Min(0f)] public float hairLength = 0.12f;
-        [Tooltip("털 리본 너비(구 반지름 1 기준). 픽셀화 격자 한 칸보다 굵어야 보인다(정면 카메라 거리 4, FOV 40도에서 0.025는 144칸에 0.9칸, 320칸에 2칸쯤). 너무 느슨 0.01(144칸에서 0.37칸이라 안 보인다), 너무 빡빡 0.05(털이 겹쳐 덩어리로 보인다), 중간 0.025.")]
-        [Min(0f)] public float hairWidth = 0.025f;
+        [Header("털 (털결 다발 층)")]
+        [Tooltip("털 다발 수. 다발 하나는 가닥 몇 개가 한 뿌리에서 벡터장 쪽으로 눕는 작은 곡선 묶음이다. 너무 느슨 900(다발 사이로 몸이 비어 보인다), 너무 빡빡 3000(다발끼리 덮여 털결이 안 보이고 다시 셈이 무겁다), 중간 1500.")]
+        [Min(1)] public int hairCount = 1500;
+        [Tooltip("다발 하나의 가닥 수. 너무 느슨 2(다발이 막대 두 개로 보인다), 너무 빡빡 7(가닥이 뭉쳐 넓적한 판), 중간 4.")]
+        [Range(1, 8)] public int strandsPerBundle = 4;
+        [Tooltip("가닥 기본 길이(구 반지름 1 기준). 144칸 격자에서 0.16은 4~5칸이다. 너무 느슨 0.1(다발 사이로 몸이 비어 보인다), 너무 빡빡 0.26(털이 겹겹이 덮여 털결이 안 읽힌다), 중간 0.16.")]
+        [Min(0f)] public float hairLength = 0.16f;
+        [Tooltip("가닥 뿌리 너비(구 반지름 1 기준). 끝으로 갈수록 가늘어진다. 정면 카메라 거리 4, FOV 40도에서 144칸 격자 한 칸은 약 0.036이고 다발 전체 너비(가닥 사이 x (가닥 수-1) + 이 값)가 약 3칸이다. 너무 느슨 0.012(가닥이 끊겨 보인다), 너무 빡빡 0.04(가닥끼리 붙어 막대), 중간 0.022.")]
+        [Min(0f)] public float hairWidth = 0.022f;
+        [Tooltip("다발 안 가닥 사이 간격(구 반지름 1 기준). 너무 느슨 0.045(가닥이 흩어져 다발로 안 보인다), 너무 빡빡 0.012(가닥이 한 막대로 붙는다), 중간 0.026.")]
+        [Min(0f)] public float bundleSpread = 0.026f;
+        [Tooltip("가닥 끝이 옆으로 휘는 몫(가닥 길이에 대한 비율). 다발이 같은 쪽으로 휘어 털결이 곡선으로 흐른다. 너무 느슨 0(곧은 막대), 너무 빡빡 0.8(갈고리처럼 말린다), 중간 0.3.")]
+        [Range(0f, 1f)] public float strandCurl = 0.3f;
+
+        [Header("솟는 털 (털이 뾰족하게 솟는 지점의 긴 가닥 층)")]
+        [Tooltip("지수가 0이 아닌 영점마다 한 점에서 솟는 어두운(#301F32) 긴 가닥 수. 너무 느슨 3(한두 가닥 삐친 털로 보인다), 너무 빡빡 10(검은 덤불), 중간 6.")]
+        [Range(0, 12)] public int spikeStrandCount = 6;
+        [Tooltip("솟는 가닥 길이 배율(가닥 기본 길이에 곱한다). 너무 느슨 1.8(둘레 털에 묻힌다), 너무 빡빡 4(안테나처럼 공 밖으로 길게 나간다), 중간 2.75.")]
+        [Min(1f)] public float spikeLengthScale = 2.75f;
+        [Tooltip("솟는 가닥이 바깥쪽 축에서 벌어지는 몫. 너무 느슨 0.9(부채처럼 누워 솟아 보이지 않는다), 너무 빡빡 0.12(가닥이 겹쳐 바늘 하나), 중간 0.45.")]
+        [Range(0f, 1.5f)] public float spikeFan = 0.45f;
+        [Tooltip("솟는 가닥 뿌리 너비(구 반지름 1 기준). 너무 느슨 0.018(144칸에서 반 칸이라 끊긴다), 너무 빡빡 0.06(검은 판), 중간 0.035(약 한 칸).")]
+        [Min(0f)] public float spikeWidth = 0.035f;
+
+        [Header("털 모습 재질")]
+        [Tooltip("공 몸(Body)에 실행 때 입히는 바탕 털 재질(빛 띠 다섯 색과 작은 점, 짧은 획). 비우면 장면의 재질을 그대로 둔다.")]
+        public Material bodyMaterial;
+        [Tooltip("털 가닥 재질(정점 값으로 빛 띠를 고른다). 비우면 HairRenderer의 hairMaterial을 쓴다.")]
+        public Material furMaterial;
 
         [Header("털이 뾰족하게 솟는 지점")]
         [Tooltip("벡터 길이(평균 길이에 대한 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 일어선다. 0이면 눕기만 한다. 너무 느슨 0.8(털이 뾰족하게 솟는 지점에서 먼 털까지 서서 공이 뻣뻣해 보인다), 너무 빡빡 0.15(그 지점 바로 위 털만 서서 거의 안 보인다), 중간 0.4.")]
