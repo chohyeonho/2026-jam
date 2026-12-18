@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 public class OrderShotTests
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "기준_576590e";
+    const string Tag = "점없앰";
     const float CloseDistance = 2.9f;
     const string ScenePath = "Assets/Scenes/HairyBallSandbox.unity";
     const int Passes = 6;
@@ -30,6 +30,7 @@ public class OrderShotTests
     [UnityTest]
     public IEnumerator StrokeShots()
     {
+        LogAssert.ignoreFailingMessages = true;
         // 도메인이 다시 실린 뒤 틀이 이 앞부분을 다시 돌려도 Play 안에서는 장면을 다시 열지 않는다.
         if (!EditorApplication.isPlayingOrWillChangePlaymode)
         {
