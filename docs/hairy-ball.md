@@ -29,6 +29,7 @@
 
 - 레퍼런스 영상처럼 정면 고정 시점이다. 1920x1080에서 공 몸통이 화면 너비의 약 41%, 털까지 약 42%다.
 - 배경은 카메라 단색 #101325이고 스카이박스는 없다. 주변광은 낮은 남색 단색이라 오른쪽 아래가 어둡다. 빛은 왼쪽 위 앞에서 온다.
+- 방 그림 배경: `HairyBallBootstrap`이 `BallBackdrop`(판 하나, 'Ball Backdrop')을 실행 때 만든다. 그림은 `Assets/Art/HairyBallBackdrop/hairy_ball_room.jpg`, 재질은 같은 폴더의 `HairyBallBackdrop.mat`(셰이더 `BeforeJam/HairyBall/Backdrop`, 그림 칸 `_MainTex`)이다. 판은 카메라 앞 `backdropDistance`(20)에 카메라를 마주 보고 놓여 화면을 가득 덮고(그림 비율을 지켜 넘치는 쪽을 자른다. 1920x1080에서는 위아래가 15%쯤씩 잘린다), 공의 자식이 아니라 공을 돌려도 고정이다. 깊이를 쓰지 않고 가장 먼저 그려 공과 바닥 줄이 그 위에 온다. 셰이더는 그림의 밝기만 읽어 어두운 곳을 `backdropDarkColor`(101325), 밝은 곳을 `backdropLightColor`(2A3350)로 옮기고, 가는 선은 `backdropLineSpread`(텍스처 3칸)만큼 굵혀 픽셀 처리 뒤에도 한 칸 남짓으로 남긴다. 값 에셋의 `backdropEnabled`를 끄면 예전의 단색 배경이다.
 - 바닥: `BallStageFloor`(뿌리 Stage Floor)가 공 아래 가는 수평선과 납작한 타원 그림자(검정, 알파 0.4)를 실행 때 그린다. 공의 자식이 아니라 공을 돌려도 그림자는 돌지 않는다.
 - 픽셀감: Main Camera의 `RasterRendererSwitch`가 시작할 때 픽셀 렌더러(공용 RasterPixel, 가로 144칸)를 켠다. 숫자 키 전환은 끈다. 화면 뒤처리라 마우스 좌표(ScreenPointToRay)는 바뀌지 않는다.
 - 휠: 가까이, 멀리

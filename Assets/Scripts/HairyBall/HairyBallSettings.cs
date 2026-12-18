@@ -39,6 +39,26 @@ namespace BeforeJam.HairyBall
         [Tooltip("털 가닥 재질(정점 값으로 빛 띠를 고른다). 비우면 HairRenderer의 hairMaterial을 쓴다.")]
         public Material furMaterial;
 
+        [Header("배경 (방 그림)")]
+        [Tooltip("방 그림 배경을 켠다. 끄면 카메라 단색 배경만 보인다.")]
+        public bool backdropEnabled = true;
+        [Tooltip("배경으로 까는 방 그림. 밝기만 쓰고 색은 아래 두 색으로 옮긴다. 비우면 배경 판을 만들지 않는다.")]
+        public Texture2D backdropTexture;
+        [Tooltip("배경 판의 재질(그림 한 장을 _MainTex 칸으로 읽는다). 실행 때 복사해 쓴다. 비우면 BeforeJam/HairyBall/Backdrop 셰이더를 찾아 쓴다.")]
+        public Material backdropMaterial;
+        [Tooltip("그림의 어두운 곳(검은 바탕과 선)이 옮겨 갈 색. 카메라 배경색 101325와 같게 두면 방 밖이 배경에 녹는다.")]
+        public Color backdropDarkColor = new Color(0.063f, 0.075f, 0.145f, 1f);
+        [Tooltip("그림의 밝은 곳(흰 바닥)이 옮겨 갈 색. 1A2035보다 조금 밝은 남색 2A3350. 너무 느슨 1A2035(바닥과 선이 거의 안 갈린다), 너무 빡빡 4A5580(바닥이 밝아 공의 어두운 쪽과 털이 묻힌다), 중간 2A3350.")]
+        public Color backdropLightColor = new Color(0.165f, 0.2f, 0.314f, 1f);
+        [Tooltip("밝은 곳이 밝은 색까지 가는 몫 0~1. 0이면 그림이 안 보이고 1이면 흰 곳이 밝은 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
+        [Range(0f, 1f)] public float backdropStrength = 1f;
+        [Tooltip("그림의 가는 선을 굵히는 거리(텍스처 칸). 가로 240칸 픽셀 처리에서 한 칸은 텍스처 8.5칸쯤이고 선은 3.5칸쯤이라 그대로면 끊긴다. 너무 느슨 0(선이 끊긴다), 너무 빡빡 6(선이 띠가 되고 가구가 뭉개진다), 중간 3(선이 한 칸 남짓).")]
+        [Range(0f, 6f)] public float backdropLineSpread = 3f;
+        [Tooltip("화면보다 넘쳐 잘리는 그림에서 어디를 보일지(0~1). 가로 0 왼쪽 ~ 1 오른쪽, 세로 0 아래 ~ 1 위. (0.5, 0.5)는 한가운데다. 1920x1080에서는 그림의 위아래가 15%쯤씩 잘린다.")]
+        public Vector2 backdropAnchor = new Vector2(0.5f, 0.5f);
+        [Tooltip("배경 판이 카메라에서 떨어진 거리. 공과 바닥 줄보다 멀어야 한다. 카메라의 먼 절단면의 0.9배를 넘지 않게 잘린다.")]
+        [Min(0.1f)] public float backdropDistance = 20f;
+
         [Header("털이 뾰족하게 솟는 지점")]
         [Tooltip("벡터 길이(평균 길이에 대한 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 일어선다. 0이면 눕기만 한다. 너무 느슨 0.8(털이 뾰족하게 솟는 지점에서 먼 털까지 서서 공이 뻣뻣해 보인다), 너무 빡빡 0.15(그 지점 바로 위 털만 서서 거의 안 보인다), 중간 0.4.")]
         [Range(0f, 2f)] public float standUpLength = 0.4f;

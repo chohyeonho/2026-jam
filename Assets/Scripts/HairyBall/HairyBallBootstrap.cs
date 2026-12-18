@@ -18,7 +18,10 @@ namespace BeforeJam.HairyBall
         [SerializeField] SphereCollider sphereCollider;
         [SerializeField] Camera viewCamera;
 
+        BallBackdrop backdrop;
+
         public SphereField Field => field;
+        public BallBackdrop Backdrop => backdrop;
         public ZeroFinder ZeroFinder => zeroFinder;
         public HairyBallGoal Goal => goal;
         /// <summary>공간의 왜곡 정도 층. Build 뒤에 있다.</summary>
@@ -48,6 +51,13 @@ namespace BeforeJam.HairyBall
             {
                 Debug.LogError("HairyBallBootstrap: SphereField를 찾지 못했다.", this);
                 return;
+            }
+
+            // 방 그림 배경 판. 공의 자식이 아니라 공을 돌려도 화면에 고정되어 있다. 한 번만 만든다.
+            if (backdrop == null)
+            {
+                Camera backdropCamera = viewCamera != null ? viewCamera : Camera.main;
+                backdrop = BallBackdrop.Create(settings, backdropCamera, gameObject.scene);
             }
 
             field.Init(settings);
