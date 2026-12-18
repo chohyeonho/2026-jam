@@ -322,6 +322,7 @@ namespace BeforeJam.VN
             bool fitHeight = FitsHeight(sprite.name);
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
+            ShowSideCovers(fitHeight);
             CurrentBackground = name;
         }
 
@@ -349,6 +350,49 @@ namespace BeforeJam.VN
                 backdrop.transform.SetSiblingIndex(background.transform.GetSiblingIndex());
             }
             backdrop.enabled = show;
+        }
+
+        // 고양이 차원문 그림은 화면을 찍은 그림이라 파일 안 좌우에 어두운 띠와 단추가 들어 있다.
+        // 그림 너비에 대한 비율로, 이 두 값 사이(가운데 크림색 바탕)만 보이게 하고 그 밖은 어두운 바탕색 판으로 덮는다.
+        public const float PortalVisibleLeft = 0.293f;
+        public const float PortalVisibleRight = 0.707f;
+        // 덮는 판이 그림 밖으로 뻗는 길이(그림 너비의 배수). 넓은 화면에서도 화면 끝까지 덮게 넉넉히 둔다.
+        const float SideCoverReach = 10f;
+        Image leftCover;
+        Image rightCover;
+
+        /// <summary>
+        /// 배경 그림 칸 안에서 옆을 덮는 판의 가로 앵커(x가 왼쪽 끝, y가 오른쪽 끝. 그림 너비에 대한 비율)를 돌려준다.
+        /// 왼쪽 판은 그림 밖 왼쪽에서 visibleLeft까지, 오른쪽 판은 visibleRight에서 그림 밖 오른쪽까지다.
+        /// </summary>
+        public static Vector2 SideCoverAnchors(bool leftSide, float visibleLeft, float visibleRight, float reach)
+        {
+            return leftSide ? new Vector2(-reach, visibleLeft) : new Vector2(visibleRight, 1f + reach);
+        }
+
+        // 판을 배경 그림 칸의 자식으로 두어, 그림 칸의 크기가 바뀌어도 비율대로 따라오게 한다.
+        void ShowSideCovers(bool show)
+        {
+            if (leftCover == null)
+            {
+                if (!show) return;
+                leftCover = AddSideCover("Background Left Cover", true);
+                rightCover = AddSideCover("Background Right Cover", false);
+            }
+            leftCover.enabled = show;
+            rightCover.enabled = show;
+        }
+
+        Image AddSideCover(string name, bool leftSide)
+        {
+            Image cover = AddFullScreen<Image>(background.transform, name);
+            Vector2 x = SideCoverAnchors(leftSide, PortalVisibleLeft, PortalVisibleRight, SideCoverReach);
+            RectTransform rect = cover.rectTransform;
+            rect.anchorMin = new Vector2(x.x, 0f);
+            rect.anchorMax = new Vector2(x.y, 1f);
+            cover.color = BackdropColor;
+            cover.raycastTarget = false;
+            return cover;
         }
 
         static void CoverScreen(Image image, Sprite sprite, bool fitHeight)
