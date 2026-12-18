@@ -153,7 +153,11 @@ public class FlowCheckShots
             yield return Wait(0.4);
             if (done()) { ok = true; break; }
             string now = LineText();
-            if (now != last) { last = now; lines++; }
+            if (now != last)
+            {
+                last = now; lines++;
+                Append("   line [" + CurrentNode() + "] bg=" + (Stage() != null ? Stage().CurrentBackground : "") + " | " + now);
+            }
             Next();
         }
         Append(label + ": reached=" + ok + " line changes=" + lines + " last line=" + last + " node=" + CurrentNode()
@@ -244,7 +248,7 @@ public class FlowCheckShots
 
     static bool RibbonOptionsShown()
     {
-        return CurrentNode() == "RibbonChoice" && OptionTexts().Contains("풀어 주지");
+        return CurrentNode() == "Floor1_Ribbon" && OptionTexts().Contains("내 담당이 아니야");
     }
 
     [UnityTest]
@@ -299,7 +303,7 @@ public class FlowCheckShots
         yield return Shot("리본_선택지.png");
 
         // 5. path one: release
-        Want = "풀어 준다";
+        Want = "풀어 줄게";
         Next();
         yield return AdvanceUntil(() => LineText().Contains("출근 안 해도") || GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the last line");
         yield return Wait(1);
@@ -330,7 +334,7 @@ public class FlowCheckShots
             Append("6 node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : ""));
 
             // 7. path two: do not release, the old Ending node to its end screen
-            Want = "풀어 주지";
+            Want = "내 담당이 아니야";
             yield return AdvanceUntil(RibbonOptionsShown, 60, "7 lines to the ribbon options again");
             yield return Wait(1);
             Append("7 ribbon options again: node=" + CurrentNode() + " options=" + OptionTexts());
