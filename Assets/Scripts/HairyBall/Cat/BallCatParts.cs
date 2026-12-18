@@ -1,5 +1,5 @@
 // 털난 공(Ball)에 귀 둘과 꼬리를 붙여 공 모양 고양이로 만든다. 모양은 BallCatLogic이 세고, 여기서는 공의 자식 'Cat Ears'와 'Cat Tail'에 메시를 얹는다.
-// 자식이라 공을 돌리면 같이 돈다. 재질은 몸(Body)의 것을 그대로 쓴다. 꼬리는 처음에 배율 0으로 숨어 있다가 정리가 끝나면(HairyBallGoal.Cleared) 꼬리 방향에서 뿅 하고 나온다.
+// 자식이라 공을 돌리면 같이 돈다. 재질은 몸(Body)의 것을 그대로 쓴다. 꼬리는 처음에 없다가 달성도(HairyBallGoal.Achievement)만큼 꼬리 자리에서 밖으로 자라고, 달성도가 줄면 다시 들어간다.
 // 씬 파일은 고치지 않는다. BallCatBootstrap이 이름이 'BallCat'으로 시작하는 씬에서 털난 공을 찾아 붙인다.
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -26,25 +26,26 @@ namespace BeforeJam.HairyBall
         bool built;
         bool hasBaseScale;
         Vector3 baseScale = Vector3.one;
-        bool tailShown;
         bool tailForced;
-        float popStart;
+        float shown; // 보이는 길이 몫 0~1
+        float drawn = -1f; // 메시에 지금 그려진 길이 몫
+        Vector3 tailDirection = Vector3.back;
 
         /// <summary>귀 오브젝트. 아직 만들지 않았으면 null.</summary>
         public GameObject Ears => ears;
         /// <summary>꼬리 오브젝트. 아직 만들지 않았으면 null.</summary>
         public GameObject Tail => tail;
-        /// <summary>꼬리가 나왔는지(나오는 중도 포함).</summary>
-        public bool IsTailShown => tailShown;
-        /// <summary>지금 꼬리의 배율. 숨었으면 0, 다 나왔으면 1.</summary>
-        public float TailScale => tail != null ? tail.transform.localScale.x : 0f;
+        /// <summary>꼬리가 조금이라도 나왔는지.</summary>
+        public bool IsTailShown => shown > 0f;
+        /// <summary>지금 보이는 꼬리 길이 몫. 없으면 0, 다 자랐으면 1.</summary>
+        public float TailScale => tail != null ? shown : 0f;
 
         void Start()
         {
             if (!built) Rebuild();
         }
 
-        /// <summary>look대로 귀와 꼬리를 다시 만든다. 꼬리가 이미 나와 있었으면 나온 채로 둔다.</summary>
+        /// <summary>look대로 귀와 꼬리를 다시 만든다. 꼬리는 지금 보이는 길이 그대로 둔다.</summary>
         public void Rebuild()
         {
             if (look == null) look = BallCatLook.Default;
@@ -60,7 +61,7 @@ namespace BeforeJam.HairyBall
             transform.localScale = scaleBall ? baseScale * Mathf.Max(look.bodyScale, 0.01f) : baseScale;
 
             Material material = BodyMaterial();
-            Vector3 tailDirection = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
+            tailDirection = goal != null ? goal.TailDirection : HairyBallGoal.TailOf(null);
 
             if (look.ears) // 귀를 끈 본보기(1층 털난 공)는 꼬리만 둔다
             {
@@ -68,62 +69,54 @@ namespace BeforeJam.HairyBall
                 ears = MakePart(EarsName, earsMesh, material);
             }
 
-            tailMesh = ToMesh(BallCatLogic.TailMesh(look, tailDirection), "BallCatTail");
+            tailMesh = ToMesh(BallCatLogic.TailMesh(look, tailDirection, shown), "BallCatTail");
+            tailMesh.MarkDynamic();
             tail = MakePart(TailName, tailMesh, material);
             tail.transform.localPosition = BallCatLogic.TailRoot(tailDirection);
-            SetTailScale(tailShown ? 1f : 0f);
-            if (tailShown) popStart = Time.time - BallCatLogic.TailPopSeconds;
+            drawn = -1f;
+            DrawTail(shown);
             built = true;
         }
 
-        /// <summary>확인용: 정리가 끝나지 않아도 꼬리를 지금 뿅 하고 내보낸다.</summary>
+        /// <summary>확인용: 달성도와 상관없이 꼬리를 끝까지 자라게 한다.</summary>
         public void ShowTailForCheck()
         {
             if (!built) Rebuild();
             tailForced = true;
-            StartPop();
         }
 
         void Update()
         {
             if (!built) return;
             if (goal == null) FindGoal(false);
-            if (goal != null)
-            {
-                if (goal.IsCleared && !tailShown) StartPop(); // Cleared를 놓쳤어도(늦게 붙었어도) 나온다
-                else if (!goal.IsCleared && tailShown && !tailForced) HideTail(); // 목표가 다시 시작됐다
-            }
-            if (tailShown && tail != null) SetTailScale(BallCatLogic.TailPop(Time.time - popStart));
+            // 보이는 길이: 목표가 있으면 목표가 달성도를 따라가게 한 값(HairyBallGoal.TailShown)을 그대로 읽고, 확인용으로 켰으면 여기서 1로 따라간다.
+            if (tailForced) shown = BallCatLogic.TailFollow(shown, 1f, Time.deltaTime);
+            else shown = goal != null ? goal.TailShown : 0f;
+            if (tail != null && !Mathf.Approximately(shown, drawn)) DrawTail(shown);
         }
 
-        void OnCleared() => StartPop();
-
-        void StartPop()
+        // 꼬리 메시를 길이 몫 grow로 다시 그린다. 0이면 그리지 않는다.
+        void DrawTail(float grow)
         {
-            if (tailShown) return;
-            tailShown = true;
-            popStart = Time.time;
-            // 몸 재질이 붙인 뒤에 바뀌었을 수 있으니(HairRenderer가 실행 때 입힌다) 나오는 순간 다시 맞춘다.
-            var tailRenderer = tail != null ? tail.GetComponent<MeshRenderer>() : null;
-            Material material = BodyMaterial();
-            if (tailRenderer != null && material != null) tailRenderer.sharedMaterial = material;
-        }
-
-        void HideTail()
-        {
-            tailShown = false;
-            SetTailScale(0f);
-        }
-
-        void SetTailScale(float scale)
-        {
-            if (tail == null) return;
-            tail.transform.localScale = Vector3.one * scale;
+            if (tail == null || tailMesh == null) return;
             var tailRenderer = tail.GetComponent<MeshRenderer>();
-            if (tailRenderer != null) tailRenderer.enabled = scale > 0f;
+            bool wasVisible = drawn > 0f;
+            drawn = grow;
+            if (tailRenderer != null) tailRenderer.enabled = grow > 0f;
+            if (grow <= 0f) return;
+            if (!wasVisible && tailRenderer != null)
+            {
+                // 몸 재질이 붙인 뒤에 바뀌었을 수 있으니(HairRenderer가 실행 때 입힌다) 나오는 순간 다시 맞춘다.
+                Material material = BodyMaterial();
+                if (material != null) tailRenderer.sharedMaterial = material;
+            }
+            BallCatMeshData data = BallCatLogic.TailMesh(look, tailDirection, grow);
+            tailMesh.vertices = data.vertices;
+            tailMesh.normals = data.normals;
+            tailMesh.RecalculateBounds();
         }
 
-        // 목표는 공에 붙어 있다. 없으면 씬에서 찾는다. 처음 찾으면 Cleared를 듣고, 꼬리 방향이 정해졌으니 다시 만든다.
+        // 목표는 공에 붙어 있다. 없으면 씬에서 찾는다. 처음 찾으면 꼬리 방향이 정해졌으니 다시 만든다.
         void FindGoal(bool fromRebuild)
         {
             if (goal != null) return;
@@ -133,8 +126,6 @@ namespace BeforeJam.HairyBall
             if (found == null) found = FindFirstObjectByType<HairyBallGoal>();
             if (found == null) return;
             goal = found;
-            goal.Cleared -= OnCleared;
-            goal.Cleared += OnCleared;
             if (!fromRebuild) Rebuild();
         }
 
@@ -201,7 +192,6 @@ namespace BeforeJam.HairyBall
 
         void OnDestroy()
         {
-            if (goal != null) goal.Cleared -= OnCleared;
             Drop(earsMesh);
             Drop(tailMesh);
         }

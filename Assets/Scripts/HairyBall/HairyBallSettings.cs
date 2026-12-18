@@ -22,20 +22,42 @@ namespace BeforeJam.HairyBall
         [Range(0f, 1f)] public float strandCurl = 0.3f;
 
         [Header("솟는 털 (털이 뾰족하게 솟는 지점의 긴 가닥 층)")]
-        [Tooltip("지수가 0이 아닌 영점마다 한 점에서 솟는 어두운(#301F32) 긴 가닥 수. 너무 느슨 3(한두 가닥 삐친 털로 보인다), 너무 빡빡 10(검은 덤불), 중간 6.")]
+        [Tooltip("지수가 0이 아닌 영점마다 한 점에서 솟는, 둘레 털보다 길고 어두운(#301F32) 가닥 수. 너무 느슨 3(한두 가닥 삐친 털로 보인다), 너무 빡빡 10(검은 덤불), 중간 6.")]
         [Range(0, 12)] public int spikeStrandCount = 6;
-        [Tooltip("솟는 가닥 길이 배율(가닥 기본 길이에 곱한다). 너무 느슨 1.8(둘레 털에 묻힌다), 너무 빡빡 4(안테나처럼 공 밖으로 길게 나간다), 중간 2.75.")]
-        [Min(1f)] public float spikeLengthScale = 2.75f;
+        [Tooltip("솟는 가닥 길이 배율(가닥 기본 길이에 곱한다). 솟는 털은 둘레 털보다 길다. 곱한 길이는 0.13(HairSpikeLogic.MaxLength)을 넘지 않고, 가닥 기본 길이의 1.25배보다 짧아지지도 않는다. 너무 느슨 1.2(둘레 털에 묻힌다), 너무 빡빡 3(한도에 걸려 더 길어지지 않는다), 중간 1.7(가닥 기본 길이 0.075에서 0.13쯤).")]
+        [Min(1f)] public float spikeLengthScale = 1.7f;
         [Tooltip("솟는 가닥이 바깥쪽 축에서 벌어지는 몫. 너무 느슨 0.9(부채처럼 누워 솟아 보이지 않는다), 너무 빡빡 0.12(가닥이 겹쳐 바늘 하나), 중간 0.45.")]
         [Range(0f, 1.5f)] public float spikeFan = 0.45f;
         [Tooltip("솟는 가닥 뿌리 너비(구 반지름 1 기준). 너무 느슨 0.018(144칸에서 반 칸이라 끊긴다), 너무 빡빡 0.06(검은 판), 중간 0.035(약 한 칸).")]
         [Min(0f)] public float spikeWidth = 0.035f;
+        [Tooltip("털이 뾰족하게 솟는 지점 둘레(swirlRadiusDegrees 안) 털의 색 띠를 어두운 쪽(#A13F50, #653149)으로 미는 값. 그 지점 한가운데에서 이 값만큼, 반경 끝에서 0만큼 민다. 0.12쯤이 한 띠다. 너무 느슨 0.05(둘레 털과 색이 같아 솟는 자리가 안 읽힌다), 너무 빡빡 0.5(밝은 쪽에서도 가장 어두운 색 얼룩), 중간 0.3(두 띠 반쯤).")]
+        [Range(0f, 0.6f)] public float spikeDarken = 0.3f;
 
         [Header("털 모습 재질")]
         [Tooltip("공 몸(Body)에 실행 때 입히는 바탕 털 재질(빛 띠 다섯 색과 작은 점, 짧은 획). 비우면 장면의 재질을 그대로 둔다.")]
         public Material bodyMaterial;
         [Tooltip("털 가닥 재질(정점 값으로 빛 띠를 고른다). 비우면 HairRenderer의 hairMaterial을 쓴다.")]
         public Material furMaterial;
+
+        [Header("배경 (방 그림)")]
+        [Tooltip("방 그림 배경을 켠다. 끄면 카메라 단색 배경만 보인다.")]
+        public bool backdropEnabled = true;
+        [Tooltip("배경으로 까는 방 그림. 밝기만 쓰고 색은 아래 두 색으로 옮긴다. 비우면 배경 판을 만들지 않는다.")]
+        public Texture2D backdropTexture;
+        [Tooltip("배경 판의 재질(그림 한 장을 _MainTex 칸으로 읽는다). 실행 때 복사해 쓴다. 비우면 BeforeJam/HairyBall/Backdrop 셰이더를 찾아 쓴다.")]
+        public Material backdropMaterial;
+        [Tooltip("그림의 어두운 곳(검은 바탕과 선)이 옮겨 갈 색. 카메라 배경색 101325와 같게 두면 방 밖이 배경에 녹는다.")]
+        public Color backdropDarkColor = new Color(0.063f, 0.075f, 0.145f, 1f);
+        [Tooltip("그림의 밝은 곳(흰 바닥)이 옮겨 갈 색. 1A2035보다 조금 밝은 남색 2A3350. 너무 느슨 1A2035(바닥과 선이 거의 안 갈린다), 너무 빡빡 4A5580(바닥이 밝아 공의 어두운 쪽과 털이 묻힌다), 중간 2A3350.")]
+        public Color backdropLightColor = new Color(0.165f, 0.2f, 0.314f, 1f);
+        [Tooltip("밝은 곳이 밝은 색까지 가는 몫 0~1. 0이면 그림이 안 보이고 1이면 흰 곳이 밝은 색 그대로다. 너무 느슨 0.4(방이 거의 안 보인다), 너무 빡빡 없음(1이 끝), 중간 1.")]
+        [Range(0f, 1f)] public float backdropStrength = 1f;
+        [Tooltip("그림의 가는 선을 굵히는 거리(텍스처 칸). 가로 240칸 픽셀 처리에서 한 칸은 텍스처 8.5칸쯤이고 선은 3.5칸쯤이라 그대로면 끊긴다. 너무 느슨 0(선이 끊긴다), 너무 빡빡 6(선이 띠가 되고 가구가 뭉개진다), 중간 3(선이 한 칸 남짓).")]
+        [Range(0f, 6f)] public float backdropLineSpread = 3f;
+        [Tooltip("화면보다 넘쳐 잘리는 그림에서 어디를 보일지(0~1). 가로 0 왼쪽 ~ 1 오른쪽, 세로 0 아래 ~ 1 위. (0.5, 0.5)는 한가운데다. 1920x1080에서는 그림의 위아래가 15%쯤씩 잘린다.")]
+        public Vector2 backdropAnchor = new Vector2(0.5f, 0.5f);
+        [Tooltip("배경 판이 카메라에서 떨어진 거리. 공과 바닥 줄보다 멀어야 한다. 카메라의 먼 절단면의 0.9배를 넘지 않게 잘린다.")]
+        [Min(0.1f)] public float backdropDistance = 20f;
 
         [Header("털이 뾰족하게 솟는 지점")]
         [Tooltip("벡터 길이(평균 길이에 대한 비율)가 이보다 짧을수록 털 끝이 법선 쪽으로 일어선다. 0이면 눕기만 한다. 너무 느슨 0.8(털이 뾰족하게 솟는 지점에서 먼 털까지 서서 공이 뻣뻣해 보인다), 너무 빡빡 0.15(그 지점 바로 위 털만 서서 거의 안 보인다), 중간 0.4.")]
@@ -52,14 +74,6 @@ namespace BeforeJam.HairyBall
         [Header("붓 (구 반지름 1 기준, 각거리 라디안)")]
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
-
-        [Header("털이 뾰족하게 솟는 지점 끌기")]
-        [Tooltip("빗질을 털이 뾰족하게 솟는 지점(지수가 0이 아닌 영점)에서 이 각도(도) 안에서 시작하면 그 지점을 잡고 빗질 쪽으로 끈다. 0이면 잡지 않는다. 너무 느슨 25(그 지점 근처 어디를 빗어도 잡혀 보통 빗질을 하기 어렵다), 너무 빡빡 5(그 지점을 정확히 눌러야 잡힌다), 중간 12.")]
-        [Range(0f, 60f)] public float grabRadius = 12f;
-        [Tooltip("잡은 지점이 빗질을 따라가는 몫 0~1. 빗질 한 번에 손이 옮긴 각도의 이만큼 그 지점과 둘레 장이 옮겨 간다. 너무 느슨 0.3(그 지점이 손을 잘 따라오지 않는다), 너무 빡빡 1(둘레 털이 손에 통째로 붙어 빗는 느낌이 없다), 중간 0.7.")]
-        [Range(0f, 1f)] public float grabStrength = 0.7f;
-        [Tooltip("끌 때 새 자리 벡터를 다 빼는 가운데의 크기. 붓 반지름에 대한 몫 0~0.95. 그 바깥 고리는 빼는 몫이 0까지 줄어든다. 너무 느슨 0.1(가운데가 아이코스피어 한 칸보다 작아 잡은 지점이 손을 덜 따라온다), 너무 빡빡 0.9(고리가 얇아 붓 가장자리 털이 꺾이고 곁의 다른 지점까지 끌려간다), 중간 0.5.")]
-        [Range(0f, 0.95f)] public float grabCoreFraction = 0.5f;
 
         [Header("벡터장")]
         [Range(0, 6)] public int icosphereSubdivisions = 3;

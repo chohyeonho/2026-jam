@@ -46,16 +46,16 @@ public sealed class VisualNovelStage : MonoBehaviour
     {
         // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는 명령으로 만들어,
         // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
-        runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
-        runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
+        // Yarn의 명령 표는 전역 하나라서 YarnCommands로 걸어, 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
+        BeforeJam.Core.YarnCommands.Bind(this, "background", (Action<string>)(name => ShowBackground(name)));
+        BeforeJam.Core.YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
         ApplyPortrait();
     }
 
     void OnDestroy()
     {
-        if (runner == null) return;
-        runner.RemoveCommandHandler("background");
-        runner.RemoveCommandHandler("portrait");
+        BeforeJam.Core.YarnCommands.Unbind(this, "background");
+        BeforeJam.Core.YarnCommands.Unbind(this, "portrait");
     }
 
     // 등장과 퇴장 연출(DOTween, Animation Sequencer)이 들어오면 이 두 처리에 시퀀스를 건다(docs/samples.md).

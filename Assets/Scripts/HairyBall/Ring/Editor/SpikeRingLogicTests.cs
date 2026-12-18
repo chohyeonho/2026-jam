@@ -109,17 +109,40 @@ namespace BeforeJam.HairyBall.Tests
         }
 
         [Test]
-        public void SpikeRing_PictureIsHollowRingWithOutline()
+        public void SpikeRing_PictureIsHollowThinWhiteRing()
         {
             int c = (SpikeRingLogic.TextureSize - 1) / 2;
             Assert.AreEqual(0, SpikeRingLogic.RingPixel(c, c));      // 속은 투명
-            Assert.AreEqual(0, SpikeRingLogic.RingPixel(c + 6, c));  // 속
-            Assert.AreEqual(1, SpikeRingLogic.RingPixel(c + 7, c));  // 안쪽 외곽선
-            Assert.AreEqual(2, SpikeRingLogic.RingPixel(c + 8, c));  // 흰 고리
-            Assert.AreEqual(2, SpikeRingLogic.RingPixel(c + 9, c));
-            Assert.AreEqual(1, SpikeRingLogic.RingPixel(c + 10, c)); // 바깥 외곽선
-            Assert.AreEqual(0, SpikeRingLogic.RingPixel(c + 11, c)); // 가장자리
-            Assert.AreEqual(13, SpikeRingLogic.HolePixels);          // 속 지름: 가운데에서 양쪽 6.5픽셀
+            Assert.AreEqual(0, SpikeRingLogic.RingPixel(c + 8, c));  // 속
+            Assert.AreEqual(2, SpikeRingLogic.RingPixel(c + 9, c));  // 흰 선 한 줄
+            Assert.AreEqual(0, SpikeRingLogic.RingPixel(c + 10, c)); // 가장자리
+            Assert.AreEqual(17, SpikeRingLogic.HolePixels);          // 속 지름: 가운데에서 양쪽 8.5픽셀
+            // 외곽선(1)은 없고, 선은 끊기지 않는다: 고리가 걸치는 줄과 칸마다 흰 픽셀이 있다.
+            int size = SpikeRingLogic.TextureSize;
+            for (int a = 1; a < size - 1; a++)
+            {
+                bool inRow = false, inColumn = false;
+                for (int b = 0; b < size; b++)
+                {
+                    Assert.AreNotEqual(1, SpikeRingLogic.RingPixel(b, a));
+                    inRow |= SpikeRingLogic.RingPixel(b, a) == 2;
+                    inColumn |= SpikeRingLogic.RingPixel(a, b) == 2;
+                }
+                Assert.IsTrue(inRow, "row " + a);
+                Assert.IsTrue(inColumn, "column " + a);
+            }
+        }
+
+        [Test]
+        public void SpikeRing_LineIsOneScreenCellThin()
+        {
+            // 선 굵기 / 공 지름: 화면 격자(가로 240칸)에서 공 지름이 81칸쯤이니 한 칸은 0.0123쯤이다. 한 칸에서 두 칸 사이여야 한다.
+            float line = SpikeRingLogic.HoleDiameterPerBall * SpikeRingLogic.LinePixels / SpikeRingLogic.HolePixels;
+            Assert.GreaterOrEqual(line, 0.011f);
+            Assert.LessOrEqual(line, 0.026f);
+            // 바깥 지름은 속 지름에 선을 양쪽으로 더한 값이고, 예전의 굵은 고리(0.336)보다 훨씬 작다.
+            Assert.AreEqual(SpikeRingLogic.HoleDiameterPerBall + 2f * line, SpikeRingLogic.OuterDiameterPerBall, 1e-5f);
+            Assert.Less(SpikeRingLogic.OuterDiameterPerBall, 0.26f);
         }
     }
 }

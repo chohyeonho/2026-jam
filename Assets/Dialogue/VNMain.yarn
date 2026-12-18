@@ -58,6 +58,13 @@ title: Floor1_Battle
 
 title: Floor1_After
 ---
+// 1층 퍼즐(털난 공)이 성공으로 끝난 바로 뒤. 정지 일러스트 한 장을 화면 가득 띄우고 한 줄을 읽힌 뒤 1층 배경으로 돌아간다.
+// 다시 도전하다 온 때 남아 있는 인물 그림이 일러스트를 가리지 않게 먼저 내린다.
+<<portrait 주인공 hide>>
+<<background cat_portal_enter>>
+<<sfx portal>>
+주인공: 들어간다.
+<<background floor1>>
 <<portrait 주인공 smile>>
 주인공: 됐다. 오늘은 일찍 퇴근이다.
 <<portrait 주인공 sad>>
@@ -131,6 +138,8 @@ title: Floor3_After
 
 title: Ending
 ---
+<<sfx ringback>>
+<<wait 5.8>>
 <<portrait 주인공 hide>>
 점장: ...여보세요. 너 지금 몇 신 줄 알아?
 <<portrait 주인공 normal>>
@@ -139,7 +148,8 @@ title: Ending
 점장: 벌써? 대충 한 거 아니지?
 <<portrait 주인공 smile>>
 주인공: 네. 아주 깔끔하게요.
-// 여기서 전화 너머로 펑 소리
+<<sfx explosion>>
+<<wait 1.5>>
 <<portrait 주인공 hide>>
 점장: ...뭐야, 방금 그 소리.
 <<portrait 주인공 smile>>
