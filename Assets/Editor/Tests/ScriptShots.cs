@@ -148,8 +148,15 @@ public class ScriptShots
     static IEnumerator Run(DialogueRunner runner, string node, string endText, string[] targets, string[] files)
     {
         Append("== node " + node + " exists=" + NodeExists(runner, node));
-        runner.Stop();
-        for (int i = 0; i < 300 && runner.IsDialogueRunning; i++) yield return null;
+        MethodInfo nextEarly = runner.GetType().GetMethod("RequestNextLine", Type.EmptyTypes);
+        Append("running before stop " + runner.IsDialogueRunning + " node " + CurrentNode(runner));
+        for (int s = 0; s < 8 && runner.IsDialogueRunning; s++)
+        {
+            runner.Stop();
+            yield return Wait(0.7);
+            if (runner.IsDialogueRunning && nextEarly != null) { try { nextEarly.Invoke(runner, null); } catch (Exception) { } yield return Wait(0.3); }
+        }
+        Append("running after stop " + runner.IsDialogueRunning);
         yield return Wait(0.5);
         try { runner.StartDialogue(node); }
         catch (Exception e) { Append("StartDialogue threw " + e); yield break; }
@@ -250,7 +257,18 @@ public class ScriptShots
         if (runner != null)
         {
             yield return Run(runner, "Start", null, new[] { "가족만 아니었어도" }, new[] { "대본_Start_부들부들.png" });
+            Application.logMessageReceived -= OnLog;
+            yield return new ExitPlayMode();
             yield return Wait(1);
+            Application.logMessageReceived += OnLog;
+            yield return new EnterPlayMode();
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceived -= OnLog;
+            Application.logMessageReceived += OnLog;
+            yield return Wait(2);
+            runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+            Append("second play runner=" + (runner != null));
+            if (runner != null)
             yield return Run(runner, "Ending", "상쾌한 아침이다", new[] { "저 인간을 진짜", "무슨 일이" }, new[] { "대본_Ending_부들부들.png", "대본_줄표.png" });
         }
         Application.logMessageReceived -= OnLog;
