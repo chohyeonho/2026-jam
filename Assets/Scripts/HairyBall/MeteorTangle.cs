@@ -17,9 +17,7 @@ namespace BeforeJam.HairyBall
     public class MeteorTangle : MonoBehaviour
     {
         const int SortingOrder = 100;
-        // 보이는 면에 닿을 때 날아오는 반짝이를 공 겉의 그 점보다 이만큼(공 반지름 배) 카메라 쪽에 두어 털에 묻히지 않게 한다. 화면 위 자리는 그대로다.
-        const float DepthLift = 0.3f;
-        // 닿는 별을 두는 깊이: 공 중심에서 카메라 쪽으로 공 반지름의 이만큼. 공 겉(1)과 털, 뽈록보다 앞이다.
+        // 날아오는 반짝이와 닿는 별을 두는 깊이: 공 중심에서 카메라 쪽으로 공 반지름의 이만큼. 공 겉(1)과 털, 뽈록보다 앞이다.
         const float PopLift = 1.5f;
         // 반짝이 그림 한 변의 흰 칸 수와 팔 길이의 끝(가운데에서 잰 칸 수). 그림은 테두리 한 칸씩을 더해 13x13이다.
         const int Texels = 11;
@@ -123,7 +121,7 @@ namespace BeforeJam.HairyBall
 
             // 날아오기 시작하는 곳: 닿을 자리에서 화면 위 가장자리 바로 밖까지 올라간 높이, 옆으로 그 0.6배. 그래서 나는 동안 거의 내내 화면 안에 보인다.
             Camera cam = CombCursor.ViewCamera(brush);
-            Vector3 end = ImpactWorld(target);
+            Vector3 end = PopWorld(target, out float shrink);
             if (cam != null)
             {
                 Transform view = cam.transform;
@@ -223,19 +221,7 @@ namespace BeforeJam.HairyBall
 
         // 공의 로컬 방향 direction 자리가 닿는 곳의 월드 좌표. 공이 돌면 따라 돈다.
         // 카메라에서 보이는 면이면 화면에서 그 점과 똑같은 자리에, 깊이만 카메라 쪽으로 당겨 놓는다. 안 보이는 면이면 그 점 그대로라 공에 가려진다.
-        Vector3 ImpactWorld(Vector3 direction)
-        {
-            Vector3 center = CombCursor.BallCenter(brush);
-            Vector3 point = CombCursor.BallWorldPoint(brush, direction);
-            Camera cam = CombCursor.ViewCamera(brush);
-            if (cam == null) return point;
-            if (Vector3.Dot(point - center, cam.transform.position - center) <= 0f) return point;
-            Vector3 screen = cam.WorldToScreenPoint(point);
-            float depth = Mathf.Max(screen.z - CombCursor.BallWorldRadius(brush) * DepthLift, cam.nearClipPlane + 0.01f);
-            return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
-        }
-
-        // 닿는 별을 놓는 곳. 보이는 면이면 화면에서 닿은 자리 그대로이고, 깊이는 공 전체보다 카메라 쪽(공 중심에서 반지름의 PopLift배 앞)이라 공이나 털에 묻히지 않는다.
+        // 날아오는 반짝이가 닿는 곳이자 닿는 별을 놓는 곳. 보이는 면이면 화면에서 닿은 자리 그대로이고, 깊이는 공 전체보다 카메라 쪽(공 중심에서 반지름의 PopLift배 앞)이라 공이나 털에 묻히지 않는다.
         // 가까워진 만큼 커 보이지 않게 크기에 곱할 몫(shrink)을 함께 준다. 안 보이는 면이면 그 점 그대로라 공에 가려진다.
         Vector3 PopWorld(Vector3 direction, out float shrink)
         {
@@ -377,10 +363,11 @@ namespace BeforeJam.HairyBall
         void PlaceMeteor(float k, HairyBallSettings settings)
         {
             if (meteor == null || head == null || stars == null) return;
-            Vector3 end = ImpactWorld(target);
+            Vector3 end = PopWorld(target, out float shrink);
             Vector3 at = Vector3.Lerp(end + startOffset, end, Mathf.Clamp01(k));
             Vector3 back = startOffset.sqrMagnitude > 1e-12f ? startOffset.normalized : Vector3.up;
-            float unit = Mathf.Max(CombCursor.BallWorldRadius(brush) * settings.meteorSparkleSize, 1e-4f);
+            // 날아오는 반짝이도 닿는 별과 같은 깊이(공 전체보다 카메라 쪽)에 둔다: 옆쪽에 떨어질 때 공 가운데의 털 뒤로 숨지 않는다.
+            float unit = Mathf.Max(CombCursor.BallWorldRadius(brush) * shrink * settings.meteorSparkleSize, 1e-4f);
             Camera cam = CombCursor.ViewCamera(brush);
             Quaternion facing = cam != null ? cam.transform.rotation : Quaternion.identity;
             Vector3 across = Vector3.Cross(back, facing * Vector3.forward);
