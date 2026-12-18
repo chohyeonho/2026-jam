@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 630e32a2c25dac24e903647d3f79afbb
+guid: 323d24ebded23054c94f883d1b90d82f
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - NanumGothic
+  - NeoDunggeunmo
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
