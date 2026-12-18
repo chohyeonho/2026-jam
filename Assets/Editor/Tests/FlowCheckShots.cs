@@ -221,6 +221,156 @@ public class FlowCheckShots
         return s;
     }
 
+    // order 290 temp check, branch twidth only, never merged: the dialogue box's width, height and font on the longest line and on a 점장 line.
+    // call: unity-test <worktree> EditMode DialogueWidthShots TestName
+    static string WidthReport => Folder + "대사창_너비_기록.txt";
+
+    static void W(string line)
+    {
+        try { File.AppendAllText(WidthReport, line + "\n"); } catch (Exception) { }
+    }
+
+    static MonoBehaviour Presenter()
+    {
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (m != null && Get(m, "lineText") is TMP_Text) return m;
+        return null;
+    }
+
+    static float[] RootRect(RectTransform r, RectTransform root)
+    {
+        var c = new Vector3[4];
+        r.GetWorldCorners(c);
+        Vector3 a = root.InverseTransformPoint(c[0]), b = root.InverseTransformPoint(c[2]);
+        return new[] { a.x - root.rect.xMin, b.x - root.rect.xMin, a.y - root.rect.yMin, b.y - root.rect.yMin };
+    }
+
+    static string Box(string label, RectTransform r, RectTransform root)
+    {
+        if (r == null || root == null) return label + "=(none)";
+        float[] v = RootRect(r, root);
+        return label + " x " + v[0].ToString("0.0") + ".." + v[1].ToString("0.0") + " y " + v[2].ToString("0.0") + ".." + v[3].ToString("0.0")
+            + " w " + (v[1] - v[0]).ToString("0.0") + " h " + (v[3] - v[2]).ToString("0.0");
+    }
+
+    static string Measure()
+    {
+        VisualNovelStage stage = Stage();
+        MonoBehaviour presenter = Presenter();
+        if (stage == null || presenter == null) return "(no stage or presenter)";
+        CanvasGroup group = Get(presenter, "canvasGroup") as CanvasGroup;
+        var box = (group != null ? group.transform : presenter.transform) as RectTransform;
+        RectTransform panel = null;
+        MethodInfo find = typeof(VisualNovelStage).GetMethod("FindDialogueBackground", Any);
+        if (find != null && box != null) { try { panel = find.Invoke(stage, new object[] { box }) as RectTransform; } catch (Exception) { } }
+        Canvas canvas = box != null ? box.GetComponentInParent<Canvas>(true) : null;
+        var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+        TMP_Text line = Get(presenter, "lineText") as TMP_Text;
+        TMP_Text name = Get(presenter, "characterNameText") as TMP_Text;
+        float rootScale = root != null ? root.lossyScale.y : 1f;
+        RectTransform measure = panel != null ? panel : box;
+        string s = "screen " + Screen.width + "x" + Screen.height + " root " + (root != null ? root.rect.width + "x" + root.rect.height : "?")
+            + " DialogueScaleApplied=" + stage.DialogueScaleApplied.ToString("0.0000")
+            + " box.localScale=" + (box != null ? box.localScale.ToString("0.0000") : "?")
+            + " panel found=" + (panel != null) + "\n   " + Box("panel", measure, root)
+            + "\n   " + Box("box", box, root)
+            + "\n   " + Box("lineText", line != null ? line.rectTransform : null, root)
+            + "\n   " + Box("nameText", name != null ? name.rectTransform : null, root);
+        if (measure != null && root != null)
+        {
+            float[] v = RootRect(measure, root);
+            float width = v[1] - v[0];
+            if (width > 0f) s += "\n   width now (= width before scaling, dialogueWidthScale 1) " + width.ToString("0.0") + ", old limit would give min(1.2, " + root.rect.width + "/" + width.ToString("0.0") + ") = " + Mathf.Min(1.2f, root.rect.width / width).ToString("0.0000");
+        }
+        if (line != null)
+        {
+            s += "\n   font line " + (line.fontSize * line.rectTransform.lossyScale.y / rootScale).ToString("0.0") + " px (fontSize " + line.fontSize + ")"
+                + " name " + (name != null ? (name.fontSize * name.rectTransform.lossyScale.y / rootScale).ToString("0.0") + " px (fontSize " + name.fontSize + ")" : "?");
+            line.ForceMeshUpdate();
+            TMP_TextInfo info = line.textInfo;
+            s += "\n   text lines " + info.lineCount + " text=" + line.text.Replace("\n", "\\n");
+            for (int i = 0; i < info.lineCount; i++)
+            {
+                string row = "";
+                for (int k = info.lineInfo[i].firstCharacterIndex; k <= info.lineInfo[i].lastCharacterIndex && k < info.characterCount; k++) row += info.characterInfo[k].character;
+                s += "\n     row " + (i + 1) + ": " + row.Replace("\n", "");
+            }
+        }
+        return s;
+    }
+
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator DialogueWidthShots()
+    {
+        try { if (File.Exists(WidthReport)) File.Delete(WidthReport); } catch (Exception) { }
+        W(Head() + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene(ScenePath);
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        yield return WaitFor(() => ShownMenu() != null, 15);
+        yield return Wait(1);
+        VnMainMenu menu = ShownMenu();
+        W("menu shown=" + (menu != null) + " runner=" + (Runner() != null) + " stage=" + (Stage() != null));
+        if (menu == null || Runner() == null || Stage() == null)
+        {
+            yield return new ExitPlayMode();
+            Assert.Fail("no runner, stage or main menu");
+        }
+        menu.StartNew();
+        yield return Wait(4);
+        int longest = 0;
+        bool manager = false;
+        bool minigameDone = false;
+        string last = "";
+        int lines = 0;
+        double began = EditorApplication.timeSinceStartup;
+        while (EditorApplication.timeSinceStartup - began < 600)
+        {
+            if (PuzzleFlow.IsRunning)
+            {
+                if (manager || minigameDone) break;
+                yield return Wait(2.5);
+                PuzzleFlow.Finish(true);
+                minigameDone = true;
+                W("minigame skipped as a success, no 점장 line yet");
+                yield return Wait(3.5);
+                continue;
+            }
+            string now = LineText();
+            if (now != last)
+            {
+                last = now;
+                lines++;
+                yield return Wait(2.5);
+                MonoBehaviour p = Presenter();
+                string who = (Get(p, "characterNameText") as TMP_Text)?.text ?? "";
+                string body = (Get(p, "lineText") as TMP_Text)?.text ?? "";
+                if (body.Length > longest)
+                {
+                    longest = body.Length;
+                    yield return Shot("대사창_너비_1.png");
+                    W("SHOT 1 (longest so far, " + body.Length + " chars) line " + lines + " node=" + CurrentNode() + " who=" + who + "\n   " + Measure());
+                }
+                if (!manager && who.Contains("점장"))
+                {
+                    manager = true;
+                    yield return Shot("대사창_너비_2.png");
+                    W("SHOT 2 (점장) line " + lines + " node=" + CurrentNode() + " who=" + who + "\n   " + Measure());
+                }
+            }
+            Next();
+            yield return Wait(0.4);
+        }
+        W("end: lines " + lines + " longest " + longest + " manager shot " + manager + " node=" + CurrentNode() + " " + DateTime.Now.ToString("HH:mm:ss"));
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        yield return new ExitPlayMode();
+    }
+
     // order 290 temp check, branch tribbon only, never merged.
     // call: unity-test <worktree> EditMode RibbonBothPaths TestName
     static string Want;
