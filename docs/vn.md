@@ -21,6 +21,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 - 문 소리, 문 소리 뒤 첫 발까지의 시간, 발소리와 그 수, 간격은 `Assets/ScriptableObjects/Flow/VnMoveSettings.asset`(Create > BeforeJam > VN Move Settings)에서 바꾼다. 이 시간과 간격은 시간 배율을 따라 일시 정지 중에는 멈춘다.
 - 가운데 인물은 아무도 없다가 나오거나 다른 인물로 바뀌면 스며 나오며 조금 올라오고, `hide`로 내리면 흐려지며 사라진다. 같은 인물의 표정만 바뀌면 바로 바뀐다. `<<move>>`로 내릴 때는 화면이 덮여 있어 바로 지운다. 시간과 올라오는 거리는 `Assets/ScriptableObjects/Flow/VnPortraitSettings.asset`(Create > BeforeJam > VN Portrait Settings)에서 바꾼다. 비워 두면 움직이지 않고 바로 바뀐다.
 - 엔딩: `<<ending 이름>>`. 화면이 어두워진 뒤 엔딩 그림을 화면 가득(비율 유지) 띄우고, 넘김 입력(Space, Enter, 왼쪽 클릭, 패드 아래 단추)이 오면 빌드 목록 0번 씬으로 돌아간다. 그림은 VisualNovelStage의 엔딩 목록에 이름으로 둔다. 목록에 없으면 임시 글(처음 「끝」)만 띄운다. 임시 글, 바탕색, 입력을 받기 시작할 때까지의 시간은 `Assets/ScriptableObjects/Flow/VnEndingSettings.asset`(Create > BeforeJam > VN Ending Settings)에서 바꾼다. 지금 대본은 Ending 노드 끝에서 `<<ending main>>`을 부른다.
+- 게임 오버: `<<gameover>>`. 엔딩과 같은 화면에 엔딩 목록의 `gameover` 그림(없으면 임시 글 「게임 오버」)을 띄우고, 넘김 입력이 오면 인물을 내리고 화면을 걷은 뒤 대본의 다음 줄로 간다. 지금 대본은 목숨(`$lives`, 처음 3)이 0이 되면 LoseLife에서 부르고, 전투 노드가 `Retry`로 보낸다. `Retry`는 목숨을 3으로 채우고 마지막에 도착한 층(`$checkpoint`, 층 노드 첫 줄에서 적는다)의 도착 장면부터 다시 한다. 게임을 끄면 남지 않는다.
 
 ## 퍼즐 부르기
 
@@ -43,6 +44,7 @@ VN 쪽의 시작점과 퍼즐로 넘어가는 이음새를 적는다. 비주얼 
 
 - 퍼즐 쪽(털난 공, `Assets/Scenes/HairyBallSandbox.unity`)이 끝날 때 `BeforeJam.Flow.PuzzleFlow.Finish(true)`(성공) 또는 `PuzzleFlow.Finish(false)`(실패)를 한 줄 부르면 VN으로 돌아온다.
 - 지금 퍼즐 번호는 `PuzzleFlow.Number`에서 읽는다(Awake나 Start에서).
+- 흐름 확인용 개발 키: 퍼즐이 열려 있을 때 F9는 성공, F10은 실패로 끝낸다(`Assets/Scripts/VN/PuzzleDevKeys.cs`). 퍼즐이 열려 있는 동안 오른쪽 위에 이 안내가 뜬다. 편집기와 개발 빌드에서만 켜지고, 씬에 놓지 않아도 스스로 뜬다. F1(털난 공의 확인용 점)과 F2(소리 설정)는 이미 쓰인다.
 - 퍼즐 번호마다 여는 씬 이름은 `PuzzleFlowSettings` 에셋(Create > BeforeJam > Puzzle Flow Settings)에서 바꾼다. 1번은 `HairyBallSandbox`(털난 공), 2번은 `HairyCatSandbox`(고양이 빗질, `Assets/Scenes/HairyCatSandbox.unity`), 3번은 `PuzzleStub`이다.
 - 퍼즐 씬은 EditorBuildSettings에 넣어야 열린다. 퍼즐 씬에는 제 카메라를 두고, EventSystem은 VNMain의 것을 쓴다.
 
