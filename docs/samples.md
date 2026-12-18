@@ -6,6 +6,7 @@
 
 - `1` 디더, `2` 픽셀, `3` 클레이 아스키. 켜진 것의 번호를 다시 누르거나 `0`을 누르면 모두 꺼진다. 한 번에 하나만 켜진다.
 - 대사 글자(TMP)는 Screen Space - Overlay 캔버스에 있어 효과를 받지 않는다. 효과를 받지 않을 글자는 이 캔버스 모드로 둔다.
+- 대사는 한글이다. 한글 글꼴은 `Assets/Art/Core/Fonts/NotoSansKR-Regular SDF.asset`이고, 한글을 쓸 TMP 글자의 Font Asset 칸에 이것을 넣는다. Dynamic 에셋이라 쓰인 한글 음절이 실행 중 아틀라스에 채워진다(Noto Sans KR, docs/third-party.md).
 - 세 렌더러는 [raster-game-skill](https://github.com/hyun2xyz/raster-game-skill)의 `src/renderers.js`를 옮긴 것이다(docs/third-party.md).
 
 ### 다른 씬에서 쓰기

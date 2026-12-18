@@ -32,6 +32,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Noto Sans KR
+
+- 주소: https://github.com/notofonts/noto-cjk
+- 받은 파일: https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf (4,644,748바이트), 라이선스 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/LICENSE
+- 받은 날: 2026-12-18 (main 가지)
+- 라이선스: SIL Open Font License 1.1. 전문은 `Assets/Art/Core/Fonts/OFL.txt`
+- 우리 파일: `Assets/Art/Core/Fonts/NotoSansKR-Regular.otf`는 받은 그대로이고, `Assets/Art/Core/Fonts/NotoSansKR-Regular SDF.asset`은 그것으로 만든 TMP 글꼴 에셋이다(Dynamic, 90pt, 여백 9, SDFAA, 1024x1024).
+
 ## TextMeshPro 기본 자원
 
 - `Assets/TextMesh Pro/`는 uGUI 2.7.0(com.unity.ugui)에 든 `TMP Essential Resources.unitypackage`를 그대로 들여온 것이다. 기본 글꼴 LiberationSans의 라이선스는 그 안의 `Fonts/LiberationSans - OFL.txt`에 있다.

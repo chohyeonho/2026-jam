@@ -829,10 +829,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Press 1 Dither, 2 Pixel, 3 Clay ASCII, 0 Off. This line stays outside the effect.
+  m_text: "1, 2, 3 \uD0A4\uB85C \uADF8\uB9BC\uCCB4\uB97C \uBC14\uAFB8\uACE0, 0\uC774\uB098 \uAC19\uC740 \uBC88\uD638\uB85C \uB055\uB2C8\uB2E4"
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 6e7d892061ab28947bf0fd005fae5b92, type: 2}
+  m_sharedMaterial: {fileID: -4117929504769637743, guid: 6e7d892061ab28947bf0fd005fae5b92, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
