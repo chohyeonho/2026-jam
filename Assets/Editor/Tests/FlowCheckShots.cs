@@ -242,6 +242,14 @@ public class FlowCheckShots
         return s;
     }
 
+    // the <<portalwarp>> effect component, found by its type name, is added to the stage the first time it runs
+    static bool WarpSeen()
+    {
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (m != null && m.GetType().Name == "VnPortalWarp") return true;
+        return false;
+    }
+
     static bool RibbonOptionsShown()
     {
         return CurrentNode() == "RibbonChoice" && OptionTexts().Contains("풀어 주지");
@@ -315,7 +323,7 @@ public class FlowCheckShots
         yield return AdvanceUntil(() => LineText().Contains("출근 안 해도") || GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the last line");
         yield return Wait(1);
         Append("5 release last line: node=" + CurrentNode() + " line=" + LineText()
-            + " background=" + (Stage() != null ? Stage().CurrentBackground : "") + " portalwarp seen=" + (Stage() != null && Stage().PortalWarpEffect != null));
+            + " background=" + (Stage() != null ? Stage().CurrentBackground : "") + " portalwarp seen=" + WarpSeen());
         Append("5 release " + BackgroundInfo());
         yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 60, "5 release: lines to the end screen");
         yield return Wait(3.5);
@@ -352,7 +360,7 @@ public class FlowCheckShots
             yield return AdvanceUntil(() => CurrentNode() == "Ending" || GameObject.Find("Ending Screen") != null, 60, "7 keep: lines to node Ending");
             yield return Wait(3.5);
             Append("7 keep: node=" + CurrentNode() + " first line=" + LineText() + " background=" + (Stage() != null ? Stage().CurrentBackground : "")
-                + " portalwarp seen=" + (Stage() != null && Stage().PortalWarpEffect != null));
+                + " portalwarp seen=" + WarpSeen());
             yield return AdvanceUntil(() => GameObject.Find("Ending Screen") != null, 240, "7 keep: lines to the end screen");
             yield return Wait(3.5);
             Append("7 keep end screen: shown=" + (GameObject.Find("Ending Screen") != null) + " saved=" + PlayerPrefs.GetInt(VnContinue.Key, 0)
