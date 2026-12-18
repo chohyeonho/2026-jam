@@ -22,6 +22,7 @@ namespace BeforeJam.HairyBall
 
         HairyBallSettings settings;
         Camera viewCamera;
+        bool hdrAtStart;
         Material material;
         Mesh mesh;
 
@@ -52,6 +53,7 @@ namespace BeforeJam.HairyBall
             var backdrop = go.AddComponent<BallBackdrop>();
             backdrop.settings = settings;
             backdrop.viewCamera = camera;
+            backdrop.hdrAtStart = camera.allowHDR;
             backdrop.material = made;
             backdrop.mesh = QuadMesh();
             go.AddComponent<MeshFilter>().sharedMesh = backdrop.mesh;
@@ -96,6 +98,8 @@ namespace BeforeJam.HairyBall
             material.SetFloat(StrengthId, settings.backdropStrength);
             // 켜면 배경 판이 알파 0을 남겨, 픽셀 처리(HairyBallPixelCells)가 배경뿐인 칸의 팔레트 맞춤을 건너뛴다.
             material.SetFloat(KeepColorId, settings.backdropKeepsColor ? 1f : 0f);
+            // 알파가 픽셀 처리까지 가려면 카메라 그림에 알파 칸이 있어야 한다. HDR 그림(B10G11R11)에는 없어, 켜 둔 동안 이 카메라만 HDR을 끈다.
+            if (viewCamera != null) viewCamera.allowHDR = settings.backdropKeepsColor ? false : hdrAtStart;
         }
 
         // 카메라 앞 backdropDistance에, 화면을 꼭 덮는 크기로 놓고, 그림이 판 안에 놓일 자리(_MainTex_ST)를 넣는다.
