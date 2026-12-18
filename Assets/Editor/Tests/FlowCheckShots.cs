@@ -249,6 +249,198 @@ public class FlowCheckShots
 
     [UnityTest]
     [Timeout(900000)]
+    public IEnumerator StallTimes()
+    {
+        // order 289 temp check, branch tstall only, never merged.
+        // call: unity-test <worktree> EditMode StallTimes TestName
+        string rep = Folder + "멈춤_기록.txt";
+        try { if (File.Exists(rep)) File.Delete(rep); } catch (Exception) { }
+        Action<string> W = s => { try { File.AppendAllText(rep, s + "\n"); } catch (Exception) { } };
+        W(Head() + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        Want = "풀어 주지";
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene(ScenePath);
+        yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
+        Application.LogCallback onLog = (c, st, ty) => { if (ty != LogType.Log) W("   LOG " + ty + " at " + Time.unscaledTime.ToString("0.00") + ": " + c); };
+        Application.logMessageReceived += onLog;
+        yield return WaitFor(() => ShownMenu() != null, 15);
+        yield return Wait(1);
+        VnMainMenu menu = ShownMenu();
+        UnityEngine.Object stage = null;
+        foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (m != null && m.GetType().FullName == "BeforeJam.VN.VisualNovelStage") stage = m;
+        W("menu shown=" + (menu != null) + " stage=" + (stage != null) + " runner=" + (Runner() != null) + " listener volume=" + AudioListener.volume + " paused=" + AudioListener.pause);
+        if (menu == null || stage == null)
+        {
+            Application.logMessageReceived -= onLog;
+            yield return new ExitPlayMode();
+            Assert.Fail("no main menu or no stage");
+        }
+        object ss = Get(stage, "soundSettings");
+        W("sound settings: " + (ss == null ? "(none)" : ss.ToString()));
+        if (ss != null)
+        {
+            foreach (FieldInfo f in ss.GetType().GetFields(Any))
+            {
+                object v = f.GetValue(ss);
+                if (v is IEnumerable en && !(v is string))
+                {
+                    foreach (object item in en)
+                    {
+                        if (item == null) continue;
+                        string line = "   " + f.Name + ":";
+                        if (item is AudioClip c0) line += " clip=" + (c0 != null ? c0.name + " " + c0.length.ToString("0.00") + "s" : "(null clip)");
+                        else foreach (FieldInfo g in item.GetType().GetFields(Any))
+                        {
+                            object gv = g.GetValue(item);
+                            line += " " + g.Name + "=" + (gv is AudioClip ac ? (ac != null ? ac.name + " " + ac.length.ToString("0.00") + "s" : "(null clip)")
+                                : gv is UnityEngine.Object uo ? (uo != null ? uo.name : "(null)") : (gv ?? "(null)").ToString());
+                        }
+                        W(line);
+                    }
+                }
+                else W("   " + f.Name + "=" + v);
+            }
+        }
+        Func<string> audio = () =>
+        {
+            string s = "";
+            foreach (AudioSource a in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            {
+                if (a == null) continue;
+                if (!a.isPlaying && a.clip == null) continue;
+                s += " [" + a.gameObject.name + " playing=" + a.isPlaying + " clip=" + (a.clip != null ? a.clip.name + " " + a.clip.length.ToString("0.00") + "s at " + a.time.ToString("0.00") : "(none, one-shot?)")
+                    + " vol=" + a.volume.ToString("0.00") + " mute=" + a.mute + "]";
+            }
+            return s == "" ? " (no audio source playing or holding a clip)" : s;
+        };
+
+        menu.StartNew();
+        TMP_Text lt = null, nt = null;
+        double t0 = Time.unscaledTimeAsDouble;
+        string last = null, lastDesc = "(new game pressed)", notes = "";
+        double fullAt = -1, pressedAt = 0, repressAt = -1, lateAt = -1, offTime = 0;
+        bool audioLogged = false, shotDone = false;
+        int n = 0, gaps = 0, represses = 0;
+        while (Time.unscaledTimeAsDouble - t0 < 800 && GameObject.Find("Ending Screen") == null)
+        {
+            yield return null;
+            double t = Time.unscaledTimeAsDouble - t0;
+            if (PuzzleFlow.IsRunning)
+            {
+                W("   minigame opened at " + t.ToString("0.00"));
+                yield return WaitFor(() => UnityEngine.Object.FindFirstObjectByType<PlayerHealth>() != null, 20);
+                yield return Wait(2.5);
+                if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(true);
+                W("   minigame skipped as a success at " + (Time.unscaledTimeAsDouble - t0).ToString("0.00"));
+                notes += " minigame";
+                yield return Wait(1);
+                continue;
+            }
+            bool opt = false;
+            foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                if (m != null && m.GetType().Name == "OptionItem" && m.gameObject.activeInHierarchy) { opt = true; break; }
+            if (opt)
+            {
+                yield return Wait(0.5);
+                W("   options at " + t.ToString("0.00") + ": " + OptionTexts());
+                Next();
+                notes += " options";
+                yield return Wait(0.5);
+                continue;
+            }
+            if (lt == null)
+            {
+                foreach (MonoBehaviour m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (m == null) continue;
+                    if (Get(m, "lineText") is TMP_Text tt) { lt = tt; nt = Get(m, "characterNameText") as TMP_Text; break; }
+                }
+                if (lt == null) continue;
+            }
+            float alpha = 1f;
+            foreach (CanvasGroup g in lt.GetComponentsInParent<CanvasGroup>(true)) alpha *= g.alpha;
+            bool boxOn = lt.gameObject.activeInHierarchy && alpha > 0.05f;
+            string who = nt != null && nt.gameObject.activeInHierarchy ? nt.text : "";
+            string text = lt.text ?? "";
+            string key = who + "|" + text;
+            string bgName = Get(stage, "CurrentBackground") as string;
+            if (key != last && text.Length > 0 && boxOn)
+            {
+                n++;
+                string desc = "[" + who + "] " + (text.Length > 20 ? text.Substring(0, 20) : text);
+                double gap = t - pressedAt;
+                if (gap > 1.0)
+                {
+                    gaps++;
+                    W("   GAP " + gap.ToString("0.00") + "s (from the press to the next line) between <" + lastDesc + "> and <" + desc + ">, box off for " + offTime.ToString("0.00") + "s of it"
+                        + (repressAt >= 0 ? ", pressed again at +2s (box was still on)" : "") + (lateAt >= 0 ? ", pressed again at +12s" : "") + (notes != "" ? ", in it:" + notes : ""));
+                }
+                W(n + " t=" + t.ToString("0.00") + " node=" + CurrentNode() + " bg=" + bgName + " box=" + boxOn + " " + desc);
+                last = key; lastDesc = desc; fullAt = -1; pressedAt = -1; repressAt = -1; lateAt = -1; offTime = 0; audioLogged = false; notes = "";
+                continue;
+            }
+            if (last == null)
+            {
+                continue;
+            }
+            if (fullAt < 0)
+            {
+                lt.ForceMeshUpdate();
+                if (lt.maxVisibleCharacters >= lt.textInfo.characterCount) fullAt = t;
+                continue;
+            }
+            if (pressedAt < 0)
+            {
+                if (t - fullAt >= 0.3) { Next(); pressedAt = t; }
+                continue;
+            }
+            if (!boxOn) offTime += Time.unscaledDeltaTime;
+            if (!audioLogged && !boxOn && t - pressedAt >= 0.6)
+            {
+                audioLogged = true;
+                W("   box off 0.6s after the press at t=" + t.ToString("0.00") + " after <" + lastDesc + ">, audio:" + audio());
+            }
+            if (!shotDone && !boxOn && CurrentNode() == "Ending" && t - pressedAt >= 2.9)
+            {
+                shotDone = true;
+                W("   shot at t=" + t.ToString("0.00") + " (" + (t - pressedAt).ToString("0.00") + "s after the press) bg=" + bgName + " audio:" + audio());
+                yield return Shot("멈춤_hold.png");
+                continue;
+            }
+            if (repressAt < 0 && boxOn && t - pressedAt >= 2.0)
+            {
+                represses++;
+                repressAt = t;
+                W("   PRESSED AGAIN at t=" + t.ToString("0.00") + ": 2s after one press the box still shows <" + lastDesc + ">");
+                Next();
+                continue;
+            }
+            if (lateAt < 0 && t - pressedAt >= 12.0)
+            {
+                represses++;
+                lateAt = t;
+                W("   PRESSED AGAIN at t=" + t.ToString("0.00") + ": 12s after one press no next line, box on=" + boxOn + " audio:" + audio());
+                Next();
+            }
+        }
+        double end = Time.unscaledTimeAsDouble - t0;
+        W("end screen shown=" + (GameObject.Find("Ending Screen") != null) + " at t=" + end.ToString("0.00") + ", " + (pressedAt >= 0 ? (end - pressedAt).ToString("0.00") + "s after the last press" : "no press on the last line")
+            + ", last line <" + lastDesc + ">, box off for " + offTime.ToString("0.00") + "s of it, node=" + CurrentNode() + " audio:" + audio());
+        W("lines=" + n + " gaps over 1s=" + gaps + " pressed again=" + represses);
+        yield return Wait(2);
+        Want = null;
+        PlayerPrefs.DeleteKey(VnContinue.Key);
+        PlayerPrefs.Save();
+        Application.logMessageReceived -= onLog;
+        yield return new ExitPlayMode();
+        W("done " + DateTime.Now.ToString("HH:mm:ss"));
+    }
+
+    [UnityTest]
+    [Timeout(900000)]
     public IEnumerator RibbonBothPaths()
     {
         try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
