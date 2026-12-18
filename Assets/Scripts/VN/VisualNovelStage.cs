@@ -1090,7 +1090,11 @@ namespace BeforeJam.VN
         {
             bool cat = speaker == CatWho;
             if (cat == catSpeaking) return;
+            int before = DrawnIndex();
             catSpeaking = cat;
+            // 그릴 인물이 그대로면(고양이 초상이 맨 위에 서 있으면) 다시 그리지 않는다.
+            // 다시 그리면 앞의 초상 명령이 건 움직임이 끊겨, 기쁜 고양이 명령 뒤에 고양이 줄이 오면 통통 튀지 않는다.
+            if (DrawnIndex() == before) return;
             ApplyPortrait();
         }
 
