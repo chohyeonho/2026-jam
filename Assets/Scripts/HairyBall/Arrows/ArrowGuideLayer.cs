@@ -199,6 +199,9 @@ namespace BeforeJam.HairyBall
                     positions[k] = positions[k + 1] = positions[k + 2] = positions[k + 3] = center;
                     continue;
                 }
+                // 2층 고양이: 장 오브젝트에 HairSurface가 있으면 사각형을 고양이 겉의 접평면으로 옮긴다. 공에서는 아래 그대로다.
+                var surface = field.GetComponent<BeforeJam.HairyCat.HairSurface>();
+                if (surface != null) { surface.ArrowQuad(p, forward, half * scales[i], Lift, positions, k); continue; }
                 Vector3 f = forward * (half * scales[i]);
                 Vector3 s = Vector3.Cross(p, forward).normalized * (half * scales[i]);
                 positions[k] = center - f - s;
