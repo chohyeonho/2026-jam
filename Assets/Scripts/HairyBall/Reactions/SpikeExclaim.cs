@@ -1,4 +1,4 @@
-// 털이 뾰족하게 솟는 지점이 앞에서 새로 보이게 된 순간(전에는 없었거나 공 뒤쪽이었다가 앞쪽에 나타난 순간), 그 지점 위쪽 화면 자리에 작은 픽셀 느낌표를 0.8초 띄운다. 살짝 튀어 오르며 나타난다.
+// 털이 뾰족하게 솟는 지점이 앞에서 새로 보이게 된 순간(전에는 없었거나 공 뒤쪽이었다가 앞쪽에 나타난 순간), 그 지점 바로 곁 공 밖 쪽 화면 자리에 작은 픽셀 느낌표(가는 막대와 점)를 0.8초 띄운다. 살짝 튀어 오르며 나타난다.
 // 씬이 열릴 때 이미 보이는 지점에는 띄우지 않는다(시작 0.5초 뒤부터). 한 번에 하나만 띄운다. 정리가 끝난 뒤에는 띄우지 않는다.
 // 새로 보였는지는 SpikeExclaimLogic이 가린다. 씬 파일은 고치지 않는다: SpikeExclaimBootstrap이 씬이 열릴 때 HairyBallBrush가 든 공에 붙인다(고양이용 HairSurface가 있는 씬은 뺀다).
 using System.Collections.Generic;
@@ -21,26 +21,24 @@ namespace BeforeJam.HairyBall
         const float RepeatSeconds = 3f;
         const float HopSeconds = 0.25f;
         const int HopPixels = 3;
-        /// <summary>솟는 지점에서 위로 띄우는 거리 / 공 지름. 이 값의 절반만큼 지점 위에 놓는다.</summary>
-        const float AboveSpotPerBall = 0.2f;
-        public const int ArtWidth = 5;
-        public const int ArtHeight = 9;
+        public const int ArtWidth = 3;
+        public const int ArtHeight = 8;
 
-        // 위 줄부터 적는다. W 흰 몸(3x7), D 어두운 테두리, . 빈 칸.
+        // 위 줄부터 적는다. W 흰 몸(폭 1칸: 높이 4칸 막대, 1칸 띄고, 1칸 점), D 어두운 테두리.
         static readonly string[] Rows =
         {
-            "DDDDD",
-            "DWWWD",
-            "DWWWD",
-            "DWWWD",
-            "DDWDD",
-            ".DWD.",
-            ".DDD.",
-            ".DWD.",
-            ".DDD.",
+            "DDD",
+            "DWD",
+            "DWD",
+            "DWD",
+            "DWD",
+            "DDD",
+            "DWD",
+            "DDD",
         };
         static readonly Color32 White = new Color32(255, 255, 255, 255);
         static readonly Color32 Outline = new Color32(0x30, 0x1F, 0x32, 255);
+        static readonly int GridWidthId = Shader.PropertyToID("_GridWidth");
         static Sprite art;
 
         HairyBallBrush brush;
@@ -65,7 +63,7 @@ namespace BeforeJam.HairyBall
         public int Shown { get; private set; }
         public bool Showing => showing;
 
-        /// <summary>흰 몸에 어두운(#301F32) 테두리의 5x9 픽셀 느낌표(몸 3x7). 필터는 Point다.</summary>
+        /// <summary>흰 몸(가는 세로 막대와 그 아래 점)에 어두운(#301F32) 테두리의 3x8 픽셀 느낌표. 필터는 Point다.</summary>
         public static Sprite Art
         {
             get
@@ -86,7 +84,7 @@ namespace BeforeJam.HairyBall
                 tex.hideFlags = HideFlags.DontSave;
                 tex.SetPixels32(pixels);
                 tex.Apply(false, false);
-                art = Sprite.Create(tex, new Rect(0, 0, ArtWidth, ArtHeight), new Vector2(0.5f, 0f), 1f, 0, SpriteMeshType.FullRect);
+                art = Sprite.Create(tex, new Rect(0, 0, ArtWidth, ArtHeight), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
                 art.name = "SpikeExclaim";
                 art.hideFlags = HideFlags.DontSave;
                 return art;
@@ -108,7 +106,7 @@ namespace BeforeJam.HairyBall
             markRect.SetParent(transform, false);
             markRect.anchorMin = Vector2.zero;
             markRect.anchorMax = Vector2.zero;
-            markRect.pivot = new Vector2(0.5f, 0f);
+            markRect.pivot = Vector2.zero;
             markImage = go.GetComponent<Image>();
             markImage.sprite = Art;
             markImage.raycastTarget = false;
@@ -203,16 +201,28 @@ namespace BeforeJam.HairyBall
                 markImage.enabled = false;
                 return;
             }
-            // 빗과 같은 픽셀 배율. 솟는 지점 바로 위(공 지름의 AboveSpotPerBall 절반)에 놓는다.
-            int scale = CombCursor.ScaleFor(brush);
+            // 한 칸을 화면의 픽셀 격자 한 칸에 맞춘다(격자를 모르면 빗 배율의 절반). 솟는 지점 바로 곁, 공 밖 쪽에 놓는다.
+            int scale = SpikeExclaimLogic.MarkScale(CombCursor.ScaleFor(brush), Screen.width, GridWidth(cam));
+            Vector2 size = new Vector2(ArtWidth, ArtHeight) * scale;
             float ballPixels = Mathf.Max(0f, CombCursor.BallScreenDiameter(brush));
-            float above = ballPixels * AboveSpotPerBall * 0.5f + 2f * scale;
+            Vector2 center = SpikeExclaimLogic.MarkCenter(screen, cam.WorldToScreenPoint(ball.position), ballPixels, size.y);
             // 나타날 때 한 번 살짝 튀어 오른다(픽셀 칸 단위).
             float t = Mathf.Clamp01((now - shownAt) / HopSeconds);
             float hop = Mathf.Round(Mathf.Sin(t * Mathf.PI) * HopPixels) * scale;
-            markRect.sizeDelta = new Vector2(ArtWidth, ArtHeight) * scale;
-            markRect.anchoredPosition = new Vector2(Mathf.Round(screen.x), Mathf.Round(screen.y + above + hop));
+            // 왼쪽 아래 모서리를 칸의 배수 자리에 두어 화면의 픽셀 격자와 줄이 맞게 한다.
+            Vector2 corner = center - size * 0.5f;
+            markRect.sizeDelta = size;
+            markRect.anchoredPosition = new Vector2(Mathf.Round(corner.x / scale) * scale, Mathf.Round(corner.y / scale) * scale + hop);
             markImage.enabled = true;
+        }
+
+        /// <summary>이 카메라에 걸린 픽셀화 격자의 가로 칸 수. 픽셀화가 꺼져 있거나 카메라만의 재질이 없어 알 수 없으면 0.</summary>
+        static float GridWidth(Camera cam)
+        {
+            var raster = cam.GetComponent<global::Core.RasterRendererSwitch>();
+            if (raster == null || !raster.isActiveAndEnabled || raster.Current != global::Core.RasterMode.Pixel) return 0f;
+            Material material = raster.PixelOverride;
+            return material != null && material.HasProperty(GridWidthId) ? material.GetFloat(GridWidthId) : 0f;
         }
     }
 
