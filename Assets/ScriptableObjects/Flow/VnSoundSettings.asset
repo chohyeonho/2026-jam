@@ -21,3 +21,7 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 8d203738f06a499993d7df91b6f0397b, type: 3}
   - name: gameover
     clip: {fileID: 8300000, guid: 1aa7207798fb44288e5d7ef6770eadbd, type: 3}
+  - name: cat
+    clip: {fileID: 8300000, guid: 5a30e0b2968448cabf84c7520bd242ac, type: 3}
+  - name: choice
+    clip: {fileID: 8300000, guid: 8264b0de2d0743d58a4eb37431bf9cf4, type: 3}

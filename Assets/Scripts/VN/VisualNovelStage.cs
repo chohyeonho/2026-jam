@@ -86,6 +86,8 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
+            YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
+            YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -104,9 +106,11 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "ending");
             YarnCommands.Unbind(this, "gameover");
             YarnCommands.Unbind(this, "sfx");
+            YarnCommands.Unbind(this, "hold");
+            YarnCommands.Unbind(this, "stopbgm");
         }
 
-        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;wait 초&gt;&gt;를 쓴다.</summary>
+        /// <summary>효과음을 한 번 내고 바로 다음 줄로 간다. 소리가 끝날 때까지 기다리려면 대본에서 &lt;&lt;hold 초&gt;&gt;를 쓴다.</summary>
         public void PlaySound(string name)
         {
             AudioClip clip = soundSettings != null ? soundSettings.Find(name) : null;
@@ -116,6 +120,18 @@ namespace BeforeJam.VN
                 return;
             }
             SoundManager.PlaySfx(clip);
+        }
+
+        /// <summary>
+        /// 정한 초만큼 기다렸다 다음 줄로 간다. Yarn의 &lt;&lt;wait&gt;&gt;와 달리 넘김 입력으로 줄지 않는다.
+        /// 이 프로젝트의 Yarn은 UniTask로 기다리는데, &lt;&lt;wait&gt;&gt; 중에 넘김 입력이 오면 취소 예외가 나 대화가 멈춘다.
+        /// </summary>
+        public async YarnTask Hold(float seconds)
+        {
+            if (seconds > 0f)
+            {
+                await YarnTask.Delay(TimeSpan.FromSeconds(seconds));
+            }
         }
 
         /// <summary>
