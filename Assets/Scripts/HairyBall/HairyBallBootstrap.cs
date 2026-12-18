@@ -24,6 +24,10 @@ namespace BeforeJam.HairyBall
         public BallBackdrop Backdrop => backdrop;
         public ZeroFinder ZeroFinder => zeroFinder;
         public HairyBallGoal Goal => goal;
+        /// <summary>공간의 왜곡 정도 층. Build 뒤에 있다.</summary>
+        public WarpLevel Warp { get; private set; }
+        /// <summary>플레이어 체력 층. Build 뒤에 있다.</summary>
+        public PlayerHealth Health { get; private set; }
 
         void Start()
         {
@@ -66,13 +70,18 @@ namespace BeforeJam.HairyBall
                 if (goal == null) goal = gameObject.AddComponent<HairyBallGoal>();
                 goal.Init(field, zeroFinder, hair, settings);
             }
-            if (hud != null) hud.Init(zeroFinder, goal, settings.showMathHud);
+            if (hud != null) hud.Init(zeroFinder, goal);
+            // 공간의 왜곡 정도와 플레이어 체력. 다른 코드는 Warp.Level을 읽는다. 배경 일그러짐보다 먼저 만든다(배경이 이 값을 읽는다).
+            Warp = WarpLevel.Attach(gameObject, settings, field, goal);
+            Health = PlayerHealth.Attach(gameObject, settings, Warp, goal, hud != null ? hud.transform : null);
             // 방 그림 배경이 털 방향대로 일그러지게 값을 넘기는 부품. 배경 판에 한 번만 붙인다.
             if (backdrop != null)
             {
                 BallBackdropWarp warp = backdrop.GetComponent<BallBackdropWarp>();
                 if (warp == null) warp = backdrop.gameObject.AddComponent<BallBackdropWarp>();
                 warp.Init(backdrop, field, zeroFinder, goal, settings, viewCamera);
+                // 배경이 일그러지는 세기와 체력이 줄어드는 빠르기가 같은 값(Warp.Level)이 되게 잇는다.
+                warp.UseWarpLevel(Warp);
             }
             // 바닥(가로 줄과 그림자)에 값 에셋을 넘긴다. 가로 줄은 stageFloorLine이 켜져 있을 때만 보인다.
             foreach (GameObject root in gameObject.scene.GetRootGameObjects())

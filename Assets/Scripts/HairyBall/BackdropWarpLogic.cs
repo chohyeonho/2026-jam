@@ -30,7 +30,8 @@ namespace BeforeJam.HairyBall
         public const float FlatLevel = 0.45f;
 
         /// <summary>
-        /// 진행도(HairyBallGoal.Achievement, 0~1)에 따른 세기 0~1. 세기를 얻는 곳은 이 함수 하나다.
+        /// 진행도(HairyBallGoal.Achievement, 0~1)에 따른 세기 0~1. 공간의 왜곡 정도 층(WarpLevel)이 없을 때만 쓰는 옛 셈이다.
+        /// 층이 있으면 배경은 그 Level을 쓴다(BallBackdropWarp.WantedLevel). 꼴은 WarpLevelLogic.DefaultCurve와 같다:
         /// 0~0.05는 0, 0.05에서 계단으로 0.45, 0.3까지 평평, 0.5에서 1로 둥글게 올랐다가 0.7에서 0.45로 내려와 평평, 0.95부터 0.
         /// </summary>
         public static float LevelFor(float progress)
