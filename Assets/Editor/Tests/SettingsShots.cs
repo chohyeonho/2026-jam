@@ -19,7 +19,7 @@ public class SettingsShots
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
-    static string Report => Folder + "설정_look.txt";
+    static string Report => Folder + "설정2_look.txt";
 
     static void Append(string line)
     {
@@ -161,7 +161,7 @@ public class SettingsShots
             Append("menu Select(2) -> Selected=" + menu.Selected + " IsSettingsShown=" + menu.IsSettingsShown);
             LookTexts("menu", menu);
             yield return Wait(0.3);
-            yield return Snap("설정_메인화면.png");
+            yield return Snap("설정2_메인화면.png");
             for (int w = 0; w < 4; w++) yield return null;
 
             menu.OpenSettings();
@@ -169,7 +169,7 @@ public class SettingsShots
             Append("OpenSettings -> IsSettingsShown=" + menu.IsSettingsShown);
             LookPanel("open");
             if (SettingsPanel.Current != null) LookTexts("panel", SettingsPanel.Current);
-            yield return Snap("설정_창.png");
+            yield return Snap("설정2_창.png");
             for (int w = 0; w < 4; w++) yield return null;
 
             if (SettingsPanel.Current != null)
@@ -177,7 +177,6 @@ public class SettingsShots
                 SettingsPanel.Current.SliderFor(SoundChannel.Master).value = 200f;
                 yield return Wait(0.3);
                 LookPanel("master 200");
-                yield return Snap("설정_창_200.png");
                 for (int w = 0; w < 4; w++) yield return null;
 
                 SettingsPanel.Current.SliderFor(SoundChannel.Master).value = 0f;
