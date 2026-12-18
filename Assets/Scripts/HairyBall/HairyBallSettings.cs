@@ -76,8 +76,8 @@ namespace BeforeJam.HairyBall
         [Range(0f, 1f)] public float brushStrength = 0.6f;
 
         [Header("빗질이 둘레 털을 미는 것")]
-        [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다. 지금은 꺼 둔다(다른 꼴로 고친 뒤 다시 켠다).")]
-        public bool combSpill = false;
+        [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다.")]
+        public bool combSpill = true;
         [Tooltip("흐트러짐이 닿는 거리. 빗 자리 한가운데에서 잰 각거리이고 붓 반지름에 대한 배수다. 1이면 붓 안쪽 가장자리만 흐트러진다. 너무 느슨 1.1(띠가 얇아 잘 안 보인다), 너무 빡빡 2.5(빗 한 번에 공 넓은 곳이 흐트러져 끝내기 어렵다), 중간 1.5.")]
         [Range(1f, 3f)] public float combSpillReach = 1.5f;
         [Tooltip("흐트러뜨리는 세기 0~1. 빗 가장자리 바로 앞의 털이 빗질 한 걸음에 이만큼 옆으로 섞인다. 붓 세기(brushStrength)의 절반쯤에서 시작한다. 너무 느슨 0.1(빗는 차례가 뜻이 없다), 너무 빡빡 0.6(앞쪽 털이 한 번에 뒤집혀 어디서 빗어도 끝내기 어렵다), 중간 0.3.")]

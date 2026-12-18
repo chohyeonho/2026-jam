@@ -121,8 +121,7 @@ public class CombSpillLogicTests
         {
             var settings = AssetDatabase.LoadAssetAtPath<HairyBallSettings>(path);
             Assert.IsNotNull(settings, path);
-            // 번짐은 지금 꺼 둔다. 자산에 줄이 없으니 코드 기본값(끔)이 쓰인다. 나머지 값은 다시 켤 때 쓸 값이다.
-            Assert.IsFalse(settings.combSpill, path);
+            Assert.IsTrue(settings.combSpill, path);
             Assert.Greater(settings.combSpillReach, 1f, path);
             Assert.Greater(settings.combSpillStrength, 0f, path);
             Assert.Greater(settings.combSpillSideRatio, 0f, path);
