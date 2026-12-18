@@ -1,10 +1,11 @@
 title: Start
 ---
 <<declare $puzzle_cleared = false>>
+<<declare $lives = 3>>
 <<portrait 주인공 normal>>
 주인공: 또 일이야.
 주인공: 문 닫은 장난감 백화점은 밤마다 이렇게 조용하다니까.
-점장: 3층 진열대가 또 엉망이야. 아침 전에 다 맞춰 놔.
+점장: 진열대가 또 엉망이야. 1층부터 3층까지, 아침 전에 다 맞춰 놔.
 <<portrait 주인공 sad>>
 주인공: 어제 다 맞춰 놨는데요?
 점장: 밤사이에 누가 흩어 놨나 봐. 부탁해.
@@ -14,13 +15,110 @@ title: Start
     <<portrait 주인공 smile>>
     점장: 일 끝나고 이야기하자.
 <<portrait 주인공 normal>>
-주인공: 좋아, 시작해 볼까.
+주인공: 좋아, 1층부터 시작해 볼까.
+<<jump Floor1>>
+===
+
+title: Floor1
+---
+<<portrait 주인공 normal>>
+주인공: 털 뭉치가 굴러다니네.
+점장: 빗질해서 정리해 줘.
+<<jump Floor1_Battle>>
+===
+
+title: Floor1_Battle
+---
 <<puzzle 1>>
 <<if $puzzle_cleared>>
-    <<portrait 주인공 smile>>
-    주인공: 됐다. 오늘은 일찍 퇴근이다.
+    <<jump Floor1_After>>
 <<else>>
-    <<portrait 주인공 sad>>
-    주인공: 안 맞네. 처음부터 다시 해야겠다.
+    <<detour LoseLife>>
+    <<jump Floor1_Battle>>
 <<endif>>
+===
+
+title: Floor1_After
+---
+<<portrait 주인공 smile>>
+주인공: 됐다. 오늘은 일찍 퇴근이다.
+<<portrait 주인공 sad>>
+주인공: ...아직 2층이 남았지.
+<<jump Floor2>>
+===
+
+title: Floor2
+---
+<<portrait 주인공 normal>>
+주인공: 2층이다. 저건 고양이인가.
+점장: 부품이 빠지는 장난감이야. 하나씩 잡아서 빗겨.
+<<jump Floor2_Battle>>
+===
+
+title: Floor2_Battle
+---
+<<puzzle 2>>
+<<if $puzzle_cleared>>
+    <<jump Floor2_After>>
+<<else>>
+    <<detour LoseLife>>
+    <<jump Floor2_Battle>>
+<<endif>>
+===
+
+title: Floor2_After
+---
+<<portrait 주인공 smile>>
+주인공: 2층 끝. 이제 3층.
+<<jump Floor3>>
+===
+
+title: Floor3
+---
+<<portrait 주인공 normal>>
+주인공: 3층이다. 여기만 끝내면 퇴근.
+점장: 마지막 녀석은 한 번에 안 빗겨져. 끊어서 여러 번 빗어.
+점장: 찌릿할 수 있으니까 조심하고.
+<<jump Floor3_Battle>>
+===
+
+title: Floor3_Battle
+---
+<<puzzle 3>>
+<<if $puzzle_cleared>>
+    <<jump Floor3_After>>
+<<else>>
+    <<detour LoseLife>>
+    <<jump Floor3_Battle>>
+<<endif>>
+===
+
+title: Floor3_After
+---
+<<portrait 주인공 smile>>
+주인공: 끝났다.
+<<jump Ending>>
+===
+
+title: Ending
+---
+<<portrait 주인공 normal>>
+점장: 수고했어.
+<<portrait 주인공 smile>>
+주인공: 시급, 올려 주시는 거죠?
+===
+
+title: LoseLife
+---
+// 전투에서 지면 들른다. 목숨을 하나 깎고, 부른 전투 노드로 돌아가 그 층 퍼즐에 다시 도전한다.
+<<set $lives = $lives - 1>>
+<<portrait 주인공 sad>>
+<<if $lives <= 0>>
+    // 미정: 목숨이 다 떨어졌을 때 어떻게 할지 정하지 않았다(퍼즐 담당과 정할 일).
+    // 지금은 아무것도 하지 않고 그대로 다시 도전한다.
+<<else>>
+    주인공: 남은 목숨 {$lives}개.
+<<endif>>
+주인공: 안 맞네. 처음부터 다시 해야겠다.
+<<return>>
 ===
