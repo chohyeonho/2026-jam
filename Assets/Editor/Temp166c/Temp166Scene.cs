@@ -87,8 +87,9 @@ static class Temp166Scene
         root = Path.GetDirectoryName(Application.dataPath).Replace('\\', '/');
         try
         {
-            if (File.Exists(root + "/" + ScenePath)) { sb.AppendLine("scene exists, nothing made"); }
-            else Make();
+            if (File.Exists(Report) && File.ReadAllText(Report).Contains("run 2")) { sb.AppendLine("run 2 done already, nothing made"); return; }
+            sb.AppendLine("run 2");
+            Make();
         }
         catch (Exception e) { sb.AppendLine("error " + e); }
         File.WriteAllText(Report, sb.ToString());
@@ -96,21 +97,24 @@ static class Temp166Scene
 
     static void Make()
     {
+        // 새 씬을 먼저 연다. Single로 열면 앞서 읽은 에셋이 내려가므로 에셋은 그 뒤에 읽는다.
+        var before = SceneManager.GetActiveScene();
+        Scene scene;
+        try { scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); sb.AppendLine("new scene additive"); }
+        catch (Exception e) { sb.AppendLine("additive failed " + e.Message); scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
+        SceneManager.SetActiveScene(scene);
+
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Samples/SideScroll/PlayerPlaceholder.png");
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player.prefab");
         var move = AssetDatabase.LoadAssetAtPath<PlayerMoveSettings>("Assets/ScriptableObjects/Player/PlayerMoveSettings.asset");
         var health = AssetDatabase.LoadAssetAtPath<PlayerHealthSettings>("Assets/ScriptableObjects/Player/PlayerHealthSettings.asset");
         sb.AppendLine("loaded sprite " + (sprite != null) + " prefab " + (prefab != null) + " move " + (move != null) + " health " + (health != null));
 
-        var tile = ScriptableObject.CreateInstance<Tile>();
+        var tile = AssetDatabase.LoadAssetAtPath<Tile>(TilePath);
+        if (tile == null) { tile = ScriptableObject.CreateInstance<Tile>(); AssetDatabase.CreateAsset(tile, TilePath); }
         tile.sprite = sprite; tile.colliderType = Tile.ColliderType.Grid;
-        AssetDatabase.CreateAsset(tile, TilePath);
-
-        var before = SceneManager.GetActiveScene();
-        Scene scene;
-        try { scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); sb.AppendLine("new scene additive"); }
-        catch (Exception e) { sb.AppendLine("additive failed " + e.Message); scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
-        SceneManager.SetActiveScene(scene);
+        EditorUtility.SetDirty(tile);
+        sb.AppendLine("tile " + (tile != null) + " sprite " + (tile.sprite != null));
 
         // 숨긴 충돌 Tilemap
         var grid = new GameObject("Grid");
