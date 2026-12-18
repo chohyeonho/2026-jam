@@ -68,4 +68,55 @@ public class ArrowGuideLogicTests
         }
         Assert.Less((sum / points.Length).magnitude, 0.05f);
     }
+
+    [Test]
+    public void ArrowGuide_InZoneFiltersInsideAndKeepsOutside()
+    {
+        Vector3 center = Vector3.back;
+        Assert.IsTrue(ArrowGuideLogic.InZone(center, center, 20f));
+        Assert.IsTrue(ArrowGuideLogic.InZone(Quaternion.AngleAxis(19f, Vector3.up) * center, center, 20f));
+        Assert.IsFalse(ArrowGuideLogic.InZone(Quaternion.AngleAxis(21f, Vector3.up) * center, center, 20f));
+        Assert.IsFalse(ArrowGuideLogic.InZone(-center, center, 20f));
+        // 구역이 없으면(얼굴이 없는 씬) 어느 자리도 걸러지지 않는다.
+        Assert.IsFalse(ArrowGuideLogic.InZone(center, Vector3.zero, 0f));
+        Assert.IsFalse(ArrowGuideLogic.InZone(center, center, 0f));
+    }
+
+    [Test]
+    public void ArrowGuide_FaceZoneCoversEveryFacePart()
+    {
+        foreach (float raise in new[] { 0f, 8.2f, BallFaceLogic.MaxRaiseDegrees })
+        {
+            BallFaceLogic.Zone(raise, out Vector3 center, out float radius);
+            Assert.AreEqual(1f, center.magnitude, 1e-4f);
+            Assert.Less(radius, 40f); // 앞면의 한쪽만 덮는다
+            for (int i = 0; i < BallFaceLogic.PartCount; i++)
+            {
+                Vector3 part = BallFaceLogic.Local((BallFacePart)i, raise);
+                // 부분마다 구역 안이고, 구역 가장자리에서 여유만큼 안쪽이다.
+                Assert.IsTrue(ArrowGuideLogic.InZone(part, center, radius));
+                Assert.LessOrEqual(Vector3.Angle(part, center), radius - BallFaceLogic.ZoneMarginDegrees + 0.01f);
+            }
+        }
+    }
+
+    [Test]
+    public void ArrowGuide_FaceZoneKeepsArrowsAwayFromFaceOnly()
+    {
+        // 지금 꼬리(로컬 -z에서 아래로 11.3도)로 올린 얼굴의 구역.
+        Vector3 tail = new Vector3(0f, -0.196f, -0.981f);
+        BallFaceLogic.Zone(tail, out Vector3 center, out float radius);
+        float raise = BallFaceLogic.RaiseDegrees(tail);
+        Vector3 mouth = BallFaceLogic.Local(BallFacePart.Mouth, raise);
+        Assert.IsTrue(ArrowGuideLogic.InZone(mouth, center, radius));
+        // 피보나치 자리 80개 중 구역 안은 몇 개뿐이고, 공의 옆과 뒤는 그대로 남는다.
+        int inside = 0;
+        foreach (Vector3 p in ArrowGuideLogic.FibonacciPoints(80))
+            if (ArrowGuideLogic.InZone(p, center, radius)) inside++;
+        Assert.Greater(inside, 0);
+        Assert.Less(inside, 8);
+        Assert.IsFalse(ArrowGuideLogic.InZone(Vector3.right, center, radius));
+        Assert.IsFalse(ArrowGuideLogic.InZone(Vector3.up, center, radius));
+        Assert.IsFalse(ArrowGuideLogic.InZone(Vector3.forward, center, radius));
+    }
 }
