@@ -115,6 +115,8 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+        [Tooltip("날것 진행률(구역마다 꼬리 쪽으로 빗은 정도 0~1)이 이 값에 닿으면 100%로 보이고 클리어다. 화면의 '꼬리 N%', 꼬리 길이, 왜곡 곡선은 날것을 이 값으로 나눠 0~1로 자른 값을 쓴다. 기준을 못 넘은 구역이 남아 있어도 끝난다. 너무 느슨 0.6(반쯤 빗고 끝난다), 너무 빡빡 1(모든 구역이 기준을 넘어야 해 사람이 끝내기 어렵다), 중간 0.9.")]
+        [Range(0.1f, 1f)] public float clearAtAchievement = 0.9f;
 
         [Header("공간의 왜곡과 체력 (왜곡이 플레이어 체력을 깎는다. 다 떨어지면 게임오버)")]
         [Tooltip("공간의 왜곡과 플레이어 체력을 쓸지. 끄면 왜곡 값이 0이고 체력이 줄지 않고 막대도 뜨지 않는다.")]
