@@ -63,8 +63,11 @@ static class Order258aLookCheck
         EditorApplication.update += FirstTick;
     }
 
+    // 다른 확인의 Play가 돌고 있으면 그것이 끝날 때까지 틱마다 기다린다.
     static void FirstTick()
     {
+        if (begun || File.Exists(Marker)) { EditorApplication.update -= FirstTick; return; }
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
         EditorApplication.update -= FirstTick;
         Begin();
     }
@@ -72,9 +75,9 @@ static class Order258aLookCheck
     static void Begin()
     {
         if (begun) return;
-        begun = true;
         if (File.Exists(Marker)) return;
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        begun = true;
         File.WriteAllText(Marker, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         Append("begin " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         try
