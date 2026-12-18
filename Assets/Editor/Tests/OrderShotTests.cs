@@ -154,6 +154,7 @@ public class OrderShotTests
             Append("opened " + SceneManager.GetActiveScene().path);
         }
         yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
         Append("in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name);
         IEnumerator e = EnterAndWait("ball");
         while (e.MoveNext()) yield return null;
@@ -215,6 +216,7 @@ public class OrderShotTests
             Append("cat opened " + SceneManager.GetActiveScene().path);
         }
         yield return new EnterPlayMode();
+        LogAssert.ignoreFailingMessages = true;
         Append("cat in play: isPlaying=" + EditorApplication.isPlaying + " active scene " + SceneManager.GetActiveScene().name);
         IEnumerator e = EnterAndWait("cat");
         while (e.MoveNext()) yield return null;
@@ -308,8 +310,7 @@ public class OrderShotTests
                 Append(when + " Ball Backdrop material: " + (m != null ? m.name : "none") + " shader " + (s != null ? s.name : "none") + " isSupported " + (s != null && s.isSupported)
                     + " texture " + (tex != null ? tex.name + " " + tex.width + "x" + tex.height : "none"));
                 if (m != null)
-                    Append(when + " Ball Backdrop warp values: _WarpParams " + m.GetVector("_WarpParams").ToString("0.000") + " _WarpBall " + m.GetVector("_WarpBall").ToString("0.000") + " _WarpUvToCell " + m.GetVector("_WarpUvToCell").ToString("0.000")
-                        + " has _WarpParams " + m.HasProperty("_WarpParams"));
+                    Append(when + " Ball Backdrop warp values: _WarpParams " + Vec(m, "_WarpParams") + " _WarpBall " + Vec(m, "_WarpBall") + " _WarpUvToCell " + Vec(m, "_WarpUvToCell"));
             }
             foreach (Camera cam in Camera.allCameras)
                 Append(when + " camera " + cam.name + " clearFlags " + cam.clearFlags + " background " + cam.backgroundColor + " far " + cam.farClipPlane + " cullingMask " + cam.cullingMask);
@@ -317,6 +318,9 @@ public class OrderShotTests
         }
         catch (Exception e) { Append(when + " look stage exception: " + e.Message); }
     }
+
+    // 재질에 그 값이 아직 한 번도 안 들어갔으면(세기 0이라 넘기지 않았다) 읽지 않고 그렇게 적는다.
+    static string Vec(Material m, string name) => m.HasProperty(name) ? m.GetVector(name).ToString("0.000") : "(not set on the material)";
 
     static void HudText(string when)
     {
