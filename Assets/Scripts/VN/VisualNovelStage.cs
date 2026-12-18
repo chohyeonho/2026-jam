@@ -1,8 +1,9 @@
 // 베낀 곳: 가지 origin/feature/sample-vn-alice-play(커밋 2684fe2) Assets/Scripts/UI/VisualNovelStage.cs.
-// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 동작은 같다.
+// 바꾼 것: namespace BeforeJam.VN, 예시 이름이 든 툴팁과 그 가지의 문서를 가리키던 주석. 그 뒤 우리가 <<move>> 명령과 인물이 나오고 사라지는 움직임을 더했다.
 using System;
 using System.Collections.Generic;
 using BeforeJam.Core;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 using Yarn.Unity;
@@ -15,6 +16,7 @@ namespace BeforeJam.VN
     /// 그 앞에 올라와 있던 인물이 있으면 그 인물이 다시 보인다.
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
+    /// 가운데 인물은 VnPortraitSettings가 있으면 나올 때 스며 나오며 올라오고, 사라질 때 흐려진다.
     /// 이름과 그림의 짝은 인스펙터의 두 목록에 둔다. 셈은 명령이 올 때만 한다.
     /// </summary>
     public sealed class VisualNovelStage : MonoBehaviour
@@ -38,11 +40,19 @@ namespace BeforeJam.VN
         [SerializeField] List<NamedSprite> portraits = new List<NamedSprite>();
         [Tooltip("<<move>>의 문 소리와 발소리. 비워 두면 소리 없이 어둡게, 밝게만 한다")]
         [SerializeField] VnMoveSettings moveSettings;
+        [Tooltip("가운데 인물이 나오고 사라지는 움직임. 비워 두면 바로 바뀐다")]
+        [SerializeField] VnPortraitSettings portraitSettings;
 
         // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
         readonly List<string> shownWho = new List<string>();
         readonly List<string> shownState = new List<string>();
         readonly List<Sprite> shownSprite = new List<Sprite>();
+
+        // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
+        string drawnWho;
+        Sequence portraitTween;
+        RectTransform portraitRect;
+        Vector2 portraitHome;
 
         /// <summary>지금 배경의 이름. 없으면 빈 글.</summary>
         public string CurrentBackground { get; private set; } = "";
@@ -58,11 +68,17 @@ namespace BeforeJam.VN
             runner.AddCommandHandler("background", (Action<string>)(name => ShowBackground(name)));
             runner.AddCommandHandler("portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
             runner.AddCommandHandler("move", (Func<string, YarnTask>)(place => Move(place)));
-            ApplyPortrait();
+            if (portrait != null)
+            {
+                portraitRect = portrait.rectTransform;
+                portraitHome = portraitRect.anchoredPosition;
+            }
+            ApplyPortrait(false);
         }
 
         void OnDestroy()
         {
+            portraitTween?.Kill();
             if (runner == null) return;
             runner.RemoveCommandHandler("background");
             runner.RemoveCommandHandler("portrait");
@@ -83,7 +99,7 @@ namespace BeforeJam.VN
             shownWho.Clear();
             shownState.Clear();
             shownSprite.Clear();
-            ApplyPortrait();
+            ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
             ShowBackground(place);
             await steps;
             await ScreenFade.Instance.FadeIn();
@@ -152,11 +168,53 @@ namespace BeforeJam.VN
             shownSprite.RemoveAt(at);
         }
 
-        void ApplyPortrait()
+        void ApplyPortrait(bool animate = true)
         {
             Sprite top = shownSprite.Count == 0 ? null : shownSprite[shownSprite.Count - 1];
-            Set(portrait, top);
+            string who = shownWho.Count == 0 ? null : shownWho[shownWho.Count - 1];
             Set(face, top);
+            if (portrait == null) return;
+
+            portraitTween?.Kill();
+            portraitTween = null;
+            bool moves = animate && portraitSettings != null;
+            bool entering = top != null && who != drawnWho;
+            bool leaving = top == null && drawnWho != null;
+            drawnWho = who;
+
+            if (moves && entering && portraitSettings.FadeIn > 0f)
+            {
+                portrait.sprite = top;
+                portrait.enabled = true;
+                SetPortraitAlpha(0f);
+                portraitRect.anchoredPosition = portraitHome + Vector2.down * portraitSettings.RiseFrom;
+                portraitTween = DOTween.Sequence()
+                    .Join(DOTween.To(() => portrait.color.a, SetPortraitAlpha, 1f, portraitSettings.FadeIn))
+                    .Join(DOTween.To(() => portraitRect.anchoredPosition, v => portraitRect.anchoredPosition = v,
+                        portraitHome, portraitSettings.FadeIn).SetEase(Ease.OutQuad))
+                    .SetTarget(this);
+                return;
+            }
+
+            if (moves && leaving && portraitSettings.FadeOut > 0f && portrait.enabled)
+            {
+                portraitTween = DOTween.Sequence()
+                    .Append(DOTween.To(() => portrait.color.a, SetPortraitAlpha, 0f, portraitSettings.FadeOut))
+                    .OnComplete(() => Set(portrait, null))
+                    .SetTarget(this);
+                return;
+            }
+
+            Set(portrait, top);
+            SetPortraitAlpha(1f);
+            if (portraitRect != null) portraitRect.anchoredPosition = portraitHome;
+        }
+
+        void SetPortraitAlpha(float alpha)
+        {
+            Color color = portrait.color;
+            color.a = alpha;
+            portrait.color = color;
         }
 
         static void Set(Image image, Sprite sprite)

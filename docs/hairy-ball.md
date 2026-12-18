@@ -32,7 +32,9 @@
 - 털결 다발: 뿌리 `hairCount`(800)개를 구에 고르게 두고, 뿌리마다 가닥 `strandsPerBundle`(3)개가 나란히 벡터장 쪽으로 눕는다. 가닥은 세 마디 곡선이라 끝이 `strandCurl`만큼 옆으로 휘고 끝으로 갈수록 가늘다. `FurStrand.shader`가 뿌리 법선으로 띠를 고르고 가닥마다 띠를 조금 흔든다.
 - 솟는 털: 지수가 0이 아닌 영점(털이 뾰족하게 솟는 지점)마다 어두운(#301F32) 긴 가닥 `spikeStrandCount`(6)개가 한 점에서 바깥으로 벌어지며 솟는다. 여덟 지점까지 그린다.
 
-표의 기본값은 `HairyBallSettings.cs`의 처음 값이다.
+길이와 너비의 한도: 꼬리 부풀림(`tailBulge`)과 솟는 지점 둘레 배율(`swirlHeightScale`)은 곱하지 않고 큰 것 하나만 쓴다. 가닥이 뻗는 길이는 털끝 들림까지 셈해 기본 길이의 1.5배를, 너비는 1.3배를 넘지 않는다(`HairRenderer`의 `MaxReachScale`, `MaxWidthScale`). 정리가 끝나 가면(진척) 꼬리 둘레 반경 안에 든 지점의 둘레 털 세우기와 솟는 털이 진척만큼 줄어 끝나면 보이지 않고, 꼬리 둘레 털은 곧게 서지 않고 꼬리 쪽으로 눕는다.
+
+표의 기본값은 `HairyBallSettings.cs`의 처음 값이다. 에셋에 지금 든 값은 spikeLengthScale 1.3, swirlWidthScale 1.3, swirlHeightScale 1.3, tailBulge 1.25다.
 
 ## 털이 뾰족하게 솟는 지점과 그 지점 끌기
 
@@ -104,7 +106,7 @@
 | tailDirection | 꼬리 자리, 구 중심에서 본 방향 | (0, -0.2, -1)을 정규화 |
 | goalRadiusDegrees | 영점이 꼬리에서 이 각도(도) 안이면 닿은 것 | 15 |
 | goalHoldFactor | 꼬리 목표 반경 안에서 빗질과 끌기 효과를 줄이는 몫 0~1 | 0.6 |
-| tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율 | 2 |
+| tailBulge | 정리 끝에 꼬리 둘레 털 길이에 곱하는 배율. 솟는 지점 둘레 배율과 겹치면 큰 것 하나만 쓴다. 에셋 값은 1.25 | 2 |
 | tailRadiusDegrees | 털이 부푸는 꼬리 둘레의 각도(도) | 35 |
 
 기본 꼬리 방향은 처음 영점 두 자리(fieldAxis 두 끝)에서 약 117도와 63도 떨어져 있다.
@@ -120,6 +122,7 @@
 - 판정(`ArrowGuideLogic`): 자리 p의 '꼬리 쪽 방향'은 p에서 꼬리로 가는 큰 원의 접선이다. 그 자리 털결(장의 접선 성분)과 꼬리 쪽 방향 사이 각이 `ShowAngleDegrees`(60도)보다 크면 켜지고, `HideAngleDegrees`(40도)보다 작으면 꺼진다. 그 사이에서는 앞 상태를 지켜 깜빡이지 않는다.
 - 화살표를 두지 않는 곳: 장 벡터가 평균 길이의 0.25배보다 짧은 곳(털이 뾰족하게 솟는 지점 둘레), 꼬리와 그 맞은편에서 12도 안.
 - 그리기(`ArrowGuideLayer`): 피보나치 격자 자리 80개에 한 변 0.2(구 반지름 1 기준)인 사각형을 구 표면에서 0.08 띄워 접해 눕히고 한 메시로 그린다. 그림은 코드로 만든 11x11 픽셀 화살표(흰 몸, #301F32 외곽선, Point 필터)다. 켜지고 꺼질 때는 0.15초 동안 크기만 바뀐다. 정리가 끝나면 모두 사라진다.
+- 겹: 털(가닥 기본 길이 0.38)이 화살표 높이보다 길어, 깊이 판정을 꺼 털 위에 그린다(UI/Default 셰이더에 ZTest Always, 동그라미 겹과 같은 방식). 뒤쪽 반구는 깊이로 가려지지 않으니 자리 법선과 카메라 쪽 방향 사이 각의 코사인이 `FacingCos`(0.2) 이하인 자리는 크기를 0으로 줄여 그리지 않는다. 너무 느슨 0, 너무 빡빡 0.5, 중간 0.2다.
 - 붙이기: 씬에 두지 않는다. `ArrowGuideBootstrap`이 씬이 열릴 때 `SphereField`마다 자식 `ArrowGuide`를 한 번만 붙인다.
 - 값은 두 파일의 상수다. 상수마다 '너무 느슨, 너무 빡빡, 중간' 세 값을 주석에 적었다.
 
@@ -140,4 +143,26 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나면 `HairyBallGoal
 
 이 씬의 뿌리는 넷이다(씬 파일 전체를 읽어 확인): Main Camera(Camera, AudioListener, URP 카메라 값, OrbitCamera), Directional Light, Ball(SphereCollider, SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairyBallBootstrap, 자식 Body), Canvas(Screen Space Overlay, CanvasScaler, GraphicRaycaster, ZeroHud, 자식 ZeroLabel과 ControlsLabel).
 
+
+## 2층 고양이
+
+`Assets/Scenes/HairyCatSandbox.unity`. 계산은 1층과 같은 구에서 그대로 돌리고, 털만 Tripo 고양이 몸 겉에 그린다.
+
+- 뿌리 CatHairBall: SphereCollider(반지름 1), SphereField, HairRenderer, HairyBallBrush, ZeroFinder, HairSurface. 구 메시는 두지 않아 구는 보이지 않는다. HairyBallBootstrap 대신 `HairSurface`가 같은 차례로 잇고, HairyBallGoal과 TailFluff, 공용 RasterRendererSwitch(Pixel)를 실행 때 붙인다.
+- 구 자리: 시작할 때 몸통 파트(`tripo_part_0`) 경계 상자의 가운데에 놓고, 반지름은 그 상자의 가장 긴 반쪽 길이다.
+- 털 자리(`Assets/Scripts/HairyCat/HairSurface.cs`): 구 방향마다 몸 가운데에서 그 방향 먼 점에서 가운데로 광선을 쏘아 파트 MeshCollider에 처음 닿는 점과 법선을 구해 둔다. `HairRenderer`는 `surface` 칸이 있으면 세 층 털의 다발마다(뿌리 하나의 가닥 정점 모두)와 솟는 가닥마다 `surface.Place`를 불러, 구 위에서 셈한 정점과 법선을 그 점으로 옮기고 구 방향을 법선으로 돌리는 회전으로 눕힌다. 솟는 가닥은 자리가 움직이니 부를 때마다 광선을 새로 쏜다.
+- 성긴 곳: 구 방향 뿌리는 겉이 몸 가운데에서 멀수록, 광선이 비스듬히 닿을수록 성기게 놓인다(귀, 꼬리). 그런 뿌리의 다발을 거리 / sqrt(cos)배로, `sparseScaleMax`(기본 1.8)까지 키워 빈 곳을 덮는다. 뿌리 수는 늘리지 않으며, 광선이 처음 닿지 않는 뒷면(꼬리 아래쪽, 귀 뒤)에는 털이 없다.
+- 동그라미: `SpikeRingLayer`가 같은 오브젝트나 부모에서 `HairSurface`를 찾으면 `RingPoint`로 동그라미를 구 위가 아닌 같은 방향의 고양이 겉 위에 띄운다. `Project`는 구 위 방향을 받아 겉의 자리와 법선(월드)을 돌려준다.
+- 화살표: `ArrowGuideLayer`가 장 오브젝트에서 `HairSurface`를 찾으면 화살표 사각형마다 `ArrowQuad`를 불러, 구 위가 아닌 같은 방향의 고양이 겉에서 0.08 띄워 겉의 접평면에 눕힌다. 털 없는 파트(눈, 코, 수염) 위의 화살표는 그리지 않는다. 판정은 구 위 그대로다.
+- 확인용 점: `HairSurface`가 `DebugMarkersToggle`을 붙여 영점 표지와 초록 꼬리 목표 표지를 평소에 숨긴다. F1로 켠다.
+- 꼬리 목표 반경: `HairSurface.goalRadiusDegrees`(기본 22)를 값 복사본에 넣는다. 0이면 값 에셋의 15를 그대로 쓴다.
+- 털 없는 파트: `hairlessParts`에 이름을 적는다. 비워 두면 머리 꼭대기에 닿지 않는 작거나 가는 파트(눈, 코, 수염)를 크기로 가린다. 몸통, 꼬리, 귀에는 털을 둔다.
+- 빗질: 붓의 광선은 보이지 않는 구만 맞는다. 고양이 파트는 Ignore Raycast 층에 두어 가리지 않는다. 화면에서 고양이 겉을 누른 자리와 구 위 자리는 몸이 구에서 벗어난 만큼 어긋난다.
+- 꼬리 목표: `tailDirection`이 0이면 꼬리 파트(`tripo_part_1`) 메시에서 몸 가운데와 가장 먼 점 쪽을 꼬리 방향으로 잡아 값 복사본에 넣는다. 1층 값 에셋은 바뀌지 않는다.
+- 정리 끝(`TailFluff.cs`): `HairyBallGoal.Cleared`가 오면 꼬리 둘레 털을 0.6초 동안 1.6배까지 부풀린다. 퍼즐을 끝내는 일은 1층과 같이 `HairyBallGoal`이 한다.
+- 빌드에서 쓰려면 고양이 모델의 Read/Write가 켜져 있어야 한다(실행 때 MeshCollider를 붙이고 꼬리 끝을 메시에서 읽는다).
+
+
+
 이 씬의 EventSystem: 이 씬에는 EventSystem이 없으니 VN 위에 열려도 둘이 되지 않고, 따로 끄는 스크립트도 두지 않는다. AudioListener는 카메라를 꺼도 켜진 채라서, VN 위에 열리면 `PuzzleCommand`가 이 씬 Main Camera의 것만 남기고 VN 쪽 것을 꺼 두었다가 닫힐 때 되돌린다. 혼자 열 때는 이 씬의 것이 그대로 들린다. 카메라는 Skybox로 화면 전체를 그린다.
+
