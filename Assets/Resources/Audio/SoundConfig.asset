@@ -16,6 +16,7 @@ MonoBehaviour:
   bgmCrossfadeSeconds: 0.6
   vnSceneName: VNMain
   vnDefaultBgm: {fileID: 8300000, guid: 40734b4677ca46c8a8c0861800008107, type: 3}
+  vnOpeningBgm: {fileID: 8300000, guid: 68dc6187a6b649b3aea12150127b8408, type: 3}
   previewSfx: {fileID: 0}
   generateToneWhenMissing: 1
   defaultMaster: 1

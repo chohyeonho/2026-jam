@@ -199,7 +199,17 @@ namespace BeforeJam.Core
             // 퍼즐 씬이 Additive로 열려도 여기서는 아무것도 하지 않으므로 배경음이 이어진다.
             if (!string.IsNullOrEmpty(config.vnSceneName) && scene.name == config.vnSceneName)
             {
-                PlayBgmInternal(VnDefaultBgm());
+                PlayBgmInternal(config.vnOpeningBgm != null ? config.vnOpeningBgm : VnDefaultBgm());
+            }
+        }
+
+        /// <summary>VNMain 기본 배경음(SoundConfig.vnDefaultBgm, 비었으면 보기 소리)으로 짧게 넘긴다. 같은 곡이면 잇는다.</summary>
+        public static void PlayVnDefaultBgm()
+        {
+            var m = Instance;
+            if (m != null)
+            {
+                m.PlayBgmInternal(m.VnDefaultBgm());
             }
         }
 

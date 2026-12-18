@@ -109,6 +109,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
             YarnCommands.Bind(this, "hold", (Func<float, YarnTask>)(seconds => Hold(seconds)));
             YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
+            YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
             YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
             if (portrait != null)
             {
@@ -149,6 +150,7 @@ namespace BeforeJam.VN
             YarnCommands.Unbind(this, "sfx");
             YarnCommands.Unbind(this, "hold");
             YarnCommands.Unbind(this, "stopbgm");
+            YarnCommands.Unbind(this, "bgm");
             YarnCommands.Unbind(this, "shake");
         }
 
@@ -409,6 +411,19 @@ namespace BeforeJam.VN
                 return;
             }
             SoundManager.PlaySfx(clip);
+        }
+
+        /// <summary>
+        /// 배경음을 짧게 넘기고 기다리지 않고 다음 줄로 간다. 이름 default는 SoundConfig의 기본 배경음(vnDefaultBgm)이다.
+        /// </summary>
+        public void PlayBgm(string name)
+        {
+            if (name == "default")
+            {
+                SoundManager.PlayVnDefaultBgm();
+                return;
+            }
+            Debug.LogWarning($"VisualNovelStage: 배경음 '{name}'을 모른다(default만 있다)", this);
         }
 
         /// <summary>
