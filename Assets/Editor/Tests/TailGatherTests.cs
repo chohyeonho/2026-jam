@@ -677,6 +677,101 @@ public class TailGatherTests
     }
 
     [Test]
+    public void Bot_FromMarkStraightToTail_Measures()
+    {
+        string report = RunMarkToTailBot();
+        Debug.Log(report);
+        // 일 기록 폴더가 있는 기계에서는 거기에 남긴다. 없으면 넘어간다.
+        try
+        {
+            const string orderFolder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1";
+            if (System.IO.Directory.Exists(orderFolder))
+                System.IO.File.WriteAllText(System.IO.Path.Combine(orderFolder, "봇_느낌표에서_꼬리쪽.txt"), report);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("봇 숫자를 일 기록 폴더에 남기지 못했다: " + e.Message);
+        }
+        // 재기만 한다: 클리어하지 못해도 실패시키지 않는다.
+        Assert.Pass(report);
+    }
+
+    // 대본 넷째: 매 빗질마다 느낌표가 뜬 자리(goal.NextRegion 의 가운데)에서 시작해, 그 자리에서 꼬리 자리로 가는 가장 짧은 길(대원)로 30도만 끈다.
+    // 다른 꾀(옆으로 비키기, 띠 차례, 구역 훑기, 여러 방향)는 없다. 공 겉의 자리로 Stroke 를 직접 부르므로 공을 돌리는 것은 셈에 영향이 없다.
+    static string RunMarkToTailBot()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        var ball = new GameObject("TailGatherTests Mark Bot Ball");
+        var result = new BotResult();
+        result.health = settings.playerHealthTotal;
+        var visited = new List<int>();
+        var text = new System.Text.StringBuilder();
+        try
+        {
+            var field = ball.AddComponent<SphereField>();
+            var brush = ball.AddComponent<HairyBallBrush>();
+            var goal = ball.AddComponent<HairyBallGoal>();
+            field.Init(settings);
+            brush.Init(field, settings, null, null);
+            goal.Init(field, null, null, settings);
+            Vector3 tail = goal.TailDirection;
+            Vector3 side = Vector3.Cross(tail, Vector3.up).normalized;
+            Vector3 other = Vector3.Cross(tail, side).normalized;
+            while (!goal.IsCleared && result.drags < BotDragLimit && goal.TryGetNextRegion(out Vector3 center))
+            {
+                visited.Add(goal.NextRegion);
+                float theta = Vector3.Angle(center, tail);
+                float phi = Mathf.Atan2(Vector3.Dot(center, other), Vector3.Dot(center, side)) * Mathf.Rad2Deg;
+                result.strokes += Drag(brush, goal, settings, theta, theta - 2f * BotDragHalfDegrees, phi);
+                result.drags++;
+                BotDrain(ref result, goal, settings);
+            }
+            result.cleared = goal.IsCleared;
+            result.achievement = goal.Achievement;
+            result.raw = goal.RawAchievement;
+
+            text.Append("느낌표 자리에서 꼬리 쪽으로만 긋는 봇(기본값, 빗질 번짐 켬, 빗질 한 번은 느낌표 구역 가운데에서 꼬리 쪽 대원으로 30도 끌기 0.5초, 한도 " + BotDragLimit + "번)\n");
+            text.Append("결과: " + result + "\n");
+            if (!goal.IsCleared && result.drags < BotDragLimit) text.Append("한도 전에 멈춤: 느낌표가 가리킬 구역이 없어졌다\n");
+            text.Append("느낌표가 오간 구역 차례(앞 60개):");
+            for (int i = 0; i < visited.Count && i < 60; i++) text.Append(" " + visited[i]);
+            text.Append("\n구역마다 꼬리에서의 각도(처음 나온 차례, 번호(각도, 느낌표가 뜬 횟수)):");
+            var counts = new int[goal.RegionCount];
+            for (int i = 0; i < visited.Count; i++) counts[visited[i]]++;
+            var seen = new bool[goal.RegionCount];
+            for (int i = 0; i < visited.Count; i++)
+            {
+                int r = visited[i];
+                if (seen[r]) continue;
+                seen[r] = true;
+                text.Append(" " + r + "(" + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, " + counts[r] + "번)");
+            }
+            text.Append("\n");
+            if (!goal.IsCleared)
+            {
+                var late = new int[goal.RegionCount];
+                int from = Mathf.Max(0, visited.Count - 100);
+                for (int i = from; i < visited.Count; i++) late[visited[i]]++;
+                text.Append("끝 100번 동안 오간 구역(번호: 횟수, 꼬리에서의 각도, 끝의 몫, 기준 " + settings.gatherRegionShare.ToString("0.00") + "):\n");
+                for (int r = 0; r < late.Length; r++)
+                    if (late[r] > 0)
+                        text.Append("  " + r + ": " + late[r] + "번, " + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, 몫 " + goal.RegionShare(r).ToString("0.000") + "\n");
+                text.Append("끝에 기준 밑인 구역(번호: 꼬리에서의 각도, 몫):");
+                for (int r = 0; r < goal.RegionCount; r++)
+                    if (!goal.IsRegionCombed(r))
+                        text.Append(" " + r + "(" + Vector3.Angle(goal.RegionCenter(r), tail).ToString("0") + "도, " + goal.RegionShare(r).ToString("0.000") + ")");
+                text.Append("\n");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(settings);
+        }
+        return text.ToString();
+    }
+
+    [Test]
     public void Bot_CombingFromFarToTail_ClearsTheStartField()
     {
         BotResult far = RunBot(BotFarFirst);
