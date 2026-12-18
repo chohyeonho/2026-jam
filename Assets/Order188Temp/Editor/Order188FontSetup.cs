@@ -183,10 +183,13 @@ static class Order188FontSetup
         AssetDatabase.AddObjectToAsset(atlas, fa);
         fa.material.name = name + " Material";
         AssetDatabase.AddObjectToAsset(fa.material, fa);
-        bool all = fa.HasCharacters("가나다 한글 안내 렌더러 디더 픽셀 클레이", out List<char> missing, false, true);
-        log.Add(name + " 시험 글자 " + (all ? "모두 그림" : "빠짐 " + new string(missing.ToArray())));
+        bool all = fa.HasCharacters("가나다 한글 안내 렌더러 디더 픽셀 클레이", out uint[] missing, false, true);
+        log.Add(name + " 시험 글자 " + (all ? "모두 그림" : "빠짐 " + string.Join(",", (missing ?? new uint[0]).Select(c => ((char)c).ToString()))));
         fa.ClearFontAssetData(true);
-        fa.clearDynamicDataOnBuild = true;
+        var so = new SerializedObject(fa);
+        SerializedProperty clear = so.FindProperty("m_ClearDynamicDataOnBuild");
+        if (clear != null) { clear.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); }
+        log.Add(name + " m_ClearDynamicDataOnBuild " + (clear != null ? "켬" : "칸 없음"));
         EditorUtility.SetDirty(fa);
         AssetDatabase.SaveAssets();
         log.Add(name + " " + path + " guid " + AssetDatabase.AssetPathToGUID(path) + " renderMode " + fa.atlasRenderMode
