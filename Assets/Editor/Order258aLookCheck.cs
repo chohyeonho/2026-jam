@@ -1,45 +1,43 @@
-// 주문 258의 temp 렌더 확인. 가지 tscn에만 둔다. develop에 합치지 않는다.
-// HairyBallSandbox를 Play로 열고 빗기 전, 빗는 중, 꼬리에 닿은 뒤 세 장을 씬의 게임 카메라로 960x540에 찍는다.
+// 주문 271의 temp 확인. 가지 tcmb에만 둔다. develop에 합치지 않는다.
+// HairyBallSandbox를 Play로 열고 빗이 가만히 있을 때, 오른쪽으로 끄는 중, 아래로 끄는 중 세 장을 화면 최종 그림으로 찍는다.
 using System;
 using System.IO;
 using System.Reflection;
 using BeforeJam.HairyBall;
+using BeforeJam.HairyBall.Comb;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
-static class OrderSty1LookCheck
+static class OrderCmbCombCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "sty1";
-    const string StateKey = "Order" + Tag + "Look.State";
-    const string SettingsPath = "Assets/ScriptableObjects/HairyBall/HairyBallSettings.asset";
-    const float StepDegrees = 2f;
-    const double DragSeconds = 40;
+    const string Tag = "cmb1";
+    const string StateKey = "Order" + Tag + "Comb.State";
+    const int MoveFrames = 40;
+    const int HoldFrames = 300;
 
     static string Marker => Folder + Tag + ".marker";
     static string Report => Folder + Tag + "_look.txt";
+    static string Shot(string name) => Folder + Tag + "_" + name + ".png";
 
     static bool begun;
     static bool ticking;
     static bool stopping;
     static double startAt = -1;
-    static double phaseAt = -1;
+    static int startFrame = -1;
     static int phase;
+    static int frames;
     static int lastFrame = -1;
-    static int step;
-    static float firstAngle;
-    static Camera cam;
+    static CombCursor cursor;
     static HairyBallBrush brush;
-    static ZeroFinder finder;
-    static HairyBallGoal goal;
-    static HairyBallSettings settings;
-    static Vector3 tail;
+    static Vector2 center;
+    static float diameter;
+    static Vector2 at;
 
-    static OrderSty1LookCheck()
+    static OrderCmbCombCheck()
     {
         int state = SessionState.GetInt(StateKey, 0);
         if (state == 1 && EditorApplication.isPlayingOrWillChangePlaymode)
@@ -47,19 +45,13 @@ static class OrderSty1LookCheck
             StartPlayWatch();
             return;
         }
-        if (state == 2 && !EditorApplication.isPlayingOrWillChangePlaymode)
+        if (state >= 1 && state < 3 && !EditorApplication.isPlayingOrWillChangePlaymode)
         {
             SessionState.SetInt(StateKey, 3);
-            Append("back in edit mode after reload: isPlaying=" + EditorApplication.isPlaying);
+            Append("reload in edit mode while state " + state + ": isPlaying=" + EditorApplication.isPlaying);
             return;
         }
-        if (state == 1 && !EditorApplication.isPlayingOrWillChangePlaymode)
-        {
-            SessionState.SetInt(StateKey, 3);
-            Append("reload in edit mode while state 1: isPlaying=" + EditorApplication.isPlaying);
-            return;
-        }
-        EditorApplication.delayCall += Begin;
+        if (state >= 3) return;
         EditorApplication.update += FirstTick;
     }
 
@@ -93,7 +85,6 @@ static class OrderSty1LookCheck
             Append("open failed: " + e);
             return;
         }
-        Application.logMessageReceived += OnLog;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
         SessionState.SetInt(StateKey, 1);
         EditorApplication.isPlaying = true;
@@ -103,7 +94,7 @@ static class OrderSty1LookCheck
     {
         if (ticking) return;
         ticking = true;
-        Application.logMessageReceived += OnLog;
+        EditorApplication.playModeStateChanged -= OnPlayModeChanged;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
         EditorApplication.update += PlayTick;
     }
@@ -116,7 +107,6 @@ static class OrderSty1LookCheck
         {
             SessionState.SetInt(StateKey, 3);
             EditorApplication.update -= PlayTick;
-            Application.logMessageReceived -= OnLog;
             Append("back in edit mode: isPlaying=" + EditorApplication.isPlaying);
         }
     }
@@ -130,6 +120,12 @@ static class OrderSty1LookCheck
         EditorApplication.isPlaying = false;
     }
 
+    static void Next(int to)
+    {
+        phase = to;
+        frames = 0;
+    }
+
     static void PlayTick()
     {
         if (!EditorApplication.isPlaying || stopping) return;
@@ -137,82 +133,55 @@ static class OrderSty1LookCheck
         if (startAt < 0)
         {
             startAt = now;
+            startFrame = Time.frameCount;
             Append("in play, active scene " + SceneManager.GetActiveScene().name);
         }
+        if (Time.frameCount == lastFrame) return;
+        lastFrame = Time.frameCount;
+        frames++;
         try
         {
-            if (phase == 0)
+            switch (phase)
             {
-                if (now - startAt < 1) return; if (!pixelOn) { pixelOn = true; PixelOn(); } if (now - startAt < 2) return;
-                Setup();
-                if (cam == null || finder == null) { Stop("missing camera or finder"); return; }
-                LogRaster("at shot"); Shot("before"); ScreenCapture.CaptureScreenshot(Folder + Tag + "_before_screen.png"); Append("screen capture asked, Screen " + Screen.width + "x" + Screen.height);
-                PixelShot();
-                if (brush == null || settings == null) { Stop("missing brush or settings"); return; }
-                if (Farthest(out Vector3 far))
-                {
-                    firstAngle = Vector3.Angle(far, tail);
-                    bool grabbed = brush.BeginStroke(far);
-                    Append("BeginStroke at farthest " + V(far) + " angle " + firstAngle.ToString("0.0") + " grabbed=" + grabbed);
-                }
-                else Append("no nonzero zero to grab");
-                phase = 1;
-                phaseAt = now;
-                lastFrame = Time.frameCount;
-                return;
-            }
-            if (Time.frameCount == lastFrame) return;
-            lastFrame = Time.frameCount;
-            if (phase == 1)
-            {
-                // 잡은 채 꼬리 쪽으로 절반쯤 끈다.
-                bool half = brush.IsGrabbing && Vector3.Angle(brush.GrabbedZero, tail) <= firstAngle * 0.5f;
-                if (half || !brush.IsGrabbing || now - phaseAt > 15)
-                {
-                    Append("combing stop: half=" + half + " grabbing=" + brush.IsGrabbing + " step " + step);
-                    phase = 2;
-                    phaseAt = now;
+                case 0:
+                    // 픽셀화가 걸리게 15프레임과 2초를 기다린다.
+                    if (now - startAt < 2 || Time.frameCount - startFrame < 15) return;
+                    if (!Setup()) { Stop("missing cursor, brush or camera"); return; }
+                    at = center + new Vector2(0f, diameter * 0.25f);
+                    cursor.PlaceForCheck(at, Vector2.zero);
+                    Next(1);
                     return;
-                }
-                Vector3 from = brush.GrabbedZero.normalized;
-                Vector3 to = Vector3.RotateTowards(from, tail, StepDegrees * Mathf.Deg2Rad, 0f).normalized;
-                brush.Stroke(from, to);
-                step++;
-                return;
-            }
-            if (phase == 2)
-            {
-                // 잡은 채 몇 프레임 둔 뒤, EndStroke 전에 찍는다.
-                if (now - phaseAt < 0.5) return;
-                Shot("combing");
-                phase = 3;
-                phaseAt = now;
-                return;
-            }
-            if (phase == 3)
-            {
-                if (goal != null && goal.IsCleared)
-                {
-                    Append("Cleared after " + (now - phaseAt).ToString("0.0") + "s, step " + step);
-                    phase = 4;
-                    phaseAt = now;
+                case 1:
+                    if (frames < 4) return;
+                    Capture("still");
+                    Next(2);
                     return;
-                }
-                if (now - phaseAt > DragSeconds)
-                {
-                    Append("no Cleared within " + DragSeconds + "s, step " + step);
-                    phase = 4;
-                    phaseAt = now;
+                case 2:
+                    // 찍힌 뒤 오른쪽으로 끈다. PinnedScreenPosition만 옮겨 CombCursor의 LateUpdate가 실제로 각도를 돌리게 한다.
+                    if (frames < 4) return;
+                    Drag(new Vector2(center.x - diameter * 0.25f, center.y + diameter * 0.25f), new Vector2(diameter * 0.5f / MoveFrames, 0f), 90f, "right", 3);
                     return;
-                }
-                DragStep();
-                return;
-            }
-            if (phase == 4)
-            {
-                if (now - phaseAt < 1.0) return;
-                Shot("tail");
-                Stop("done");
+                case 3:
+                    if (frames < 3) return;
+                    Capture("right");
+                    Next(4);
+                    return;
+                case 4:
+                    if (frames < 4) return;
+                    Drag(new Vector2(center.x, center.y + diameter * 0.5f), new Vector2(0f, -diameter * 0.4f / MoveFrames), 0f, "down", 5);
+                    return;
+                case 5:
+                    if (frames < 3) return;
+                    Capture("down");
+                    Next(6);
+                    return;
+                case 6:
+                    if (frames < 30) return;
+                    Shrink("still");
+                    Shrink("right");
+                    Shrink("down");
+                    Stop("done");
+                    return;
             }
         }
         catch (Exception e)
@@ -222,230 +191,112 @@ static class OrderSty1LookCheck
         }
     }
 
-    static void Setup()
+    // phase에 든 뒤 4프레임째부터 MoveFrames 동안 step씩 옮기고, 그 뒤 각도가 target에 닿을 때까지(많아야 HoldFrames) 멈춰 기다린다.
+    static void Drag(Vector2 from, Vector2 step, float target, string name, int nextPhase)
     {
-        cam = Camera.main;
-        brush = UnityEngine.Object.FindFirstObjectByType<HairyBallBrush>();
-        finder = UnityEngine.Object.FindFirstObjectByType<ZeroFinder>();
-        goal = UnityEngine.Object.FindFirstObjectByType<HairyBallGoal>();
-        settings = AssetDatabase.LoadAssetAtPath<HairyBallSettings>(SettingsPath);
-        Append("camera=" + (cam != null) + " brush=" + (brush != null) + " finder=" + (finder != null) + " goal=" + (goal != null) + " settings=" + (settings != null));
-        if (settings != null)
+        int i = frames - 4;
+        if (i <= MoveFrames)
         {
-            tail = HairyBallGoal.TailOf(settings).normalized;
-            Append("tailDirection=" + V(tail) + " goalRadius=" + settings.goalRadiusDegrees);
+            at = from + step * i;
+            cursor.PinnedScreenPosition = at;
+            if (i % 5 == 0) Append(name + " move " + i + " at " + V(at) + " angle " + cursor.AngleDegrees.ToString("0.0"));
+            return;
         }
-        if (cam != null)
-        {
-            Append("camera at " + V(cam.transform.position) + " forward " + V(cam.transform.forward) + " ortho=" + cam.orthographic + " pixel " + cam.pixelWidth + "x" + cam.pixelHeight);
-            foreach (Component c in cam.GetComponents<Component>())
+        bool reached = Mathf.Abs(Mathf.DeltaAngle(cursor.AngleDegrees, target)) < 0.5f;
+        if (!reached && i < MoveFrames + HoldFrames) return;
+        Append(name + " drag end: reached=" + reached + " frames " + i + " angle " + cursor.AngleDegrees.ToString("0.0") + " step " + V(step));
+        if (name == "right") TrySweat();
+        Next(nextPhase);
+    }
+
+    static bool Setup()
+    {
+        cursor = UnityEngine.Object.FindFirstObjectByType<CombCursor>();
+        brush = cursor != null ? cursor.Brush : null;
+        Camera cam = brush != null ? CombCursor.ViewCamera(brush) : null;
+        Append("cursor=" + (cursor != null) + " brush=" + (brush != null) + " camera=" + (cam != null) + " Screen " + Screen.width + "x" + Screen.height);
+        if (cursor == null || brush == null || cam == null) return false;
+        Vector3 c = cam.WorldToScreenPoint(CombCursor.BallCenter(brush));
+        center = new Vector2(c.x, c.y);
+        diameter = CombCursor.BallScreenDiameter(brush);
+        Append("camera pixels " + cam.pixelWidth + "x" + cam.pixelHeight + " ball center " + V(center) + " ball diameter " + diameter.ToString("0.0"));
+        return true;
+    }
+
+    static void Capture(string name)
+    {
+        RectTransform r = cursor.CombRect;
+        Append("shot " + name + ": AngleDegrees " + cursor.AngleDegrees.ToString("0.0") + " asked at " + V(at) + " comb anchored " + V(r.anchoredPosition)
+            + " localEuler z " + r.localEulerAngles.z.ToString("0.0") + " size " + V(r.sizeDelta) + " PixelScale " + cursor.PixelScale
+            + " width/ball " + (r.sizeDelta.x / Mathf.Max(diameter, 1f)).ToString("0.00") + " face " + cursor.Face + " frame " + Time.frameCount);
+        ScreenCapture.CaptureScreenshot(Shot(name));
+    }
+
+    // 1920x1080처럼 넓으면 절반으로 줄여 다시 저장한다.
+    static void Shrink(string name)
+    {
+        string path = Shot(name);
+        if (!File.Exists(path)) { Append("no file " + path); return; }
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(path));
+        int w = tex.width, h = tex.height;
+        if (w <= 1000) { Append(name + " saved " + w + "x" + h); UnityEngine.Object.DestroyImmediate(tex); return; }
+        int hw = w / 2, hh = h / 2;
+        Color32[] src = tex.GetPixels32();
+        var dst = new Color32[hw * hh];
+        for (int y = 0; y < hh; y++)
+            for (int x = 0; x < hw; x++)
             {
-                if (c == null) continue;
-                Type t = c.GetType();
-                Append("camera component " + t.FullName);
-                if (t.Name == "RasterRendererSwitch" || t.Name == "UniversalAdditionalCameraData") Dump(c, t);
+                Color32 a = src[(y * 2) * w + x * 2], b = src[(y * 2) * w + x * 2 + 1], c = src[(y * 2 + 1) * w + x * 2], d = src[(y * 2 + 1) * w + x * 2 + 1];
+                dst[y * hw + x] = new Color32((byte)((a.r + b.r + c.r + d.r) / 4), (byte)((a.g + b.g + c.g + d.g) / 4), (byte)((a.b + b.b + c.b + d.b) / 4), 255);
             }
-        }
-        var pipeline = GraphicsSettings.currentRenderPipeline;
-        Append("render pipeline asset " + (pipeline != null ? pipeline.name : "none"));
-        foreach (MonoBehaviour mb in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            if (mb == null) continue;
-            Append("behaviour " + mb.GetType().FullName + " on " + mb.gameObject.name + " active=" + mb.gameObject.activeInHierarchy + " enabled=" + mb.enabled);
-        }
-        foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            Material m = r.sharedMaterial;
-            string shader = m != null && m.shader != null ? m.shader.name + " supported=" + m.shader.isSupported + " errors=" + ShaderUtil.ShaderHasError(m.shader) : "none";
-            Append("renderer " + r.name + " active=" + r.gameObject.activeInHierarchy + " enabled=" + r.enabled + " material " + (m != null ? m.name : "none") + " shader " + shader);
-            if (m != null && m.shader != null)
-                foreach (var msg in ShaderUtil.GetShaderMessages(m.shader))
-                    Append("  shader message " + msg.severity + ": " + msg.message + " at " + msg.file + ":" + msg.line);
-        }
+        var small = new Texture2D(hw, hh, TextureFormat.RGBA32, false);
+        small.SetPixels32(dst);
+        small.Apply();
+        File.WriteAllBytes(path, small.EncodeToPNG());
+        Append(name + " saved " + w + "x" + h + " shrunk to " + hw + "x" + hh);
+        UnityEngine.Object.DestroyImmediate(tex);
+        UnityEngine.Object.DestroyImmediate(small);
     }
 
-    static bool pixelOn;
-
-    static object Member(object target, Type t, string name)
-    {
-        BindingFlags f = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        try
-        {
-            PropertyInfo p = t.GetProperty(name, f);
-            if (p != null) return p.GetValue(target);
-            FieldInfo fi = t.GetField(name, f);
-            if (fi != null) return fi.GetValue(target);
-        }
-        catch (Exception e) { return "error " + e.GetType().Name; }
-        return "no member " + name;
-    }
-
-    // RasterCellsRendererFeature.Loaded의 수와 각 Mode를 적는다.
-    static void LogRaster(string when)
-    {
-        try
-        {
-            Type ft = null;
-            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                try { types = asm.GetTypes(); } catch (Exception) { continue; }
-                foreach (Type t in types) if (t.Name == "RasterCellsRendererFeature") { ft = t; break; }
-                if (ft != null) break;
-            }
-            if (ft == null) { Append("raster " + when + ": no RasterCellsRendererFeature type"); return; }
-            object loaded = Member(null, ft, "Loaded");
-            int count = 0;
-            if (loaded is System.Collections.IEnumerable list)
-                foreach (object item in list)
-                {
-                    count++;
-                    Append("raster " + when + ": feature " + item + " Mode=" + (item != null ? Member(item, item.GetType(), "Mode") : "null") + " isActive=" + (item != null ? Member(item, item.GetType(), "isActive") : "null"));
-                }
-            else Append("raster " + when + ": Loaded is " + (loaded == null ? "null" : loaded.ToString()));
-            Append("raster " + when + ": Loaded.Count=" + count);
-        }
-        catch (Exception e) { Append("raster log exception: " + e); }
-    }
-
-    // 카메라의 RasterRendererSwitch에 ShowPixel()을 다시 부른다.
-    static void PixelOn()
+    // 땀방울이 빗과 함께 돌지 않는지 보려고 오른쪽 그림 직전에 띄워 본다. 시그니처를 모르니 리플렉션으로 부른다.
+    static void TrySweat()
     {
         try
         {
-            LogRaster("before ShowPixel");
-            Camera c = Camera.main;
-            if (c == null) { Append("pixel on: no main camera"); return; }
-            bool found = false;
-            foreach (MonoBehaviour mb in c.GetComponents<MonoBehaviour>())
+            Type t = typeof(CombCursor).Assembly.GetType("BeforeJam.HairyBall.Comb.CombReactions");
+            if (t == null) { Append("no CombReactions type"); return; }
+            MethodInfo m = t.GetMethod("ShowSweat", BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
+            if (m == null) { Append("no ShowSweat"); return; }
+            ParameterInfo[] ps = m.GetParameters();
+            var args = new object[ps.Length];
+            string sig = "";
+            for (int i = 0; i < ps.Length; i++)
             {
-                if (mb == null || mb.GetType().Name != "RasterRendererSwitch") continue;
-                found = true;
-                MethodInfo m = mb.GetType().GetMethod("ShowPixel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
-                if (m == null) { Append("pixel on: no ShowPixel method"); continue; }
-                m.Invoke(mb, null);
-                Append("pixel on: ShowPixel called, enabled=" + mb.enabled);
+                Type pt = ps[i].ParameterType;
+                sig += (i > 0 ? ", " : "") + pt.Name + " " + ps[i].Name;
+                if (ps[i].HasDefaultValue) args[i] = ps[i].DefaultValue;
+                else if (pt == typeof(Vector2)) args[i] = at;
+                else if (pt == typeof(Vector3)) args[i] = new Vector3(at.x, at.y, 0f);
+                else if (pt == typeof(float)) args[i] = 0.8f;
+                else args[i] = pt.IsValueType ? Activator.CreateInstance(pt) : null;
             }
-            if (!found) Append("pixel on: no RasterRendererSwitch on " + c.name);
-            LogRaster("after ShowPixel");
-        }
-        catch (Exception e) { Append("pixel on exception: " + e); }
-    }
-
-    static void Dump(Component c, Type t)
-    {
-        BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (FieldInfo f in t.GetFields(flags))
-        {
-            object value;
-            try { value = f.GetValue(c); } catch (Exception e) { value = "error " + e.GetType().Name; }
-            Append("  field " + f.Name + " = " + (value == null ? "null" : value.ToString()));
-        }
-    }
-
-    static bool Farthest(out Vector3 position)
-    {
-        position = Vector3.zero;
-        float best = -1f;
-        var zeros = finder.Zeros;
-        for (int i = 0; i < zeros.Count; i++)
-        {
-            if (zeros[i].index == 0) continue;
-            float angle = Vector3.Angle(zeros[i].position, tail);
-            if (angle <= best) continue;
-            best = angle;
-            position = zeros[i].position.normalized;
-        }
-        return best >= 0f;
-    }
-
-    static void DragStep()
-    {
-        // 잡은 지점이 목표 반경 절반 안에 들면 놓고, 다음으로 먼 지점을 잡는다.
-        if (!brush.IsGrabbing || Vector3.Angle(brush.GrabbedZero, tail) < settings.goalRadiusDegrees * 0.5f)
-        {
-            brush.EndStroke();
-            if (Farthest(out Vector3 far) && Vector3.Angle(far, tail) > settings.goalRadiusDegrees * 0.5f)
-            {
-                bool grabbed = brush.BeginStroke(far);
-                if (!grabbed) return;
-            }
-            else return;
-        }
-        Vector3 from = brush.GrabbedZero.normalized;
-        Vector3 to = Vector3.RotateTowards(from, tail, StepDegrees * Mathf.Deg2Rad, 0f).normalized;
-        brush.Stroke(from, to);
-        step++;
-    }
-
-    static void Shot(string name)
-    {
-        var zeros = finder.Zeros;
-        Append("shot " + name + ": zeros " + zeros.Count + ", index sum " + finder.IndexSum + ", step " + step
-            + (goal != null ? ", progress " + goal.Progress.ToString("0.000") + " farthest " + goal.FarthestDegrees.ToString("0.0") + " cleared " + goal.IsCleared : "")
-            + (brush != null ? ", grabbing " + brush.IsGrabbing : ""));
-        for (int i = 0; i < zeros.Count; i++)
-            Append("  zero " + i + " at " + V(zeros[i].position) + " index " + zeros[i].index + " angle to tail " + Vector3.Angle(zeros[i].position, tail).ToString("0.0"));
-        foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            Append("  renderer " + r.name + " active=" + r.gameObject.activeInHierarchy + " enabled=" + r.enabled);
-        string picture = Folder + Tag + "_" + name + ".png";
-        var rt = new RenderTexture(960, 540, 24);
-        var old = cam.targetTexture;
-        cam.targetTexture = rt;
-        cam.Render();
-        Save(rt, picture);
-        cam.targetTexture = old;
-        rt.Release();
-    }
-
-    // 픽셀화가 걸린 그림을 얻어 본다: 렌더 파이프라인의 렌더 요청으로 찍는다.
-    static void PixelShot()
-    {
-        string picture = Folder + Tag + "_pixel.png";
-        try
-        {
-            var rt = new RenderTexture(960, 540, 24);
-            var request = new RenderPipeline.StandardRequest();
-            request.destination = rt;
-            bool supported = RenderPipeline.SupportsRenderRequest(cam, request);
-            Append("pixel shot: StandardRequest supported=" + supported);
-            if (supported)
-            {
-                RenderPipeline.SubmitRenderRequest(cam, request);
-                Save(rt, picture);
-            }
-            rt.Release();
+            object target = m.IsStatic ? null : UnityEngine.Object.FindFirstObjectByType(t);
+            Append("ShowSweat(" + sig + ") static=" + m.IsStatic + " target=" + (target != null));
+            if (!m.IsStatic && target == null) return;
+            m.Invoke(target, args);
         }
         catch (Exception e)
         {
-            Append("pixel shot exception: " + e);
+            Append("sweat failed: " + e.Message);
         }
     }
 
-    static void Save(RenderTexture rt, string picture)
-    {
-        var previous = RenderTexture.active;
-        RenderTexture.active = rt;
-        var tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0);
-        tex.Apply();
-        RenderTexture.active = previous;
-        File.WriteAllBytes(picture, tex.EncodeToPNG());
-        UnityEngine.Object.Destroy(tex);
-        Append("render written " + picture);
-    }
-
-    static void OnLog(string condition, string stackTrace, LogType type)
-    {
-        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert || type == LogType.Warning)
-            Append("log " + type + ": " + condition + " | " + (stackTrace ?? "").Split('\n')[0]);
-    }
-
-    static string V(Vector3 v) => "(" + v.x.ToString("0.000") + ", " + v.y.ToString("0.000") + ", " + v.z.ToString("0.000") + ")";
+    static string V(Vector2 v) => "(" + v.x.ToString("0.0") + ", " + v.y.ToString("0.0") + ")";
 
     static void Append(string line)
     {
-        try { File.AppendAllText(Report, line + Environment.NewLine); }
-        catch { }
+        try { File.AppendAllText(Report, line + "\n"); }
+        catch (Exception) { }
     }
 }
