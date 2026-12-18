@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 static class OrderBctCatCheck
 {
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
-    const string Tag = "bct3";
+    const string Tag = "bct4";
     const string ScenePath = "Assets/Scenes/BallCatSandbox.unity";
     const string StateKey = "Order" + Tag + "Cat.State";
 
