@@ -41,6 +41,12 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
+            // 화면 전환의 검은 판이 걷히기 전에는 빗지 않는다. 걷히는 사이의 끌기로 1분 시간이 먼저 시작되지 않게 한다.
+            if (BeforeJam.Core.ScreenFade.IsCovering)
+            {
+                dragging = false;
+                return;
+            }
             if (InputBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
                 dragging = false;

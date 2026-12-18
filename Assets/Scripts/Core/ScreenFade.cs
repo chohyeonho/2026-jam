@@ -32,6 +32,9 @@ namespace BeforeJam.Core
         /// <summary>LoadScene이 어둡게, 로드, 밝게를 도는 중이면 참.</summary>
         public static bool IsLoading => instance != null && instance.loading;
 
+        /// <summary>검은 판이 화면에 올라와 있으면 참(어두워지는 중, 다 덮인 때, 걷히는 중). 다 걷히면 거짓.</summary>
+        public static bool IsCovering => instance != null && instance.cover != null && instance.cover.enabled;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
