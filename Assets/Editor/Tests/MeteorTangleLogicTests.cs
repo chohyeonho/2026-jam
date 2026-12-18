@@ -157,4 +157,24 @@ public class MeteorTangleLogicTests
         Assert.AreEqual(1f, MeteorTangleLogic.BumpCurve(0.5f), 1e-4f);
         Assert.AreEqual(0f, MeteorTangleLogic.BumpCurve(1f), 1e-4f);
     }
+
+    [Test]
+    public void 털_뭉치는_톡_솟았다가_한_번_더_작게_튀고_앉는다()
+    {
+        Assert.AreEqual(0f, MeteorTangleLogic.HopCurve(0f), 1e-4f);
+        Assert.AreEqual(1f, MeteorTangleLogic.HopCurve(0.31f), 1e-4f);
+        Assert.AreEqual(0f, MeteorTangleLogic.HopCurve(0.62f), 1e-4f);
+        Assert.AreEqual(0.3f, MeteorTangleLogic.HopCurve(0.81f), 1e-4f);
+        Assert.AreEqual(0f, MeteorTangleLogic.HopCurve(1f), 1e-4f);
+    }
+
+    [Test]
+    public void 흰_고리는_작게_떠서_끝_크기까지_커지며_옅어진다()
+    {
+        Assert.AreEqual(0.12f, MeteorTangleLogic.RingAngle(0f, 0.6f), 1e-4f);
+        Assert.AreEqual(0.6f, MeteorTangleLogic.RingAngle(1f, 0.6f), 1e-4f);
+        Assert.Less(MeteorTangleLogic.RingAngle(0.3f, 0.6f), MeteorTangleLogic.RingAngle(0.6f, 0.6f));
+        Assert.AreEqual(1f, MeteorTangleLogic.RingFade(0f), 1e-4f);
+        Assert.AreEqual(0f, MeteorTangleLogic.RingFade(1f), 1e-4f);
+    }
 }
