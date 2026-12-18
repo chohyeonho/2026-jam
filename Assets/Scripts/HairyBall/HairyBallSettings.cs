@@ -85,5 +85,17 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+
+        [Header("배경 휨 (털 방향대로 배경이 밀린다)")]
+        [Tooltip("켜면 배경(바닥 줄과 공 그림자, 배경 그림)이 가까운 공 둘레의 털 방향대로 밀린다. 공, 털, 얼굴, 빗, 글자는 밀리지 않는다. 끄면 전혀 밀리지 않는다.")]
+        public bool backgroundWarp = true;
+        [Tooltip("휨의 세기: 진행이 다 찼을 때 공 바로 곁 배경이 밀리는 거리(공 반지름 배). 진행 0에서는 이 값의 0.3배로 시작한다. 너무 느슨 0.05(픽셀 처리 한 칸도 안 움직여 안 보인다), 너무 빡빡 0.5(바닥 줄이 접혀 공 둘레가 어지럽다), 중간 0.18.")]
+        [Range(0f, 0.6f)] public float backgroundWarpStrength = 0.18f;
+        [Tooltip("닿는 거리: 공 겉에서 이만큼(공 반지름 배) 떨어진 곳까지 밀린다. 멀수록 약하고 그 밖은 밀리지 않는다. 너무 느슨 0.4(공에 붙은 좁은 띠만 움직인다), 너무 빡빡 3(화면 끝까지 움직여 어지럽다), 중간 1.2.")]
+        [Range(0f, 4f)] public float backgroundWarpReach = 1.2f;
+        [Tooltip("켜면 픽셀 처리의 칸(가로 240칸) 크기만큼씩 끊어서 민다. 끄면 부드럽게 민다(기본).")]
+        public bool backgroundWarpCellStep = false;
+        [Tooltip("배경을 미는 재질(HairyBallBackgroundWarp). 실행 때 바닥 줄과 공 그림자에 입힌다. 비우면 같은 셰이더를 이름으로 찾는다.")]
+        public Material backgroundWarpMaterial;
     }
 }

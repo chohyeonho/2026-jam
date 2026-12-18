@@ -15,6 +15,8 @@ namespace BeforeJam.HairyBall
         [SerializeField] Color lineColor = new Color(0.17f, 0.2f, 0.3f, 1f);
         [SerializeField] float lineWidth = 40f;
         [SerializeField] float lineThickness = 0.014f;
+        [Tooltip("수평선을 가로로 나눈 토막 수. 배경 휨이 토막마다 줄을 굽힌다. 적으면 굽은 줄이 꺾여 보인다.")]
+        [SerializeField] int lineSegments = 400;
         [Tooltip("수평선이 공 중심보다 얼마나 뒤에 있는지. 공이 선의 가운데를 가린다.")]
         [SerializeField] float lineDepth = 0.3f;
         [SerializeField] Color shadowColor = new Color(0f, 0f, 0f, 0.4f);
@@ -65,14 +67,49 @@ namespace BeforeJam.HairyBall
             return go.transform;
         }
 
+        /// <summary>줄과 그림자를 그리는 재질을 바꾼다. 배경 휨(HairyBallBackgroundWarp)이 미는 재질을 건넬 때 쓴다.</summary>
+        public void UseMaterial(Material material)
+        {
+            if (material == null) return;
+            SetMaterial(line, material);
+            SetMaterial(shadow, material);
+        }
+
+        static void SetMaterial(Transform part, Material material)
+        {
+            if (part == null) return;
+            var renderer = part.GetComponent<MeshRenderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+        }
+
+        // 가로로 lineSegments 토막 낸 띠. 곧을 때의 모습은 네모 한 장과 같고, 토막마다 정점이 있어 배경 휨이 줄을 굽힐 수 있다.
         Mesh LineMesh()
         {
+            int n = Mathf.Max(1, lineSegments);
             float w = lineWidth * 0.5f;
             float h = lineThickness * 0.5f;
+            var vertices = new Vector3[(n + 1) * 2];
+            var colors = new Color[vertices.Length];
+            for (int i = 0; i <= n; i++)
+            {
+                float x = Mathf.Lerp(-w, w, i / (float)n);
+                vertices[i * 2] = new Vector3(x, -h, 0f);
+                vertices[i * 2 + 1] = new Vector3(x, h, 0f);
+                colors[i * 2] = lineColor;
+                colors[i * 2 + 1] = lineColor;
+            }
+            var triangles = new int[n * 6];
+            for (int i = 0; i < n; i++)
+            {
+                int a = i * 2;
+                int t = i * 6;
+                triangles[t] = a; triangles[t + 1] = a + 3; triangles[t + 2] = a + 2;
+                triangles[t + 3] = a; triangles[t + 4] = a + 1; triangles[t + 5] = a + 3;
+            }
             var mesh = new Mesh { name = "FloorLine" };
-            mesh.vertices = new[] { new Vector3(-w, -h, 0f), new Vector3(w, -h, 0f), new Vector3(w, h, 0f), new Vector3(-w, h, 0f) };
-            mesh.colors = new[] { lineColor, lineColor, lineColor, lineColor };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.vertices = vertices;
+            mesh.colors = colors;
+            mesh.triangles = triangles;
             mesh.RecalculateBounds();
             return mesh;
         }

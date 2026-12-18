@@ -44,3 +44,8 @@ MonoBehaviour:
   goalHoldFactor: 0.6
   tailBulge: 1.25
   tailRadiusDegrees: 35
+  backgroundWarp: 1
+  backgroundWarpStrength: 0.18
+  backgroundWarpReach: 1.2
+  backgroundWarpCellStep: 0
+  backgroundWarpMaterial: {fileID: 2100000, guid: d5f1b3e7a9c24f18b6e3a0d2c8f47b91, type: 2}
