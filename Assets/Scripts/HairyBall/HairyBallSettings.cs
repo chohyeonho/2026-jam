@@ -99,5 +99,9 @@ namespace BeforeJam.HairyBall
         [Min(1f)] public float tailBulge = 2f;
         [Tooltip("털이 부푸는 꼬리 둘레의 각도(도). 꼬리에서 멀수록 덜 부푼다.")]
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
+
+        [Header("화면 글")]
+        [Tooltip("수학 값과 확인용 글자(화면 왼쪽 위의 '영점 N개, 지수 합 +S' 줄)를 보일지. 기본은 끔이다. 달성도 줄과 조작 안내 줄은 이 칸과 상관없이 늘 보인다.")]
+        public bool showMathHud = false;
     }
 }

@@ -51,3 +51,4 @@ MonoBehaviour:
   goalHoldFactor: 0.6
   tailBulge: 1.25
   tailRadiusDegrees: 35
+  showMathHud: 0
