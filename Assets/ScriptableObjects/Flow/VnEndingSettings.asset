@@ -19,3 +19,5 @@ MonoBehaviour:
   fills:
   - name: main
     keepY: 1
+  - name: second
+    keepY: 0.5
