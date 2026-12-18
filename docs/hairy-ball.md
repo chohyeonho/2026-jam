@@ -78,6 +78,7 @@
 - 느낌표(3x7, #FFF2CE): 영점 찾기가 다시 셀 때, 지수가 0이 아닌 털이 뾰족하게 솟는 지점이 새로 생기거나 20도 넘게 옮겨 갔으면 그 곁에 1초 뜬다. 공 뒤쪽이면 뜨지 않고, 한 번에 셋까지다.
 - 땀방울(3x5)과 당황 얼굴: 지점을 손으로 잡는 조작을 없애 이제 스스로 뜨지 않는다. `CombReactions.ShowSweat`를 부르면 0.8초 뜬다.
 - 십자 반짝이(5x5, #FFF2CE)와 웃는 얼굴: `HairyBallGoal.Cleared` 때 지점 자리와 빗 둘레에 4~5개를 1.2초 띄우고, 그 뒤로 빗은 웃는다.
+- 빗질 소리: `CombSound`가 공을 빗는 동안(`HairyBallBrush.IsCombing`이고 마우스가 움직이는 동안) `Assets/Audio/Stage/HairyBall/combBrush.ogg`를 되풀이해 튼다. 멈추거나 손을 떼면 짧게 줄여 끄고, 다시 빗으면 끊긴 자리부터 잇는다. 일시 정지(시간 배율 0)에는 바로 멈춘다. 크기는 설정 화면의 효과음 볼륨을 따른다. 소리, 크기, 켜고 끄는 시간, 멈춤으로 치기까지의 시간은 `Assets/Resources/HairyBall/CombSoundSettings.asset`(Create > BeforeJam > Comb Sound Settings)에서 바꾼다. 빗이 실행 때 만들어져 인스펙터로 에셋을 받을 자리가 없어 Resources에서 읽는다.
 - 파티클과 화면 흔들림은 쓰지 않는다. 확인용으로 `CombReactions.ShowExclamation`, `ShowSweat`, `ShowSparkle`와 `CombCursor.PinnedScreenPosition`, `CombCursor.PlaceForCheck(자리, 움직임)`을 부를 수 있다.
 
 ## 값 에셋
