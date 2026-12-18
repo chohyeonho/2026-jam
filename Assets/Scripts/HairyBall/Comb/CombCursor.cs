@@ -110,8 +110,8 @@ namespace BeforeJam.HairyBall.Comb
             Vector2 move = hasLastAt ? at - lastAt : Vector2.zero;
             lastAt = at;
             hasLastAt = true;
-            // 움직이는 동안에만 끄는 방향 쪽으로 돈다. 포인터가 멈추면 그 각도에서 멈춘다(CombAngle.Step).
-            turn = CombAngle.Step(turn, move, dt, CombAngle.ThresholdFor(Screen.height));
+            // 이 프레임에 움직인 거리만큼만 끄는 방향 쪽으로 돈다. 포인터가 멈춘 프레임부터 각도가 바뀌지 않는다(CombAngle.Step).
+            turn = CombAngle.Step(turn, move, dt, CombAngle.ThresholdFor(Screen.height), CombAngle.DegreesPerPixelFor(Screen.height));
             combRect.localRotation = Quaternion.Euler(0f, 0f, turn.angle);
         }
 
