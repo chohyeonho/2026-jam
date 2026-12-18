@@ -215,6 +215,7 @@ SOFTWARE.
 - `Assets/Art/Stage/VN/End_GameOverSketch.jpg`: 팀 에셋 담당이 그린 게임 오버 시안 스케치. 2026-12-19 카카오톡으로 받은 「2026 게임오버 화면.jpg」 그대로이고 7768x6195다. 아래 게임 오버 그림의 밑그림이고, 엔딩 목록에서는 쓰지 않는다.
 - `Assets/Art/Stage/VN/End_GameOver.png`: 게임 오버 그림(엔딩 목록의 `gameover`). 위 스케치를 바탕으로 AI 서비스로 만든 전체화면 그림이다. 어느 서비스인지는 아직 확인하지 못했다. 2026-12-19 카카오톡으로 받은 그대로이고 1672x941이며, PNG에 글 태그는 없다.
 - `Assets/Art/Stage/VN/Bg_Floor2Temp.png`: Claude가 ffmpeg로 만든 1920x1080 단색(#5a7d9a). 2층에서 배경이 바뀌는지 보려고 둔 자리 채움이다.
+- `Assets/Art/Stage/VN/Manager_laugh.png`, `Manager_sulk.png`, `Manager_smirk.png`: 점장(고모부) 얼굴(인물 목록의 `점장 laugh`, `점장 sulk`, `점장 smirk`). AI 서비스로 만든 그림으로 보이고, 어느 서비스인지는 아직 확인하지 못했다. 2026-12-19 카카오톡으로 받은 「KakaoTalk_20261219_045709650.png」(1774x887, 흰 바탕에 표정 셋이 가로로 놓인 한 장)를 Claude가 `Tools/cut_portrait_sheet.py`로 표정마다 잘라 흰 바탕을 투명하게 했다. 셋 다 592x859다.
 - 시안 그림이 오면 VNMain의 VisualNovelStage 배경 목록에서 그림을 바꾼다.
 
 ## 털공 고양이 모델

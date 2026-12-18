@@ -168,6 +168,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: aaee1f5a132644f88d2a06080dc3f82f, type: 3}
   - name: "\uC8FC\uC778\uACF5 sad"
     sprite: {fileID: 21300000, guid: e959b010546f456e8147003c76aba6a0, type: 3}
+  - name: "\uC810\uC7A5 laugh"
+    sprite: {fileID: 21300000, guid: 80438483c07d47b09e1d239a82561d64, type: 3}
+  - name: "\uC810\uC7A5 sulk"
+    sprite: {fileID: 21300000, guid: cdaa3cf6ce1a49eb9406ca005e431df9, type: 3}
+  - name: "\uC810\uC7A5 smirk"
+    sprite: {fileID: 21300000, guid: f2fa40ac4b49485e80a5f02be043e85d, type: 3}
   endings:
   - name: main
     sprite: {fileID: 21300000, guid: 00875b3ba98a44588ca705901def6889, type: 3}
