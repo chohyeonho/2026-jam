@@ -70,6 +70,8 @@ namespace BeforeJam.HairyBall
         [Header("붓 (구 반지름 1 기준, 각거리 라디안)")]
         [Min(0.01f)] public float brushRadius = 0.35f;
         [Range(0f, 1f)] public float brushStrength = 0.6f;
+        [Tooltip("빗는 동안(왼쪽 단추로 공 위를 끄는 동안) 고양이 얼굴의 눈이 나른한 꼴이 되고, 빗기를 멈춘 뒤 이 시간(초)이 지나면 평소 눈으로 돌아온다. 0이면 멈추자마자 돌아온다. 너무 느슨 1.5(뗀 뒤에도 한참 나른해 굳어 보인다), 너무 빡빡 0(끌다 잠깐 공 밖으로 나가도 눈이 깜박인다), 중간 0.3.")]
+        [Range(0f, 3f)] public float combFaceHoldSeconds = 0.3f;
 
         [Header("빗질이 둘레 털을 미는 것")]
         [Tooltip("켜면 빗이 민 털이 빗 자리 앞쪽과 양옆으로 밀려, 그곳의 털이 옆으로 갈라지고 서서 흐트러진다. 끄면 빗 자리의 털만 눕는다.")]
@@ -117,6 +119,8 @@ namespace BeforeJam.HairyBall
         [Range(1f, 180f)] public float tailRadiusDegrees = 35f;
         [Tooltip("날것 진행률(구역마다 꼬리 쪽으로 빗은 정도 0~1)이 이 값에 닿으면 100%로 보이고 클리어다. 화면의 '꼬리 N%', 꼬리 길이, 왜곡 곡선은 날것을 이 값으로 나눠 0~1로 자른 값을 쓴다. 기준을 못 넘은 구역이 남아 있어도 끝난다. 너무 느슨 0.6(반쯤 빗고 끝난다), 너무 빡빡 1(모든 구역이 기준을 넘어야 해 사람이 끝내기 어렵다), 중간 0.9.")]
         [Range(0.1f, 1f)] public float clearAtAchievement = 0.9f;
+        [Tooltip("진행률 가중치의 지수. 보이는 진행률 = (날것 / clearAtAchievement)의 이 값 제곱이다. 0은 0, 100은 100 그대로이고 클리어가 되는 때도 그대로다. 빗기 시작하면 금방 오르고 뒤가 느린 것을 펴서, 빗은 양에 대해 거의 곧은 선으로 오르게 한다. 너무 느슨 1(가중치 없음: 금방 60~80%에 닿고 그 뒤가 느리다), 너무 빡빡 4(한참 빗어도 숫자가 낮다가 끝에서 한꺼번에 오른다), 중간 1.75(봇이 한 판 빗은 곡선에 맞춘 값).")]
+        [Range(1f, 6f)] public float progressWeightPower = 1.75f;
 
         [Header("공간의 왜곡과 시간 제한 (처음 빗은 뒤 시간이 흐른다. 다 되면 게임오버)")]
         [Tooltip("공간의 왜곡과 시간 제한을 쓸지. 끄면 왜곡 값이 0이고 시간이 흐르지 않고 막대도 뜨지 않는다.")]
