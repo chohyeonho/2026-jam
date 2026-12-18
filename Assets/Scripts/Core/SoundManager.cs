@@ -378,6 +378,26 @@ namespace BeforeJam.Core
             }
         }
 
+        /// <summary>효과음 갈래에서 지금 소리가 나고 있으면 참.</summary>
+        public static bool SfxPlaying
+        {
+            get
+            {
+                var m = instance;
+                return m != null && m.sfxSource != null && m.sfxSource.isPlaying;
+            }
+        }
+
+        /// <summary>효과음 갈래에서 나고 있는 소리를 끊는다. 대사의 자동 넘김 줄(전화 연결음)이 넘어갈 때 쓴다.</summary>
+        public static void StopSfx()
+        {
+            var m = instance;
+            if (m != null && m.sfxSource != null)
+            {
+                m.sfxSource.Stop();
+            }
+        }
+
         /// <summary>효과음을 SFX 갈래로 크기 volumeScale(0~1)을 곱해 한 번 낸다.</summary>
         public static void PlaySfx(AudioClip clip, float volumeScale)
         {
