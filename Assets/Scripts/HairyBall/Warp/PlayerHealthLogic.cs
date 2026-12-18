@@ -45,6 +45,28 @@ namespace BeforeJam.HairyBall
             return cycles - Mathf.Floor(cycles);
         }
 
+        /// <summary>'TIME' 막대 채움의 색 단계: 0 초록, 1 노랑(fraction이 yellowBelow 아래), 2 빨강(redBelow 아래).</summary>
+        public static int BarTier(float fraction, float yellowBelow, float redBelow)
+        {
+            if (fraction < redBelow) return 2;
+            if (fraction < yellowBelow) return 1;
+            return 0;
+        }
+
+        /// <summary>숫자 칸에 쓰는 남은 초(정수). 올려서 센다: 60초가 남으면 60, 0.2초가 남으면 1, 다 되면 0.</summary>
+        public static int SecondsShown(float remaining)
+        {
+            return Mathf.Max(0, Mathf.CeilToInt(remaining - 1e-4f));
+        }
+
+        /// <summary>남은 몫 fraction을 채움 그림의 Image.fillAmount로 바꾼다. 그림의 홈은 가로 grooveLeft~grooveRight(그림 너비의 몫)에 있다.</summary>
+        public static float FillAmount(float fraction, float grooveLeft, float grooveRight)
+        {
+            float f = Mathf.Clamp01(fraction);
+            if (f <= 0f) return 0f;
+            return Mathf.Lerp(grooveLeft, grooveRight, f);
+        }
+
         /// <summary>남은 몫 0~1(total 가운데 left).</summary>
         public static float Fraction(float total, float left)
         {
