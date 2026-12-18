@@ -97,7 +97,7 @@ namespace BeforeJam.VN
         public bool IsShown => root != null;
 
         /// <summary>이어하기를 누를 수 있으면 참.</summary>
-        public bool CanContinue => VnContinue.HasAny();
+        public bool CanContinue => VnContinue.HasAny() || VnChoiceSave.HasSave;
 
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
@@ -150,6 +150,18 @@ namespace BeforeJam.VN
                 }
             }
             // 이어하기는 백화점에 들어간 뒤의 층에서 시작하므로, 메인화면의 첫 장면 곡에서 기본 배경음으로 넘긴다.
+            // 선택지 저장점이 있으면 그것이 더 나중 것이다(진행 저장이 적힐 때 지워진다). 그 선택지 화면으로 바로 간다.
+            VnChoicePoint choice = VnChoiceSave.Load();
+            if (choice != null && root != null && runner != null)
+            {
+                VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
+                if (watch != null && watch.BeginReplay(choice))
+                {
+                    SoundManager.PlayVnDefaultBgm();
+                    Begin(choice.node);
+                    return;
+                }
+            }
             string node = VnContinue.NodeFor(VnContinue.Load());
             if (root != null && runner != null && !string.IsNullOrEmpty(node)) SoundManager.PlayVnDefaultBgm();
             Begin(node);

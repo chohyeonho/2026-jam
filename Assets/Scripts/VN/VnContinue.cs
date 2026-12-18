@@ -42,7 +42,7 @@ namespace BeforeJam.VN
         public const string BeforeBranchNode = "ContinueBeforeBranch";
 
         /// <summary>배경음을 멈춘 채였다는 표시(Spot.bgm).</summary>
-        public const string BgmStopped = "<stop>";
+        public const string BgmStopped = "-";
 
         /// <summary>메인화면으로 나간 그 자리. JsonUtility로 글 하나에 담는다.</summary>
         [Serializable]
@@ -91,6 +91,8 @@ namespace BeforeJam.VN
         /// <summary>더 멀리 온 때만 적는다.</summary>
         public static void Save(int progress)
         {
+            // 진행 저장점을 지금 지났다. 그 앞에 남은 선택지 저장점보다 나중이므로 이쪽이 이어하기 자리다.
+            if (progress >= Load()) VnChoiceSave.Clear();
             if (progress <= Load()) return;
             PlayerPrefs.SetInt(Key, progress);
             PlayerPrefs.Save();
@@ -128,6 +130,7 @@ namespace BeforeJam.VN
 
         public static void Clear()
         {
+            VnChoiceSave.Clear();
             PlayerPrefs.DeleteKey(Key);
             PlayerPrefs.DeleteKey(SpotKey);
             PlayerPrefs.Save();
