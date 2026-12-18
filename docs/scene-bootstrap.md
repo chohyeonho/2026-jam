@@ -8,7 +8,7 @@
 
 본보기는 `Assets/Scripts/Bootstrap/`에 있다. `ScoreKeeper`는 점수를 들고 있는 일반 C# 클래스이고, `ScoreText`는 그것을 받아 점수를 글자로 보여 준다.
 
-샘플 씬(`Assets/Scenes/SampleScene.unity`)에 이 본보기가 이어져 있다. `SceneBootstrap` 오브젝트의 `Score Text` 칸에 `Canvas` 아래 `ScoreText` 글자가 들어가 있으니, 새 부품도 같은 꼴로 끌어다 넣으면 된다.
+샘플 씬(`Assets/Scenes/DoNotBuild/SampleScene.unity`)에 이 본보기가 이어져 있다. `SceneBootstrap` 오브젝트의 `Score Text` 칸에 `Canvas` 아래 `ScoreText` 글자가 들어가 있으니, 새 부품도 같은 꼴로 끌어다 넣으면 된다.
 
 ## 새 부품을 잇는 세 단계
 

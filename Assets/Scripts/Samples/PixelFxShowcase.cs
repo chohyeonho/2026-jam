@@ -1,4 +1,4 @@
-// order 179 픽셀 효과 쇼케이스 씬(Assets/Scenes/Samples/PixelFxShowcase.unity)의 키 입력과 안내 글.
+// order 179 픽셀 효과 쇼케이스 씬(Assets/Scenes/DoNotBuild/Samples/PixelFxShowcase.unity)의 키 입력과 안내 글.
 // 원본 데모: BaronCyrus/PixelEffects https://github.com/BaronCyrus/PixelEffects 커밋 6fff781bb7ba26eefe31232938d8160fbd9a06ed (MIT)의 PixelFxShowcase.cs.
 // 원본은 PixelFxLibrary를 통째로 잡고 맞는 순간 카메라를 스스로 흔들지만(원본 PixelFxShowcase.cs:149-156, 168-172),
 // 이 스크립트는 장르별 프리팹 12개만 잡고, 흔들기는 각 프리팹의 OnHit에 이은 CinemachineImpulseSource에 맡긴다.
