@@ -257,7 +257,9 @@ namespace BeforeJam.HairyBall
         {
             Camera cam = ViewCamera;
             if (fx == null || fx.Effect == null || cam == null) return;
-            Bounds bounds = fx.Effect.LocalBounds;
+            // 그림의 테두리는 프레임 스프라이트에서 읽는다(피벗 기준의 실제 칸). 프레임이 없을 때만 에셋의 캔버스 값을 쓴다.
+            Sprite frame = fx.Effect.GetFrame(0);
+            Bounds bounds = frame != null ? frame.bounds : fx.Effect.LocalBounds;
             float scale = Mathf.Max(size, 0.01f) / Mathf.Max(bounds.size.y, 1e-4f);
             Transform t = fx.transform;
             t.rotation = cam.transform.rotation;
