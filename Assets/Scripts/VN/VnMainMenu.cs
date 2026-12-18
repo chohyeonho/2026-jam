@@ -206,6 +206,7 @@ namespace BeforeJam.VN
             {
                 // Alt+Enter 는 전체 화면 단축키라 단추를 누른 것으로 치지 않는다.
                 if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) return;
+                SoundManager.PlayUiClick();
                 if (Selected == 0) StartNew();
                 else if (Selected == 2) OpenSettings();
                 else Continue();
@@ -343,6 +344,7 @@ namespace BeforeJam.VN
 
             var button = go.AddComponent<Button>();
             button.targetGraphic = background;
+            button.onClick.AddListener(SoundManager.PlayUiClick);
             button.onClick.AddListener(onClick);
 
             var textGo = new GameObject("Label", typeof(RectTransform));
@@ -432,6 +434,7 @@ namespace BeforeJam.VN
             var navigation = button.navigation;
             navigation.mode = Navigation.Mode.None;
             button.navigation = navigation;
+            button.onClick.AddListener(SoundManager.PlayUiClick);
             button.onClick.AddListener(onClick);
 
             // 마우스를 올리면 고른다.

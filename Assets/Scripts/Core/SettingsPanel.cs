@@ -273,6 +273,7 @@ namespace BeforeJam.Core
             var button = go.AddComponent<Button>();
             button.targetGraphic = frame;
             button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(SoundManager.PlayUiClick);
             button.onClick.AddListener(Close);
 
             var textGo = new GameObject("Label", typeof(RectTransform));
