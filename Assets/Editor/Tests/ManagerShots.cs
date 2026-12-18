@@ -21,7 +21,7 @@ public class ManagerShots
     const string Folder = @"C:\Users\robor\Documents\GitHub\DJ\tmp\orders\nst-3f57ea23d5a1\";
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-    static string Report => Folder + "점장오른쪽_look.txt";
+    static string Report => Folder + "초상네모_점장_look.txt";
 
     static void Append(string line)
     {
@@ -177,7 +177,7 @@ public class ManagerShots
             var s = new Texture2D(cw * 2, ch * 2, TextureFormat.RGBA32, false);
             s.SetPixels32(sheet);
             s.Apply();
-            File.WriteAllBytes(Folder + "점장오른쪽_모아보기.png", s.EncodeToPNG());
+            File.WriteAllBytes(Folder + "초상네모_점장_모아보기.png", s.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(s);
             Append("sheet 점장_모아보기.png: top left " + files[0] + ", top right " + files[1] + ", bottom left " + files[2] + ", bottom right " + files[3]);
         }
@@ -213,9 +213,9 @@ public class ManagerShots
 
         var want = new Dictionary<string, string>
         {
-            { "점장 normal", "점장오른쪽_평상시.png" },
-            { "점장 smirk", "점장오른쪽_썩소.png" },
-            { "점장 sad", "점장오른쪽_시무룩.png" },
+            { "점장 normal", "초상네모_점장_평상시.png" },
+            { "점장 smirk", "초상네모_점장_썩소.png" },
+            { "점장 sad", "초상네모_점장_시무룩.png" },
         };
         var done = new HashSet<string>();
         bool heroShot = false;
@@ -226,7 +226,7 @@ public class ManagerShots
             string cur = Get(Stage(), "CurrentPortrait") as string ?? "";
             string file = null;
             if (want.ContainsKey(cur) && !done.Contains(cur)) file = want[cur];
-            else if (!heroShot && cur.StartsWith("주인공")) file = "점장오른쪽_주인공.png";
+            else if (!heroShot && cur.StartsWith("주인공")) file = "초상네모_주인공.png";
             if (file != null)
             {
                 yield return Wait(2.0);
@@ -239,7 +239,7 @@ public class ManagerShots
         }
         Append("shot " + done.Count + " of " + want.Count + " manager faces, hero shot " + heroShot
             + ", seconds " + (EditorApplication.timeSinceStartup - began).ToString("0.0"));
-        Sheet(new[] { "점장오른쪽_평상시.png", "점장오른쪽_썩소.png", "점장오른쪽_시무룩.png", "점장오른쪽_주인공.png" });
+        Sheet(new[] { "초상네모_점장_평상시.png", "초상네모_점장_썩소.png", "초상네모_점장_시무룩.png", "초상네모_주인공.png" });
 
         Application.logMessageReceived -= OnLog;
         PlayerPrefs.DeleteKey(VnContinue.Key);
