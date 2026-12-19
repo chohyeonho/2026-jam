@@ -726,8 +726,13 @@ namespace BeforeJam.VN
         const string GameOverName = "gameover";
         const string GameOverButtonLabel = "메인화면으로";
         // '메인화면으로' 단추 가운데의 세로 자리. 화면 가운데에서 위로 잰다(1920x1080 기준의 픽셀).
-        // 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이의 빈 곳이다.
+        // 글자를 내리기 전 자리로 적는다: 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이.
+        // 실제로는 글자를 내린 만큼(설정의 GameOverTitleTop - GameOverTitleSourceTop) 함께 내려 글자와의 간격을 지킨다.
         const float GameOverButtonY = 160f;
+        // 게임 오버 글자 그림(End_GameOver_Title)이 게임 오버 그림 안에 있던 자리. 위 끝은 화면 맨 위에서 16,
+        // 가로는 화면 가운데에서 오른쪽으로 7(1920x1080 기준). 글자 그림은 게임 오버 그림 1672x941 의 (297, 14)에서 1090x159 로 떼었다.
+        const float GameOverTitleSourceTop = 16f;
+        const float GameOverTitleX = 7f;
 
         bool gameOverShown;
         bool gameOverLeft;
@@ -753,7 +758,15 @@ namespace BeforeJam.VN
             await ScreenFade.Instance.FadeOut();
             Sprite backdrop = settings != null ? settings.GameOverBackground : null;
             BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
-            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
+            Sprite title = settings != null ? settings.GameOverTitle : null;
+            float drop = 0f;
+            if (title != null && sprite != null)
+            {
+                float titleTop = settings.GameOverTitleTop;
+                AddGameOverTitle(endScreen.transform, title, sprite, titleTop);
+                drop = titleTop - GameOverTitleSourceTop;
+            }
+            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY - drop),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
             if (events != null) events.SetSelectedGameObject(button.gameObject);
@@ -856,6 +869,25 @@ namespace BeforeJam.VN
                 label.color = Color.white;
                 label.raycastTarget = false;
             }
+        }
+
+        // 게임 오버 그림에서 떼어 낸 글자 그림을 화면 위 가운데에 그 위 끝이 top(1080 기준, 맨 위에서)에 오게 얹는다.
+        // 크기는 게임 오버 그림이 화면 높이에 맞춰 커진 비율과 같게 한다.
+        static void AddGameOverTitle(Transform parent, Sprite title, Sprite picture, float top)
+        {
+            var go = new GameObject("Title", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            float k = picture.rect.height > 0f ? 1080f / picture.rect.height : 1f;
+            rect.sizeDelta = title.rect.size * k;
+            rect.anchoredPosition = new Vector2(GameOverTitleX, -top);
+            var image = go.AddComponent<Image>();
+            image.sprite = title;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
         }
 
         static T AddFullScreen<T>(Transform parent, string name) where T : Component
