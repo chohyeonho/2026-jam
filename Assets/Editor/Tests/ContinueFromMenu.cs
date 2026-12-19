@@ -192,6 +192,20 @@ public class ContinueFromMenu
             + " 줄=" + (t == null ? "" : t.text.Replace("\n", "\\n"));
     }
 
+    // 이어하기 뒤 배경이 비어 있지 않은가(현호님 12-19 10:25, 이어하기로 들어가면 배경이 검게 빔): 배경 이름이 있고 배경 그림 칸에 그림이 걸려 켜져 있다.
+    // 비었으면 그 까닭을, 아니면 null 을 돌려준다.
+    static string BackgroundGap()
+    {
+        global::BeforeJam.VN.VisualNovelStage stage = Stage();
+        if (stage == null) return "무대가 없다";
+        if (string.IsNullOrEmpty(stage.CurrentBackground)) return "배경 이름이 비었다";
+        FieldInfo f = typeof(global::BeforeJam.VN.VisualNovelStage).GetField("background", Any);
+        Image image = f != null ? f.GetValue(stage) as Image : null;
+        if (image == null) return "배경 그림 칸이 없다";
+        if (!image.enabled || image.sprite == null) return "배경 그림이 걸려 있지 않다(배경 " + stage.CurrentBackground + ")";
+        return null;
+    }
+
     static IEnumerator StartNewGame()
     {
         yield return FreshScene();
@@ -235,6 +249,7 @@ public class ContinueFromMenu
         Append("   나가기 전: " + Where());
         yield return PauseMenuContinue("대사 도중", node, true);
         Append("   돌아온 뒤: " + Where());
+        if (node[0] != null && BackgroundGap() != null) failures.Add("대사 도중: 이어하기 뒤 " + BackgroundGap());
         // 노드 처음이 아니라 나간 그 줄이 다시 보여야 한다.
         if (node[0] != null && LineText() != beforeLine) failures.Add("대사 도중: 나간 줄 '" + beforeLine + "'이 아니라 '" + LineText() + "'이 보인다");
         if (node[0] != null && node[0] != before) failures.Add("대사 도중: " + before + "에서 나갔는데 " + node[0] + "로 돌아왔다");
@@ -254,6 +269,7 @@ public class ContinueFromMenu
             Append("   나가기 전: " + Where() + " 미니게임 " + PuzzleFlow.Number);
             yield return PauseMenuContinue("털 빗기 도중", node, false);
             Append("   돌아온 뒤: " + Where() + " 미니게임 열림=" + PuzzleFlow.IsRunning);
+            if (node[0] != null && BackgroundGap() != null) failures.Add("털 빗기 도중: 이어하기 뒤 " + BackgroundGap());
             if (node[0] != null && (PuzzleFlow.IsRunning || LineText() != puzzleLine))
                 failures.Add("털 빗기 도중: 미니게임 앞 줄 '" + puzzleLine + "'이 아니라 '" + LineText() + "'(미니게임 열림=" + PuzzleFlow.IsRunning + ")");
             if (node[0] != null && node[0] != before) failures.Add("털 빗기 도중: " + before + "에서 나갔는데 " + node[0] + "로 돌아왔다");
@@ -279,6 +295,7 @@ public class ContinueFromMenu
             Append("   나가기 전: " + Where() + " 선택지 " + OptionCount());
             yield return PauseMenuContinue("선택지 앞", node, false);
             Append("   돌아온 뒤: " + Where() + " 선택지 " + OptionCount());
+            if (node[0] != null && BackgroundGap() != null) failures.Add("선택지 앞: 이어하기 뒤 " + BackgroundGap());
             // 선택지 화면의 줄은 선택지 창이 함께 보인다(대사 창은 빨리 넘기는 동안 꺼져 있다). 줄은 ContinueAtChoice 가 본다. 여기서는 선택지가 곧바로 보이는지 본다.
             if (node[0] != null && OptionCount() == 0)
                 failures.Add("선택지 앞: 이어하기 뒤 선택지가 곧바로 보이지 않는다(나가기 전 줄 '" + choiceLine + "')");
