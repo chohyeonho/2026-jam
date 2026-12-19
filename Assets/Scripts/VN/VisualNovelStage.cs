@@ -1004,13 +1004,9 @@ namespace BeforeJam.VN
             return pad != null && pad.buttonSouth.wasPressedThisFrame;
         }
 
-        // 엔딩 화면을 닫는 입력. 대사 넘김이 아니라 예전대로 왼쪽 클릭도 받는다.
-        static bool EndScreenPressed()
-        {
-            if (AdvancePressed()) return true;
-            Mouse mouse = Mouse.current;
-            return mouse != null && mouse.leftButton.wasPressedThisFrame;
-        }
+        // 엔딩 화면을 닫는 입력. 대사 넘김과 같은 키(Space, Enter, 패드 아래 단추)로만 닫는다. 화면 아무 데나 왼쪽 클릭으로는 닫지 않는다
+        // (일시정지 계속처럼 다른 곳을 누른 클릭이 새어 넘어가지 않게, 현호님 12-19 09:25). 끝 화면의 단추는 그대로 마우스로 누른다.
+        static bool EndScreenPressed() => AdvancePressed();
 
         // 대사창(LinePresenter) 안의 단추(Yarn의 넘김 단추 등)가 마우스 누름을 받지 않게 한다. 대사는 키보드로만 넘긴다.
         // 선택지 창(OptionsPresenter)은 다른 칸이라 그 단추는 그대로 마우스로 고른다.

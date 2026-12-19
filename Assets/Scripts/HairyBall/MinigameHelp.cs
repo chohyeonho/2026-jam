@@ -4,6 +4,7 @@
 // 들어올 때마다(게임 오버 뒤 이어하기로 다시 열릴 때도 씬이 새로 열리니) 띄운다. Space, Enter 한 번에 다음 화면(마우스 클릭으로는 넘기지 않는다), 마지막 화면을 넘기면 닫힌다.
 // 떠 있는 동안과 닫은 그 프레임, 닫은 클릭을 놓을 때까지는 붓(HairyBallBrush.HelpBlocked)이 빗지 않는다. 시간 제한(PlayerHealth)은 처음 빗은 때(WarpLevel.Touched)부터 흐르는 그대로라,
 // 60초는 안내를 닫은 뒤 첫 빗질부터 센다. 띄운 순간 이미 눌려 있던 입력(미니게임으로 넘어온 클릭)은 한 번 놓인 뒤에야 넘김으로 받는다.
+// 떠 있는 동안은 미니게임의 마우스 입력을 모두 막는다(BlocksMouse): 빗기와 꼬리 당기기(왼쪽 끌기), 돌리기(오른쪽 끌기), 빗이 마우스를 따라오기, 꼬리 빛의 올림 반응. 각 입력 코드가 이 값 하나를 본다.
 using System;
 using TMPro;
 using UnityEngine;
@@ -36,6 +37,12 @@ namespace BeforeJam.HairyBall
         // 닫은 뒤, 닫은 클릭을 놓을 때까지 붓을 막는 중인지.
         bool releaseAfterClose;
         int closedFrame = -1;
+
+        // 지금 떠 있는 안내. 미니게임의 마우스 입력 코드들이 BlocksMouse로 이것을 본다.
+        static MinigameHelp shown;
+
+        /// <summary>조작 안내가 떠 있는 동안 true. 이 동안 미니게임은 마우스 입력을 모두 받지 않는다: 왼쪽 끌기(빗기, 꼬리 당기기), 오른쪽 끌기(돌리기), 마우스를 올렸을 때 반응(빗이 따라오기, 꼬리 빛). 키로 닫은 뒤부터 받는다.</summary>
+        public static bool BlocksMouse => shown != null && shown.root != null;
 
         /// <summary>안내가 떠 있는지.</summary>
         public bool IsShowing => root != null;
@@ -93,6 +100,7 @@ namespace BeforeJam.HairyBall
             page = 0;
             armed = false;
             ShowPage();
+            shown = this;
             if (brush != null) brush.HelpBlocked = true;
         }
 
@@ -108,9 +116,15 @@ namespace BeforeJam.HairyBall
             if (root != null) Destroy(root);
             root = null;
             body = null;
+            if (shown == this) shown = null;
             closedFrame = Time.frameCount;
             releaseAfterClose = true;
             if (brush != null) brush.HelpBlocked = true;
+        }
+
+        void OnDestroy()
+        {
+            if (shown == this) shown = null;
         }
 
         void Update()
