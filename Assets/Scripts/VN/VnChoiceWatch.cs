@@ -151,6 +151,10 @@ namespace BeforeJam.VN
             if (node == VnContinue.GameOverNode) return true;
             // 차원문 앞 갈림을 지난 뒤나 엔딩 안의 줄이면 적지 않는다. 적힌 차원문 앞 저장점이 그대로 이어하기 자리다.
             if (pastPortal || VnContinue.IsEndingNode(node)) return true;
+            // 이 판에서 이미 지나간 선택지의 저장점이 있으면 그것이 이어하기 자리다. 나간 줄로 덮어쓰지 않는다(현호님 12-19 11:24, 11:50).
+            // 선택지 저장점은 '처음부터'와 진행 저장이 지우므로, 남아 있는 것은 이 판의 마지막으로 지나간 선택지다.
+            VnChoicePoint stored = VnChoiceSave.Load();
+            if (stored != null && !stored.atLine) return true;
             VnChoicePoint point = Build();
             point.atLine = true;
             VnChoiceSave.Save(point);
