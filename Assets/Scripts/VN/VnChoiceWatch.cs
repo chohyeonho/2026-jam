@@ -226,7 +226,8 @@ namespace BeforeJam.VN
             if (runner == null) return;
             foreach (DialoguePresenterBase p in runner.DialoguePresenters)
             {
-                if (p == null || p == this || p is VnSpeakerWatch || !p.enabled) continue;
+                // 독백 괄호(VnMonologueParens)는 줄의 글만 바꾸므로 켜 둔다. 저장된 선택지와 함께 보일 앞 줄도 괄호가 붙어 보인다.
+                if (p == null || p == this || p is VnSpeakerWatch || p is VnMonologueParens || !p.enabled) continue;
                 p.enabled = false;
                 muted.Add(p);
             }
