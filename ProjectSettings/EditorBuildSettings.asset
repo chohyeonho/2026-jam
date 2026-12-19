@@ -9,19 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/VN/VNMain.unity
     guid: a43f86e556e131344b054b30f5ba3fef
   - enabled: 1
-    path: Assets/Scenes/VN/PuzzleStub.unity
-    guid: 722765962ef91764da32054dbde95d5b
-  - enabled: 1
-    path: Assets/Scenes/HairyBallSandbox.unity
-    guid: 53af1f2be96e1864bba60d627ddc3f9a
-  - enabled: 1
-    path: Assets/Scenes/HairyCatSandbox.unity
-    guid: 7c9e742006dc8f7488faa2f5367dd2a5
-  - enabled: 1
     path: Assets/Scenes/BallCatSandbox.unity
     guid: 8b4e2c7f1a9d4e36b05c7d18f3a6e924
-  - enabled: 1
-    path: Assets/Scenes/Alice/VisualNovelAlice.unity
-    guid: 46412dcc87f5e4f4881f9b203c467520
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
