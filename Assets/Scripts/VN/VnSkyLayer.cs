@@ -43,6 +43,9 @@ namespace BeforeJam.VN
         /// <summary>지금 물결의 자리(라디안). 실제 시간으로 흘러 일시정지 중에도 멈추지 않는다.</summary>
         public static float Phase => Time.unscaledTime * VnSkyLayerSettings.Speed;
 
+        /// <summary>배경 그림 한 장 전체가 일렁일 때 물결의 자리(라디안). 하늘 겹보다 조금 빠르다(VnSkyLayerSettings.WholeSpeed).</summary>
+        public static float WholePhase => Time.unscaledTime * VnSkyLayerSettings.WholeSpeed;
+
         /// <summary>
         /// background 뒤에 skySprite를 깐다. skySprite가 null이면 하늘 겹을 끈다.
         /// rippleWhole이 참이면 background 그림 한 장 전체에 같은 셰이더를 걸어 일렁이게 하고, 거짓이면 걸기 전 재질로 되돌린다.
@@ -130,10 +133,12 @@ namespace BeforeJam.VN
             Sprite s = wholeOn.sprite;
             Vector2 size = s != null ? s.rect.size : Vector2.zero;
             float aspect = size.y > 0f ? size.x / size.y : 16f / 9f;
-            float zoom = Mathf.Max(1f, VnSkyLayerSettings.Overscan);
-            Set(wholeMaterial, aspect, zoom);
+            float zoom = Mathf.Max(1f, VnSkyLayerSettings.WholeOverscan);
+            float phase = WholePhase;
+            float amplitude = VnSkyLayerSettings.WholeAmplitude;
+            Set(wholeMaterial, aspect, zoom, phase, amplitude);
             Material drawn = wholeOn.materialForRendering;
-            if (drawn != null && drawn != wholeMaterial) Set(drawn, aspect, zoom);
+            if (drawn != null && drawn != wholeMaterial) Set(drawn, aspect, zoom, phase, amplitude);
         }
 
         void LateUpdate()
@@ -172,7 +177,7 @@ namespace BeforeJam.VN
             float h = Mathf.Abs(rect.height * scale.y);
             Vector2 skySize = sky.sprite.rect.size;
             float skyAspect = skySize.y > 0f ? skySize.x / skySize.y : 16f / 9f;
-            float over = Mathf.Max(1f, VnSkyLayerSettings.Overscan);
+            float over = Mathf.Max(1f, VnSkyLayerSettings.SkyOverscan);
             Vector2 size = (h > 0f && w / h > skyAspect) ? new Vector2(w, w / skyAspect) : new Vector2(h * skyAspect, h);
             RectTransform sr = sky.rectTransform;
             sr.sizeDelta = size * over;
@@ -185,17 +190,26 @@ namespace BeforeJam.VN
 
             if (material != null)
             {
-                Set(material, skyAspect, 1f);
+                SetSky(material, skyAspect);
                 Material drawn = sky.materialForRendering;
-                if (drawn != null && drawn != material) Set(drawn, skyAspect, 1f);
+                if (drawn != null && drawn != material) SetSky(drawn, skyAspect);
             }
         }
 
-        static void Set(Material m, float aspect, float zoom)
+        /// <summary>밤하늘 겹의 물결 자리(라디안). 공용 Phase 와 같되 SkySpeed 로 흐른다.</summary>
+        public static float SkyPhase => Time.unscaledTime * VnSkyLayerSettings.SkySpeed;
+
+        // 밤하늘 겹만의 세기와 빠르기(SkyPhase, SkyAmplitude). 그림 한 장 전체 일렁임은 FollowWhole 이 Whole 값으로 넣는다.
+        static void SetSky(Material m, float aspect)
+        {
+            Set(m, aspect, 1f, SkyPhase, VnSkyLayerSettings.SkyAmplitude);
+        }
+
+        static void Set(Material m, float aspect, float zoom, float phase, float amplitude)
         {
             m.SetFloat(ZoomId, zoom);
-            m.SetFloat(PhaseId, Phase);
-            m.SetFloat(AmplitudeId, VnSkyLayerSettings.Amplitude);
+            m.SetFloat(PhaseId, phase);
+            m.SetFloat(AmplitudeId, amplitude);
             m.SetFloat(FrequencyId, VnSkyLayerSettings.RippleFrequency);
             m.SetFloat(CrossId, VnSkyLayerSettings.CrossRipple);
             m.SetFloat(AspectId, aspect);

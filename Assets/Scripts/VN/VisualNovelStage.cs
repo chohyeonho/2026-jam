@@ -70,8 +70,11 @@ namespace BeforeJam.VN
         [SerializeField] float dialogueWidthScale = 1f;
         [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
         [SerializeField] float portraitScale = 1.25f;
-        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
+        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이의 optionFontGrowth만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
         [SerializeField] float optionFontSize = 0f;
+        [Tooltip("optionFontSize가 0일 때, 뺀 앞 대사 줄의 높이 가운데 선택지 글씨를 키우는 데 쓸 몫. 0이면 원래 크기, 1이면 그 높이를 다 써서 키운다")]
+        [Range(0f, 1f)]
+        [SerializeField] float optionFontGrowth = 0.5f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -174,7 +177,7 @@ namespace BeforeJam.VN
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
             // Yarn의 명령 표는 DialogueRunner마다가 아니라 전역 하나라서, YarnCommands로 걸어 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
             // 이어하기가 선택지 저장점까지 빨리 넘기는 동안(VnChoiceSave.Replaying)에는 명령이 아무것도 하지 않는다. 다 넘긴 뒤 그때의 배경, 초상, 배경음을 놓는다.
-            YarnCommands.Bind(this, "background", (Action<string>)(name => { if (!VnChoiceSave.Replaying) ShowBackground(name); }));
+            YarnCommands.Bind(this, "background", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : ShowBackground(name)));
             YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => { if (!VnChoiceSave.Replaying) ShowPortrait(who, state); }));
             YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => VnChoiceSave.Replaying ? YarnTask.CompletedTask : Move(place)));
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
@@ -213,8 +216,12 @@ namespace BeforeJam.VN
 
             // 줄마다 화자 이름을 받아 그 화자의 초상만 띄운다(OnSpeaker). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
-            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이만큼 선택지 글씨를 키운다. 처음부터와 이어하기가 같은 창을 쓴다.
-            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize);
+            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이의 optionFontGrowth만큼 선택지 글씨를 키우고, 창이 떠 있는 동안 화자 이름표를 숨긴다. 처음부터와 이어하기가 같은 창을 쓴다.
+            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize, optionFontGrowth);
+
+            // #monologue 꼬리표가 붙은 독백 줄은 대사 창이 받기 전에 글 양 끝에 괄호를 붙인다(VnMonologueParens).
+            // 목록 맨 앞에 서고, 바로 아래의 VnChoiceWatch가 다시 그 앞에 선다. 그래도 대사 창과 선택지 창보다는 앞이다.
+            gameObject.AddComponent<VnMonologueParens>().Init(runner);
 
             // 선택지 창이 뜰 때마다 그 자리를 이어하기 저장점으로 남긴다(대사 표시기 목록의 맨 앞에 선다).
             gameObject.AddComponent<VnChoiceWatch>().Init(this, runner);
@@ -676,7 +683,20 @@ namespace BeforeJam.VN
             int pressFrom = Time.frameCount + 1;
             // 기다림은 전환의 끝 신호(finished) 하나로만 풀린다. VnPortalWarp 는 끝까지 가든, 건너뛰든, 예외가 나든, 꺼지든 그것을 꼭 한 번 보낸다.
             bool finished = false;
-            if (!warp.Begin(background, () => ShowBackground(name), dialogue, () => finished = true)) return;
+            // 차원문 앞에 아주 짧게 덮는다(BlackoutSettings.PortalCoverDuration, 0이면 덮지 않는다). 일렁임 자체는 그대로다.
+            ScreenFade fade = ScreenFade.Instance;
+            float portalCover = BlackoutSettings.Current.PortalCoverDuration;
+            if (portalCover > 0f && !fade.IsHeldDark) await fade.FadeOut(portalCover);
+            // 바뀌는 순간은 일렁임이 가장 흐린 때 하나다. 그때 배경을 바꾸고 앞 초상을 내려, 앞 화면의 인물이 새 배경 위에 남지 않는다.
+            // 다음 줄의 초상은 그 줄의 화자가 세운다(OnSpeaker).
+            bool began = warp.Begin(background, () =>
+            {
+                ClearCurrent();
+                ApplyPortrait(false);
+                SetBackground(name);
+            }, dialogue, () => finished = true);
+            if (portalCover > 0f && !fade.IsHeldDark) _ = fade.FadeIn(BlackoutSettings.Current.RevealDuration);
+            if (!began) return;
             // 대사 창이 내려간 동안에도 누르면 전환을 끝으로 건너뛰고 바로 다음 줄로 간다.
             await YarnTask.WaitUntil(() =>
             {
@@ -802,12 +822,13 @@ namespace BeforeJam.VN
             // '메인화면으로'가 눌렸다. 처음 씬을 다시 열어 메인화면으로 간다. 대본은 이 명령 다음 줄의 <<stop>>으로 멈춘다.
             if (LoadFirstScene()) return;
 
-            await ScreenFade.Instance.FadeOut();
-            if (endScreen != null) Destroy(endScreen);
-            ClearCurrent();
-            ApplyPortrait(false);
-            if (bgm != null) SoundManager.PlayBgm(bgm);
-            await ScreenFade.Instance.FadeIn();
+            await Blackout(() =>
+            {
+                if (endScreen != null) Destroy(endScreen);
+                ClearCurrent();
+                ApplyPortrait(false);
+                if (bgm != null) SoundManager.PlayBgm(bgm);
+            });
         }
 
         const string GameOverName = "gameover";
@@ -842,22 +863,23 @@ namespace BeforeJam.VN
             Sprite sprite = Find(endings, GameOverName);
 
             gameOverLeft = false;
-            await ScreenFade.Instance.FadeOut();
-            Sprite backdrop = settings != null ? settings.GameOverBackground : null;
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
-            Sprite title = settings != null ? settings.GameOverTitle : null;
-            float drop = 0f;
-            if (title != null && sprite != null)
+            await Blackout(() =>
             {
-                float titleTop = settings.GameOverTitleTop;
-                AddGameOverTitle(endScreen.transform, title, sprite, titleTop);
-                drop = titleTop - GameOverTitleSourceTop;
-            }
-            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY - drop),
-                FadePauseSettings.Current, LeaveGameOver);
-            UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
-            if (events != null) events.SetSelectedGameObject(button.gameObject);
-            await ScreenFade.Instance.FadeIn();
+                Sprite backdrop = settings != null ? settings.GameOverBackground : null;
+                BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
+                Sprite title = settings != null ? settings.GameOverTitle : null;
+                float drop = 0f;
+                if (title != null && sprite != null)
+                {
+                    float titleTop = settings.GameOverTitleTop;
+                    AddGameOverTitle(endScreen.transform, title, sprite, titleTop);
+                    drop = titleTop - GameOverTitleSourceTop;
+                }
+                Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY - drop),
+                    FadePauseSettings.Current, LeaveGameOver);
+                UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
+                if (events != null) events.SetSelectedGameObject(button.gameObject);
+            });
 
             gameOverShown = true;
             await YarnTask.WaitUntil(() => gameOverLeft && !PauseMenu.IsPaused && !ScreenFade.IsLoading);
@@ -891,11 +913,12 @@ namespace BeforeJam.VN
                 Debug.LogWarning($"VisualNovelStage: 엔딩 '{name}'의 그림이 목록에 없어 임시 글을 띄운다", this);
             }
 
-            await ScreenFade.Instance.FadeOut();
-            float keepY = 0.5f;
-            bool fill = settings != null && settings.TryGetFill(name, out keepY);
-            BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
-            await ScreenFade.Instance.FadeIn();
+            await Blackout(() =>
+            {
+                float keepY = 0.5f;
+                bool fill = settings != null && settings.TryGetFill(name, out keepY);
+                BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
+            });
 
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
@@ -1014,12 +1037,14 @@ namespace BeforeJam.VN
 
             int run = ++moveRun;
             _ = PlayMoveSounds(run);
-            await ScreenFade.Instance.FadeOut();
-            ClearCurrent();
-            ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
-            ShowBackground(place);
+            await Blackout(() =>
+            {
+                ClearCurrent();
+                ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
+                SetBackground(place);
+            },
             // 어두운 채 문 소리와 발소리를 기다린다. 그 사이 누르면 남은 발소리를 끊고 바로 밝게 한다.
-            await YarnTask.WaitUntil(() =>
+            () => YarnTask.WaitUntil(() =>
             {
                 if (moveStepsDone == run) return true;
                 if (!PauseMenu.IsPaused && AdvancePressed())
@@ -1028,8 +1053,7 @@ namespace BeforeJam.VN
                     return true;
                 }
                 return false;
-            });
-            await ScreenFade.Instance.FadeIn();
+            }));
         }
 
         // <<move>>의 차례 번호. 누름으로 건너뛰거나 다음 <<move>>가 오면 늘어, 앞 차례의 남은 발소리가 나지 않는다.
@@ -1078,7 +1102,48 @@ namespace BeforeJam.VN
         /// <summary>세로로 좁은 배경의 양옆 채움. 그런 배경을 한 번도 띄우지 않았으면 null. 시험이 읽는다.</summary>
         public VnBackgroundFill BackgroundFill => backgroundFill;
 
-        public void ShowBackground(string name)
+        /// <summary>
+        /// 화면 전환의 한 길. 화면을 검게 덮고(BlackoutSettings.CoverDuration), 덮인 동안에만 change가 배경, 초상, 대사 창을 바꾸고,
+        /// whileDark가 있으면 어두운 채 그것을 기다린 뒤, 덮개를 걷는다(RevealDuration). 앞 화면과 새 화면이 섞여 보이는 틈이 없다.
+        /// 퍼즐 끝처럼 화면이 이미 어두운 채 붙잡혀 있으면(ScreenFade.HoldDark) 덮지 않고 바로 바꾸며, 걷는 것은 다음 대사 줄이 뜰 때(VnSpeakerWatch의 FadeInHeld)다.
+        /// 화자만 바뀌어 초상만 바뀌는 대사 줄(OnSpeaker)은 이 길을 타지 않고 바로 바꾼다. 줄마다 깜빡이지 않게 한다.
+        /// </summary>
+        public async YarnTask Blackout(Action change, Func<YarnTask> whileDark = null)
+        {
+            ScreenFade fade = ScreenFade.Instance;
+            BlackoutSettings settings = BlackoutSettings.Current;
+            bool held = fade.IsHeldDark;
+            if (!held && !fade.IsDark) await fade.FadeOut(settings.CoverDuration);
+            try
+            {
+                change?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                // 바꾸다 실패해도 화면을 검은 채 두지 않는다.
+                Debug.LogException(exception, this);
+            }
+            if (whileDark != null) await whileDark();
+            if (held && fade.IsHeldDark) return;
+            await fade.FadeIn(settings.RevealDuration);
+        }
+
+        /// <summary>
+        /// &lt;&lt;background 이름&gt;&gt;. 암전(Blackout) 속에서 배경을 바꾼다. 이름이 지금 배경과 같으면 덮지 않는다.
+        /// 배경을 덮지 않고 바로 바꾸는 길은 없다(SetBackground는 이 파일 안의 전환만 부른다).
+        /// </summary>
+        public async YarnTask ShowBackground(string name)
+        {
+            if (name == CurrentBackground) return;
+            if (Find(backgrounds, name) == null)
+            {
+                Debug.LogWarning($"VisualNovelStage: 배경 '{name}'이 목록에 없다", this);
+                return;
+            }
+            await Blackout(() => SetBackground(name));
+        }
+
+        void SetBackground(string name)
         {
             Sprite sprite = Find(backgrounds, name);
             if (sprite == null)
