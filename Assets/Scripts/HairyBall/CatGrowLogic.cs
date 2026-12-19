@@ -17,7 +17,7 @@ namespace BeforeJam.HairyBall
             return 1f + (full - 1f) * Mathf.Pow(p, Mathf.Max(1f, steepness));
         }
 
-        /// <summary>화면에서 scale배로 보이게 하는 카메라 거리. 휠로 정한 거리 distance를 배율로 나눈다.</summary>
+        /// <summary>화면에서 scale배로 보이게 하는 카메라 거리. 카메라에 정해 둔 거리 distance를 배율로 나눈다.</summary>
         public static float Distance(float distance, float scale) => distance / Mathf.Max(scale, 1e-4f);
 
         /// <summary>목표 판정 goal의 지금 배율. 목표나 값 에셋이 없으면 1배.</summary>
