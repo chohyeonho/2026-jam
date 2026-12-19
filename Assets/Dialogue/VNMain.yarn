@@ -15,7 +15,7 @@ title: Start
 <<portrait 주인공 sad>>
 이정: 최저시급을 받고 말이지. #line:vn0720_006
 <<portrait 점장 normal>>
-점장: 아, 마침 잘 왔다! 그 고양이 녀석이 또 사고를 쳤더구나. #line:vn0720_007
+고모부: 아, 마침 잘 왔다! 그 고양이 녀석이 또 사고를 쳤더구나. #line:vn0720_007
 // 이정의 독백 동안 뒤 배경이 고양이가 어질러 놓은 매장 그림(mess)으로 바뀐다.
 <<background mess>>
 <<portrait 주인공 normal>>
@@ -24,21 +24,21 @@ title: Start
 이정: 다행히 엉킨 털을 빗겨 주면 얌전해져서 원래 모습으로 돌아온다. #line:vn0720_010 #monologue
 <<background opening>>
 <<portrait 점장 sad>>
-점장: 그런데 오늘은 어찌나 날뛰던지 가게를 뒤집어 놓았지 뭐니! #line:vn0720_011
+고모부: 그런데 오늘은 어찌나 날뛰던지 가게를 뒤집어 놓았지 뭐니! #line:vn0720_011
 <<portrait 주인공 normal>>
 이정: ...그래서요? #line:vn0720_012
 <<portrait 점장 smirk>>
-점장: 뭘 새삼스럽게 물어? 아침까지 싹 정리해 놓으렴. #line:vn0720_013
+고모부: 뭘 새삼스럽게 물어? 아침까지 싹 정리해 놓으렴. #line:vn0720_013
 <<portrait 주인공 normal>>
 이정: 고모부는요? #line:vn0720_014
 <<portrait 점장 smirk>>
-점장: 고모부는 가게 운영이라는 막중한 책임이 있잖니. #line:vn0720_015
+고모부: 고모부는 가게 운영이라는 막중한 책임이 있잖니. #line:vn0720_015
 <<portrait 주인공 normal>>
 이정: 지금 퇴근하시려는 거잖아요. #line:vn0720_016
 <<portrait 점장 normal>>
-점장: 하하, 역시 우리 조카는 눈치가 빨라! #line:vn0720_017
+고모부: 하하, 역시 우리 조카는 눈치가 빨라! #line:vn0720_017
 <<portrait 점장 smirk>>
-점장: 참, 그 녀석을 너무 오래 내버려 두지는 마렴. 어디까지 변할지는 나도 모르거든 #line:vn0720_018
+고모부: 참, 그 녀석을 너무 오래 내버려 두지는 마렴. 어디까지 변할지는 나도 모르거든 #line:vn0720_018
 // 부들부들 — 분노 연출
 <<portrait 주인공 sad>>
 <<shake>>
@@ -47,9 +47,9 @@ title: Start
     <<sfx choice>>
     <<set $asked_wage = false>>
     <<portrait 점장 normal>>
-    점장: 역시 믿을 건 너뿐이야. #line:vn0720_021
+    고모부: 역시 믿을 건 너뿐이야. #line:vn0720_021
     <<portrait 점장 smirk>>
-    점장: 그 고양이 털, 삐죽 선 데 하나 없이 싹 빗겨 놓으렴. #line:vn0720_022
+    고모부: 그 고양이 털, 삐죽 선 데 하나 없이 싹 빗겨 놓으렴. #line:vn0720_022
     <<portrait 주인공 sad>>
     이정: ...말이 쉽죠. #line:vn0720_023
     이정: 바로 간다고 해 버렸다. 이 입이 문제야. #line:vn0720_024
@@ -57,17 +57,17 @@ title: Start
     <<sfx choice>>
     <<set $asked_wage = true>>
     <<portrait 점장 smirk>>
-    점장: 일 끝나고 이야기하자. #line:vn0720_026
+    고모부: 일 끝나고 이야기하자. #line:vn0720_026
     <<portrait 주인공 normal>>
     이정: 정말이죠? 일 끝나면 꼭이에요. #line:vn0720_027
     <<portrait 점장 normal>>
-    점장: 그럼그럼~ 고모부가 언제 약속 어기는 거 봤니? #line:vn0720_028
+    고모부: 그럼그럼~ 고모부가 언제 약속 어기는 거 봤니? #line:vn0720_028
     <<portrait 주인공 sad>>
     이정: ...지난달에도, 지지난달에도 봤는데요. #line:vn0720_029
     <<portrait 주인공 normal>>
     이정: 그래도 이번엔 말이라도 꺼내 놨다. 끝나면 꼭 받아 낸다. #line:vn0720_030
 <<portrait 점장 normal>>
-점장: 그럼 수고하렴~! #line:vn0720_031
+고모부: 그럼 수고하렴~! #line:vn0720_031
 <<portrait 주인공 sad>>
 이정: 하아... 백수가 죄다, 죄야. #line:vn0720_032
 이정: 어쩌겠어. 시급이라도 받으려면 해야지. #line:vn0720_033
@@ -193,11 +193,11 @@ title: Ending
 <<autoadvance 5.8>>
 (뚜르르... 뚜르르...) #line:vn0720_068
 <<portrait 점장 normal>>
-점장: 어이, 우리 예쁜 조카! 일은 잘 끝냈니? #line:vn0720_069
+고모부: 어이, 우리 예쁜 조카! 일은 잘 끝냈니? #line:vn0720_069
 <<portrait 주인공 smile>>
 이정: 네! 전부 정리했어요. #line:vn0720_070
 <<portrait 점장 normal>>
-점장: 하하! 역시 믿을 건 우리 조카밖에 없다니까! #line:vn0720_071
+고모부: 하하! 역시 믿을 건 우리 조카밖에 없다니까! #line:vn0720_071
 <<portrait 주인공 normal>>
 <<if $asked_wage>>
     이정: 일 끝나고 이야기하자고 하셨잖아요. #line:vn0720_072
@@ -205,11 +205,11 @@ title: Ending
 <<portrait 주인공 smile>>
 이정: 그럼 이제 시급 올려 주시는 거죠? #line:vn0720_073
 <<portrait 점장 smirk>>
-점장: 아~ 그거? 요즘 경기가 영 좋지 않아서 말이야... #line:vn0720_074
+고모부: 아~ 그거? 요즘 경기가 영 좋지 않아서 말이야... #line:vn0720_074
 <<portrait 주인공 normal>>
 이정: 저번에도 그렇게 말씀하셨잖아요. #line:vn0720_075
 <<portrait 점장 smirk>>
-점장: 에이, 가족끼리 섭섭하게 왜 그래. 그건 다음에 이야기하자꾸나~ 수고했다! #line:vn0720_076
+고모부: 에이, 가족끼리 섭섭하게 왜 그래. 그건 다음에 이야기하자꾸나~ 수고했다! #line:vn0720_076
 // 부들부들 — 분노 연출
 <<portrait 주인공 sad>>
 <<shake>>
@@ -227,7 +227,7 @@ title: Ending
 <<autoadvance 5.8>>
 (뚜르르... 뚜르르...) #line:vn0720_082
 <<portrait 점장 sad>>
-점장: 얘야!! 가게에 대체 무슨 일이— #line:vn0720_083
+고모부: 얘야!! 가게에 대체 무슨 일이— #line:vn0720_083
 <<portrait 주인공 smile>>
 이정: ...리본 풀어 준 그 녀석이, 기지개 한 번 켰나 보네요. #line:vn0720_084
 이정: 고모부는 가게 운영이라는 막중한 책임이 있잖아요? #line:vn0720_085
