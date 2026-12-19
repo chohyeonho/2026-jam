@@ -76,6 +76,21 @@ namespace BeforeJam.VN
         /// <summary>미니게임에 지면 들르는 게임 오버 대목의 대본 노드. 이 노드의 줄은 이어하기 저장점으로 적지 않는다.</summary>
         public const string GameOverNode = "LoseLife";
 
+        /// <summary>
+        /// 차원문 앞의 갈림(리본 선택지)이 있는 대본 노드. 엔딩을 본 뒤의 이어하기 자리는 이 노드의 첫 선택지다(현호님 12-19 10:45).
+        /// 이 선택지 창이 뜨면 VnChoiceWatch가 그 자리를 저장점으로 적고, 그 뒤(고른 갈래와 두 엔딩)에서는 저장점을 덮어쓰지 않는다.
+        /// </summary>
+        public const string PortalChoiceNode = "RibbonChoice";
+
+        /// <summary>리본 선택지 뒤의 두 엔딩 노드(풀어 준 길의 Ending, 풀어 주지 않은 길의 EndingSmall). 이 노드의 줄은 이어하기 저장점으로 적지 않는다.</summary>
+        public static readonly string[] EndingNodes = { "Ending", "EndingSmall" };
+
+        /// <summary>그 노드가 엔딩 노드인가.</summary>
+        public static bool IsEndingNode(string node)
+        {
+            return !string.IsNullOrEmpty(node) && System.Array.IndexOf(EndingNodes, node) >= 0;
+        }
+
         /// <summary>그 진행에서 이어하기가 시작할 노드. 이어할 것이 없으면 null.</summary>
         public static string NodeFor(int progress)
         {
