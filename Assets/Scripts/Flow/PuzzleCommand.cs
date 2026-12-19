@@ -105,17 +105,26 @@ namespace BeforeJam.Flow
 
                 await YarnTask.WaitUntil(() => load.isDone);
                 await ScreenFade.Instance.FadeIn();
-                await YarnTask.WaitUntil(() => finished);
+                // 퍼즐 도중에 일시정지의 '메인화면'으로 나가면 PuzzleFlow.Abandon 이 Finished 를 부르지 않아 finished 가 서지 않는다.
+                // 그때 이 VN 씬(과 이 오브젝트)은 사라지니 여기서 그만둔다. 남아 기다리면 이어하기로 다시 연 퍼즐의 Finish 에
+                // 이 옛 판도 깨어나 같은 퍼즐 씬을 한 번 더 내리려 한다('Scene to unload is invalid').
+                await YarnTask.WaitUntil(() => finished || this == null);
+                if (this == null) return;
 
                 SetCleared(PuzzleFlow.LastCleared);
                 // 미니게임을 깼다. 이제 이어하기는 갈래 직전에서 불러온다.
                 if (PuzzleFlow.LastCleared) BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameCleared);
                 await ScreenFade.Instance.FadeOut();
 
-                AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
-                if (unload != null)
+                // 어두워지는 동안 VN 씬이 Single 로 다시 열렸으면 퍼즐 씬은 이미 함께 내려갔다. 로드돼 있을 때만 내린다.
+                Scene opened = SceneManager.GetSceneByName(scene);
+                if (opened.IsValid() && opened.isLoaded)
                 {
-                    await YarnTask.WaitUntil(() => unload.isDone);
+                    AsyncOperation unload = SceneManager.UnloadSceneAsync(opened);
+                    if (unload != null)
+                    {
+                        await YarnTask.WaitUntil(() => unload.isDone);
+                    }
                 }
 
             }
@@ -125,12 +134,16 @@ namespace BeforeJam.Flow
                 SceneManager.sceneLoaded -= OnPuzzleSceneLoaded;
                 loadingScene = null;
                 RestoreListeners();
-                // 퍼즐 곡이 돌든, 퍼즐이 배경음을 멈췄든(정리 끝, TailSoundSettings) VN의 기본 배경음으로 돌아간다. 같은 곡이면 잇는다.
-                SoundManager.PlayVnDefaultBgm();
-                SetVnShown(true);
-                // 여기서 밝히지 않는다. 밝히면 퍼즐 앞의 VN 화면(1층 배경과 이정)이 보인 뒤에야 대본의 다음 명령
-                // (Floor1_After의 이정 내리기와 차원문 배경)이 돈다. 어두운 채 두고 다음 대사 줄이 뜰 때 밝힌다(VnSpeakerWatch).
-                ScreenFade.Instance.HoldDark();
+                // 이 VN 씬이 사라졌으면(메인화면으로 나감) 새 씬의 소리와 화면을 건드리지 않는다.
+                if (this != null)
+                {
+                    // 퍼즐 곡이 돌든, 퍼즐이 배경음을 멈췄든(정리 끝, TailSoundSettings) VN의 기본 배경음으로 돌아간다. 같은 곡이면 잇는다.
+                    SoundManager.PlayVnDefaultBgm();
+                    SetVnShown(true);
+                    // 여기서 밝히지 않는다. 밝히면 퍼즐 앞의 VN 화면(1층 배경과 이정)이 보인 뒤에야 대본의 다음 명령
+                    // (Floor1_After의 이정 내리기와 차원문 배경)이 돈다. 어두운 채 두고 다음 대사 줄이 뜰 때 밝힌다(VnSpeakerWatch).
+                    ScreenFade.Instance.HoldDark();
+                }
             }
         }
 
