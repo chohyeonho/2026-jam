@@ -135,7 +135,7 @@ namespace BeforeJam.VN
 
         // ---------- '처음부터' 확인창 ----------
         // 저장이 있으면(이어하기 단추가 켜져 있으면) '처음부터'는 곧바로 시작하지 않고 예/아니오 창을 띄운다.
-        // 창은 메인화면 위(정렬 20050, 설정 창 20100 아래)에 뜨고, 화면 전체를 덮는 보이지 않는 막이 뒤의 단추를 막는다.
+        // 창은 메인화면 위(정렬 20050, 설정 창 20100 아래)에 뜨고, 화면 전체를 덮는 검은 반투명 막(ConfirmDimAlpha)이 뒤를 어둡게 하고 뒤의 단추를 막는다.
         // 판은 설정 창과 같은 어두운 판(밝은 테두리, 안쪽 BoardColor), 글꼴은 메인화면 단추와 같은 FadePauseSettings의 제목 글꼴, 단추는 메인화면 단추와 같은 꼴이다.
         // 처음 골라져 있는 단추는 아니오. 키보드는 좌우와 위아래 화살표로 고르고 Enter나 Space로 누르며, Esc는 아니오와 같다.
 
@@ -158,6 +158,8 @@ namespace BeforeJam.VN
         static readonly Vector2 ConfirmBoardSize = new Vector2(1000f, 460f);
         const float ConfirmButtonWidth = 360f;
         const float ConfirmTextSize = 52f;
+        // 확인창이 떠 있는 동안 창 뒤 화면 전체를 덮는 검은 막의 불투명도.
+        const float ConfirmDimAlpha = 0.6f;
 
         GameObject confirmRoot;
         readonly Button[] confirmButtons = new Button[2];
@@ -276,12 +278,14 @@ namespace BeforeJam.VN
             canvas.sortingOrder = ConfirmSortingOrder;
             confirmRoot.AddComponent<GraphicRaycaster>();
 
-            // 뒤의 메인화면 단추를 누르거나 고르지 못하게 하는 보이지 않는 막(설정 창과 같다).
+            // 화면 전체를 덮는 검은 반투명 막. 창의 첫 자식이라 판보다 먼저(밑에) 그려지고, 창의 캔버스(정렬 20050)가 메인화면 위라
+            // 배경, 제목, 메뉴 단추를 모두 어둡게 덮는다. 뒤의 메인화면 단추를 누르거나 고르지 못하게 막기도 한다(설정 창과 같다).
+            // 창(confirmRoot)의 자식이라 창이 닫힐 때(CloseConfirm) 같이 사라진다.
             var blockGo = new GameObject("Block", typeof(RectTransform));
             blockGo.transform.SetParent(confirmRoot.transform, false);
             Stretch((RectTransform)blockGo.transform);
             var block = blockGo.AddComponent<Image>();
-            block.color = new Color(0f, 0f, 0f, 0f);
+            block.color = new Color(0f, 0f, 0f, ConfirmDimAlpha);
             block.raycastTarget = true;
 
             // 화면 가운데의 어두운 판. 밝은 테두리 안에 BoardColor(설정 창과 같은 색).
