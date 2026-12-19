@@ -219,6 +219,10 @@ namespace BeforeJam.VN
             // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이의 optionFontGrowth만큼 선택지 글씨를 키우고, 창이 떠 있는 동안 화자 이름표를 숨긴다. 처음부터와 이어하기가 같은 창을 쓴다.
             gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize, optionFontGrowth);
 
+            // #monologue 꼬리표가 붙은 독백 줄은 대사 창이 받기 전에 글 양 끝에 괄호를 붙인다(VnMonologueParens).
+            // 목록 맨 앞에 서고, 바로 아래의 VnChoiceWatch가 다시 그 앞에 선다. 그래도 대사 창과 선택지 창보다는 앞이다.
+            gameObject.AddComponent<VnMonologueParens>().Init(runner);
+
             // 선택지 창이 뜰 때마다 그 자리를 이어하기 저장점으로 남긴다(대사 표시기 목록의 맨 앞에 선다).
             gameObject.AddComponent<VnChoiceWatch>().Init(this, runner);
 
