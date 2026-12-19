@@ -149,7 +149,10 @@ public class TailPullLogicTests
         Assert.IsFalse(state.Drag(new Vector2(300f, 100f), Full));
         Assert.IsFalse(Begin(state, new Vector2(150f, 100f)));
         Assert.IsFalse(state.Drag(new Vector2(400f, 100f), Full));
-        // 충분히 당긴 뒤(클리어)에는 꼬리가 뽑혀 나가지 않고 퉁 하고 제자리로 돌아간다: 당긴 양은 그대로 1이고, 따라가는 몫은 0이 된다.
+        // 충분히 당긴 뒤(클리어)에는 놓기 전까지 그 자리에 멈춰 있다. 놓으면 뽑혀 나가지 않고 퉁 하고 제자리로 돌아간다: 당긴 양은 그대로 1이고, 따라가는 몫은 0이 된다.
+        Assert.IsTrue(state.Holding);
+        Assert.IsFalse(state.Snapping);
+        Assert.IsTrue(state.End());
         Assert.IsTrue(state.Snapping);
         state.Tick(1f, 0.25f);
         Assert.AreEqual(1f, state.Pulled, 1e-4f);
