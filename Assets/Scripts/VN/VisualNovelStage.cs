@@ -130,27 +130,39 @@ namespace BeforeJam.VN
         /// <summary>대본이 마지막으로 튼 배경음의 이름. '-'이면 멈춤, 비었으면 아직 대본이 틀지 않았다(기본 배경음).</summary>
         public string CurrentBgm { get; private set; } = "";
 
-        /// <summary>선택지 저장점에 지금의 배경, 초상(올라온 차례대로), 배경음을 적는다.</summary>
+        /// <summary>선택지 저장점에 지금의 배경, 지금 선 인물과 표정, 인물마다의 마지막 표정, 배경음을 적는다.</summary>
         public void CaptureChoiceState(VnChoicePoint point)
         {
             if (point == null) return;
             point.background = CurrentBackground;
-            point.portraitWho = new List<string>(shownWho);
-            point.portraitState = new List<string>(shownState);
+            point.portraitCurrentWho = currentWho ?? "";
+            point.portraitCurrentState = currentState ?? "";
+            point.portraitWho = new List<string>(lastState.Keys);
+            point.portraitState = new List<string>();
+            foreach (string who in point.portraitWho) point.portraitState.Add(lastState[who]);
             point.bgm = CurrentBgm;
         }
 
-        /// <summary>이어하기가 선택지 저장점에 닿았을 때 그때의 배경, 초상, 배경음을 놓는다.</summary>
+        /// <summary>이어하기가 선택지 저장점에 닿았을 때 그때의 배경, 선 인물과 표정(그리고 인물마다의 마지막 표정), 배경음을 놓는다.</summary>
         public void ApplyChoiceState(VnChoicePoint point)
         {
             if (point == null) return;
             if (!string.IsNullOrEmpty(point.background)) ShowBackground(point.background);
-            shownWho.Clear();
-            shownState.Clear();
-            shownSprite.Clear();
-            ApplyPortrait(false);
+            lastState.Clear();
             for (int i = 0; i < point.portraitWho.Count && i < point.portraitState.Count; i++)
-                ShowPortrait(point.portraitWho[i], point.portraitState[i]);
+                if (!string.IsNullOrEmpty(point.portraitWho[i])) lastState[point.portraitWho[i]] = point.portraitState[i];
+            ClearCurrent();
+            if (!string.IsNullOrEmpty(point.portraitCurrentWho) && !string.IsNullOrEmpty(point.portraitCurrentState))
+            {
+                Sprite sprite = Find(portraits, point.portraitCurrentWho + " " + point.portraitCurrentState);
+                if (sprite != null)
+                {
+                    currentWho = point.portraitCurrentWho;
+                    currentState = point.portraitCurrentState;
+                    currentSprite = sprite;
+                }
+            }
+            ApplyPortrait(false);
             CurrentBgm = point.bgm ?? "";
             if (CurrentBgm == "-") SoundManager.StopBgm();
             else if (CurrentBgm != "") PlayBgm(CurrentBgm);

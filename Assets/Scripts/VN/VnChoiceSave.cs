@@ -8,7 +8,7 @@ namespace BeforeJam.VN
     /// 이어하기 저장점. 선택지 창이 뜨는 순간과 일시정지의 '메인화면'으로 나가는 순간 VnChoiceWatch가 적고,
     /// 메인화면의 '이어하기'가 그 선택지 화면이나 그 대사 줄로 돌아갈 때 읽는다.
     /// 담는 것: 노드, 그 노드가 시작할 때의 변수, 그 노드 안에서 앞서 고른 선택지, 몇 번째 선택지인지, 선택지 앞까지 온 대사 줄 수와 마지막 줄,
-    /// 그리고 그때의 배경, 초상(올라온 차례대로), 배경음. PlayerPrefs의 글 하나(JSON)로 둔다.
+    /// 그리고 그때의 배경, 선 인물과 표정(그리고 인물마다의 마지막 표정), 배경음. PlayerPrefs의 글 하나(JSON)로 둔다.
     /// 진행 저장(VnContinue)과는 더 나중 것이 이긴다: 진행 저장이 적히면 이것을 지우고, 이것이 적히면 이것이 이어하기 자리다.
     /// </summary>
     public static class VnChoiceSave
@@ -74,8 +74,10 @@ namespace BeforeJam.VN
         public List<string> boolNames = new List<string>();
         public List<bool> boolValues = new List<bool>();
 
-        // 그때의 배경, 초상(올라온 차례대로), 배경음('-'이면 멈춤, 비었으면 기본 배경음).
+        // 그때의 배경, 그때 선 인물과 표정(아무도 없으면 빈 글), 인물마다 초상 명령으로 마지막에 받은 표정(portraitWho와 portraitState가 짝), 배경음('-'이면 멈춤, 비었으면 기본 배경음).
         public string background;
+        public string portraitCurrentWho;
+        public string portraitCurrentState;
         public List<string> portraitWho = new List<string>();
         public List<string> portraitState = new List<string>();
         public string bgm;
