@@ -418,9 +418,6 @@ namespace BeforeJam.VN
                 VnChoiceSave.Clear();
                 choice = null;
             }
-            // 미니게임을 깼거나 엔딩을 본 뒤면 리본 선택지에 적힌 저장점만 쓴다. 다른 노드(처음 가게 앞 등)에 적힌 저장점은 두고 쓰지 않으며,
-            // 진행값의 노드(ContinueBeforeBranch, 차원문 배경의 리본 물음)로 간다(현호님 12-19 11:24).
-            if (choice != null && !VnContinue.FitsProgress(choice.node, VnContinue.Load())) choice = null;
             if (choice != null && root != null && runner != null)
             {
                 VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
