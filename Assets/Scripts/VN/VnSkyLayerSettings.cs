@@ -22,6 +22,15 @@ namespace BeforeJam.VN
         /// <summary>하늘 겹을 앞 그림보다 크게 까는 배율(1.04 = 4%). 가장자리가 일렁여도 앞 그림 뒤로 빈틈이 보이지 않게 한다.</summary>
         public static readonly float Overscan = 1.04f;
 
+        /// <summary>가게 앞 밤하늘 겹(sky 그림)만의 물결 세기. 공용 Amplitude(0.004)의 두 배. 1층처럼 그림 한 장 전체를 일렁이는 배경은 공용 값을 쓴다.</summary>
+        public static readonly float SkyAmplitude = 0.008f;
+
+        /// <summary>가게 앞 밤하늘 겹만의 물결 빠르기(라디안/초). 공용 Speed(1.3)의 1.2배.</summary>
+        public static readonly float SkySpeed = 1.56f;
+
+        /// <summary>가게 앞 밤하늘 겹만의 크게 까는 배율(1.08 = 8%). 물결이 세어져도 하늘 가장자리가 비치지 않게 공용 Overscan(1.04)보다 넉넉히.</summary>
+        public static readonly float SkyOverscan = 1.08f;
+
         /// <summary>
         /// 배경 그림 한 장 전체를 하늘 겹과 같은 셰이더와 같은 값으로 일렁이게 할 배경 이름(대본의 &lt;&lt;background 이름&gt;&gt;, &lt;&lt;move 이름&gt;&gt;).
         /// 그림은 Overscan 만큼 가운데를 키워 그려 가장자리가 일렁여도 비지 않는다. 여기 없는 배경은 그대로다.
