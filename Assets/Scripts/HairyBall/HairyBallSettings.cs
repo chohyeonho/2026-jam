@@ -147,6 +147,8 @@ namespace BeforeJam.HairyBall
         public Color timeBarYellow = new Color32(0xFF, 0xCC, 0x00, 0xFF);
         [Tooltip("'TIME' 막대의 흰 채움 그림에 곱하는 빨강(skim 본보기 빨강 채움의 가운데 색).")]
         public Color timeBarRed = new Color32(0xFA, 0x55, 0x55, 0xFF);
+        [Tooltip("'TIME' 막대 흰 채움 그림(time_bar_fill_white)의 바탕 밝기 0~1. 그림의 바탕은 205 회색이라 205/255(약 0.804)다. 실행 때 채움 그림을 이 값으로 나눠 바탕을 흰색으로 읽고, 이보다 밝은 광택 빗금만 흰 덧칠로 따로 얹는다. 그래서 화면에 보이는 채움 색이 위 세 색과 같다. 1이면 나누지 않아 예전처럼 약 20% 어둡다. 채움 그림의 바탕이 바뀌면 이 값도 그 밝기로 맞춘다.")]
+        [Range(0.01f, 1f)] public float timeBarFillBase = 205f / 255f;
         [Tooltip("이제 쓰지 않는다(체력은 시간 제한 timeLimitSeconds로 바뀌었다). 에셋에 값이 남아 있어 칸만 둔다.")]
         [Min(1f)] public float playerHealthTotal = 100f;
         [Tooltip("이제 쓰지 않는다(일그러짐은 더는 아무것도 깎지 않는다). 에셋에 값이 남아 있어 칸만 둔다.")]
