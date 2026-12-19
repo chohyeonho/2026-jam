@@ -21,5 +21,19 @@ namespace BeforeJam.VN
 
         /// <summary>하늘 겹을 앞 그림보다 크게 까는 배율(1.04 = 4%). 가장자리가 일렁여도 앞 그림 뒤로 빈틈이 보이지 않게 한다.</summary>
         public static readonly float Overscan = 1.04f;
+
+        /// <summary>
+        /// 배경 그림 한 장 전체를 하늘 겹과 같은 셰이더와 같은 값으로 일렁이게 할 배경 이름(대본의 &lt;&lt;background 이름&gt;&gt;, &lt;&lt;move 이름&gt;&gt;).
+        /// 그림은 Overscan 만큼 가운데를 키워 그려 가장자리가 일렁여도 비지 않는다. 여기 없는 배경은 그대로다.
+        /// floor1: 1층, 선반이 소용돌이처럼 뒤틀린 가게 안(Bg_Floor1.png).
+        /// </summary>
+        public static readonly string[] WholeRippleBackgrounds = { "floor1" };
+
+        /// <summary>그 이름의 배경이 그림 한 장 전체로 일렁이면 참.</summary>
+        public static bool RipplesWhole(string backgroundName)
+        {
+            if (string.IsNullOrEmpty(backgroundName)) return false;
+            return System.Array.IndexOf(WholeRippleBackgrounds, backgroundName) >= 0;
+        }
     }
 }

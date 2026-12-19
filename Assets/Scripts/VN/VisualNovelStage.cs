@@ -16,8 +16,8 @@ namespace BeforeJam.VN
 {
     /// <summary>
     /// Yarn 대본의 &lt;&lt;background 이름&gt;&gt;과 &lt;&lt;portrait 인물 표정&gt;&gt; 명령을 받아
-    /// 배경 그림과 인물 그림(가운데 인물과 얼굴 칸)을 바꾼다. 표정이 hide이면 그 인물을 내리고,
-    /// 그 앞에 올라와 있던 인물이 있으면 그 인물이 다시 보인다.
+    /// 배경 그림과 인물의 표정을 바꾼다. 가운데 인물과 얼굴 칸에 누가 서는지는 대사 줄마다 그 줄의 화자가 정한다(OnSpeaker, 짝은 SpeakerPortraits).
+    /// 표정이 hide이면 그 인물이 지금 서 있을 때 내린다.
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
     /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
@@ -82,10 +82,12 @@ namespace BeforeJam.VN
         // 인물이 스며 오르는 중에 불린 떨림. 그 움직임이 끝난 직후에 시작한다.
         bool shakeWaitsForPortrait;
 
-        // 올라온 차례대로의 인물. 맨 뒤가 지금 보이는 인물이다.
-        readonly List<string> shownWho = new List<string>();
-        readonly List<string> shownState = new List<string>();
-        readonly List<Sprite> shownSprite = new List<Sprite>();
+        // 인물마다 초상 명령으로 마지막에 받은 표정. 초상 명령은 여기에 적기만 하고, 누가 화면에 서는지는 대사 줄의 화자가 정한다(OnSpeaker).
+        readonly Dictionary<string, string> lastState = new Dictionary<string, string>();
+        // 지금 화면에 선 인물(초상 목록의 인물 이름)과 그 표정, 그림. 아무도 없으면 null.
+        string currentWho;
+        string currentState;
+        Sprite currentSprite;
         GameObject endScreen;
 
         // 가운데 인물 그림에 지금 그려진 인물. 표정만 바뀐 것인지 가르는 데 쓴다.
@@ -126,26 +128,70 @@ namespace BeforeJam.VN
         public string CurrentBackground { get; private set; } = "";
 
         /// <summary>지금 보이는 인물의 '인물 표정'. 아무도 없으면 빈 글.</summary>
-        public string CurrentPortrait =>
-            shownWho.Count == 0 ? "" : shownWho[shownWho.Count - 1] + " " + shownState[shownState.Count - 1];
+        public string CurrentPortrait => currentWho == null ? "" : currentWho + " " + currentState;
+
+        /// <summary>대본이 마지막으로 튼 배경음의 이름. '-'이면 멈춤, 비었으면 아직 대본이 틀지 않았다(기본 배경음).</summary>
+        public string CurrentBgm { get; private set; } = "";
+
+        /// <summary>선택지 저장점에 지금의 배경, 지금 선 인물과 표정, 인물마다의 마지막 표정, 배경음을 적는다.</summary>
+        public void CaptureChoiceState(VnChoicePoint point)
+        {
+            if (point == null) return;
+            point.background = CurrentBackground;
+            point.portraitCurrentWho = currentWho ?? "";
+            point.portraitCurrentState = currentState ?? "";
+            point.portraitWho = new List<string>(lastState.Keys);
+            point.portraitState = new List<string>();
+            foreach (string who in point.portraitWho) point.portraitState.Add(lastState[who]);
+            point.bgm = CurrentBgm;
+        }
+
+        /// <summary>이어하기가 선택지 저장점에 닿았을 때 그때의 배경, 선 인물과 표정(그리고 인물마다의 마지막 표정), 배경음을 놓는다.</summary>
+        public void ApplyChoiceState(VnChoicePoint point)
+        {
+            if (point == null) return;
+            if (!string.IsNullOrEmpty(point.background)) ShowBackground(point.background);
+            lastState.Clear();
+            for (int i = 0; i < point.portraitWho.Count && i < point.portraitState.Count; i++)
+                if (!string.IsNullOrEmpty(point.portraitWho[i])) lastState[point.portraitWho[i]] = point.portraitState[i];
+            ClearCurrent();
+            if (!string.IsNullOrEmpty(point.portraitCurrentWho) && !string.IsNullOrEmpty(point.portraitCurrentState))
+            {
+                Sprite sprite = Find(portraits, point.portraitCurrentWho + " " + point.portraitCurrentState);
+                if (sprite != null)
+                {
+                    currentWho = point.portraitCurrentWho;
+                    currentState = point.portraitCurrentState;
+                    currentSprite = sprite;
+                }
+            }
+            ApplyPortrait(false);
+            CurrentBgm = point.bgm ?? "";
+            if (CurrentBgm == "-") SoundManager.StopBgm();
+            else if (CurrentBgm != "") PlayBgm(CurrentBgm);
+        }
 
         void Awake()
         {
             // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는 명령으로 만들어,
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
             // Yarn의 명령 표는 DialogueRunner마다가 아니라 전역 하나라서, YarnCommands로 걸어 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
-            YarnCommands.Bind(this, "background", (Action<string>)(name => ShowBackground(name)));
-            YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
-            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => Move(place)));
+            // 이어하기가 선택지 저장점까지 빨리 넘기는 동안(VnChoiceSave.Replaying)에는 명령이 아무것도 하지 않는다. 다 넘긴 뒤 그때의 배경, 초상, 배경음을 놓는다.
+            YarnCommands.Bind(this, "background", (Action<string>)(name => { if (!VnChoiceSave.Replaying) ShowBackground(name); }));
+            YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => { if (!VnChoiceSave.Replaying) ShowPortrait(who, state); }));
+            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => VnChoiceSave.Replaying ? YarnTask.CompletedTask : Move(place)));
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
-            YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
-            YarnCommands.Bind(this, "hold", (Action<float>)(seconds => Hold(seconds)));
-            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => AutoAdvance(seconds)));
-            YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
-            YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
-            YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
-            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => PortalWarp(name)));
+            YarnCommands.Bind(this, "sfx", (Action<string>)(name => { if (!VnChoiceSave.Replaying) PlaySound(name); }));
+            YarnCommands.Bind(this, "hold", (Action<float>)(seconds => { if (!VnChoiceSave.Replaying) Hold(seconds); }));
+            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => { if (!VnChoiceSave.Replaying) AutoAdvance(seconds); }));
+            YarnCommands.Bind(this, "stopbgm", (Action)(() => { CurrentBgm = "-"; if (!VnChoiceSave.Replaying) SoundManager.StopBgm(); }));
+            YarnCommands.Bind(this, "bgm", (Action<string>)(name => { CurrentBgm = name ?? ""; if (!VnChoiceSave.Replaying) PlayBgm(name); }));
+            YarnCommands.Bind(this, "shake", (Action)(() => { if (!VnChoiceSave.Replaying) Shake(); }));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : PortalWarp(name)));
+            // 이어하기의 그 자리: 지금 노드를 따라가고, 일시정지의 '메인화면'으로 나가는 순간 적는다.
+            // 지금 노드는 VnChoiceWatch.OnNodeEnter 가 알려 준다(DialogueRunner.onNodeStart 가 이 판에 없다).
+            PauseMenu.LeavingToMenu += SaveSpot;
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -168,10 +214,13 @@ namespace BeforeJam.VN
                 ScaleDialogueBox(presenter);
             }
 
-            // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
+            // 줄마다 화자 이름을 받아 그 화자의 초상만 띄운다(OnSpeaker). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
             // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이의 optionFontGrowth만큼 선택지 글씨를 키우고, 창이 떠 있는 동안 화자 이름표를 숨긴다. 처음부터와 이어하기가 같은 창을 쓴다.
             gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize, optionFontGrowth);
+
+            // 선택지 창이 뜰 때마다 그 자리를 이어하기 저장점으로 남긴다(대사 표시기 목록의 맨 앞에 선다).
+            gameObject.AddComponent<VnChoiceWatch>().Init(this, runner);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
@@ -182,8 +231,34 @@ namespace BeforeJam.VN
             }
         }
 
+        // 이어하기의 그 자리에 쓰는 지금 노드와 <<bgm>>으로 튼 곡.
+        string currentNode = "";
+
+        /// <summary>지금 대화가 도는 노드. 대화를 시작하지 않았으면 빈 글.</summary>
+        public string CurrentNode => currentNode;
+
+        /// <summary>노드에 들어갈 때 VnChoiceWatch.OnNodeEnter 가 부른다.</summary>
+        internal void OnNodeStart(string node)
+        {
+            currentNode = node ?? "";
+        }
+
+        /// <summary>
+        /// 지금 보이는 대사 줄을 이어하기 저장점(VnChoiceSave, 선택지 저장점과 같은 그릇)으로 적는다. 일시정지의 '메인화면'이 나가기 바로 앞에 부른다.
+        /// 이어하기는 그 노드를 빨리 넘겨 그 줄이 보이는 화면에서 멈춘다(VnChoiceWatch). 미니게임 도중이면 미니게임을 여는 명령 바로 앞 줄이 적힌다.
+        /// 대화가 돌지 않거나(메인화면) 엔딩 화면이나 게임 오버 화면(같은 endScreen)이면 적지 않는다. 그때는 진행값의 이어하기가 그대로 쓰인다.
+        /// </summary>
+        public void SaveSpot()
+        {
+            if (runner == null || !runner.IsDialogueRunning || string.IsNullOrEmpty(currentNode)) return;
+            if (endScreen != null && endScreen.activeInHierarchy) return;
+            VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
+            if (watch != null) watch.SaveLine();
+        }
+
         void OnDestroy()
         {
+            PauseMenu.LeavingToMenu -= SaveSpot;
             portraitTween?.Kill();
             Canvas.willRenderCanvases -= OnWillRenderCanvases;
             // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.
@@ -207,6 +282,12 @@ namespace BeforeJam.VN
         /// </summary>
         public void Shake()
         {
+            // 초상 명령이 지금 선 인물이 아닌 인물을 불렀으면 그 인물은 다음 대사 줄에서 선다. 떨림도 그 줄에서 그 인물에게 건다.
+            if (commandedWho != null && commandedWho != currentWho)
+            {
+                shakeForNextLine = true;
+                return;
+            }
             StopShake();
             bool portraitShown = portrait != null && portraitRect != null && portrait.enabled && portrait.sprite != null;
             RectTransform target = portraitShown ? portraitRect : ShakeFallback();
@@ -596,13 +677,14 @@ namespace BeforeJam.VN
             VnPortalWarp warp = portalWarp;
             // 이 명령이 불린 프레임의 누름(앞 줄을 넘긴 누름)은 건너뛰기로 세지 않는다.
             int pressFrom = Time.frameCount + 1;
-            if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
+            // 기다림은 전환의 끝 신호(finished) 하나로만 풀린다. VnPortalWarp 는 끝까지 가든, 건너뛰든, 예외가 나든, 꺼지든 그것을 꼭 한 번 보낸다.
+            bool finished = false;
+            if (!warp.Begin(background, () => ShowBackground(name), dialogue, () => finished = true)) return;
             // 대사 창이 내려간 동안에도 누르면 전환을 끝으로 건너뛰고 바로 다음 줄로 간다.
             await YarnTask.WaitUntil(() =>
             {
-                if (warp == null) return true;
-                if (warp.Running && Time.frameCount >= pressFrom && !PauseMenu.IsPaused && AdvancePressed()) warp.Skip();
-                return !warp.Running;
+                if (!finished && warp != null && warp.Running && Time.frameCount >= pressFrom && !PauseMenu.IsPaused && AdvancePressed()) warp.Skip();
+                return finished;
             });
         }
 
@@ -725,9 +807,7 @@ namespace BeforeJam.VN
 
             await ScreenFade.Instance.FadeOut();
             if (endScreen != null) Destroy(endScreen);
-            shownWho.Clear();
-            shownState.Clear();
-            shownSprite.Clear();
+            ClearCurrent();
             ApplyPortrait(false);
             if (bgm != null) SoundManager.PlayBgm(bgm);
             await ScreenFade.Instance.FadeIn();
@@ -736,8 +816,13 @@ namespace BeforeJam.VN
         const string GameOverName = "gameover";
         const string GameOverButtonLabel = "메인화면으로";
         // '메인화면으로' 단추 가운데의 세로 자리. 화면 가운데에서 위로 잰다(1920x1080 기준의 픽셀).
-        // 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이의 빈 곳이다.
+        // 글자를 내리기 전 자리로 적는다: 위에서 380쯤, Game Over 글자(위에서 190까지)와 쓰러진 주인공 그림(고양이 귀가 580쯤부터) 사이.
+        // 실제로는 글자를 내린 만큼(설정의 GameOverTitleTop - GameOverTitleSourceTop) 함께 내려 글자와의 간격을 지킨다.
         const float GameOverButtonY = 160f;
+        // 게임 오버 글자 그림(End_GameOver_Title)이 게임 오버 그림 안에 있던 자리. 위 끝은 화면 맨 위에서 16,
+        // 가로는 화면 가운데에서 오른쪽으로 7(1920x1080 기준). 글자 그림은 게임 오버 그림 1672x941 의 (297, 14)에서 1090x159 로 떼었다.
+        const float GameOverTitleSourceTop = 16f;
+        const float GameOverTitleX = 7f;
 
         bool gameOverShown;
         bool gameOverLeft;
@@ -763,7 +848,15 @@ namespace BeforeJam.VN
             await ScreenFade.Instance.FadeOut();
             Sprite backdrop = settings != null ? settings.GameOverBackground : null;
             BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, backdrop: backdrop);
-            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY),
+            Sprite title = settings != null ? settings.GameOverTitle : null;
+            float drop = 0f;
+            if (title != null && sprite != null)
+            {
+                float titleTop = settings.GameOverTitleTop;
+                AddGameOverTitle(endScreen.transform, title, sprite, titleTop);
+                drop = titleTop - GameOverTitleSourceTop;
+            }
+            Button button = VnMainMenu.MakeButton(endScreen.transform, GameOverButtonLabel, new Vector2(0f, GameOverButtonY - drop),
                 FadePauseSettings.Current, LeaveGameOver);
             UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
             if (events != null) events.SetSelectedGameObject(button.gameObject);
@@ -868,6 +961,25 @@ namespace BeforeJam.VN
             }
         }
 
+        // 게임 오버 그림에서 떼어 낸 글자 그림을 화면 위 가운데에 그 위 끝이 top(1080 기준, 맨 위에서)에 오게 얹는다.
+        // 크기는 게임 오버 그림이 화면 높이에 맞춰 커진 비율과 같게 한다.
+        static void AddGameOverTitle(Transform parent, Sprite title, Sprite picture, float top)
+        {
+            var go = new GameObject("Title", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            float k = picture.rect.height > 0f ? 1080f / picture.rect.height : 1f;
+            rect.sizeDelta = title.rect.size * k;
+            rect.anchoredPosition = new Vector2(GameOverTitleX, -top);
+            var image = go.AddComponent<Image>();
+            image.sprite = title;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
         static T AddFullScreen<T>(Transform parent, string name) where T : Component
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -906,9 +1018,7 @@ namespace BeforeJam.VN
             int run = ++moveRun;
             _ = PlayMoveSounds(run);
             await ScreenFade.Instance.FadeOut();
-            shownWho.Clear();
-            shownState.Clear();
-            shownSprite.Clear();
+            ClearCurrent();
             ApplyPortrait(false); // 화면이 덮인 동안이라 움직이지 않고 바로 내린다.
             ShowBackground(place);
             // 어두운 채 문 소리와 발소리를 기다린다. 그 사이 누르면 남은 발소리를 끊고 바로 밝게 한다.
@@ -1014,9 +1124,11 @@ namespace BeforeJam.VN
             {
                 if (entry.name == name) { sky = entry.sky; break; }
             }
-            if (sky == null && skyLayer == null) return;
+            // VnSkyLayerSettings.WholeRippleBackgrounds 목록의 배경(1층 floor1)은 배경 그림 한 장 전체를 같은 셰이더와 값으로 일렁이게 한다.
+            bool whole = VnSkyLayerSettings.RipplesWhole(name);
+            if (sky == null && !whole && skyLayer == null) return;
             if (skyLayer == null) skyLayer = gameObject.AddComponent<VnSkyLayer>();
-            skyLayer.Show(background, sky);
+            skyLayer.Show(background, sky, whole);
         }
 
         /// <summary>
@@ -1120,6 +1232,42 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
+        /// 대본의 화자 이름과 초상 목록의 인물 이름의 짝. 대사 줄마다 그 줄의 화자가 화면에 누가 서는지를 정하고,
+        /// 여기에 짝이 없는 화자의 줄에는 아무 초상도 띄우지 않는다.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> SpeakerPortraits = new Dictionary<string, string>
+        {
+            { "이정", "주인공" },
+            { "고양이", CatWho },
+            { "점장", RightSideWho },
+        };
+
+        // 화자가 초상 명령으로 표정을 받은 적이 없을 때의 표정.
+        public const string DefaultState = "normal";
+
+        /// <summary>화자 이름의 짝인 초상 인물 이름. 짝이 없거나 화자가 없으면 null.</summary>
+        public static string PortraitOf(string speaker)
+        {
+            if (string.IsNullOrEmpty(speaker)) return null;
+            return SpeakerPortraits.TryGetValue(speaker, out string who) ? who : null;
+        }
+
+        /// <summary>마지막 대사 줄의 화자 이름. 화자가 없는 줄(지문)은 바꾸지 않는다.</summary>
+        public string CurrentSpeaker { get; private set; } = "";
+
+        // 마지막 대사 줄 뒤에 초상 명령(hide 말고)을 받은 인물. 떨림이 누구를 떨지 가르는 데 쓴다.
+        string commandedWho;
+        // 다음 대사 줄의 초상이 선 뒤로 미룬 떨림.
+        bool shakeForNextLine;
+
+        void ClearCurrent()
+        {
+            currentWho = null;
+            currentState = null;
+            currentSprite = null;
+        }
+
+        /// <summary>
         /// 대본의 화자 이름에서 괄호 앞 이름만 떼어 낸다. '이정(독백)'은 '이정'이 된다. 괄호가 없으면 그대로 돌려준다.
         /// 대사창 이름표와 초상을 고르는 곳(OnSpeaker)이 이 이름을 같이 쓴다. 대본의 화자 글자는 그대로 둔다.
         /// </summary>
@@ -1131,41 +1279,57 @@ namespace BeforeJam.VN
             return speaker.Substring(0, cut).Trim();
         }
 
-        // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다
-        // (이정과 점장의 초상은 내려 둔다).
-        bool catSpeaking;
-
         /// <summary>
-        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받는다. 고양이면 고양이 초상만 보이고(올라와 있지 않으면 초상을 모두 감춘다),
-        /// 다른 화자가 말하거나 다음 초상 명령이 오면 올라와 있던 맨 뒤 인물이 다시 보인다. 올라온 인물의 차례는 그대로 둔다.
+        /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받아 화면의 초상을 정한다: 화자의 짝인 인물이 그 인물이 마지막으로 받은 표정(없으면 DefaultState)으로 서고,
+        /// 다른 인물은 내린다. 짝이 없거나 그 그림이 목록에 없으면 아무 초상도 띄우지 않는다. 화자가 없는 줄은 앞 줄의 초상을 그대로 둔다.
         /// </summary>
         public void OnSpeaker(string speaker)
         {
-            bool cat = speaker == CatWho;
-            if (cat == catSpeaking) return;
-            int before = DrawnIndex();
-            catSpeaking = cat;
-            // 그릴 인물이 그대로면(고양이 초상이 맨 위에 서 있으면) 다시 그리지 않는다.
+            if (string.IsNullOrEmpty(speaker)) return;
+            CurrentSpeaker = speaker;
+            commandedWho = null;
+            string who = PortraitOf(speaker);
+            string state = null;
+            Sprite sprite = null;
+            if (who != null)
+            {
+                state = lastState.TryGetValue(who, out string s) ? s : DefaultState;
+                sprite = Find(portraits, who + " " + state);
+                if (sprite == null)
+                {
+                    who = null;
+                    state = null;
+                }
+            }
+            // 그릴 인물과 표정이 그대로면 다시 그리지 않는다.
             // 다시 그리면 앞의 초상 명령이 건 움직임이 끊겨, 기쁜 고양이 명령 뒤에 고양이 줄이 오면 통통 튀지 않는다.
-            if (DrawnIndex() == before) return;
-            ApplyPortrait();
+            if (who != currentWho || state != currentState || sprite != currentSprite)
+            {
+                currentWho = who;
+                currentState = state;
+                currentSprite = sprite;
+                ApplyPortrait();
+            }
+            if (shakeForNextLine)
+            {
+                shakeForNextLine = false;
+                Shake();
+            }
         }
 
-        // 지금 그릴 인물의 차례 번호. 없으면 -1.
-        int DrawnIndex()
-        {
-            if (catSpeaking) return shownWho.IndexOf(CatWho);
-            return shownWho.Count - 1;
-        }
-
+        /// <summary>
+        /// 대본의 &lt;&lt;portrait 인물 표정&gt;&gt;. 그 인물의 표정만 정한다. 그 인물이 지금 서 있으면 표정을 바로 바꾸고,
+        /// 아니면 그 인물이 화자인 다음 대사 줄에서 그 표정으로 선다. hide는 그 인물이 지금 서 있으면 내린다.
+        /// </summary>
         public void ShowPortrait(string who, string state)
         {
-            catSpeaking = false;
-            int at = shownWho.IndexOf(who);
             if (state == "hide")
             {
-                if (at >= 0) RemoveAt(at);
-                ApplyPortrait();
+                if (who != null && who == currentWho)
+                {
+                    ClearCurrent();
+                    ApplyPortrait();
+                }
                 return;
             }
             Sprite sprite = Find(portraits, who + " " + state);
@@ -1174,10 +1338,11 @@ namespace BeforeJam.VN
                 Debug.LogWarning($"VisualNovelStage: 인물 '{who} {state}'이 목록에 없다", this);
                 return;
             }
-            if (at >= 0) RemoveAt(at);
-            shownWho.Add(who);
-            shownState.Add(state);
-            shownSprite.Add(sprite);
+            lastState[who] = state;
+            commandedWho = who;
+            if (who != currentWho) return;
+            currentState = state;
+            currentSprite = sprite;
             hopNext = who == CatWho && state == CatHappyState;
             ApplyPortrait();
         }
@@ -1195,18 +1360,10 @@ namespace BeforeJam.VN
                 .SetEase(Ease.Linear);
         }
 
-        void RemoveAt(int at)
-        {
-            shownWho.RemoveAt(at);
-            shownState.RemoveAt(at);
-            shownSprite.RemoveAt(at);
-        }
-
         void ApplyPortrait(bool animate = true)
         {
-            int index = DrawnIndex();
-            Sprite top = index < 0 ? null : shownSprite[index];
-            string who = index < 0 ? null : shownWho[index];
+            Sprite top = currentSprite;
+            string who = top == null ? null : currentWho;
             Set(face, top);
             if (portrait == null) return;
 
@@ -1217,7 +1374,7 @@ namespace BeforeJam.VN
             bool entering = top != null && who != drawnWho;
             bool leaving = top == null && drawnWho != null;
             bool hop = top != null && portraitRect != null && who == CatWho
-                && shownState[index] == CatHappyState && (hopNext || entering);
+                && currentState == CatHappyState && (hopNext || entering);
             hopNext = false;
             drawnWho = who;
             if (top != null && portraitRect != null)

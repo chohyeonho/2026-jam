@@ -100,6 +100,9 @@ namespace BeforeJam.HairyBall
         public bool IsRinging => ringTime >= 0f;
         /// <summary>지금까지 닿은 별똥별 수. 확인용이다.</summary>
         public int Fallen { get; private set; }
+        /// <summary>이 판에 들어올 때 읽은 진 횟수(숨은 완화). 확인용이다.</summary>
+        public int EasingLosses => easingLosses;
+        int easingLosses;
         /// <summary>마지막으로 겨눈 자리(공의 로컬 좌표, 단위 벡터).</summary>
         public Vector3 Target => target;
 
@@ -110,6 +113,8 @@ namespace BeforeJam.HairyBall
             field = brush != null ? brush.GetComponent<SphereField>() : null;
             hair = brush != null ? brush.GetComponent<HairRenderer>() : null;
             sinceLast = 0f;
+            // 숨은 완화: 이 판에 들어올 때까지 진 횟수(MeteorEasing). 간격의 하한과 상한에 곱할 배수를 정한다.
+            easingLosses = MeteorEasing.Losses;
             flying = false;
             bumpTime = -1f;
             popTime = -1f;
@@ -146,7 +151,10 @@ namespace BeforeJam.HairyBall
             if (settings == null) return;
             Look();
             bool cleared = goal != null && goal.IsCleared;
-            bool fire = MeteorTangleLogic.Step(ref sinceLast, Time.deltaTime, settings.meteorIntervalSeconds, settings.meteorEnabled, brush.FieldChanges > 0, cleared);
+            // 바탕 간격(하한과 상한이 같다)에 진 횟수의 배수만 곱한다. 0번 졌으면 바탕 간격 그대로다.
+            MeteorEasing.Bounds(settings, easingLosses, out float intervalLow, out float intervalHigh);
+            float interval = Mathf.Lerp(intervalLow, intervalHigh, 0.5f);
+            bool fire = MeteorTangleLogic.Step(ref sinceLast, Time.deltaTime, interval, settings.meteorEnabled, brush.FieldChanges > 0, cleared);
             if (fire && !flying)
             {
                 if (rng == null) rng = new System.Random(settings.meteorSeed != 0 ? settings.meteorSeed : System.Environment.TickCount);

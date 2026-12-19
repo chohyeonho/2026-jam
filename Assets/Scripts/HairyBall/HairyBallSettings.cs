@@ -313,6 +313,26 @@ namespace BeforeJam.HairyBall
         [Tooltip("다 뽑는 순간 터지는 효과의 크기(효과 그림 높이, 공 반지름 1 기준 월드 길이). 너무 느슨 1(되풀이 효과와 구별이 안 된다), 너무 빡빡 5(화면을 덮는다), 중간 2.6.")]
         [Range(0.2f, 8f)] public float tailPullBurstSize = 2.6f;
 
+        [Header("꼬리 빛 (꼬리를 당길 수 있다는 것을 글자 없이 반짝임과 꼬리 색으로 보인다, TailGlow)")]
+        [Tooltip("켜면 꼬리가 다 자란 순간 꼬리가 한 번 반짝이고, 잡기 전까지 꼬리 색이 천천히 밝아졌다 돌아온다. 마우스를 꼬리 위에 올리면 한 단계 더 밝다.")]
+        public bool tailGlowEnabled = true;
+        [Tooltip("꼬리가 나온 순간의 반짝임 길이(초). 한 번 올랐다 내려온다. 너무 느슨 1(반짝임이 아니라 천천히 밝아진다), 너무 빡빡 0.1(못 보고 지나간다), 중간 0.4.")]
+        [Range(0.1f, 1.5f)] public float tailGlowFlashSeconds = 0.4f;
+        [Tooltip("반짝임이 가장 밝을 때 꼬리 색을 밝은 쪽으로 미는 양(재질 _BandShift에서 빼는 값, 0.12쯤이 띠 한 단계). 너무 느슨 0.1(밝아진 줄 모른다), 너무 빡빡 1(꼬리가 하얗게 날아간다), 중간 0.5.")]
+        [Range(0f, 1f)] public float tailGlowFlashBands = 0.5f;
+        [Tooltip("반짝임 때 꼬리 둘레에 한 번 커졌다 사라지는 작은 흰 픽셀 별의 수. 0이면 별 없이 색만 반짝인다. 너무 느슨 0, 너무 빡빡 12(꼬리가 별에 묻힌다), 중간 5.")]
+        [Range(0, 12)] public int tailGlowFlashStars = 5;
+        [Tooltip("반짝임 별 하나의 가장 큰 크기(공 반지름 1 기준 월드 길이). 너무 느슨 0.08(240칸 화면에서 한 점), 너무 빡빡 0.6(꼬리보다 크다), 중간 0.2.")]
+        [Range(0.02f, 1f)] public float tailGlowStarSize = 0.2f;
+        [Tooltip("숨쉬기 한 번의 주기(초). 어두운 끝에서 밝아졌다 돌아오는 데 걸린다. 1/3초보다 짧게 두어도 1/3초로 돈다(깜빡임은 1초에 세 번 이하). 너무 느슨 4(멈춘 것처럼 보인다), 너무 빡빡 0.5(깜박거려 거슬린다), 중간 1.6.")]
+        [Range(0.34f, 6f)] public float tailGlowBreathSeconds = 1.6f;
+        [Tooltip("숨쉬기가 가장 밝을 때 꼬리 색을 밝은 쪽으로 미는 양(0.12쯤이 띠 한 단계). 너무 느슨 0.05(숨쉬는 줄 모른다), 너무 빡빡 0.5(몸과 다른 색 꼬리가 깜박인다), 중간 0.18.")]
+        [Range(0f, 1f)] public float tailGlowBreathBands = 0.18f;
+        [Tooltip("마우스가 꼬리 위에 있을 때 숨쉬기 위에 더 미는 양(0.12쯤이 띠 한 단계). 너무 느슨 0.03(올려도 반응이 안 보인다), 너무 빡빡 0.5(반짝임만큼 밝다), 중간 0.14.")]
+        [Range(0f, 1f)] public float tailGlowHoverBands = 0.14f;
+        [Tooltip("올림과 잡기에서 밝기가 따라가는 시간(초). 값이 뚝 끊겨 바뀌지 않게 한다. 너무 느슨 0.5(올려도 늦게 밝아진다), 너무 빡빡 0(한 프레임에 확 바뀐다), 중간 0.06.")]
+        [Range(0f, 0.5f)] public float tailGlowFollowSeconds = 0.06f;
+
         [Header("고양이 커지기 (진행률이 오를수록 카메라가 다가가 고양이만 화면에서 커진다)")]
         [Tooltip("켜면 보이는 진행률이 오를수록 카메라가 공에 다가가 고양이(공, 털, 얼굴, 귀, 꼬리, 느낌표)가 화면에서 커진다. 배경 방, 화면 글, 체력 막대, 빗 그림은 그대로다. 빗이 미는 범위는 공 겉의 각도라 몸 기준으로 그대로다. 끄면 언제나 지금 크기다. 1층 고양이(BallCatSettings)에서만 켠다.")]
         public bool catGrowEnabled = false;
@@ -330,6 +350,10 @@ namespace BeforeJam.HairyBall
         public bool meteorEnabled = false;
         [Tooltip("떨어지는 주기(초). 처음 빗은 뒤 이 시간마다 하나가 날아오기 시작한다. 너무 느슨 20(한 판에 두세 번이라 있는 줄 모른다), 너무 빡빡 3(빗는 것보다 빨리 뭉쳐 끝낼 수 없다), 중간 8.")]
         [Min(0.5f)] public float meteorIntervalSeconds = 8f;
+        [Tooltip("숨은 완화: 미니게임에서 시간이 다 되어 질 때마다 별똥별 간격의 하한과 상한 둘 다에 곱하는 배수. 바탕 간격은 그대로 두고 그 위에 곱한다(MeteorEasing). 플레이어에게 알리지 않는다. 1이면 완화가 없다.")]
+        [Range(1f, 2f)] public float meteorEasingStep = 1.2f;
+        [Tooltip("숨은 완화를 몇 번 진 데까지 쌓는가. 이보다 더 지면 배수가 더 커지지 않는다. 3이면 최대 1.2^3 = 1.728배.")]
+        [Range(0, 10)] public int meteorEasingMaxLosses = 3;
         [Tooltip("화면 밖에서 닿을 자리까지 날아오는 시간(초). 어디 떨어질지 보이는 시간이다. 너무 느슨 3(느릿해 긴장이 없다), 너무 빡빡 0.2(어디 떨어지는지 못 본다), 중간 1.")]
         [Range(0.05f, 5f)] public float meteorFlightSeconds = 1f;
         [Tooltip("뭉치는 반지름(닿은 자리에서 잰 각거리, 라디안. 붓 반지름과 같은 단위). 너무 느슨 0.2(붓보다 작아 한 번 빗으면 사라진다), 너무 빡빡 1.2(공의 3분의 1이 한 번에 뭉친다), 중간 0.5.")]

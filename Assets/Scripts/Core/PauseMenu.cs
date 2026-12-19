@@ -242,9 +242,17 @@ namespace BeforeJam.Core
             blockedActions.Clear();
         }
 
+        /// <summary>'메인화면' 단추로 나가기 바로 앞. 무대가 이어하기의 그 자리를 적는다.</summary>
+        public static event System.Action LeavingToMenu;
+
         void GoToStart()
         {
             SetPaused(false);
+
+            // 게임 오버 없이 나가도 이어하기가 이 자리로 돌아오게 지금 자리를 적는다.
+            LeavingToMenu?.Invoke();
+            // 퍼즐 도중이면 열려 있다는 표시를 지운다. 이어하기로 돌아와 퍼즐을 다시 열 수 있게 한다.
+            BeforeJam.Flow.PuzzleFlow.Abandon();
 
             // 빌드 목록 0번(VNMain)
             string path = SceneUtility.GetScenePathByBuildIndex(0);

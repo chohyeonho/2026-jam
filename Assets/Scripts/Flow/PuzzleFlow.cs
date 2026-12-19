@@ -51,6 +51,15 @@ namespace BeforeJam.Flow
             Finished?.Invoke(cleared);
         }
 
+        /// <summary>
+        /// 일시정지의 '메인화면'으로 퍼즐 도중에 나갈 때. 끝난 것으로 치지 않고(Finished를 부르지 않는다) 열려 있다는 표시만 지운다.
+        /// 지우지 않으면 이어하기로 돌아온 뒤 퍼즐이 '이미 열려 있다'며 다시 열리지 않는다.
+        /// </summary>
+        public static void Abandon()
+        {
+            IsRunning = false;
+        }
+
         // 도메인 다시 읽기를 끈 플레이 모드에서도 지난 판의 값과 구독이 남지 않게 한다.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

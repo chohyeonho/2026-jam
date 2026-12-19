@@ -19,11 +19,20 @@ namespace BeforeJam.VN
         static readonly int FrequencyId = Shader.PropertyToID("_RippleFreq");
         static readonly int CrossId = Shader.PropertyToID("_Cross");
         static readonly int AspectId = Shader.PropertyToID("_Aspect");
+        static readonly int ZoomId = Shader.PropertyToID("_Zoom");
 
         Image background;
         Image sky;
         Material material;
         bool shown;
+
+        // 배경 그림 한 장 전체를 일렁일 때(VnSkyLayerSettings.WholeRippleBackgrounds) 배경 그림에 거는 재질과, 걸기 전 그 그림의 재질.
+        Material wholeMaterial;
+        Image wholeOn;
+        Material wholeWas;
+
+        /// <summary>배경 그림 한 장 전체가 일렁이고 있으면 참. 시험이 읽는다.</summary>
+        public bool WholeShown => wholeOn != null && wholeMaterial != null && wholeOn.material == wholeMaterial;
 
         /// <summary>하늘 겹 그림. 아직 만들지 않았으면 null. 시험이 읽는다.</summary>
         public Image Sky => sky;
@@ -34,10 +43,14 @@ namespace BeforeJam.VN
         /// <summary>지금 물결의 자리(라디안). 실제 시간으로 흘러 일시정지 중에도 멈추지 않는다.</summary>
         public static float Phase => Time.unscaledTime * VnSkyLayerSettings.Speed;
 
-        /// <summary>background 뒤에 skySprite를 깐다. skySprite가 null이면 하늘 겹을 끈다.</summary>
-        public void Show(Image background, Sprite skySprite)
+        /// <summary>
+        /// background 뒤에 skySprite를 깐다. skySprite가 null이면 하늘 겹을 끈다.
+        /// rippleWhole이 참이면 background 그림 한 장 전체에 같은 셰이더를 걸어 일렁이게 하고, 거짓이면 걸기 전 재질로 되돌린다.
+        /// </summary>
+        public void Show(Image background, Sprite skySprite, bool rippleWhole = false)
         {
             this.background = background;
+            ShowWhole(background, rippleWhole);
             if (skySprite == null || background == null)
             {
                 shown = false;
@@ -60,9 +73,8 @@ namespace BeforeJam.VN
             RectTransform r = image.rectTransform;
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
 
-            Shader shader = Resources.Load<Shader>(ShaderResource);
-            if (shader == null) shader = Shader.Find(ShaderName);
-            if (shader != null && shader.isSupported)
+            Shader shader = LoadShader();
+            if (shader != null)
             {
                 material = new Material(shader) { name = "VnSkyRipple (instance)" };
                 image.material = material;
@@ -74,16 +86,69 @@ namespace BeforeJam.VN
             return image;
         }
 
+        static Shader LoadShader()
+        {
+            Shader shader = Resources.Load<Shader>(ShaderResource);
+            if (shader == null) shader = Shader.Find(ShaderName);
+            return shader != null && shader.isSupported ? shader : null;
+        }
+
+        // 배경 그림 한 장 전체에 일렁이는 재질을 걸거나(on), 걸기 전 재질로 되돌린다.
+        // 대사 중 배경 낮추기 막, 초상, 대사창은 배경 그림의 재질을 쓰지 않으므로 움직이지 않는다.
+        void ShowWhole(Image target, bool on)
+        {
+            if (wholeOn != null && (!on || wholeOn != target))
+            {
+                if (wholeOn.material == wholeMaterial) wholeOn.material = wholeWas;
+                wholeOn = null;
+                wholeWas = null;
+            }
+            if (!on || target == null) return;
+            if (wholeMaterial == null)
+            {
+                Shader shader = LoadShader();
+                if (shader == null)
+                {
+                    Debug.LogWarning("VnSkyLayer: 셰이더 " + ShaderName + "가 없어 배경 그림을 일렁임 없이 그린다", this);
+                    return;
+                }
+                wholeMaterial = new Material(shader) { name = "VnSkyRipple whole (instance)" };
+            }
+            if (wholeOn == null)
+            {
+                wholeOn = target;
+                // 장면에 따로 건 재질이 없으면(기본 UI 재질) 되돌릴 때 null 로 둔다.
+                wholeWas = target.material == target.defaultMaterial ? null : target.material;
+            }
+            if (target.material != wholeMaterial) target.material = wholeMaterial;
+            FollowWhole();
+        }
+
+        void FollowWhole()
+        {
+            if (wholeOn == null || wholeMaterial == null) return;
+            Sprite s = wholeOn.sprite;
+            Vector2 size = s != null ? s.rect.size : Vector2.zero;
+            float aspect = size.y > 0f ? size.x / size.y : 16f / 9f;
+            float zoom = Mathf.Max(1f, VnSkyLayerSettings.Overscan);
+            Set(wholeMaterial, aspect, zoom);
+            Material drawn = wholeOn.materialForRendering;
+            if (drawn != null && drawn != wholeMaterial) Set(drawn, aspect, zoom);
+        }
+
         void LateUpdate()
         {
+            FollowWhole();
             if (sky == null) return;
             Follow();
         }
 
         void OnDestroy()
         {
+            if (wholeOn != null && wholeOn.material == wholeMaterial) wholeOn.material = wholeWas;
             if (sky != null) Destroy(sky.gameObject);
             if (material != null) Destroy(material);
+            if (wholeMaterial != null) Destroy(wholeMaterial);
         }
 
         // 배경 그림 바로 뒤 차례에, 배경 그림이 그려진 칸을 비율을 지킨 채 덮고 Overscan만큼 더 크게 둔다.
@@ -120,14 +185,15 @@ namespace BeforeJam.VN
 
             if (material != null)
             {
-                Set(material, skyAspect);
+                Set(material, skyAspect, 1f);
                 Material drawn = sky.materialForRendering;
-                if (drawn != null && drawn != material) Set(drawn, skyAspect);
+                if (drawn != null && drawn != material) Set(drawn, skyAspect, 1f);
             }
         }
 
-        static void Set(Material m, float aspect)
+        static void Set(Material m, float aspect, float zoom)
         {
+            m.SetFloat(ZoomId, zoom);
             m.SetFloat(PhaseId, Phase);
             m.SetFloat(AmplitudeId, VnSkyLayerSettings.Amplitude);
             m.SetFloat(FrequencyId, VnSkyLayerSettings.RippleFrequency);
