@@ -72,7 +72,7 @@ namespace BeforeJam.HairyBall
         public bool ReadsWarpLevel => settings != null && settings.warpHealthEnabled && warpLevel != null;
 
         // 세기를 얻는 곳은 여기 하나다.
-        // 진행도에 거꾸로 건다(BackdropWarpLogic.ReverseLevel): 진행률 0%에서 1(가장 일그러지고 가장 주황), 빗어서 오를수록 줄어 100%에서 0(반듯한 원래 방, 원래 색).
+        // 진행도에 거꾸로 건다(BackdropWarpLogic.ReverseLevel): 진행률 0%에서 1(가장 일그러지고 가장 짙은 보라), 빗어서 오를수록 줄어 100%에서 0(반듯한 원래 방, 원래 색).
         // 진행률이 내려가면 그만큼 다시 일그러진다. 공간의 왜곡 정도 층(WarpLevel)의 값은 배경에 쓰지 않는다(그 층은 체력 쪽에만 쓰인다).
         float WantedLevel()
         {
