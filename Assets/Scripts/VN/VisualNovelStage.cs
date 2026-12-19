@@ -1350,7 +1350,7 @@ namespace BeforeJam.VN
         {
             { "이정", "주인공" },
             { "고양이", CatWho },
-            { "점장", RightSideWho },
+            { "고모부", RightSideWho },
         };
 
         // 화자가 초상 명령으로 표정을 받은 적이 없을 때의 표정.
