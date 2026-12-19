@@ -70,6 +70,8 @@ namespace BeforeJam.VN
         [SerializeField] float dialogueWidthScale = 1f;
         [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
         [SerializeField] float portraitScale = 1.25f;
+        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
+        [SerializeField] float optionFontSize = 0f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -109,8 +111,11 @@ namespace BeforeJam.VN
         const float CatHopHeight = 28f;
         const int CatHops = 3;
         const float CatHopTime = 0.6f;
-        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 리본 끝이 대사 창과 선택지 창의 위 끝보다 위에 오게 한다.
-        const float CatBottom = 260f;
+        // 고양이 그림 아래 끝의 높이(화면 아래에서, 1920x1080 기준의 픽셀). 앉음, free, 잠 그림 모두 이 높이에 선다.
+        // 몸 아래 끝이 대사 창 위 끝 뒤로 조금 들어가 걸치고(창 위로 넘친 몸은 대사 창 뒤로 잘린다), 리본 끝은 두 줄 대사로 커진 대사 창의 위 끝보다 위에 오게 한다.
+        // 앉은 그림(아래 끝에서 몸 끝까지 162, 리본 끝까지 226)으로 셈해, 리본 끝이 두 줄 대사 창의 위 끝(화면 위에서 783쯤)보다 14쯤 위에 온다.
+        // 전에는 260이라 몸이 대사 창에서 한참 떠 있었다.
+        const float CatBottom = 85f;
         // 장면에 놓인 인물 칸의 크기. 고양이가 아닌 인물은 이 크기로 돌아온다.
         Vector2 portraitHomeSize;
 
@@ -162,6 +167,8 @@ namespace BeforeJam.VN
 
             // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
+            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이만큼 선택지 글씨를 키운다. 처음부터와 이어하기가 같은 창을 쓴다.
+            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
@@ -955,7 +962,12 @@ namespace BeforeJam.VN
         }
 
         // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
-        // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 어두운 바탕으로 둔다.
+        // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 같은 그림을 흐리고 어둡게 한 판(VnBackgroundFill)으로 채운다.
+        VnBackgroundFill backgroundFill;
+
+        /// <summary>세로로 좁은 배경의 양옆 채움. 그런 배경을 한 번도 띄우지 않았으면 null. 시험이 읽는다.</summary>
+        public VnBackgroundFill BackgroundFill => backgroundFill;
+
         public void ShowBackground(string name)
         {
             Sprite sprite = Find(backgrounds, name);
@@ -975,6 +987,13 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
+            // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
+            if (fitHeight || backgroundFill != null)
+            {
+                if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
+                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
+                    leftCover, rightCover);
+            }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
             ShowSky(name);
@@ -1095,6 +1114,18 @@ namespace BeforeJam.VN
                 fitter.aspectRatio = aspect;
                 fitter.enabled = true;
             }
+        }
+
+        /// <summary>
+        /// 대본의 화자 이름에서 괄호 앞 이름만 떼어 낸다. '이정(독백)'은 '이정'이 된다. 괄호가 없으면 그대로 돌려준다.
+        /// 대사창 이름표와 초상을 고르는 곳(OnSpeaker)이 이 이름을 같이 쓴다. 대본의 화자 글자는 그대로 둔다.
+        /// </summary>
+        public static string SpeakerBaseName(string speaker)
+        {
+            if (string.IsNullOrEmpty(speaker)) return speaker;
+            int cut = speaker.IndexOfAny(new[] { '(', '（' });
+            if (cut <= 0) return speaker.Trim();
+            return speaker.Substring(0, cut).Trim();
         }
 
         // 고양이가 말하는 중인가. 이 동안에는 고양이 초상이 올라와 있으면 그것만, 없으면 아무 초상도 보이지 않는다

@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 public class DialogueWrapTests
 {
-    const string Manager = "아, 마침 잘 왔다! 그 고양이 녀석이 백화점을 아주 난장판으로 만들어 놨더구나.";
+    const string Manager = "아, 마침 잘 왔다! 그 고양이 녀석이 가게를 아주 난장판으로 만들어 놨더구나.";
 
     static Func<string, bool> UpTo(int letters) { return s => s.Length <= letters; }
 
@@ -18,7 +18,7 @@ public class DialogueWrapTests
     public void 넘치면_문장_끝에서_줄을_바꾼다()
     {
         Assert.AreEqual(
-            "아, 마침 잘 왔다!\n그 고양이 녀석이 백화점을 아주 난장판으로 만들어 놨더구나.",
+            "아, 마침 잘 왔다!\n그 고양이 녀석이 가게를 아주 난장판으로 만들어 놨더구나.",
             DialogueWrap.Wrap(Manager, UpTo(40)));
     }
 
@@ -31,7 +31,7 @@ public class DialogueWrapTests
     [Test]
     public void 문장이_하나뿐이면_그대로_둔다()
     {
-        string one = "그 고양이 녀석이 백화점을 아주 난장판으로 만들어 놨더구나.";
+        string one = "그 고양이 녀석이 가게를 아주 난장판으로 만들어 놨더구나.";
         Assert.AreEqual(one, DialogueWrap.Wrap(one, UpTo(10)));
     }
 

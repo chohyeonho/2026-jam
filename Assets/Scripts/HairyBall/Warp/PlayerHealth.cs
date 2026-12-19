@@ -3,7 +3,8 @@
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 시간이 다 된 순간 PuzzleFlow.Finish(false)를 한 번만 부른다.
 // 씬을 혼자 열었으면 0에서 멈추기만 한다. 정리가 끝났으면(HairyBallGoal.IsCleared) 시간이 멈추고 실패도 부르지 않는다.
 // 상태는 모두 이 컴포넌트의 칸에 둔다(static 없음). 씬이 다시 열리면 새로 만들어져 시간이 가득 찬다.
-// 화면 오른쪽 위에 'TIME' 막대(skim이 그린 시계 틀, 흰 채움에 색을 곱한 채움, 숫자 칸의 남은 초)를 그린다.
+// 화면 오른쪽 위에 'TIME' 막대(skim이 그린 시계 틀, 흰 채움에 색을 곱한 채움과 그 광택 덧칠, 숫자 칸의 남은 초)를 그린다.
+// 채움 그림의 바탕 회색(timeBarFillBase)은 실행 때 나눠 지우므로 화면의 채움 색은 설정의 timeBarGreen, timeBarYellow, timeBarRed 그대로다.
 // 채움 길이와 숫자는 같은 남은 시간(Health)을 따른다. 그림은 Resources/HairyBall/TimeBar 에 있고, 화면 글(ZeroHud)의 캔버스에 실행 때 만든다.
 // 클래스 이름은 체력이던 때의 것을 그대로 둔다(씬과 다른 코드가 이 이름으로 붙인다).
 using BeforeJam.Core;
@@ -29,8 +30,9 @@ namespace BeforeJam.HairyBall
         static readonly Vector2 NumberMin = new Vector2(893f / 1200f, 20f / 227f);
         static readonly Vector2 NumberMax = new Vector2(1147f / 1200f, 90f / 227f);
         const float NumberFontSize = 36f;
-        // 남은 시간을 알리며 깜빡여 켜졌을 때의 채움 색(털 팔레트의 붉은 주황). 글자는 배경에 묻히지 않게 흰색 그대로 둔다.
-        static readonly Color WarnColor = new Color32(0xD8, 0x5D, 0x45, 0xFF);
+        // 남은 시간을 알리며 깜빡여 켜졌을 때의 채움 색. 알림은 늘 빨강 단계(남은 몫 0.2 아래) 위에서 켜지므로 본보기 빨강 FA5555를 흰색 쪽으로 40% 밝힌 색(FC9999)이다.
+        // 예전 붉은 주황 D85D45는 빨강과 너무 가까워 깜빡임이 거의 안 보였다. 글자는 배경에 묻히지 않게 흰색 그대로 둔다.
+        static readonly Color WarnColor = new Color32(0xFC, 0x99, 0x99, 0xFF);
 
         HairyBallSettings settings;
         WarpLevel warp;
@@ -39,6 +41,9 @@ namespace BeforeJam.HairyBall
         bool failed;
         GameObject bar;
         Image fillImage;
+        Image glossImage;
+        Sprite fillBody;
+        Sprite fillGloss;
         TMP_Text number;
         bool started;
         bool cleared;
@@ -157,6 +162,10 @@ namespace BeforeJam.HairyBall
         {
             ReleaseDuck();
             if (bar != null) Destroy(bar);
+            DestroySprite(fillBody);
+            DestroySprite(fillGloss);
+            fillBody = null;
+            fillGloss = null;
         }
 
         void BuildBar(Transform hudRoot)
@@ -181,11 +190,19 @@ namespace BeforeJam.HairyBall
             Image frame = AddImage(root, "Frame", Resources.Load<Sprite>(FrameSprite));
             frame.color = Color.white;
 
-            fillImage = AddImage(root, "Fill", Resources.Load<Sprite>(FillSprite));
-            fillImage.type = Image.Type.Filled;
-            fillImage.fillMethod = Image.FillMethod.Horizontal;
-            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImage.fillAmount = 1f;
+            // 흰 채움 그림의 바탕(205 회색)은 셈에서 지운다: 그림을 바탕 밝기(timeBarFillBase)로 나눠 흰색으로 읽은 몸에 단계 색을 곱하고,
+            // 바탕보다 밝은 광택 빗금은 흰 덧칠(FillGloss)로 그 위에 얹는다. 그래서 화면의 채움 색이 본보기 색과 같다. 나누지 못하면 그림 그대로 쓴다.
+            Sprite fillSource = Resources.Load<Sprite>(FillSprite);
+            Sprite fillSprite = fillSource;
+            if (settings != null && settings.timeBarFillBase < 1f && SplitFill(fillSource, settings.timeBarFillBase, out fillBody, out fillGloss)) fillSprite = fillBody;
+            fillImage = AddImage(root, "Fill", fillSprite);
+            SetFilled(fillImage);
+            if (fillGloss != null)
+            {
+                glossImage = AddImage(root, "FillGloss", fillGloss);
+                glossImage.color = Color.white;
+                SetFilled(glossImage);
+            }
 
             // 숫자 칸: 남은 초를 흰 굵은 기울임으로 칸 가운데에 쓴다.
             var numberObject = new GameObject("Seconds", typeof(RectTransform));
@@ -203,6 +220,75 @@ namespace BeforeJam.HairyBall
             text.alignment = TextAlignmentOptions.Center;
             text.raycastTarget = false;
             number = text;
+        }
+
+        static void SetFilled(Image image)
+        {
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Horizontal;
+            image.fillOrigin = (int)Image.OriginHorizontal.Left;
+            image.fillAmount = 1f;
+        }
+
+        /// <summary>바탕 밝기가 baseGray인 그림에서 밝기 light인 칸의 광택 덧칠 진하기 0~1. 바탕과 그보다 어두운 칸은 0, 바탕보다 밝은 만큼 진하다.</summary>
+        public static float GlossShare(float light, float baseGray) => Mathf.Clamp01(light - baseGray);
+
+        // 채움 그림을 둘로 나눈다. body는 모든 칸이 흰색이고 투명도만 그림 그대로라, 단계 색을 곱하면 그 색 그대로 보인다.
+        // gloss는 흰색에 투명도가 그림의 투명도 x GlossShare라, 바탕보다 밝던 광택 빗금만 흰빛으로 남는다.
+        // 그림 파일의 읽기 설정을 바꾸지 않도록 GPU에서 한 번 옮겨 그려 읽는다. 그림은 바꾸지 않는다.
+        static bool SplitFill(Sprite source, float baseGray, out Sprite body, out Sprite gloss)
+        {
+            body = null;
+            gloss = null;
+            if (source == null || source.texture == null) return false;
+            Texture2D src = source.texture;
+            Rect rect = source.textureRect;
+            int x = Mathf.RoundToInt(rect.x);
+            int y = Mathf.RoundToInt(rect.y);
+            int w = Mathf.RoundToInt(rect.width);
+            int h = Mathf.RoundToInt(rect.height);
+            if (w <= 0 || h <= 0) return false;
+
+            RenderTexture rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            RenderTexture previous = RenderTexture.active;
+            Graphics.Blit(src, rt);
+            RenderTexture.active = rt;
+            var bodyTexture = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            bodyTexture.ReadPixels(new Rect(x, y, w, h), 0, 0, false);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+
+            Color32[] pixels = bodyTexture.GetPixels32();
+            var glossPixels = new Color32[pixels.Length];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color32 p = pixels[i];
+                float light = Mathf.Max(p.r, Mathf.Max(p.g, p.b)) / 255f;
+                pixels[i] = new Color32(255, 255, 255, p.a);
+                glossPixels[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(p.a * GlossShare(light, baseGray)));
+            }
+
+            bodyTexture.SetPixels32(pixels);
+            bodyTexture.filterMode = src.filterMode;
+            bodyTexture.wrapMode = TextureWrapMode.Clamp;
+            bodyTexture.Apply(false, true);
+            var glossTexture = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            glossTexture.SetPixels32(glossPixels);
+            glossTexture.filterMode = src.filterMode;
+            glossTexture.wrapMode = TextureWrapMode.Clamp;
+            glossTexture.Apply(false, true);
+
+            Vector2 pivot = new Vector2(source.pivot.x / source.rect.width, source.pivot.y / source.rect.height);
+            body = Sprite.Create(bodyTexture, new Rect(0f, 0f, w, h), pivot, source.pixelsPerUnit, 0, SpriteMeshType.FullRect, source.border);
+            gloss = Sprite.Create(glossTexture, new Rect(0f, 0f, w, h), pivot, source.pixelsPerUnit, 0, SpriteMeshType.FullRect, source.border);
+            return true;
+        }
+
+        static void DestroySprite(Sprite sprite)
+        {
+            if (sprite == null) return;
+            if (sprite.texture != null) Destroy(sprite.texture);
+            Destroy(sprite);
         }
 
         static Image AddImage(RectTransform parent, string name, Sprite sprite)
@@ -244,7 +330,9 @@ namespace BeforeJam.HairyBall
             bool show = settings != null && settings.warpHealthEnabled;
             if (bar.activeSelf != show) bar.SetActive(show);
             // 채움 길이와 숫자는 같은 남은 시간을 따른다. 시간이 멈추면(빗기 전, 정리 끝) 둘 다 그 자리에 선다.
-            if (fillImage != null) fillImage.fillAmount = PlayerHealthLogic.FillAmount(Fraction, GrooveLeft, GrooveRight);
+            float fill = PlayerHealthLogic.FillAmount(Fraction, GrooveLeft, GrooveRight);
+            if (fillImage != null) fillImage.fillAmount = fill;
+            if (glossImage != null) glossImage.fillAmount = fill;
             if (number != null)
             {
                 string seconds = SecondsShown.ToString();
