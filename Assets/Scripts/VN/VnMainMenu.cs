@@ -17,6 +17,7 @@ namespace BeforeJam.VN
     /// 마우스는 올리면 고르고 누르면 실행한다. 키보드는 위아래로 고르고 엔터나 스페이스로 실행한다.
     /// 처음부터는 DialogueRunner의 시작 노드에서, 이어하기는 VnContinue.NodeFor가 정한 노드에서 대화를 시작한다.
     /// 이어할 것이 없으면 이어하기는 흐리게 보이고, 고르지도 누르지도 못한다.
+    /// 저장이 있으면(이어하기가 켜져 있으면) 처음부터는 예/아니오 확인창(PressNew, ShowConfirm)을 먼저 띄우고, 없으면 곧바로 시작한다.
     /// </summary>
     public sealed class VnMainMenu : MonoBehaviour
     {
@@ -131,6 +132,273 @@ namespace BeforeJam.VN
             Begin(runner != null ? runner.startNode : null);
         }
 
+        // ---------- '처음부터' 확인창 ----------
+        // 저장이 있으면(이어하기 단추가 켜져 있으면) '처음부터'는 곧바로 시작하지 않고 예/아니오 창을 띄운다.
+        // 창은 메인화면 위(정렬 20050, 설정 창 20100 아래)에 뜨고, 화면 전체를 덮는 보이지 않는 막이 뒤의 단추를 막는다.
+        // 판은 설정 창과 같은 어두운 판(밝은 테두리, 안쪽 BoardColor), 글꼴은 메인화면 단추와 같은 FadePauseSettings의 제목 글꼴, 단추는 메인화면 단추와 같은 꼴이다.
+        // 처음 골라져 있는 단추는 아니오. 키보드는 좌우와 위아래 화살표로 고르고 Enter나 Space로 누르며, Esc는 아니오와 같다.
+
+        /// <summary>확인창의 글. 두 줄이고, 줄은 글 안의 줄바꿈 문자로 나눈다.</summary>
+        public const string ConfirmText = "기존의 데이터는 초기화됩니다.\n정말 새로 시작하시겠습니까?";
+
+        /// <summary>확인창의 단추 글.</summary>
+        public const string ConfirmYesLabel = "예";
+        public const string ConfirmNoLabel = "아니오";
+
+        /// <summary>확인창에서 단추의 차례. 예가 왼쪽(0), 아니오가 오른쪽(1).</summary>
+        public const int ConfirmYesIndex = 0;
+        public const int ConfirmNoIndex = 1;
+
+        /// <summary>확인창이 듣는 키. Update가 키보드를 이것으로 바꿔 ConfirmKeyPressed에 넘긴다.</summary>
+        public enum ConfirmKey { Left, Right, Up, Down, Submit, Cancel }
+
+        const int ConfirmSortingOrder = 20050;
+        static readonly Color ConfirmBoardColor = new Color(0.13f, 0.11f, 0.2f, 1f);
+        static readonly Vector2 ConfirmBoardSize = new Vector2(1000f, 460f);
+        const float ConfirmButtonWidth = 360f;
+        const float ConfirmTextSize = 52f;
+
+        GameObject confirmRoot;
+        readonly Button[] confirmButtons = new Button[2];
+        readonly Image[] confirmFrames = new Image[2];
+        readonly Image[] confirmFills = new Image[2];
+        readonly TextMeshProUGUI[] confirmLabels = new TextMeshProUGUI[2];
+
+        /// <summary>'처음부터' 확인창이 떠 있으면 참.</summary>
+        public bool IsConfirmShown => confirmRoot != null;
+
+        /// <summary>확인창에서 지금 고른 단추. 0은 예, 1은 아니오.</summary>
+        public int ConfirmSelected { get; private set; } = ConfirmNoIndex;
+
+        /// <summary>
+        /// 메인화면의 '처음부터' 단추(마우스와 키보드 모두). 저장이 있으면(이어하기 단추가 켜져 있으면) 확인창을 띄우고,
+        /// 없으면 창 없이 곧바로 StartNew로 시작한다. 이어하기가 켜지는 조건은 이어하기 단추가 쓰는 것을 그대로 읽는다.
+        /// </summary>
+        public void PressNew()
+        {
+            if (root == null || IsConfirmShown) return;
+            bool hasSave = buttons[1] != null ? buttons[1].interactable : CanContinue;
+            if (hasSave) ShowConfirm();
+            else StartNew();
+        }
+
+        /// <summary>확인창의 '예'. 창을 닫고 지금의 '처음부터'처럼 저장을 모두 지우고 처음부터 시작한다.</summary>
+        public void ConfirmYes()
+        {
+            if (!IsConfirmShown) return;
+            CloseConfirm();
+            StartNew();
+        }
+
+        /// <summary>확인창의 '아니오'. 창만 닫고 메인화면은 그대로 둔다. 저장도 그대로다.</summary>
+        public void ConfirmNo()
+        {
+            if (!IsConfirmShown) return;
+            CloseConfirm();
+        }
+
+        /// <summary>확인창의 단추를 고른다.</summary>
+        public void SelectConfirm(int index)
+        {
+            if (!IsConfirmShown || index < 0 || index >= confirmButtons.Length) return;
+            ConfirmSelected = index;
+            RefreshConfirm();
+        }
+
+        /// <summary>확인창에 키 하나를 넘긴다. 왼쪽과 위는 앞 단추(예), 오른쪽과 아래는 뒤 단추(아니오), Submit은 고른 단추를 누르고, Cancel(Esc)은 아니오다.</summary>
+        public void ConfirmKeyPressed(ConfirmKey key)
+        {
+            if (!IsConfirmShown) return;
+            switch (key)
+            {
+                case ConfirmKey.Left:
+                case ConfirmKey.Up:
+                    SelectConfirm(Mathf.Max(0, ConfirmSelected - 1));
+                    break;
+                case ConfirmKey.Right:
+                case ConfirmKey.Down:
+                    SelectConfirm(Mathf.Min(confirmButtons.Length - 1, ConfirmSelected + 1));
+                    break;
+                case ConfirmKey.Submit:
+                    SoundManager.PlayUiClick();
+                    if (ConfirmSelected == ConfirmYesIndex) ConfirmYes();
+                    else ConfirmNo();
+                    break;
+                case ConfirmKey.Cancel:
+                    SoundManager.PlayUiClick();
+                    ConfirmNo();
+                    break;
+            }
+        }
+
+        void UpdateConfirm()
+        {
+            if (ScreenFade.IsLoading || IsSettingsShown) return;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                // Esc는 일시정지(PauseMenu)도 듣고, 그쪽이 이 Update보다 먼저 연다. 창이 떠 있을 때의 Esc는 아니오이므로 그 누름에 열린 일시정지는 다시 닫는다.
+                if (PauseMenu.IsPaused) PauseMenu.SetPaused(false);
+                ConfirmKeyPressed(ConfirmKey.Cancel);
+                inputReadyAt = Time.realtimeSinceStartup + InputDelay;
+                return;
+            }
+            if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused) return;
+
+            if (keyboard.leftArrowKey.wasPressedThisFrame) ConfirmKeyPressed(ConfirmKey.Left);
+            else if (keyboard.rightArrowKey.wasPressedThisFrame) ConfirmKeyPressed(ConfirmKey.Right);
+            else if (keyboard.upArrowKey.wasPressedThisFrame) ConfirmKeyPressed(ConfirmKey.Up);
+            else if (keyboard.downArrowKey.wasPressedThisFrame) ConfirmKeyPressed(ConfirmKey.Down);
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                     || keyboard.spaceKey.wasPressedThisFrame)
+            {
+                // Alt+Enter 는 전체 화면 단축키라 단추를 누른 것으로 치지 않는다(메인화면 단추와 같다).
+                if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) return;
+                ConfirmKeyPressed(ConfirmKey.Submit);
+                // 창이 닫힌 그 누름이 뒤의 메인화면 단추를 다시 누르지 않게 잠깐 쉰다.
+                inputReadyAt = Time.realtimeSinceStartup + InputDelay;
+            }
+        }
+
+        void ShowConfirm()
+        {
+            FadePauseSettings settings = FadePauseSettings.Current;
+            TMP_FontAsset font = settings != null ? settings.TitleFont : null;
+
+            confirmRoot = new GameObject("New Game Confirm", typeof(RectTransform));
+            confirmRoot.transform.SetParent(root.transform, false);
+            Stretch((RectTransform)confirmRoot.transform);
+            var canvas = confirmRoot.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = ConfirmSortingOrder;
+            confirmRoot.AddComponent<GraphicRaycaster>();
+
+            // 뒤의 메인화면 단추를 누르거나 고르지 못하게 하는 보이지 않는 막(설정 창과 같다).
+            var blockGo = new GameObject("Block", typeof(RectTransform));
+            blockGo.transform.SetParent(confirmRoot.transform, false);
+            Stretch((RectTransform)blockGo.transform);
+            var block = blockGo.AddComponent<Image>();
+            block.color = new Color(0f, 0f, 0f, 0f);
+            block.raycastTarget = true;
+
+            // 화면 가운데의 어두운 판. 밝은 테두리 안에 BoardColor(설정 창과 같은 색).
+            var boardGo = new GameObject("Board", typeof(RectTransform));
+            boardGo.transform.SetParent(confirmRoot.transform, false);
+            var board = (RectTransform)boardGo.transform;
+            board.anchorMin = new Vector2(0.5f, 0.5f);
+            board.anchorMax = new Vector2(0.5f, 0.5f);
+            board.pivot = new Vector2(0.5f, 0.5f);
+            board.anchoredPosition = Vector2.zero;
+            board.sizeDelta = ConfirmBoardSize;
+            boardGo.AddComponent<Image>().color = Color.Lerp(ConfirmBoardColor, CreamColor, 0.6f);
+            var innerGo = new GameObject("Inner", typeof(RectTransform));
+            innerGo.transform.SetParent(board, false);
+            var inner = (RectTransform)innerGo.transform;
+            Stretch(inner);
+            inner.offsetMin = new Vector2(5f, 5f);
+            inner.offsetMax = new Vector2(-5f, -5f);
+            var innerImage = innerGo.AddComponent<Image>();
+            innerImage.color = ConfirmBoardColor;
+            innerImage.raycastTarget = false;
+
+            // 두 줄 글. 판의 위쪽에 가운데 맞춤.
+            MakeText(board, "Message", ConfirmText, font, ConfirmTextSize, CreamColor,
+                new Vector2(40f, -50f), new Vector2(ConfirmBoardSize.x - 80f, 200f), TextAlignmentOptions.Center);
+
+            // 단추 둘: 예(왼쪽), 아니오(오른쪽). 판의 아래쪽에 나란히.
+            float gap = 60f;
+            float left = (ConfirmBoardSize.x - 2f * ConfirmButtonWidth - gap) / 2f;
+            float top = -(ConfirmBoardSize.y - 60f - ButtonHeight);
+            MakeConfirmButton(board, ConfirmYesIndex, ConfirmYesLabel, new Vector2(left, top), font, ConfirmYes);
+            MakeConfirmButton(board, ConfirmNoIndex, ConfirmNoLabel, new Vector2(left + ConfirmButtonWidth + gap, top), font, ConfirmNo);
+
+            ConfirmSelected = ConfirmNoIndex;
+            RefreshConfirm();
+            inputReadyAt = Time.realtimeSinceStartup + InputDelay;
+        }
+
+        void CloseConfirm()
+        {
+            if (confirmRoot == null) return;
+            Destroy(confirmRoot);
+            confirmRoot = null;
+            for (int i = 0; i < confirmButtons.Length; i++)
+            {
+                confirmButtons[i] = null;
+                confirmFrames[i] = null;
+                confirmFills[i] = null;
+                confirmLabels[i] = null;
+            }
+            ConfirmSelected = ConfirmNoIndex;
+        }
+
+        void RefreshConfirm()
+        {
+            for (int i = 0; i < confirmButtons.Length; i++)
+            {
+                if (confirmButtons[i] == null) continue;
+                bool chosen = i == ConfirmSelected;
+                confirmFrames[i].color = chosen ? CreamColor : WithAlpha(CreamColor, 0.45f);
+                confirmFills[i].color = chosen ? SelectedFill : buttonFill;
+                confirmLabels[i].color = chosen ? Color.white : WithAlpha(CreamColor, 0.8f);
+            }
+        }
+
+        // 메인화면 단추(MakeButton)와 같은 꼴: 밝은 테두리 안의 어두운 바탕, 가운데 글. 마우스를 올리면 고르고 누르면 실행한다.
+        void MakeConfirmButton(RectTransform board, int index, string label, Vector2 position, TMP_FontAsset font, UnityAction onClick)
+        {
+            var go = new GameObject(label, typeof(RectTransform));
+            go.transform.SetParent(board, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(ConfirmButtonWidth, ButtonHeight);
+
+            var frame = go.AddComponent<Image>();
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform));
+            fillGo.transform.SetParent(go.transform, false);
+            var fillRect = (RectTransform)fillGo.transform;
+            Stretch(fillRect);
+            fillRect.offsetMin = new Vector2(5f, 5f);
+            fillRect.offsetMax = new Vector2(-5f, -5f);
+            var fill = fillGo.AddComponent<Image>();
+            fill.raycastTarget = false;
+
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = frame;
+            button.transition = Selectable.Transition.None;
+            var navigation = button.navigation;
+            navigation.mode = Navigation.Mode.None;
+            button.navigation = navigation;
+            button.onClick.AddListener(SoundManager.PlayUiClick);
+            button.onClick.AddListener(onClick);
+
+            var trigger = go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => SelectConfirm(index));
+            trigger.triggers.Add(enter);
+
+            var textGo = new GameObject("Label", typeof(RectTransform));
+            textGo.transform.SetParent(go.transform, false);
+            Stretch((RectTransform)textGo.transform);
+            var text = textGo.AddComponent<TextMeshProUGUI>();
+            if (font != null) text.font = font;
+            text.text = label;
+            text.fontSize = 60f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+
+            confirmButtons[index] = button;
+            confirmFrames[index] = frame;
+            confirmFills[index] = fill;
+            confirmLabels[index] = text;
+        }
+
         /// <summary>
         /// '이어하기' 단추. 일시정지의 '메인화면'으로 나간 그 자리가 있으면 그 자리(변수, 배경, 인물, 배경음을 되살리고 그 노드)에서,
         /// 없으면 진행값이 정한 노드에서 시작한다. 이어할 것이 없으면 단추가 꺼져 있고 아무것도 하지 않는다.
@@ -211,6 +479,11 @@ namespace BeforeJam.VN
         void Update()
         {
             if (root == null) return;
+            if (IsConfirmShown)
+            {
+                UpdateConfirm();
+                return;
+            }
             if (Time.realtimeSinceStartup < inputReadyAt || PauseMenu.IsPaused || ScreenFade.IsLoading || IsSettingsShown) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
@@ -229,7 +502,7 @@ namespace BeforeJam.VN
                 // Alt+Enter 는 전체 화면 단축키라 단추를 누른 것으로 치지 않는다.
                 if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) return;
                 SoundManager.PlayUiClick();
-                if (Selected == 0) StartNew();
+                if (Selected == 0) PressNew();
                 else if (Selected == 2) OpenSettings();
                 else Continue();
             }
@@ -339,7 +612,7 @@ namespace BeforeJam.VN
             float lastBottomLimit = ReferenceHeight * (1f - BottomMinShare);
             float buttonGap = Mathf.Clamp(Mathf.Floor((lastBottomLimit - firstTop - 3f * ButtonHeight) / 2f), 0f, ButtonGapMax);
             float pitch = ButtonHeight + buttonGap;
-            MakeButton(0, "처음부터", new Vector2(LeftEdge, -firstTop), font, StartNew);
+            MakeButton(0, "처음부터", new Vector2(LeftEdge, -firstTop), font, PressNew);
             MakeButton(1, "이어하기", new Vector2(LeftEdge, -(firstTop + pitch)), font, Continue);
             buttons[1].interactable = CanContinue;
             MakeButton(2, "설정", new Vector2(LeftEdge, -(firstTop + 2f * pitch)), font, OpenSettings);
