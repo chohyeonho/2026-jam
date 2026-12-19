@@ -1072,9 +1072,11 @@ namespace BeforeJam.VN
             {
                 if (entry.name == name) { sky = entry.sky; break; }
             }
-            if (sky == null && skyLayer == null) return;
+            // VnSkyLayerSettings.WholeRippleBackgrounds 목록의 배경(1층 floor1)은 배경 그림 한 장 전체를 같은 셰이더와 값으로 일렁이게 한다.
+            bool whole = VnSkyLayerSettings.RipplesWhole(name);
+            if (sky == null && !whole && skyLayer == null) return;
             if (skyLayer == null) skyLayer = gameObject.AddComponent<VnSkyLayer>();
-            skyLayer.Show(background, sky);
+            skyLayer.Show(background, sky, whole);
         }
 
         /// <summary>
