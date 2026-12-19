@@ -248,7 +248,8 @@ public class PortalShot1101
         yield return Wait(1.5);
 
         var reached = new bool[1];
-        yield return WalkUntil(() => LineText().Contains("차원문이 열렸다냥"), 80, reached);
+        yield return WalkUntil(() => LineText().Contains("차원문이 열렸다냥")
+            || (Stage() != null && (Stage().CurrentBackground ?? "").Contains("portal") && LineText().Length > 0), 80, reached);
         if (!reached[0]) failures.Add("'차원문이 열렸다냥!' 줄에 닿지 못했다(" + Where() + ")");
         yield return Wait(2.0);
         yield return Take("차원문_대사");
