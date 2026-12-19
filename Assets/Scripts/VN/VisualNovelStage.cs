@@ -1214,20 +1214,73 @@ namespace BeforeJam.VN
             // 누끼 차원문 그림은 차원문 밖이 투명이라 가릴 띠가 없다. 옆 덮개(그림 위에 그려진다)를 끄고,
             // 화면 전체를 덮는 뒤 채움 한 장만 남겨 화면 전체가 이음매 없는 같은 흐린 채움 위에 있게 한다.
             bool cutout = fitHeight && IsCutoutPortal(sprite.name);
-            ShowBackdrop(fitHeight);
+            // 누끼 차원문 그림이면 어두운 바탕과 흐린 채움(투명이 많아 짙은 회색 판이 된다)을 걷고,
+            // 화면 전체에 원형 보라 빛(가운데 밝고 바깥으로 어두워짐)을 그림 바로 뒤에 깐다.
+            ShowBackdrop(fitHeight && !cutout);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight && !cutout);
+            ShowPortalGlow(cutout);
             // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
             if (fitHeight || backgroundFill != null)
             {
                 if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
-                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
+                backgroundFill.Sync(background, fitHeight && !cutout, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
                     cutout ? null : leftCover, cutout ? null : rightCover);
             }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
             ShowSky(name);
             CurrentBackground = name;
+        }
+
+        // 누끼 차원문 그림 뒤에 화면 전체로 까는 원형 보라 빛의 가운데 색과 가장자리 색.
+        // 누끼 전 그림(adaf0c9^)은 크림색 바탕이라 보라 빛이 없어, 누끼 1판(adaf0c9) 그림의 차원문 둘레 보라 바탕에서 눈으로 따왔다.
+        public static readonly Color32 PortalGlowCenter = new Color32(184, 136, 208, 255);
+        public static readonly Color32 PortalGlowEdge = new Color32(60, 30, 92, 255);
+        RawImage portalGlow;
+
+        /// <summary>누끼 차원문 뒤의 원형 빛. 없으면 null. 시험이 읽는다.</summary>
+        public RawImage PortalGlow => portalGlow;
+
+        void ShowPortalGlow(bool show)
+        {
+            if (portalGlow == null)
+            {
+                if (!show || background == null || background.transform.parent == null) return;
+                portalGlow = AddFullScreen<RawImage>(background.transform.parent, "Portal Glow");
+                portalGlow.raycastTarget = false;
+                portalGlow.texture = MakePortalGlowTexture(256, 144);
+                // 배경 그림 바로 뒤(어두운 바탕과 흐린 채움보다 앞)에 둔다. 만들 때 한 번만 옮긴다.
+                portalGlow.transform.SetSiblingIndex(background.transform.GetSiblingIndex());
+            }
+            portalGlow.enabled = show;
+        }
+
+        /// <summary>화면(16:9)에 늘여 까는 원형 빛 텍스처. 화면 가운데가 PortalGlowCenter, 네 귀퉁이가 PortalGlowEdge 이고 그 사이는 부드럽게 옅어진다.</summary>
+        public static Texture2D MakePortalGlowTexture(int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = "Portal Glow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            var pixels = new Color32[width * height];
+            const float aspect = 16f / 9f;
+            float corner = Mathf.Sqrt(aspect * aspect + 1f);
+            for (int y = 0; y < height; y++)
+            {
+                float dy = (y + 0.5f) / height * 2f - 1f;
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = ((x + 0.5f) / width * 2f - 1f) * aspect;
+                    float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) / corner));
+                    pixels[y * width + x] = Color32.Lerp(PortalGlowCenter, PortalGlowEdge, t);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         // 배경 목록 칸에 하늘 그림(sky)이 있으면 배경 그림 뒤에 하늘 겹을 깔아 천천히 일렁이게 하고(VnSkyLayer), 없으면 끈다.
