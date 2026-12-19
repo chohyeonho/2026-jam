@@ -114,6 +114,9 @@ namespace BeforeJam.Flow
                 SetCleared(PuzzleFlow.LastCleared);
                 // 미니게임을 깼다. 이제 이어하기는 갈래 직전에서 불러온다.
                 if (PuzzleFlow.LastCleared) BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameCleared);
+                // 못 깼다. 이 판의 이어하기 자리는 다시 미니게임 진입 직전이다. 게임 오버 뒤 메인화면의 이어하기가 그리로 간다.
+                // 그 사이에 남은 이어하기 저장점(퍼즐 도중 메인화면으로 나간 줄 등)은 Save 가 지운다. 완화 횟수(MeteorEasing)는 건드리지 않는다.
+                else BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameReached);
                 await ScreenFade.Instance.FadeOut();
 
                 // 어두워지는 동안 VN 씬이 Single 로 다시 열렸으면 퍼즐 씬은 이미 함께 내려갔다. 로드돼 있을 때만 내린다.

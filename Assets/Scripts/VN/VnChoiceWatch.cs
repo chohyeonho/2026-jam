@@ -132,6 +132,9 @@ namespace BeforeJam.VN
             if (target != null) return false;
             if (openOptionIds != null) return true;
             if (string.IsNullOrEmpty(node)) return false;
+            // 미니게임에 져서 들른 게임 오버 대목이면 그 줄을 적지 않는다. 적으면 이어하기가 다시 게임 오버로 간다.
+            // 이어하기 자리는 진행값(미니게임 진입 직전)이 맡는다. 적힌 자리가 이미 있는 것으로 친다.
+            if (node == VnContinue.GameOverNode) return true;
             VnChoicePoint point = Build();
             point.atLine = true;
             VnChoiceSave.Save(point);

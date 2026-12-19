@@ -1,5 +1,5 @@
-// 시간 제한 층. 처음 공을 빗은 순간(WarpLevel.Touched)부터 timeLimitSeconds(60초)가 흐르고, 다 되면 게임오버다.
-// 빗기 전에는 흐르지 않는다. 일그러짐(왜곡 정도)은 시간을 깎지 않는다.
+// 시간 제한 층. 조작 안내(MinigameHelp)를 닫은 순간부터 timeLimitSeconds(60초)가 흐르고, 다 되면 게임오버다.
+// 안내가 떠 있는 동안은 흐르지 않는다. 안내가 붙지 않았으면 처음 공을 빗은 순간(WarpLevel.Touched)부터 흐른다. 일그러짐(왜곡 정도)은 시간을 깎지 않는다.
 // 퍼즐로 열렸으면(PuzzleFlow.IsRunning) 시간이 다 된 순간 PuzzleFlow.Finish(false)를 한 번만 부른다.
 // 씬을 혼자 열었으면 0에서 멈추기만 한다. 정리가 끝났으면(HairyBallGoal.IsCleared) 시간이 멈추고 실패도 부르지 않는다.
 // 상태는 모두 이 컴포넌트의 칸에 둔다(static 없음). 씬이 다시 열리면 새로 만들어져 시간이 가득 찬다.
@@ -37,6 +37,7 @@ namespace BeforeJam.HairyBall
         HairyBallSettings settings;
         WarpLevel warp;
         HairyBallGoal goal;
+        MinigameHelp help;
         float elapsed;
         bool failed;
         GameObject bar;
@@ -98,7 +99,10 @@ namespace BeforeJam.HairyBall
         /// <summary>deltaSeconds만큼 시간을 보낸다. 처음 빗었는지는 왜곡 층(Touched)에서, 정리 끝은 꼬리 목표에서 읽는다. Update가 부르고, 편집기 없이 확인할 때는 직접 부른다.</summary>
         public void Tick(float deltaSeconds)
         {
-            Step(deltaSeconds, warp != null && warp.Touched, goal != null && goal.IsCleared);
+            // 조작 안내(MinigameHelp, 같은 오브젝트)가 있으면 그것을 닫은 순간부터 흐른다. 안내가 없을 때(편집기 없이 확인할 때 등)는 처음 빗은 때부터.
+            if (help == null) help = GetComponent<MinigameHelp>();
+            bool begun = (help != null && help.Dismissed) || (warp != null && warp.Touched);
+            Step(deltaSeconds, begun, goal != null && goal.IsCleared);
         }
 
         /// <summary>Tick과 같고, 처음 빗었는지와 정리 끝을 직접 준다.</summary>
