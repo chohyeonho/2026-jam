@@ -35,6 +35,23 @@ namespace BeforeJam.VN
         int replayOptionIndex;
         readonly List<Behaviour> muted = new List<Behaviour>();
 
+        // 선택지 창이 떠 있는 동안과 고른 직후 잠깐 꺼 두는 Yarn 대사 넘김 입력(LineAdvancer의 입력 컴포넌트와 액션).
+        // 선택지 단추를 누른 그 누름이 대사 넘김으로도 들어가, 고른 갈래의 첫 줄을 보이기도 전에 넘기지 않게 한다.
+        // 선택지 단추는 EventSystem으로 고르므로 마우스와 키보드로 그대로 고를 수 있다.
+        // 고른 뒤 다음 내용이 오고 나서 AdvanceQuietFrames 프레임과 AdvanceQuietSeconds 초가 다 지나면 꺼 둔 것만 다시 켠다.
+        // 일시정지(PauseMenu)는 켜져 있는 것만 끄고 되돌리므로, 여기서 꺼 둔 것은 멈춘 동안 켜지 않고 풀린 뒤에 켠다.
+        const int AdvanceQuietFrames = 6;
+        const float AdvanceQuietSeconds = 0.2f;
+        readonly List<Behaviour> quietBehaviours = new List<Behaviour>();
+        readonly List<UnityEngine.InputSystem.InputAction> quietActions = new List<UnityEngine.InputSystem.InputAction>();
+        bool advanceQuiet;
+        bool quietEnding;
+        int quietUntilFrame;
+        float quietUntilTime;
+
+        /// <summary>선택지 때문에 대사 넘김 입력을 꺼 두고 있으면 참. 시험이 본다.</summary>
+        public bool AdvanceQuiet => advanceQuiet;
+
         /// <summary>마지막으로 남긴 저장점. 시험이 본다.</summary>
         public VnChoicePoint LastSaved { get; private set; }
 
@@ -63,6 +80,7 @@ namespace BeforeJam.VN
         void OnDestroy()
         {
             if (target != null) VnChoiceSave.Replaying = false;
+            RestoreQuiet();
         }
 
         /// <summary>
@@ -92,6 +110,8 @@ namespace BeforeJam.VN
             lineCount = 0;
             lastLineId = "";
             picks.Clear();
+            // 고른 갈래가 줄 없이 바로 다른 노드로 가도 꺼 둔 넘김 입력을 풀 차례를 잡는다.
+            if (openOptionIds != null) ReleaseQuietSoon();
             openOptionIds = null;
             if (target != null) replayOptionIndex = 0;
             if (runner != null && runner.VariableStorage != null) nodeVariables = runner.VariableStorage.GetAllVariables();
@@ -175,6 +195,7 @@ namespace BeforeJam.VN
                 if (option != null) openOptionIds.Add(option.DialogueOptionID.ToString());
             }
             highlighted = null;
+            QuietAdvance();
         }
 
         // 지금 자리: 노드, 노드 안의 앞선 고름, 지나온 줄, 노드가 시작할 때의 변수, 배경과 초상과 배경음.
@@ -198,6 +219,9 @@ namespace BeforeJam.VN
         // 선택지 창이 떠 있는 동안 골라져 있는 선택지를 본다. 누르기 전에 마우스가 올라가거나 키로 골라지므로, 창이 닫힌 뒤 마지막 것이 고른 것이다.
         void Update()
         {
+            if (advanceQuiet && quietEnding && Time.frameCount >= quietUntilFrame && Time.unscaledTime >= quietUntilTime
+                && !BeforeJam.Core.PauseMenu.IsPaused)
+                RestoreQuiet();
             if (openOptionIds == null) return;
             EventSystem events = EventSystem.current;
             GameObject selected = events != null ? events.currentSelectedGameObject : null;
@@ -215,9 +239,72 @@ namespace BeforeJam.VN
         void ClosePick()
         {
             if (openOptionIds == null) return;
+            ReleaseQuietSoon();
             picks.Add(highlighted != null && openOptionIds.Contains(highlighted) ? highlighted : "");
             openOptionIds = null;
             highlighted = null;
+        }
+
+        // 선택지 창이 뜰 때: LineAdvancer의 입력 컴포넌트와 넘김 액션 가운데 지금 켜져 있는 것만 끄고 기억한다(LineAdvancer 자신은 켜 둔다).
+        void QuietAdvance()
+        {
+            quietEnding = false;
+            if (advanceQuiet) return;
+            advanceQuiet = true;
+            foreach (Yarn.Unity.LineAdvancerInput.KeyCodes keys in FindObjectsByType<Yarn.Unity.LineAdvancerInput.KeyCodes>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                QuietBehaviour(keys);
+            foreach (Yarn.Unity.LineAdvancerInput.LegacyInputAxes axes in FindObjectsByType<Yarn.Unity.LineAdvancerInput.LegacyInputAxes>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                QuietBehaviour(axes);
+            foreach (Yarn.Unity.LineAdvancerInput.InputActions actions in FindObjectsByType<Yarn.Unity.LineAdvancerInput.InputActions>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                QuietBehaviour(actions);
+                QuietAction(actions.hurryUpLineAction);
+                QuietAction(actions.nextLineAction);
+                QuietAction(actions.hurryUpOptionsAction);
+                QuietAction(actions.cancelDialogueAction);
+            }
+        }
+
+        void QuietBehaviour(Behaviour behaviour)
+        {
+            if (behaviour == null || !behaviour.enabled) return;
+            behaviour.enabled = false;
+            quietBehaviours.Add(behaviour);
+        }
+
+        void QuietAction(UnityEngine.InputSystem.InputActionReference reference)
+        {
+            UnityEngine.InputSystem.InputAction action = reference != null ? reference.action : null;
+            if (action == null || !action.enabled || quietActions.Contains(action)) return;
+            action.Disable();
+            quietActions.Add(action);
+        }
+
+        // 선택지 뒤에 무엇이 왔다: 지금부터 AdvanceQuietFrames 프레임과 AdvanceQuietSeconds 초 뒤에 꺼 둔 넘김 입력을 켠다(Update).
+        void ReleaseQuietSoon()
+        {
+            if (!advanceQuiet) return;
+            quietEnding = true;
+            quietUntilFrame = Time.frameCount + AdvanceQuietFrames;
+            quietUntilTime = Time.unscaledTime + AdvanceQuietSeconds;
+        }
+
+        // QuietAdvance가 끈 것만 다시 켠다. 그 사이 사라진 것은 건너뛴다.
+        void RestoreQuiet()
+        {
+            if (!advanceQuiet) return;
+            advanceQuiet = false;
+            quietEnding = false;
+            foreach (Behaviour b in quietBehaviours)
+            {
+                if (b != null) b.enabled = true;
+            }
+            quietBehaviours.Clear();
+            foreach (UnityEngine.InputSystem.InputAction action in quietActions)
+            {
+                action?.Enable();
+            }
+            quietActions.Clear();
         }
 
         void MuteOthers()
