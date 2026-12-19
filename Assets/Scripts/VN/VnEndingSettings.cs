@@ -31,7 +31,7 @@ namespace BeforeJam.VN
 
         // 끝 자막의 기본값. 아래 칸의 처음 값이고, 설정 자산이 없을 때도 이 값을 쓴다.
         public const string DefaultCreditsTitle = "THE END";
-        public static readonly string[] DefaultCreditNames = { "조현호", "최진서", "은진" };
+        public static readonly string[] DefaultCreditNames = { "조현호", "최진서", "조은진" };
         public const float DefaultCreditsDuration = 10f;
         public const float DefaultCreditsGap = 0.5f;
         public const float DefaultCreditsLeft = 0.08f;
