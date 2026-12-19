@@ -19,6 +19,17 @@ MonoBehaviour:
   gameOverBackground: {fileID: 21300000, guid: 6d2e8b0f4a1c4f7e9b3d5a8c1e7f2b90, type: 3}
   gameOverTitle: {fileID: 21300000, guid: 7c4e2a91d35b4f08a6e1b9c3f2d84a57, type: 3}
   gameOverTitleTop: 163
+  creditsTitle: THE END
+  creditNames:
+  - 조현호
+  - 최진서
+  - 은진
+  creditsDuration: 10
+  creditsGap: 0.5
+  creditsLeft: 0.08
+  creditsTitleSize: 150
+  creditsNameSize: 72
+  creditsNameLine: 1.5
   fills:
   - name: main
     keepY: 1

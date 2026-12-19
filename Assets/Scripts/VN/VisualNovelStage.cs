@@ -20,7 +20,8 @@ namespace BeforeJam.VN
     /// 표정이 hide이면 그 인물이 지금 서 있을 때 내린다.
     /// &lt;&lt;move 장소&gt;&gt;는 문 소리와 발소리와 함께 화면을 어둡게 하고, 배경을 바꾸고 인물을 모두 내린 뒤 밝게 한다.
     /// 밝아질 때까지 대사는 기다린다.
-    /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
+    /// &lt;&lt;ending 이름&gt;&gt;은 어두워진 뒤 엔딩 그림을 화면 가득 띄우고, 그 위 왼쪽에서 THE END 와 크레딧이 아래에서 위로 저절로 올라간다(VnCreditsRoll).
+    /// 자막이 다 지나간 뒤 넘김 입력이 오면 빌드 목록 0번 씬(처음)으로 돌아간다.
     /// &lt;&lt;gameover&gt;&gt;는 게임 오버 화면과 '메인화면으로' 단추를 띄우고, 단추가 눌리면 빌드 목록 0번 씬(메인화면)을 다시 연다.
     /// &lt;&lt;sfx 이름&gt;&gt;은 VnSoundSettings의 목록에서 그 이름의 효과음을 한 번 낸다. 기다리지 않는다.
     /// &lt;&lt;shake&gt;&gt;는 가운데 인물 그림(없으면 대사 창)을 짧게 좌우로 잘게 떤다(부들부들). 기다리지 않는다.
@@ -920,16 +921,22 @@ namespace BeforeJam.VN
                 Debug.LogWarning($"VisualNovelStage: 엔딩 '{name}'의 그림이 목록에 없어 임시 글을 띄운다", this);
             }
 
+            VnCreditsRoll credits = null;
             await Blackout(() =>
             {
                 float keepY = 0.5f;
                 bool fill = settings != null && settings.TryGetFill(name, out keepY);
                 BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
+                // 끝 자막(THE END 와 크레딧). 엔딩 화면이 서는 즉시 입력 없이 화면 왼쪽에서 아래에서 위로 올라간다(VnCreditsRoll).
+                FadePauseSettings fade = FadePauseSettings.Current;
+                credits = VnCreditsRoll.Add(endScreen.transform, settings, VnMainMenu.TitleFont(fade != null ? fade.TitleFont : null));
             });
 
+            // 자막이 다 지나갈 때까지는 엔딩 화면을 닫는 입력을 받지 않는다(건너뛰기 없음). 그 뒤는 예전대로 넘김 키로 메인화면에 간다.
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
-                Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && EndScreenPressed());
+                (credits == null || credits.Done)
+                && Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && EndScreenPressed());
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
