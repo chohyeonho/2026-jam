@@ -12,7 +12,7 @@ namespace BeforeJam.HairyBall
         /// <summary>Resources 아래 에셋 자리.</summary>
         public const string ResourcePath = "HairyBall/MinigameHelpSettings";
 
-        [Tooltip("대화창 한 화면에 한 칸. 클릭(또는 Space, Enter) 한 번에 다음 칸, 마지막 칸을 넘기면 닫히고 미니게임이 시작된다. 줄은 \\n으로 나눈다")]
+        [Tooltip("대화창 한 화면에 한 칸. Space 또는 Enter 한 번에 다음 칸(마우스 클릭으로는 넘기지 않는다), 마지막 칸을 넘기면 닫히고 미니게임이 시작된다. 줄은 \\n으로 나눈다")]
         [SerializeField, TextArea(2, 4)] string[] pages =
         {
             "좌클릭으로 끌면 털을 빗는다.\n우클릭으로 끌면 고양이를 굴려 뒤쪽을 본다.",

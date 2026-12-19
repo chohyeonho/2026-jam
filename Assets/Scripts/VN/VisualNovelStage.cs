@@ -465,6 +465,7 @@ namespace BeforeJam.VN
                 {
                     dialogueGroup = presenter.canvasGroup;
                     dialogueBox = (dialogueGroup != null ? dialogueGroup.transform : presenter.transform) as RectTransform;
+                    BlockPointerAdvance(presenter);
                 }
             }
             if (optionsBox == null && !optionsBoxSearched)
@@ -899,7 +900,7 @@ namespace BeforeJam.VN
 
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
-                Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && AdvancePressed());
+                Time.realtimeSinceStartup >= readyAt && !PauseMenu.IsPaused && !ScreenFade.IsLoading && EndScreenPressed());
         }
 
         // fill이 참이면 그림이 비율을 지킨 채 화면을 띠 없이 꽉 채우고, 넘치는 쪽은 잘린다. keepY는 잘릴 때 남길 높이(1은 그림 맨 위가 화면 맨 위).
@@ -989,6 +990,8 @@ namespace BeforeJam.VN
             return go.AddComponent<T>();
         }
 
+        // 대사 넘김은 키보드(Space, Enter)와 패드 아래 단추로만 받는다. 마우스 클릭으로는 넘기지 않는다
+        // (일시정지의 계속 단추를 누른 클릭이 대사를 넘기던 버그, 현호님 12-19 09:16).
         static bool AdvancePressed()
         {
             Keyboard keyboard = Keyboard.current;
@@ -997,10 +1000,28 @@ namespace BeforeJam.VN
             {
                 return true;
             }
-            Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame) return true;
             Gamepad pad = Gamepad.current;
             return pad != null && pad.buttonSouth.wasPressedThisFrame;
+        }
+
+        // 엔딩 화면을 닫는 입력. 대사 넘김이 아니라 예전대로 왼쪽 클릭도 받는다.
+        static bool EndScreenPressed()
+        {
+            if (AdvancePressed()) return true;
+            Mouse mouse = Mouse.current;
+            return mouse != null && mouse.leftButton.wasPressedThisFrame;
+        }
+
+        // 대사창(LinePresenter) 안의 단추(Yarn의 넘김 단추 등)가 마우스 누름을 받지 않게 한다. 대사는 키보드로만 넘긴다.
+        // 선택지 창(OptionsPresenter)은 다른 칸이라 그 단추는 그대로 마우스로 고른다.
+        static void BlockPointerAdvance(LinePresenter presenter)
+        {
+            foreach (Button button in presenter.GetComponentsInChildren<Button>(true))
+            {
+                CanvasGroup group = button.GetComponent<CanvasGroup>();
+                if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
+                group.blocksRaycasts = false;
+            }
         }
 
         /// <summary>Yarn은 돌려준 YarnTask가 끝날 때까지(화면이 다시 밝아질 때까지) 다음 줄로 가지 않는다.</summary>

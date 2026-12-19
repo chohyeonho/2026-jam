@@ -1,7 +1,7 @@
 // 털 빗기 미니게임 화면으로 바뀐 뒤, 화면 아래 대사창 자리에 화자 이름표 없는 대화창으로 조작 안내(MinigameHelpSettings의 글)를 띄운다.
 // 대화창은 게임 대사창(VN 씬의 Yarn LinePresenter가 든 창)을 그대로 본떠 만든 사본이라 바탕, 테두리, 넘김 표시, 글꼴, 글씨 크기, 배율이 같다.
 // 사본에서는 Yarn과 우리 스크립트를 떼어 대본과 VN 대화가 움직이지 않고, 이름표만 숨긴다. 미니게임 씬을 혼자 열어 대사창이 없으면 같은 자리에 단순한 판을 띄운다.
-// 들어올 때마다(게임 오버 뒤 이어하기로 다시 열릴 때도 씬이 새로 열리니) 띄운다. 클릭(왼쪽), Space, Enter 한 번에 다음 화면, 마지막 화면을 넘기면 닫힌다.
+// 들어올 때마다(게임 오버 뒤 이어하기로 다시 열릴 때도 씬이 새로 열리니) 띄운다. Space, Enter 한 번에 다음 화면(마우스 클릭으로는 넘기지 않는다), 마지막 화면을 넘기면 닫힌다.
 // 떠 있는 동안과 닫은 그 프레임, 닫은 클릭을 놓을 때까지는 붓(HairyBallBrush.HelpBlocked)이 빗지 않는다. 시간 제한(PlayerHealth)은 처음 빗은 때(WarpLevel.Touched)부터 흐르는 그대로라,
 // 60초는 안내를 닫은 뒤 첫 빗질부터 센다. 띄운 순간 이미 눌려 있던 입력(미니게임으로 넘어온 클릭)은 한 번 놓인 뒤에야 넘김으로 받는다.
 using System;
@@ -134,20 +134,17 @@ namespace BeforeJam.HairyBall
             if (brush != null) brush.HelpBlocked = false;
         }
 
+        // 안내는 대사와 같이 키보드(Space, Enter)로만 넘긴다. 마우스 클릭으로는 넘기지 않는다.
         static bool PressHeld()
         {
-            Mouse mouse = Mouse.current;
             Keyboard keyboard = Keyboard.current;
-            return (mouse != null && mouse.leftButton.isPressed)
-                || (keyboard != null && (keyboard.spaceKey.isPressed || keyboard.enterKey.isPressed || keyboard.numpadEnterKey.isPressed));
+            return keyboard != null && (keyboard.spaceKey.isPressed || keyboard.enterKey.isPressed || keyboard.numpadEnterKey.isPressed);
         }
 
         static bool PressedThisFrame()
         {
-            Mouse mouse = Mouse.current;
             Keyboard keyboard = Keyboard.current;
-            return (mouse != null && mouse.leftButton.wasPressedThisFrame)
-                || (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame));
+            return keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
         }
 
         // 열린 씬들에서 게임 대사창(이름표와 대사 글이 다 있는 LinePresenter)을 찾는다. 켜진 것을 먼저 고른다.
