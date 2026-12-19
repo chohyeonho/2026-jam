@@ -2,8 +2,8 @@
 // 대화창은 게임 대사창(VN 씬의 Yarn LinePresenter가 든 창)을 그대로 본떠 만든 사본이라 바탕, 테두리, 넘김 표시, 글꼴, 글씨 크기, 배율이 같다.
 // 사본에서는 Yarn과 우리 스크립트를 떼어 대본과 VN 대화가 움직이지 않고, 이름표만 숨긴다. 미니게임 씬을 혼자 열어 대사창이 없으면 같은 자리에 단순한 판을 띄운다.
 // 들어올 때마다(게임 오버 뒤 이어하기로 다시 열릴 때도 씬이 새로 열리니) 띄운다. Space, Enter 한 번에 다음 화면(마우스 클릭으로는 넘기지 않는다), 마지막 화면을 넘기면 닫힌다.
-// 떠 있는 동안과 닫은 그 프레임, 닫은 클릭을 놓을 때까지는 붓(HairyBallBrush.HelpBlocked)이 빗지 않는다. 시간 제한(PlayerHealth)은 처음 빗은 때(WarpLevel.Touched)부터 흐르는 그대로라,
-// 60초는 안내를 닫은 뒤 첫 빗질부터 센다. 띄운 순간 이미 눌려 있던 입력(미니게임으로 넘어온 클릭)은 한 번 놓인 뒤에야 넘김으로 받는다.
+// 떠 있는 동안과 닫은 그 프레임, 닫은 클릭을 놓을 때까지는 붓(HairyBallBrush.HelpBlocked)이 빗지 않는다. 시간 제한(PlayerHealth)은 안내를 닫은 그 순간(Dismissed)부터
+// 흐른다(빗질을 기다리지 않는다). 띄운 순간 이미 눌려 있던 입력(미니게임으로 넘어온 클릭)은 한 번 놓인 뒤에야 넘김으로 받는다.
 // 떠 있는 동안은 미니게임의 마우스 입력을 모두 막는다(BlocksMouse): 빗기와 꼬리 당기기(왼쪽 끌기), 돌리기(오른쪽 끌기), 빗이 마우스를 따라오기, 꼬리 빛의 올림 반응. 각 입력 코드가 이 값 하나를 본다.
 using System;
 using TMPro;
@@ -25,6 +25,10 @@ namespace BeforeJam.HairyBall
         const float PlainFontSize = 38f;
         static readonly Color PlainColor = new Color32(0x30, 0x1F, 0x32, 0xE6);
         static readonly Color PlainTextColor = new Color32(0xFF, 0xF2, 0xCE, 0xFF);
+        // 줄을 나누지 않고 창 한 장에 다 넣는 장(첫 장, 조작 네 줄). 넘치면 이 장만 글자를 줄인다(TMP 자동 크기 맞춤).
+        const int FitPage = 0;
+        // 맞춤 장에서 줄일 수 있는 가장 작은 글자 크기(본디 크기의 몫).
+        const float FitMinScale = 0.5f;
 
         HairyBallBrush brush;
         string[] pages;
@@ -37,6 +41,12 @@ namespace BeforeJam.HairyBall
         // 닫은 뒤, 닫은 클릭을 놓을 때까지 붓을 막는 중인지.
         bool releaseAfterClose;
         int closedFrame = -1;
+        // 본떠 온 글의 본디 글자 크기와 줄바꿈. 맞춤 장이 아닌 장은 이것 그대로 쓴다.
+        float baseFontSize;
+        bool baseAutoSizing;
+        float baseFontSizeMin;
+        float baseFontSizeMax;
+        TextWrappingModes baseWrapping;
 
         // 지금 떠 있는 안내. 미니게임의 마우스 입력 코드들이 BlocksMouse로 이것을 본다.
         static MinigameHelp shown;
@@ -46,6 +56,8 @@ namespace BeforeJam.HairyBall
 
         /// <summary>안내가 떠 있는지.</summary>
         public bool IsShowing => root != null;
+        /// <summary>띄운 안내를 닫았는지(띄울 글이 없었으면 처음부터 true). 시간 제한(PlayerHealth)은 이것이 true가 된 순간부터 흐른다.</summary>
+        public bool Dismissed => shownOnce && root == null;
         /// <summary>지금 보이는 화면 번호(0부터).</summary>
         public int Page => page;
         /// <summary>지금 대화창에 든 글. 떠 있지 않으면 빈 글.</summary>
@@ -97,6 +109,7 @@ namespace BeforeJam.HairyBall
             UsesDialogueBox = source != null && TryCopyBox(source, scaler);
             if (!UsesDialogueBox) BuildPlain(hudRoot);
 
+            RememberBodyStyle();
             page = 0;
             armed = false;
             ShowPage();
@@ -108,7 +121,35 @@ namespace BeforeJam.HairyBall
         {
             if (body == null) return;
             body.maxVisibleCharacters = int.MaxValue;
+            if (page == FitPage)
+            {
+                // 이 장은 줄을 나누지 않고 창 한 장에 다 넣는다: 줄바꿈을 끄고, 본디 글자 크기를 넘지 않는 선에서 창에 맞을 때까지 줄인다.
+                body.textWrappingMode = TextWrappingModes.NoWrap;
+                body.fontSizeMax = baseFontSize;
+                body.fontSizeMin = Mathf.Min(baseFontSize, Mathf.Max(1f, baseFontSize * FitMinScale));
+                body.enableAutoSizing = true;
+            }
+            else
+            {
+                // 다른 장은 본떠 온 대사창의 글자 크기와 줄바꿈 그대로.
+                body.enableAutoSizing = baseAutoSizing;
+                body.fontSizeMin = baseFontSizeMin;
+                body.fontSizeMax = baseFontSizeMax;
+                body.textWrappingMode = baseWrapping;
+                body.fontSize = baseFontSize;
+            }
             body.text = pages[page];
+        }
+
+        // 대사창(또는 단순한 판)에서 받은 글자 크기와 줄바꿈을 적어 둔다. 맞춤 장 뒤의 장에서 되돌린다.
+        void RememberBodyStyle()
+        {
+            if (body == null) return;
+            baseFontSize = body.fontSize;
+            baseAutoSizing = body.enableAutoSizing;
+            baseFontSizeMin = body.fontSizeMin;
+            baseFontSizeMax = body.fontSizeMax;
+            baseWrapping = body.textWrappingMode;
         }
 
         void Close()
