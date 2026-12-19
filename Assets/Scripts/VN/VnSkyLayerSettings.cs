@@ -22,9 +22,18 @@ namespace BeforeJam.VN
         /// <summary>하늘 겹을 앞 그림보다 크게 까는 배율(1.04 = 4%). 가장자리가 일렁여도 앞 그림 뒤로 빈틈이 보이지 않게 한다.</summary>
         public static readonly float Overscan = 1.04f;
 
+        /// <summary>배경 그림 한 장 전체(WholeRippleBackgrounds)가 일렁일 때 물결이 그림을 미는 길이. 하늘 겹(Amplitude 0.004)의 두 배. 하늘 겹은 그대로다.</summary>
+        public static readonly float WholeAmplitude = 0.008f;
+
+        /// <summary>배경 그림 한 장 전체가 일렁일 때의 빠르기(라디안/초). 하늘 겹(Speed 1.3)의 1.2배로 조금만 빠르게 해 어지럽지 않게 한다.</summary>
+        public static readonly float WholeSpeed = 1.56f;
+
+        /// <summary>배경 그림 한 장 전체가 일렁일 때 가운데를 키워 그리는 배율(1.08 = 8%). 물결 폭이 두 배가 된 만큼보다 넉넉히 키워 가장자리가 비지 않게 한다.</summary>
+        public static readonly float WholeOverscan = 1.08f;
+
         /// <summary>
-        /// 배경 그림 한 장 전체를 하늘 겹과 같은 셰이더와 같은 값으로 일렁이게 할 배경 이름(대본의 &lt;&lt;background 이름&gt;&gt;, &lt;&lt;move 이름&gt;&gt;).
-        /// 그림은 Overscan 만큼 가운데를 키워 그려 가장자리가 일렁여도 비지 않는다. 여기 없는 배경은 그대로다.
+        /// 배경 그림 한 장 전체를 하늘 겹과 같은 셰이더로, 더 세게(WholeAmplitude, WholeSpeed) 일렁이게 할 배경 이름(대본의 &lt;&lt;background 이름&gt;&gt;, &lt;&lt;move 이름&gt;&gt;).
+        /// 그림은 WholeOverscan 만큼 가운데를 키워 그려 가장자리가 일렁여도 비지 않는다. 여기 없는 배경은 그대로다.
         /// floor1: 1층, 선반이 소용돌이처럼 뒤틀린 가게 안(Bg_Floor1.png).
         /// </summary>
         public static readonly string[] WholeRippleBackgrounds = { "floor1" };
