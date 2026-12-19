@@ -43,7 +43,7 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || field == null || settings == null || !field.IsReady) return;
-            if (InputBlocked || HelpBlocked || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
+            if (InputBlocked || HelpBlocked || MinigameHelp.BlocksMouse || !mouse.leftButton.isPressed || !TryHit(mouse.position.ReadValue(), out Vector3 local))
             {
                 dragging = false;
                 return;

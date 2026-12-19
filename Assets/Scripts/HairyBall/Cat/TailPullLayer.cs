@@ -94,7 +94,8 @@ namespace BeforeJam.HairyBall
             if (!Find()) return;
             Refresh();
             Mouse mouse = Mouse.current;
-            if (mouse != null && state.Enabled)
+            // 조작 안내가 떠 있는 동안(MinigameHelp.BlocksMouse)은 꼬리를 잡지도 끌지도 않는다.
+            if (mouse != null && state.Enabled && !MinigameHelp.BlocksMouse)
             {
                 Vector2 pointer = mouse.position.ReadValue();
                 if (mouse.leftButton.wasPressedThisFrame) Begin(pointer);

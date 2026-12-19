@@ -127,8 +127,13 @@ namespace BeforeJam.HairyBall
             wasBreathing = breathing;
         }
 
+        /// <summary>지금 '마우스가 꼬리 위에 있음'으로 보는지. 조작 안내가 떠 있는 동안(MinigameHelp.BlocksMouse)은 늘 false다.</summary>
+        public bool IsHovered => Hovering();
+
         bool Hovering()
         {
+            // 조작 안내가 떠 있는 동안은 마우스를 올려도 밝아지지 않는다(확인용 값보다 먼저 본다).
+            if (MinigameHelp.BlocksMouse) return false;
             if (hoverForCheck.HasValue) return hoverForCheck.Value;
             Mouse mouse = Mouse.current;
             return mouse != null && pull != null && pull.IsPointerOnTail(mouse.position.ReadValue());
