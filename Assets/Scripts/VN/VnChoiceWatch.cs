@@ -56,6 +56,7 @@ namespace BeforeJam.VN
         public override YarnTask OnNodeEnter(string nodeName, System.Threading.CancellationToken token = default)
         {
             OnNodeStart(nodeName);
+            if (stage != null) stage.OnNodeStart(nodeName);
             return YarnTask.CompletedTask;
         }
 

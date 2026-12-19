@@ -187,7 +187,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "shake", (Action)(() => { if (!VnChoiceSave.Replaying) Shake(); }));
             YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : PortalWarp(name)));
             // 이어하기의 그 자리: 지금 노드를 따라가고, 일시정지의 '메인화면'으로 나가는 순간 적는다.
-            if (runner != null) runner.onNodeStart.AddListener(OnNodeStart);
+            // 지금 노드는 VnChoiceWatch.OnNodeEnter 가 알려 준다(DialogueRunner.onNodeStart 가 이 판에 없다).
             PauseMenu.LeavingToMenu += SaveSpot;
             if (portrait != null)
             {
@@ -234,7 +234,8 @@ namespace BeforeJam.VN
         /// <summary>지금 대화가 도는 노드. 대화를 시작하지 않았으면 빈 글.</summary>
         public string CurrentNode => currentNode;
 
-        void OnNodeStart(string node)
+        /// <summary>노드에 들어갈 때 VnChoiceWatch.OnNodeEnter 가 부른다.</summary>
+        internal void OnNodeStart(string node)
         {
             currentNode = node ?? "";
         }
@@ -255,7 +256,6 @@ namespace BeforeJam.VN
         void OnDestroy()
         {
             PauseMenu.LeavingToMenu -= SaveSpot;
-            if (runner != null) runner.onNodeStart.RemoveListener(OnNodeStart);
             portraitTween?.Kill();
             Canvas.willRenderCanvases -= OnWillRenderCanvases;
             // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.
