@@ -2,7 +2,8 @@
 // StallWalk 와 다른 점: 넘김은 DialogueRunner.RequestNextLine 이 아니라 Input System 에 실제 마우스 누름(왼쪽 단추)을 넣어 보내고,
 // 선택지도 메서드를 부르지 않고 그 단추가 화면에 있는 자리를 마우스로 누른다. 시간을 당기지 않고(실제 시간), 전환을 건너뛰지 않는다.
 // 사람처럼 줄마다 한 번 누르고, 아무것도 오지 않으면 0.5초마다 다시 누른다(차원문 전환 중의 누름도 그대로 간다).
-// 마우스 누름이 줄을 넘기지 못하면 그 길부터 Space 키로 누른다(기록에 적는다).
+// 대사 줄 넘김은 시험마다 하나로만 걷는다: NoUntieAndUntieWithSpace 는 Space 키, NoUntieAndUntieWithMouse 는 떠 있는 대사 창 가운데의 마우스 왼쪽 클릭.
+// 못 넘기면 다른 입력으로 바꾸지 않고 기록한다. NoUntieWithSwapException 은 차원문 전환이 배경을 바꾼 바로 뒤 예외를 한 번 일부러 내고 엔딩까지 가는지 본다.
 // 미니게임은 손으로 풀 수 없어 StallWalk 처럼 PuzzleFlow.Finish(true) 로 넘긴다.
 // 넘긴 뒤 3초 넘게 아무것도 오지 않고 대사 창이 숨어 있으면 실패로 하고, 그때의 상태(돌고 있는 명령, 배경 이름, 전환 상태, 콘솔 예외)를 기록 파일에 적는다.
 // '풀어 주지 않는다' 길의 엔딩 화면은 안풀어줌_엔딩.png 로 찍는다.
@@ -224,8 +225,22 @@ public class NoUntieRealPlay
         yield return null;
     }
 
-    // 대사 창 자리(화면 아래 가운데)를 누른다.
-    static Vector2 LineSpot => new Vector2(Screen.width * 0.5f, Screen.height * 0.15f);
+    // 대사 창 자리를 누른다. 떠 있는 대사 창(LinePresenter)의 사각형 가운데를 화면 좌표로 바꿔 누르고, 창이 없으면 화면 아래 가운데를 누른다.
+    // 예전에는 늘 화면 아래 가운데(높이 15%)를 눌러, 창이 그 자리에 없으면 클릭이 창에 닿지 않았다.
+    static Vector2 LineSpot
+    {
+        get
+        {
+            foreach (LinePresenter p in UnityEngine.Object.FindObjectsByType<LinePresenter>(FindObjectsSortMode.None))
+            {
+                if (p == null || !p.isActiveAndEnabled) continue;
+                CanvasGroup g = p.GetComponent<CanvasGroup>();
+                if (g != null && g.alpha < 0.05f) continue;
+                if (p.transform is RectTransform r) return ScreenPos(r);
+            }
+            return new Vector2(Screen.width * 0.5f, Screen.height * 0.15f);
+        }
+    }
 
     static IEnumerator FreshScene()
     {
@@ -359,11 +374,9 @@ public class NoUntieRealPlay
                     if (WindowVisible(t) && now == shown && now.Length > 0)
                     {
                         sameLinePresses++;
-                        if (!useSpace && sameLinePresses >= 6)
-                        {
-                            useSpace = true;
-                            Append("   마우스 누름이 줄을 넘기지 못해 이제 Space 키로 누른다");
-                        }
+                        // 넘김 입력은 길마다 하나(Space 또는 마우스 왼쪽)로만 걷는다. 다른 입력으로 바꾸지 않고, 못 넘기면 기록한다.
+                        if (sameLinePresses == 6)
+                            Append("   " + (useSpace ? "Space" : "마우스 왼쪽 클릭") + " 누름 6번이 같은 줄을 넘기지 못함 (누른 자리 " + LineSpot + ", " + State() + ")");
                     }
                     yield return Press(LineSpot);
                 }
@@ -386,16 +399,16 @@ public class NoUntieRealPlay
         Append("=== 길 " + name + " 400 걸음 안에 끝나지 않음");
     }
 
-    [UnityTest]
-    [Timeout(900000)]
-    public IEnumerator NoUntieAndUntieWithRealInput()
+    // 플레이에 들어가 시험 동안의 입력 설정을 건다. title 은 기록 파일 첫 줄에 적는다.
+    static IEnumerator Enter(string title)
     {
         stalls.Clear();
         unfinished.Clear();
         exceptions.Clear();
         useSpace = false;
-        try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
-        Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " NoUntieRealPlay (실제 시간, 실제 마우스 누름, 전환 건너뛰지 않음)");
+        VnPortalWarp.ThrowAfterNextSwapForTests = false;
+        Append("");
+        Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " NoUntieRealPlay " + title + " (실제 시간, 실제 입력, 전환 건너뛰지 않음)");
         PlayerPrefs.DeleteKey(VnContinue.Key);
         PlayerPrefs.Save();
         EditorSceneManager.OpenScene(ScenePath);
@@ -405,25 +418,30 @@ public class NoUntieRealPlay
         Application.logMessageReceived += OnLog;
 
         savedSettings = InputSystem.settings;
-        InputSettings settings = ScriptableObject.Instantiate(savedSettings);
-        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-        InputSystem.settings = settings;
+        if (savedSettings != null)
+        {
+            InputSettings settings = ScriptableObject.Instantiate(savedSettings);
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings = settings;
+        }
         mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
         keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
         Append("화면 " + Screen.width + "x" + Screen.height + ", 마우스 " + mouse.name + ", 키보드 " + keyboard.name);
+    }
 
-        try
-        {
-            yield return Walk("리본 안 풀어 줌", "풀어 주지", true);
-            yield return Walk("리본 풀어 줌", "풀어 준다", false);
-        }
-        finally
-        {
-            InputSystem.settings = savedSettings;
-            Application.logMessageReceived -= OnLog;
-        }
+    // 입력 설정을 되돌리고(되돌릴 값이 null 이면 건너뛴다) 플레이에서 나와 판정한다.
+    static void Restore()
+    {
+        VnPortalWarp.ThrowAfterNextSwapForTests = false;
+        try { if (savedSettings != null) InputSystem.settings = savedSettings; }
+        catch (Exception e) { Append("입력 설정 되돌리기에서 예외(건너뜀): " + e.GetType().Name + " " + e.Message); }
+        savedSettings = null;
+        Application.logMessageReceived -= OnLog;
+    }
 
+    static IEnumerator Leave()
+    {
         Append("");
         Append("멈춤 " + stalls.Count + "곳, 끝까지 못 간 길 " + unfinished.Count + "개");
         foreach (string s in stalls) Append("  " + s);
@@ -431,5 +449,59 @@ public class NoUntieRealPlay
         yield return new ExitPlayMode();
         Assert.IsEmpty(stalls, string.Join("\n", stalls));
         Assert.IsEmpty(unfinished, string.Join("\n", unfinished));
+    }
+
+    // 대사 줄을 Space 키로만 넘기며 두 길을 걷는다.
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator NoUntieAndUntieWithSpace()
+    {
+        try { if (File.Exists(Report)) File.Delete(Report); } catch (Exception) { }
+        yield return Enter("Space 로 넘김");
+        try
+        {
+            useSpace = true;
+            yield return Walk("리본 안 풀어 줌 (Space)", "풀어 주지", true);
+            useSpace = true;
+            yield return Walk("리본 풀어 줌 (Space)", "풀어 준다", false);
+        }
+        finally { Restore(); }
+        yield return Leave();
+    }
+
+    // 대사 줄을 마우스 왼쪽 클릭(떠 있는 대사 창 가운데)으로만 넘기며 두 길을 걷는다.
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator NoUntieAndUntieWithMouse()
+    {
+        yield return Enter("마우스 왼쪽 클릭으로 넘김");
+        try
+        {
+            useSpace = false;
+            yield return Walk("리본 안 풀어 줌 (마우스)", "풀어 주지", false);
+            useSpace = false;
+            yield return Walk("리본 풀어 줌 (마우스)", "풀어 준다", false);
+        }
+        finally { Restore(); }
+        yield return Leave();
+    }
+
+    // 차원문 전환이 배경을 바꾼 바로 뒤에 예외가 한 번 나도 '풀어 주지 않는다' 길이 엔딩까지 가는지 본다(Space 로 넘김).
+    [UnityTest]
+    [Timeout(900000)]
+    public IEnumerator NoUntieWithSwapException()
+    {
+        yield return Enter("전환의 배경 바꾸기에서 예외 한 번");
+        try
+        {
+            useSpace = true;
+            VnPortalWarp.ThrowAfterNextSwapForTests = true;
+            yield return Walk("리본 안 풀어 줌 (배경 바꾸기 예외)", "풀어 주지", false);
+            bool thrown = !VnPortalWarp.ThrowAfterNextSwapForTests;
+            Append("   일부러 던진 예외가 났음=" + thrown + ", 그 예외가 콘솔에 남음=" + exceptions.Exists(e => e.Contains("시험이 일부러 던진 예외")));
+            if (!thrown) unfinished.Add("배경 바꾸기 예외: 길에서 차원문 전환이 배경을 바꾸지 않아 예외가 나지 않았다");
+        }
+        finally { Restore(); }
+        yield return Leave();
     }
 }
