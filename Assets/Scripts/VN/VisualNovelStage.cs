@@ -122,23 +122,56 @@ namespace BeforeJam.VN
         /// <summary>지금 보이는 인물의 '인물 표정'. 아무도 없으면 빈 글.</summary>
         public string CurrentPortrait => currentWho == null ? "" : currentWho + " " + currentState;
 
+        /// <summary>대본이 마지막으로 튼 배경음의 이름. '-'이면 멈춤, 비었으면 아직 대본이 틀지 않았다(기본 배경음).</summary>
+        public string CurrentBgm { get; private set; } = "";
+
+        /// <summary>선택지 저장점에 지금의 배경, 초상(올라온 차례대로), 배경음을 적는다.</summary>
+        public void CaptureChoiceState(VnChoicePoint point)
+        {
+            if (point == null) return;
+            point.background = CurrentBackground;
+            point.portraitWho = new List<string>(shownWho);
+            point.portraitState = new List<string>(shownState);
+            point.bgm = CurrentBgm;
+        }
+
+        /// <summary>이어하기가 선택지 저장점에 닿았을 때 그때의 배경, 초상, 배경음을 놓는다.</summary>
+        public void ApplyChoiceState(VnChoicePoint point)
+        {
+            if (point == null) return;
+            if (!string.IsNullOrEmpty(point.background)) ShowBackground(point.background);
+            shownWho.Clear();
+            shownState.Clear();
+            shownSprite.Clear();
+            ApplyPortrait(false);
+            for (int i = 0; i < point.portraitWho.Count && i < point.portraitState.Count; i++)
+                ShowPortrait(point.portraitWho[i], point.portraitState[i]);
+            CurrentBgm = point.bgm ?? "";
+            if (CurrentBgm == "-") SoundManager.StopBgm();
+            else if (CurrentBgm != "") PlayBgm(CurrentBgm);
+        }
+
         void Awake()
         {
             // 람다로 감싸 넘긴다. 메서드를 그대로 넘기면 Yarn 소스 생성기가 이 명령을 대상 GameObject 이름부터 받는 명령으로 만들어,
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
             // Yarn의 명령 표는 DialogueRunner마다가 아니라 전역 하나라서, YarnCommands로 걸어 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
-            YarnCommands.Bind(this, "background", (Action<string>)(name => ShowBackground(name)));
-            YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => ShowPortrait(who, state)));
-            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => Move(place)));
+            // 이어하기가 선택지 저장점까지 빨리 넘기는 동안(VnChoiceSave.Replaying)에는 명령이 아무것도 하지 않는다. 다 넘긴 뒤 그때의 배경, 초상, 배경음을 놓는다.
+            YarnCommands.Bind(this, "background", (Action<string>)(name => { if (!VnChoiceSave.Replaying) ShowBackground(name); }));
+            YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => { if (!VnChoiceSave.Replaying) ShowPortrait(who, state); }));
+            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => VnChoiceSave.Replaying ? YarnTask.CompletedTask : Move(place)));
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
-            YarnCommands.Bind(this, "sfx", (Action<string>)(name => PlaySound(name)));
-            YarnCommands.Bind(this, "hold", (Action<float>)(seconds => Hold(seconds)));
-            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => AutoAdvance(seconds)));
-            YarnCommands.Bind(this, "stopbgm", (Action)(() => SoundManager.StopBgm()));
-            YarnCommands.Bind(this, "bgm", (Action<string>)(name => PlayBgm(name)));
-            YarnCommands.Bind(this, "shake", (Action)(() => Shake()));
-            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => PortalWarp(name)));
+            YarnCommands.Bind(this, "sfx", (Action<string>)(name => { if (!VnChoiceSave.Replaying) PlaySound(name); }));
+            YarnCommands.Bind(this, "hold", (Action<float>)(seconds => { if (!VnChoiceSave.Replaying) Hold(seconds); }));
+            YarnCommands.Bind(this, "autoadvance", (Action<float>)(seconds => { if (!VnChoiceSave.Replaying) AutoAdvance(seconds); }));
+            YarnCommands.Bind(this, "stopbgm", (Action)(() => { CurrentBgm = "-"; if (!VnChoiceSave.Replaying) SoundManager.StopBgm(); }));
+            YarnCommands.Bind(this, "bgm", (Action<string>)(name => { CurrentBgm = name ?? ""; if (!VnChoiceSave.Replaying) PlayBgm(name); }));
+            YarnCommands.Bind(this, "shake", (Action)(() => { if (!VnChoiceSave.Replaying) Shake(); }));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : PortalWarp(name)));
+            // 이어하기의 그 자리: 지금 노드를 따라가고, 일시정지의 '메인화면'으로 나가는 순간 적는다.
+            if (runner != null) runner.onNodeStart.AddListener(OnNodeStart);
+            PauseMenu.LeavingToMenu += SaveSpot;
             if (portrait != null)
             {
                 portraitRect = portrait.rectTransform;
@@ -164,6 +197,9 @@ namespace BeforeJam.VN
             // 줄마다 화자 이름을 받아 그 화자의 초상만 띄운다(OnSpeaker). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
 
+            // 선택지 창이 뜰 때마다 그 자리를 이어하기 저장점으로 남긴다(대사 표시기 목록의 맨 앞에 선다).
+            gameObject.AddComponent<VnChoiceWatch>().Init(this, runner);
+
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
             if (runner != null && runner.autoStart)
@@ -173,8 +209,34 @@ namespace BeforeJam.VN
             }
         }
 
+        // 이어하기의 그 자리에 쓰는 지금 노드와 <<bgm>>으로 튼 곡.
+        string currentNode = "";
+
+        /// <summary>지금 대화가 도는 노드. 대화를 시작하지 않았으면 빈 글.</summary>
+        public string CurrentNode => currentNode;
+
+        void OnNodeStart(string node)
+        {
+            currentNode = node ?? "";
+        }
+
+        /// <summary>
+        /// 지금 보이는 대사 줄을 이어하기 저장점(VnChoiceSave, 선택지 저장점과 같은 그릇)으로 적는다. 일시정지의 '메인화면'이 나가기 바로 앞에 부른다.
+        /// 이어하기는 그 노드를 빨리 넘겨 그 줄이 보이는 화면에서 멈춘다(VnChoiceWatch). 미니게임 도중이면 미니게임을 여는 명령 바로 앞 줄이 적힌다.
+        /// 대화가 돌지 않거나(메인화면) 엔딩 화면이나 게임 오버 화면(같은 endScreen)이면 적지 않는다. 그때는 진행값의 이어하기가 그대로 쓰인다.
+        /// </summary>
+        public void SaveSpot()
+        {
+            if (runner == null || !runner.IsDialogueRunning || string.IsNullOrEmpty(currentNode)) return;
+            if (endScreen != null && endScreen.activeInHierarchy) return;
+            VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
+            if (watch != null) watch.SaveLine();
+        }
+
         void OnDestroy()
         {
+            PauseMenu.LeavingToMenu -= SaveSpot;
+            if (runner != null) runner.onNodeStart.RemoveListener(OnNodeStart);
             portraitTween?.Kill();
             Canvas.willRenderCanvases -= OnWillRenderCanvases;
             // DialogueRunner가 먼저 파괴됐어도 푼다. 전에는 runner가 죽었으면 풀지 않아, 처리기가 전역 표에 남았다.

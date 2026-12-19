@@ -3,8 +3,8 @@ using UnityEngine;
 namespace BeforeJam.VN
 {
     /// <summary>
-    /// 이어하기. 저장은 '어디까지 왔는가' 한 가지(PlayerPrefs의 정수 하나)다.
-    /// 불러오는 자리는 둘이다: 미니게임에 닿았지만 아직 못 깼으면 미니게임 진입 직전, 깼으면 갈래 직전.
+    /// 이어하기의 진행값. '어디까지 왔는가'(PlayerPrefs의 정수 하나): 미니게임에 닿았지만 아직 못 깼으면 미니게임 진입 직전, 깼으면 갈래 직전에서 불러온다.
+    /// 일시정지의 '메인화면'으로 나간 그 줄과 선택지는 이어하기 저장점(VnChoiceSave) 하나에 적힌다. 그것이 있으면 이어하기는 그리로 가고, 없으면 진행값으로 간다.
     /// 어디서 불러올지 정하는 셈(NodeFor)은 순수 함수다.
     /// </summary>
     public static class VnContinue
@@ -49,23 +49,33 @@ namespace BeforeJam.VN
             return NodeFor(progress) != null;
         }
 
+        /// <summary>이어할 것이 있는가: 이어하기 저장점(나간 그 줄이나 선택지)이 있거나, 진행값이 이어하기를 허락한다.</summary>
+        public static bool HasAny()
+        {
+            return VnChoiceSave.HasSave || CanContinue(Load());
+        }
+
         public static int Load()
         {
             return PlayerPrefs.GetInt(Key, None);
         }
 
-        /// <summary>더 멀리 온 때만 적는다.</summary>
+        /// <summary>
+        /// 이번 판의 지금 진행을 적는다. 늘 덮어쓴다: 앞 판이 더 멀리 갔어도 이번 판의 값이 남는다.
+        /// 저장에 남는 것은 언제나 가장 최근 판의 가장 최근 자리 하나다.
+        /// </summary>
         public static void Save(int progress)
         {
-            if (progress <= Load()) return;
+            // 진행 저장점을 지금 지났다. 그 앞에 남은 이어하기 저장점(선택지나 메인화면으로 나간 줄)보다 나중이므로 이쪽이 이어하기 자리다.
+            VnChoiceSave.Clear();
             PlayerPrefs.SetInt(Key, progress);
             PlayerPrefs.Save();
         }
 
+        /// <summary>판 저장을 모두 지운다('처음부터'). 지우는 키는 VnSaveKeys.Run 한 곳에 있다.</summary>
         public static void Clear()
         {
-            PlayerPrefs.DeleteKey(Key);
-            PlayerPrefs.Save();
+            VnSaveKeys.ClearRun();
         }
     }
 }
