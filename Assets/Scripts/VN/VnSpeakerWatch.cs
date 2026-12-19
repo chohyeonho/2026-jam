@@ -8,7 +8,7 @@ using Yarn.Unity;
 namespace BeforeJam.VN
 {
     /// <summary>
-    /// 대사 줄이 뜰 때마다 그 줄의 화자 이름을 VisualNovelStage에 알린다(고양이가 말하면 이정과 점장의 초상을 내리게).
+    /// 대사 줄이 뜰 때마다 그 줄의 화자 이름을 VisualNovelStage에 알린다(화면에는 그 화자의 초상만 서게).
     /// 또 선택지 화면이 마지막 줄을 다시 보여 줄 때 보통 대사 줄과 같게 보이게 한다:
     /// Yarn의 OptionsPresenter는 이름표 칸이 이어져 있지 않으면 화자 이름을 떼고 글만 띄우므로,
     /// 대사 창(LinePresenter)의 이름표를 베껴 선택지 화면에 같은 자리로 놓아 잇고, 마지막 줄 글씨의 꼴을 대사 창 글씨의 꼴로 맞춘다.
