@@ -213,7 +213,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 
 ## 클리어 뒤 꼬리 당기기
 
-달성도가 100%에 닿으면(`HairyBallGoal.IsCleared`) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기가 된다(`Assets/Scripts/HairyBall/Cat/TailPullLayer.cs`, 셈은 `TailPullLogic.cs`). 공은 스스로 돌지 않는다. 꼬리는 얼굴 반대편에 있으니 플레이어가 오른쪽 끌기로 공을 돌려 꼬리를 찾는다. 오른쪽 끌기와 휠은 클리어 뒤에도 그대로다.
+달성도가 100%에 닿으면(`HairyBallGoal.IsCleared`) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기가 된다(`Assets/Scripts/HairyBall/Cat/TailPullLayer.cs`, 셈은 `TailPullLogic.cs`). 공은 스스로 돌지 않는다. 꼬리는 얼굴 반대편에 있으니 플레이어가 오른쪽 끌기로 공을 돌려 꼬리를 찾는다. 오른쪽 끌기는 클리어 뒤에도 그대로다.
 
 - 잡기: 화면에 보이는 꼬리의 가운데 선(뿌리에서 끝)에서 꼬리 굵기의 `tailPullGrabScale`(1.5)배 안을 왼쪽 단추로 누르면 잡힌다. 꼬리 뿌리가 공 뒤쪽이면 공의 화면 원 안은 가려진 곳이라 잡히지 않는다. 꼬리가 카메라를 똑바로 보거나 등져 화면에서 길이가 2픽셀보다 짧을 때도 잡히지 않는다.
 - 당기기: 잡은 채 끌면 꼬리 끝이 포인터를 따라오고, 뿌리는 공에 붙은 채 꼬리가 그 끝까지 늘어나 이어진다. 당긴 양은 꼬리 가운데(잡은 때 쉬던 꼬리의 뿌리와 끝 사이 가운데)에서 꼬리 끝(포인터 자리)까지의 거리다. 방향은 보지 않고 어디를 잡았든 같다. 그 거리가 화면 높이의 `tailPullDistance`(0.45)에 닿으면 당긴 양이 1이다. 화면 가장자리에 닿은 것은 따로 치지 않는다.
@@ -221,7 +221,7 @@ VN의 `<<puzzle N>>`이 퍼즐 씬을 연다. 정리가 끝나도(달성도 100%
 - 놓기: 충분히 당기기 전에 놓으면 같은 탄성으로 약하게 제자리에 돌아가고 클리어되지 않는다. 되돌아가는 중에 다시 잡을 수 있다.
 - 꼬리가 아닌 곳을 왼쪽으로 끌면 예전처럼 털이 빗긴다. 클리어는 되돌아가지 않는다. 빗질 입력은 꼬리를 잡고 있는 동안만 막는다(`HairyBallBrush.InputBlocked`).
 - 알림 효과: 100% 뒤 충분히 당길 때까지 꼬리의 가운데와 끝 사이에서 픽셀 효과 `collect-burst`(`Assets/ScriptableObjects/Effects/TopDown/`)가 작게(`tailPullHintSize` 1.1), 느리게(`tailPullHintSpeed` 0.7), 0.5초씩 쉬며(`tailPullHintPause`) 되풀이된다. 꼬리와 함께 움직인다. 충분히 당긴 순간에는 같은 효과가 꼬리 뿌리에서 크게(`tailPullBurstSize` 2.6) 한 번 터진다. 둘 다 월드에 놓인 스프라이트라 픽셀 처리 앞에 그려진다. `tailPullEffect`를 끄면 둘 다 나오지 않는다.
-- 조작 안내 글: 클리어 뒤 맨 아래 줄(`ControlsLabel`)이 '왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기 / 휠: 가깝게'로 바뀐다.
+- 조작 안내 글: 클리어 뒤 맨 아래 줄(`ControlsLabel`)이 '왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기'로 바뀐다.
 - 붙이기: 씬에 두지 않는다. `BallCatBootstrap`이 꼬리(`BallCatParts`)를 붙이는 공에 함께 붙인다. 1층과 2층이 같은 코드를 쓴다.
 - 입력 대신 부르기: `TailPullLayer.Begin(화면 자리)`, `Drag(화면 자리)`, `End()`. 값은 `IsActive`, `IsGrabbing`, `Pulled`, `IsOut`으로 읽는다. 셈의 확인은 `Assets/Editor/Tests/TailPullLogicTests.cs`(EditMode)다.
 - 값은 `HairyBallSettings` 맨 끝 '꼬리 당기기' 덩어리에 있다.
@@ -367,8 +367,8 @@ Tripo 모델과 `HairyCatSandbox.unity`, `Assets/Scripts/HairyCat/`는 생김새
 - 무엇이 커지나: 고양이뿐이다. 공, 털, 얼굴, 귀, 꼬리, 꼬리 효과, 바닥 그림자, 느낌표. 고양이는 그대로이고 카메라가 다가가는 느낌이다.
 - 무엇이 그대로인가: 배경 방(크기와 자리. 일그러짐과 색은 전처럼 진행률을 따른다), 화면 글, 시간 막대, 빗 그림(마우스 포인터).
 - 곡선(`CatGrowLogic.Scale`, 순수 함수): 배율 = 1 + (`catGrowFullScale` - 1) x 보이는 진행률^`catGrowSteepness`. 값은 1.58과 6이다. 0%에서 1.000배, 50%에서 1.009배, 90%에서 1.308배, 100%에서 1.580배(공이 화면 높이를 거의 채운다). 진행률은 화면에 보이는 값(`HairyBallGoal.Achievement`)이다. 진행률이 내려가면 같은 곡선으로 작아지고, 정리가 끝난 뒤(꼬리 당기기 동안)에는 100%의 크기에 머문다.
-- 길(`OrbitCamera`): 고양이 오브젝트는 키우지 않고, 카메라가 휠로 정한 거리를 배율로 나눈 거리에 선다(`CatGrowLogic.Distance`, `OrbitCamera.GrowScale`). 휠 줌은 그 위에 전처럼 곱해진다. 털 획, 얼굴, 귀, 꼬리가 다가간 만큼 크게 보이고 픽셀 칸의 화면 크기는 그대로다. 배경 판(`BallBackdrop`)은 카메라 앞에 화면을 덮게 놓이므로 다가가도 확대되지 않는다.
-- 빗 그림(`CombCursor.ScaleFor`): 빗 너비는 공의 화면 지름의 40%로 정하는데, 그 지름을 배율로 나눠 커지기 전의 지름으로 셈한다. 그래서 진행률이 올라도 빗 그림은 화면에서 같은 크기다(휠 줌에는 전처럼 따라간다).
+- 길(`OrbitCamera`): 고양이 오브젝트는 키우지 않고, 카메라가 정해 둔 거리(`OrbitCamera.distance`, 4.55)를 배율로 나눈 거리에 선다(`CatGrowLogic.Distance`, `OrbitCamera.GrowScale`). 마우스 휠은 읽지 않는다(휠로 가까이 가기는 없다. 확인은 `Assets/Editor/Tests/NoWheelZoom.cs`). 털 획, 얼굴, 귀, 꼬리가 다가간 만큼 크게 보이고 픽셀 칸의 화면 크기는 그대로다. 배경 판(`BallBackdrop`)은 카메라 앞에 화면을 덮게 놓이므로 다가가도 확대되지 않는다.
+- 빗 그림(`CombCursor.ScaleFor`): 빗 너비는 공의 화면 지름의 40%로 정하는데, 그 지름을 배율로 나눠 커지기 전의 지름으로 셈한다. 그래서 진행률이 올라도 빗 그림은 화면에서 같은 크기다.
 - 빗이 미는 범위(`HairyBallBrush.Stroke`): 붓 반지름 `brushRadius`와 번짐은 공 겉의 각도(라디안)라 화면 크기와 무관하다. 고양이가 화면에서 커지면 밀리는 자리도 화면에서 그만큼 크게 보일 뿐 몸의 같은 넓이를 민다. 바꾼 것이 없다.
 - 스파크 간격(`CombSpark`): 빗이 화면에서 간 칸 수를 배율로 나눠 세어, 몸 기준으로 같은 간격마다 하나가 난다.
 - 느낌표(`SpikeExclaim`): 한 칸의 화면 크기에 배율을 곱해(정수로 반올림) 함께 커진다.

@@ -347,10 +347,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BeforeJam.HairyBall.OrbitCamera
   target: {fileID: 801641238}
   distance: 4.55
-  minDistance: 2
-  maxDistance: 8
   rotateSpeed: 0.25
-  zoomSpeed: 0.004
   yaw: 0
   pitch: 8
 --- !u!114 &1032378063
@@ -944,7 +941,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC67C\uCABD \uB04C\uAE30: \uBE57\uAE30 / \uC624\uB978\uCABD \uB04C\uAE30: \uB3CC\uAE30 / \uD720: \uAC00\uAE5D\uAC8C"
+  m_text: "\uC67C\uCABD \uB04C\uAE30: \uBE57\uAE30 / \uC624\uB978\uCABD \uB04C\uAE30: \uB3CC\uAE30"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: d4b42979b829a3b438d531b1c9043843, type: 2}
   m_sharedMaterial: {fileID: 2966397630360398498, guid: d4b42979b829a3b438d531b1c9043843, type: 2}

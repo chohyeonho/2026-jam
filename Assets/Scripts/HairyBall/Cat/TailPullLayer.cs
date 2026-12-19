@@ -1,6 +1,6 @@
 // 꼬리 당기기. 정리가 끝난 뒤(HairyBallGoal.IsCleared) 왼쪽 끌기는 빗기가 아니라 꼬리 당기기다:
 // 화면에 보이는 꼬리 둘레를 왼쪽 단추로 잡고 끌면 꼬리 끝이 포인터를 따라오고(뿌리는 공에 붙은 채 BallCatParts.TailPullTipLocal까지 휘어 이어진다), 꼬리 가운데에서 문턱만큼 떨어진 곳까지 끌면(방향은 보지 않는다) 뽑혀 미니게임이 끝난다(HairyBallGoal.FinishAfterPull).
-// 꼬리는 뽑혀 나가지 않는다: 충분히 당긴 그 순간 꼬리 끝이 그 자리에 멈추고(그 뒤로 마우스를 움직여도 그대로다), 단추를 놓는 순간 놓은 고무줄처럼 퉁 하고 제자리로 돌아가며 그때 클리어가 이어진다(터짐, 차원문이 열리는 방아쇠 PulledOut, 끝내기). 아래에서 '뽑힘', IsOut, PulledOut 은 이 '충분히 당김'을 뜻한다. 덜 당기고 놓으면 같은 탄성으로 약하게 되돌아가고 클리어되지 않는다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기와 휠은 그대로다).
+// 꼬리는 뽑혀 나가지 않는다: 충분히 당긴 그 순간 꼬리 끝이 그 자리에 멈추고(그 뒤로 마우스를 움직여도 그대로다), 단추를 놓는 순간 놓은 고무줄처럼 퉁 하고 제자리로 돌아가며 그때 클리어가 이어진다(터짐, 차원문이 열리는 방아쇠 PulledOut, 끝내기). 아래에서 '뽑힘', IsOut, PulledOut 은 이 '충분히 당김'을 뜻한다. 덜 당기고 놓으면 같은 탄성으로 약하게 되돌아가고 클리어되지 않는다. 꼬리가 공 뒤에 가려 있으면 잡히지 않으니, 오른쪽 끌기로 공을 돌려 꼬리를 찾는다(돌리기는 그대로다).
 // 정리가 끝난 뒤에는 빗질 입력을 막는다(HairyBallBrush.InputBlocked, TailPullLogic.BlocksComb). 꼬리가 아닌 곳을 왼쪽으로 끌면 아무 일도 없다.
 // 꼬리를 잡을 수 있음은 꼬리에서 되풀이해 나오는 픽셀 효과로 알리고, 다 뽑는 순간 한 번 크게 터뜨린다. 셈은 TailPullLogic(순수 함수)이 한다.
 // BallCatBootstrap이 꼬리(BallCatParts)를 붙이는 공에 함께 붙인다. 씬 파일은 고치지 않는다.
@@ -19,7 +19,7 @@ namespace BeforeJam.HairyBall
         public const string BurstName = "Tail Pull Burst";
         /// <summary>조작 안내 줄의 이름(씬의 글 상자)과, 정리가 끝난 뒤 그 줄에 넣는 글.</summary>
         public const string ControlsLabelName = "ControlsLabel";
-        public const string ControlsText = "왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기 / 휠: 가깝게";
+        public const string ControlsText = "왼쪽 끌기: 꼬리 당기기 / 오른쪽 끌기: 돌기";
         /// <summary>다 뽑은 뒤 퍼즐을 닫기까지 두는 시간(초). 터지는 효과가 보일 틈이다.</summary>
         public const float FinishDelaySeconds = 1f;
 
