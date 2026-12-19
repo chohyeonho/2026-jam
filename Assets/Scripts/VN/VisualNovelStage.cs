@@ -1181,11 +1181,18 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
+            // 누끼 뜬 차원문 그림(뒤가 투명)은 흐린 채움 대신 뒤 바탕과 옆 덮개를 단색 어두운 보라로 둔다. 다른 배경은 그대로.
+            bool solid = fitHeight && UsesSolidBackdrop(sprite.name);
+            Color under = solid ? PortalSolidBackdropColor : BackdropColor;
+            if (backdrop != null) backdrop.color = under;
+            if (leftCover != null) leftCover.color = under;
+            if (rightCover != null) rightCover.color = under;
             // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
-            if (fitHeight || backgroundFill != null)
+            bool fill = fitHeight && !solid;
+            if (fill || backgroundFill != null)
             {
                 if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
-                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
+                backgroundFill.Sync(background, fill, fill ? PortalVisibleLeft : 0f, fill ? PortalVisibleRight : 1f,
                     leftCover, rightCover);
             }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
@@ -1223,6 +1230,15 @@ namespace BeforeJam.VN
 
         // 높이에 맞춘 그림의 좌우 빈 곳에 까는 어두운 바탕. 그림 가장자리의 바탕색과 같은 색이다.
         static readonly Color BackdropColor = new Color32(32, 32, 32, 255);
+
+        // 누끼 뜬 고양이 차원문 그림(Bg_CatPortalEnter)은 회색 바탕이 빠져 뒤가 투명하다. 이 그림만 흐린 채움 대신 이 단색 어두운 보라를 깐다.
+        static readonly Color PortalSolidBackdropColor = new Color(0.141f, 0.047f, 0.235f, 1f);
+
+        /// <summary>흐린 채움 대신 단색 바탕을 까는 배경인가. 누끼 뜬 차원문 그림(Bg_CatPortalEnter) 하나뿐이다.</summary>
+        public static bool UsesSolidBackdrop(string spriteName)
+        {
+            return spriteName == "Bg_CatPortalEnter";
+        }
         Image backdrop;
 
         void ShowBackdrop(bool show)
