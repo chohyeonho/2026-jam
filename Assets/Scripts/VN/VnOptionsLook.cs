@@ -160,11 +160,32 @@ namespace BeforeJam.VN
             if (visible && !BeforeJam.Core.PauseMenu.IsPaused) KeepPicked();
         }
 
+        // 켜져 있고 Yarn이 선택지를 넣은 칸만 모은다. Yarn은 칸을 미리 만들어 두고 쓰지 않는 칸에는 선택지를 넣지 않는데,
+        // 그런 빈 칸을 고르면 OptionItem의 OnSelect, OnDeselect가 Option을 읽어 'Option has not been set' 오류가 난다.
         void Collect()
         {
             items.Clear();
-            foreach (OptionItem item in options.GetComponentsInChildren<OptionItem>(false)) items.Add(item);
+            foreach (OptionItem item in options.GetComponentsInChildren<OptionItem>(false))
+            {
+                if (Filled(item)) items.Add(item);
+            }
         }
+
+        static readonly FieldInfo OptionField = typeof(OptionItem).GetField("_option", Fields);
+
+        /// <summary>
+        /// 칸에 선택지가 들어가 있으면 그 선택지. 선택지가 들어가지 않은 빈 칸이면 null.
+        /// OptionItem.Option은 빈 칸에서 예외를 던지므로 읽지 않고, Yarn이 Option을 넣을 때 채우는 칸(_option)을 본다.
+        /// 꺼진 칸도 앞서 넣은 선택지를 그대로 들고 있어 그것을 돌려준다(VnChoiceWatch가 창이 닫힌 뒤 고른 칸을 읽는다).
+        /// </summary>
+        public static DialogueOption OptionOf(OptionItem item)
+        {
+            if (item == null || OptionField == null) return null;
+            return OptionField.GetValue(item) as DialogueOption;
+        }
+
+        // Yarn이 _option 이름을 바꾸어 찾지 못하면 예전처럼 켜진 칸을 모두 쓴다.
+        static bool Filled(OptionItem item) => item != null && item.gameObject.activeInHierarchy && (OptionField == null || OptionOf(item) != null);
 
         // 고를 수 있는 때: 선택지가 떠 있고 창이 보이며 입력을 받는다(고른 뒤 사라지는 동안은 아니다).
         bool Open()
