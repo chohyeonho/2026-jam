@@ -70,8 +70,11 @@ namespace BeforeJam.VN
         [SerializeField] float dialogueWidthScale = 1f;
         [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
         [SerializeField] float portraitScale = 1.25f;
-        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
+        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이의 optionFontGrowth만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
         [SerializeField] float optionFontSize = 0f;
+        [Tooltip("optionFontSize가 0일 때, 뺀 앞 대사 줄의 높이 가운데 선택지 글씨를 키우는 데 쓸 몫. 0이면 원래 크기, 1이면 그 높이를 다 써서 키운다")]
+        [Range(0f, 1f)]
+        [SerializeField] float optionFontGrowth = 0.5f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -213,8 +216,8 @@ namespace BeforeJam.VN
 
             // 줄마다 화자 이름을 받아 그 화자의 초상만 띄운다(OnSpeaker). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
-            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이만큼 선택지 글씨를 키운다. 처음부터와 이어하기가 같은 창을 쓴다.
-            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize);
+            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이의 optionFontGrowth만큼 선택지 글씨를 키우고, 창이 떠 있는 동안 화자 이름표를 숨긴다. 처음부터와 이어하기가 같은 창을 쓴다.
+            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize, optionFontGrowth);
 
             // 선택지 창이 뜰 때마다 그 자리를 이어하기 저장점으로 남긴다(대사 표시기 목록의 맨 앞에 선다).
             gameObject.AddComponent<VnChoiceWatch>().Init(this, runner);
