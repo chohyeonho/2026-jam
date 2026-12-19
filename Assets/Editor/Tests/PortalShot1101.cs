@@ -173,6 +173,10 @@ public class PortalShot1101
                 + " | " + Pixel(tex, "차원문오른옆", w / 2 + Mathf.RoundToInt(w * 0.17f), h / 2));
             Append("   픽셀 " + Pixel(tex, "왼끝가운데", 30, h / 2) + " | " + Pixel(tex, "그림칸왼끝안", w / 2 - Mathf.RoundToInt(h * 0.8f) + 10, h / 3)
                 + " | " + Pixel(tex, "그림칸왼끝밖", w / 2 - Mathf.RoundToInt(h * 0.8f) - 10, h / 3));
+            // 양옆 띠와 가운데의 경계 좌우(x 80/110, x 1810/1840), y 300 과 y 700.
+            foreach (int y in new[] { 300, 700 })
+                Append("   경계 y" + y + " " + Pixel(tex, "왼띠", 80, y) + " | " + Pixel(tex, "왼안", 110, y)
+                    + " | " + Pixel(tex, "오른안", 1810, y) + " | " + Pixel(tex, "오른띠", 1840, y));
             UnityEngine.Object.DestroyImmediate(tex);
         }
         catch (Exception e) { Append("   픽셀 예외: " + e.Message); }
