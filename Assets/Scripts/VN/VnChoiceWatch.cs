@@ -63,6 +63,13 @@ namespace BeforeJam.VN
         /// <summary>마지막으로 남긴 저장점. 시험이 본다.</summary>
         public VnChoicePoint LastSaved { get; private set; }
 
+        // 차원문 앞 갈림(리본 선택지, VnContinue.PortalChoiceNode의 첫 선택지)을 저장점으로 적었으면 참.
+        // 그 뒤(고른 갈래, 커진 고양이로 가는 길, 두 엔딩)의 줄과 선택지는 저장점을 덮어쓰지 않는다. 엔딩을 본 뒤의 이어하기가 차원문 앞에서 시작한다(현호님 12-19 10:45).
+        bool pastPortal;
+
+        /// <summary>차원문 앞 갈림을 지났으면 참. 시험이 본다.</summary>
+        public bool PastPortal => pastPortal;
+
         public void Init(VisualNovelStage owner, DialogueRunner dialogueRunner)
         {
             stage = owner;
@@ -142,6 +149,8 @@ namespace BeforeJam.VN
             // 미니게임에 져서 들른 게임 오버 대목이면 그 줄을 적지 않는다. 적으면 이어하기가 다시 게임 오버로 간다.
             // 이어하기 자리는 진행값(미니게임 진입 직전)이 맡는다. 적힌 자리가 이미 있는 것으로 친다.
             if (node == VnContinue.GameOverNode) return true;
+            // 차원문 앞 갈림을 지난 뒤나 엔딩 안의 줄이면 적지 않는다. 적힌 차원문 앞 저장점이 그대로 이어하기 자리다.
+            if (pastPortal || VnContinue.IsEndingNode(node)) return true;
             VnChoicePoint point = Build();
             point.atLine = true;
             VnChoiceSave.Save(point);
@@ -227,8 +236,13 @@ namespace BeforeJam.VN
         void Save(DialogueOption[] dialogueOptions)
         {
             VnChoicePoint point = Build();
-            VnChoiceSave.Save(point);
-            LastSaved = point;
+            // 차원문 앞 갈림을 지난 뒤나 엔딩 안의 선택지는 저장점으로 적지 않는다(차원문 앞 저장점을 지킨다).
+            if (!pastPortal && !VnContinue.IsEndingNode(node))
+            {
+                VnChoiceSave.Save(point);
+                LastSaved = point;
+            }
+            if (node == VnContinue.PortalChoiceNode && point.optionIndex == 0) pastPortal = true;
 
             openOptionIds = new List<string>();
             foreach (DialogueOption option in dialogueOptions)

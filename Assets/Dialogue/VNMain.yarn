@@ -169,7 +169,7 @@ title: RibbonChoice
     <<portrait 주인공 normal>>
     이정: 미안. 그건 안 되겠어. #line:vn0720_061
     <<sfx cat>>
-    <<portrait 고양이 normal>>
+    <<portrait 고양이 cry>>
     고양이: 흐, 흐아앙~! 너무하다냥! 리본만 풀어 주면 되는 거였다냥! #line:vn0720_062
     고양이: 훌쩍... 그럼 내일 밤에도 빗으러 오라냥... 리본이 안 풀리면 털은 또 꼬인다냥. #line:vn0720_063
     <<portrait 주인공 sad>>

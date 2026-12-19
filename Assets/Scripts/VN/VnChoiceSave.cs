@@ -28,7 +28,9 @@ namespace BeforeJam.VN
             try
             {
                 VnChoicePoint point = JsonUtility.FromJson<VnChoicePoint>(json);
-                return point != null && !string.IsNullOrEmpty(point.node) ? point : null;
+                if (point == null || string.IsNullOrEmpty(point.node)) return null;
+                // 엔딩 안의 줄로 적힌 저장점(고치기 전에 적힌 것)은 없는 것으로 친다. 이어하기는 진행값(미니게임을 깸)으로 차원문 앞 갈림(ContinueBeforeBranch)에 간다.
+                return VnContinue.IsEndingNode(point.node) ? null : point;
             }
             catch (Exception)
             {
