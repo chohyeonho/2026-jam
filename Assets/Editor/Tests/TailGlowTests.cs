@@ -58,6 +58,44 @@ public class TailGlowTests
     }
 
     [Test]
+    public void TailGlow_RimPulsesBetweenMinAndMaxAndHoverAdds()
+    {
+        Assert.AreEqual(0.2f, TailGlow.RimShare(0f, true, false, 0.2f, 0.55f, 0.15f), 1e-4f);
+        Assert.AreEqual(0.55f, TailGlow.RimShare(1f, true, false, 0.2f, 0.55f, 0.15f), 1e-4f);
+        Assert.AreEqual(0.7f, TailGlow.RimShare(1f, true, true, 0.2f, 0.55f, 0.15f), 1e-4f);
+        // 잡고 있거나 돌아가는 중에는 맥박도 올림도 없이 가장 얇다.
+        Assert.AreEqual(0.2f, TailGlow.RimShare(1f, false, true, 0.2f, 0.55f, 0.15f), 1e-4f);
+    }
+
+    [Test]
+    public void TailGlow_TwinkleStarsTakeTurns()
+    {
+        const float p = 0.9f;
+        // 첫 별은 반 주기에 가장 크고, 그때 셋째 별은 아직 차례가 아니다.
+        Assert.AreEqual(1f, TailGlow.Twinkle(p * 0.5f, 0, 6, p), 1e-4f);
+        Assert.AreEqual(0f, TailGlow.Twinkle(p * 0.5f, 2, 6, p), 1e-4f);
+        // 둘째 별은 반 주기 늦게 시작한다.
+        Assert.AreEqual(1f, TailGlow.Twinkle(p, 1, 6, p), 1e-4f);
+        Assert.AreEqual(0f, TailGlow.Twinkle(1f, 0, 0, p), 1e-4f);
+    }
+
+    [Test]
+    public void TailGlow_DefaultPulseIsAboutOneSecond()
+    {
+        var settings = ScriptableObject.CreateInstance<HairyBallSettings>();
+        try
+        {
+            Assert.AreEqual(1f, settings.tailGlowPulseSeconds, 1e-4f);
+            Assert.GreaterOrEqual(settings.tailGlowTwinkleSeconds, 1f / TailGlow.MaxBlinksPerSecond);
+            Assert.Less(settings.tailGlowRimMin, settings.tailGlowRimMax);
+        }
+        finally
+        {
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [Test]
     public void TailGlow_DefaultSettingsKeepBlinksAtMostThreeASecond()
     {
         var settings = ScriptableObject.CreateInstance<HairyBallSettings>();

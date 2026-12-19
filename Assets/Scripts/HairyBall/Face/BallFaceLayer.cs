@@ -593,10 +593,16 @@ namespace BeforeJam.HairyBall
             pixel[RampCount] = new Vector4(inner.r, inner.g, inner.b, 1f);
             pixel[RampCount + 1] = Near(RibbonShade);
             pixel[RampCount + 2] = Near(BarOrange);
-            for (int i = RampCount + 3; i < PixelSlots; i++) pixel[i] = Vector4.zero;
+            // 다 모인 꼬리의 빛 색 넷(TailGlow, FurBody와 FurStrand의 TailGlowColor): 꼬리만 이 색으로 칠하므로 같은 '아주 가까운 칸만' 규칙으로 둔다.
+            int count = RampCount + 3;
+            count = AddNear(count, settings.tailGlowLight);
+            count = AddNear(count, settings.tailGlowMid);
+            count = AddNear(count, settings.tailGlowDeep);
+            count = AddNear(count, settings.tailGlowRimColor);
+            for (int i = count; i < PixelSlots; i++) pixel[i] = Vector4.zero;
             Shader.SetGlobalVectorArray(RampId, ramp);
             Shader.SetGlobalVectorArray(PixelId, pixel);
-            Shader.SetGlobalFloat(PixelCountId, RampCount + 3);
+            Shader.SetGlobalFloat(PixelCountId, count);
             Shader.SetGlobalVector(SplitId, new Vector4(settings.furSplit ? 1f : 0f, settings.furSplitHeight, settings.furSplitBump, settings.furSplitBumpCells));
             Shader.SetGlobalFloat(SplitBandsId, settings.furSplitBands);
             Shader.SetGlobalVector(EarInnerId, new Vector4(inner.r, inner.g, inner.b, 1f));
@@ -605,6 +611,14 @@ namespace BeforeJam.HairyBall
         static Vector4 Near(Color32 c)
         {
             return new Vector4(c.r / 255f, c.g / 255f, c.b / 255f, 1f);
+        }
+
+        // 화면 팔레트의 다음 칸에 '아주 가까운 칸만' 색 하나를 둔다. 칸이 다 찼으면 넣지 않는다. 다음 칸 번호를 돌려준다.
+        static int AddNear(int at, Color c)
+        {
+            if (at >= PixelSlots) return at;
+            pixel[at] = new Vector4(c.r, c.g, c.b, 1f);
+            return at + 1;
         }
     }
 
