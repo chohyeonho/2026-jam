@@ -70,6 +70,8 @@ namespace BeforeJam.VN
         [SerializeField] float dialogueWidthScale = 1f;
         [Tooltip("가운데 인물 그림(이정, 점장, 고양이)의 배율. 그림의 아래 끝 가운데를 두고 위와 좌우로 자란다")]
         [SerializeField] float portraitScale = 1.25f;
+        [Tooltip("선택지 글씨 크기. 0이면 선택지 창 맨 위의 앞 대사 줄을 뺀 높이만큼 저절로 키운다. 어느 쪽이든 가장 긴 선택지가 한 줄에 드는 데까지만 커지고, 원래 크기보다 작아지지 않는다(VnOptionsLook)")]
+        [SerializeField] float optionFontSize = 0f;
 
         RectTransform shakeRect;
         float shakeHomeX;
@@ -162,6 +164,8 @@ namespace BeforeJam.VN
 
             // 줄마다 화자 이름을 받아, 고양이가 말하는 동안 이정과 점장의 초상을 내린다(고양이 초상이 올라와 있으면 그것만 보인다). 선택지 화면의 마지막 줄 이름표도 여기서 잇는다.
             gameObject.AddComponent<VnSpeakerWatch>().Init(this, runner);
+            // 선택지 창: 맨 위의 앞 대사 칸을 빼고 그 높이만큼 선택지 글씨를 키운다. 처음부터와 이어하기가 같은 창을 쓴다.
+            gameObject.AddComponent<VnOptionsLook>().Init(optionFontSize);
 
             // 메인화면. 대화를 바로 시작하지 않고 '처음부터'와 '이어하기' 단추를 먼저 띄운다.
             // DialogueRunner는 Start에서 autoStart를 보므로, 모든 Awake가 끝나기 전인 여기서 끄면 스스로 시작하지 않는다.
