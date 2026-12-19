@@ -25,10 +25,7 @@ namespace BeforeJam.HairyBall
         const float PlainFontSize = 38f;
         static readonly Color PlainColor = new Color32(0x30, 0x1F, 0x32, 0xE6);
         static readonly Color PlainTextColor = new Color32(0xFF, 0xF2, 0xCE, 0xFF);
-        // 줄을 나누지 않고 창 한 장에 다 넣는 장(첫 장, 조작 네 줄). 넘치면 이 장만 글자를 줄인다(TMP 자동 크기 맞춤).
-        const int FitPage = 0;
-        // 맞춤 장에서 줄일 수 있는 가장 작은 글자 크기(본디 크기의 몫).
-        const float FitMinScale = 0.5f;
+        // 장마다 두 줄. 창은 본뜬 대사창 하나를 모든 장이 같이 쓰므로 장을 넘겨도 크기가 그대로다.
 
         HairyBallBrush brush;
         string[] pages;
@@ -41,12 +38,14 @@ namespace BeforeJam.HairyBall
         // 닫은 뒤, 닫은 클릭을 놓을 때까지 붓을 막는 중인지.
         bool releaseAfterClose;
         int closedFrame = -1;
-        // 본떠 온 글의 본디 글자 크기와 줄바꿈. 맞춤 장이 아닌 장은 이것 그대로 쓴다.
+        // 본떠 온 글의 본디 글자 크기와 줄바꿈.
         float baseFontSize;
         bool baseAutoSizing;
         float baseFontSizeMin;
         float baseFontSizeMax;
         TextWrappingModes baseWrapping;
+        // 모든 장이 같이 쓰는 글자 크기(ChoosePageFontSize). 장마다 글자 크기가 달라지지 않게 한다.
+        float pageFontSize;
 
         // 지금 떠 있는 안내. 미니게임의 마우스 입력 코드들이 BlocksMouse로 이것을 본다.
         static MinigameHelp shown;
@@ -110,6 +109,7 @@ namespace BeforeJam.HairyBall
             if (!UsesDialogueBox) BuildPlain(hudRoot);
 
             RememberBodyStyle();
+            ChoosePageFontSize();
             page = 0;
             armed = false;
             ShowPage();
@@ -121,27 +121,36 @@ namespace BeforeJam.HairyBall
         {
             if (body == null) return;
             body.maxVisibleCharacters = int.MaxValue;
-            if (page == FitPage)
-            {
-                // 이 장은 줄을 나누지 않고 창 한 장에 다 넣는다: 줄바꿈을 끄고, 본디 글자 크기를 넘지 않는 선에서 창에 맞을 때까지 줄인다.
-                body.textWrappingMode = TextWrappingModes.NoWrap;
-                body.fontSizeMax = baseFontSize;
-                body.fontSizeMin = Mathf.Min(baseFontSize, Mathf.Max(1f, baseFontSize * FitMinScale));
-                body.enableAutoSizing = true;
-            }
-            else
-            {
-                // 다른 장은 본떠 온 대사창의 글자 크기와 줄바꿈 그대로.
-                body.enableAutoSizing = baseAutoSizing;
-                body.fontSizeMin = baseFontSizeMin;
-                body.fontSizeMax = baseFontSizeMax;
-                body.textWrappingMode = baseWrapping;
-                body.fontSize = baseFontSize;
-            }
+            // 모든 장이 같은 글자 크기와 본떠 온 대사창의 줄바꿈으로 뜬다. 자동 크기 맞춤은 끄고, 고른 크기 하나를 쓴다.
+            body.enableAutoSizing = false;
+            body.fontSizeMin = baseFontSizeMin;
+            body.fontSizeMax = baseFontSizeMax;
+            body.textWrappingMode = baseWrapping;
+            body.fontSize = pageFontSize;
             body.text = pages[page];
         }
 
-        // 대사창(또는 단순한 판)에서 받은 글자 크기와 줄바꿈을 적어 둔다. 맞춤 장 뒤의 장에서 되돌린다.
+        // 모든 장이 같이 쓸 글자 크기를 고른다. 본떠 온 글이 자동 크기 맞춤이 아니면 본디 크기 그대로,
+        // 자동 크기 맞춤이면 장마다 창에 맞춘 크기 가운데 가장 작은 것(모든 장이 창에 드는 크기)이다.
+        void ChoosePageFontSize()
+        {
+            pageFontSize = baseFontSize;
+            if (body == null || !baseAutoSizing || pages == null) return;
+            float smallest = float.MaxValue;
+            foreach (string text in pages)
+            {
+                body.enableAutoSizing = true;
+                body.fontSizeMin = baseFontSizeMin;
+                body.fontSizeMax = baseFontSizeMax;
+                body.textWrappingMode = baseWrapping;
+                body.text = text ?? "";
+                body.ForceMeshUpdate(true, true);
+                smallest = Mathf.Min(smallest, body.fontSize);
+            }
+            if (smallest < float.MaxValue && smallest > 0f) pageFontSize = smallest;
+        }
+
+        // 대사창(또는 단순한 판)에서 받은 글자 크기와 줄바꿈을 적어 둔다. 모든 장이 이것을 쓴다.
         void RememberBodyStyle()
         {
             if (body == null) return;
