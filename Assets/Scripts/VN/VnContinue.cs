@@ -35,6 +35,9 @@ namespace BeforeJam.VN
         /// </summary>
         public const string BeforeBranchNode = "ContinueBeforeBranch";
 
+        /// <summary>미니게임에 지면 들르는 게임 오버 대목의 대본 노드. 이 노드의 줄은 이어하기 저장점으로 적지 않는다.</summary>
+        public const string GameOverNode = "LoseLife";
+
         /// <summary>그 진행에서 이어하기가 시작할 노드. 이어할 것이 없으면 null.</summary>
         public static string NodeFor(int progress)
         {
