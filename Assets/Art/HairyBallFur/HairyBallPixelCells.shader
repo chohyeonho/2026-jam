@@ -35,7 +35,7 @@ Shader "Raster/HairyBallPixelCells"
         float4 _HairyPixelPalette[16];
         float _HairyPixelCount;
         // The palette a cell of the backdrop alone is tinted toward (HairyBallSettings.backdropRamp), apart from the fur's:
-        // the room goes orange though the fur is purple. With _HairyBackdropCount 0 such a cell uses HAIRY_PALETTE.
+        // the room goes a dark, muted purple, darker than the fur's purple. With _HairyBackdropCount 0 such a cell uses HAIRY_PALETTE.
         float4 _HairyBackdropPalette[16];
         float _HairyBackdropCount;
         // Global, not a material property: how far a cell of the backdrop alone goes toward its palette colour.
