@@ -177,7 +177,7 @@ namespace BeforeJam.VN
             float h = Mathf.Abs(rect.height * scale.y);
             Vector2 skySize = sky.sprite.rect.size;
             float skyAspect = skySize.y > 0f ? skySize.x / skySize.y : 16f / 9f;
-            float over = Mathf.Max(1f, VnSkyLayerSettings.Overscan);
+            float over = Mathf.Max(1f, VnSkyLayerSettings.SkyOverscan);
             Vector2 size = (h > 0f && w / h > skyAspect) ? new Vector2(w, w / skyAspect) : new Vector2(h * skyAspect, h);
             RectTransform sr = sky.rectTransform;
             sr.sizeDelta = size * over;
@@ -190,10 +190,19 @@ namespace BeforeJam.VN
 
             if (material != null)
             {
-                Set(material, skyAspect, 1f, Phase, VnSkyLayerSettings.Amplitude);
+                SetSky(material, skyAspect);
                 Material drawn = sky.materialForRendering;
-                if (drawn != null && drawn != material) Set(drawn, skyAspect, 1f, Phase, VnSkyLayerSettings.Amplitude);
+                if (drawn != null && drawn != material) SetSky(drawn, skyAspect);
             }
+        }
+
+        /// <summary>밤하늘 겹의 물결 자리(라디안). 공용 Phase 와 같되 SkySpeed 로 흐른다.</summary>
+        public static float SkyPhase => Time.unscaledTime * VnSkyLayerSettings.SkySpeed;
+
+        // 밤하늘 겹만의 세기와 빠르기(SkyPhase, SkyAmplitude). 그림 한 장 전체 일렁임은 FollowWhole 이 Whole 값으로 넣는다.
+        static void SetSky(Material m, float aspect)
+        {
+            Set(m, aspect, 1f, SkyPhase, VnSkyLayerSettings.SkyAmplitude);
         }
 
         static void Set(Material m, float aspect, float zoom, float phase, float amplitude)
