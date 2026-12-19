@@ -1,5 +1,6 @@
 // 미니게임에서 져 게임 오버가 뜬 뒤 '메인화면으로'를 누르면 메인화면의 '이어하기'가 켜져 있고,
-// 누르면 미니게임 진입 직전 대목(VnContinue.BeforeMinigameNode)에서 다시 시작해 미니게임이 다시 열리는지 실제 단추로 걷는다.
+// 누르면 미니게임으로 들어가는 명령(puzzle 1) 바로 앞 대사 줄이 대사창에 먼저 나오고, 그 줄을 넘기면 미니게임이 다시 열리는지 실제 단추로 걷는다.
+// 처음부터 첫 선택지를 고르므로($asked_wage 거짓) 그 줄은 Floor1 의 마지막 줄 '...바로 간다고 한 내 입이 원망스럽다.'(line:vn0720_046)다.
 // 별똥별 숨은 완화의 진 횟수(MeteorEasing.Losses)가 이 이어하기 뒤에도 남는지도 본다.
 // 흐름은 ContinueFromMenu 를 따른다: VNMain.unity 를 열고 플레이 모드에 들어가 메인화면을 StartNew 로 넘긴다.
 // 시험이 쓰는 PlayerPrefs(vn.progress, vn.choice, 진 횟수)는 시작 때 적어 두고 끝에 되돌린다.
@@ -28,6 +29,31 @@ public class ContinueAfterGameOver
     const string ScenePath = "Assets/Scenes/VN/VNMain.unity";
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     static string Report => Folder + "게임오버_이어하기_기록.txt";
+
+    // 미니게임 명령(puzzle 1) 바로 앞 대사 줄. 첫 선택지('알겠어요. 바로 갈게요.')를 고른 길($asked_wage 거짓)의 Floor1 마지막 줄이다.
+    const string LineBeforePuzzleId = "line:vn0720_046";
+    const string LineBeforePuzzleText = "...바로 간다고 한 내 입이 원망스럽다.";
+
+    // 빈칸, 줄바꿈과 문장 단위 줄바꿈(<br>)을 뺀 글. 대사창의 글과 대본의 글을 같은 꼴로 비교한다.
+    static string Normalize(string text)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in (text ?? "").Replace("<br>", ""))
+            if (!char.IsWhiteSpace(c)) sb.Append(c);
+        return sb.ToString();
+    }
+
+    // 켜진 대사창(LinePresenter)의 지금 글. 없으면 빈 글.
+    static string ShownLine()
+    {
+        foreach (LinePresenter p in UnityEngine.Object.FindObjectsByType<LinePresenter>(FindObjectsSortMode.None))
+        {
+            if (p == null || p.lineText == null || !p.lineText.gameObject.activeInHierarchy) continue;
+            string raw = p.lineText.text;
+            if (!string.IsNullOrEmpty(raw)) return Normalize(raw);
+        }
+        return "";
+    }
 
     static readonly List<string> failures = new List<string>();
 
@@ -153,6 +179,7 @@ public class ContinueAfterGameOver
         int keptProgress = PlayerPrefs.GetInt(VnContinue.Key, VnContinue.None);
         string keptSpot = PlayerPrefs.GetString(VnChoiceSave.Key, "");
         int keptLosses = PlayerPrefs.GetInt(MeteorEasing.LossesKey, 0);
+        string keptBeforeLine = PlayerPrefs.GetString(VnContinue.BeforeMinigameLineKey, "");
         VnContinue.Clear();
 
         EditorSceneManager.OpenScene(ScenePath);
@@ -215,20 +242,29 @@ public class ContinueAfterGameOver
             else if (!cont.interactable) { failures.Add("게임 오버 뒤 '이어하기' 단추가 꺼져 있다"); cont = null; }
         }
 
-        // 6. 누르면 미니게임 직전 대목에서 다시 시작해 미니게임이 다시 열린다.
+        // 6. 누르면 미니게임으로 들어가는 명령 바로 앞 대사 줄이 대사창에 먼저 나오고(미니게임은 아직 닫혀 있다), 그 줄을 넘기면 미니게임이 다시 열린다.
         if (cont != null)
         {
+            VnChoicePoint spot = VnContinue.BeforeMinigameLine();
+            Append("미니게임 앞 줄 자리=" + (spot == null ? "(없음)" : spot.node + " " + spot.lineCount + "번째 줄 " + spot.lineId));
+            if (spot == null) failures.Add("게임 오버 뒤 미니게임 명령 바로 앞 대사 줄의 자리가 적혀 있지 않다");
+            else if (spot.lineId != LineBeforePuzzleId) failures.Add("적힌 미니게임 앞 줄이 " + LineBeforePuzzleId + "가 아니라 " + spot.lineId + "다");
+
             cont.onClick.Invoke();
             yield return WaitFor(() => ShownMenu() == null, 5);
             if (ShownMenu() != null) failures.Add("'이어하기'를 눌러도 메인화면이 그대로다");
+            string expected = Normalize(LineBeforePuzzleText);
+            yield return WaitFor(() => ShownLine().Contains(expected) || PuzzleFlow.IsRunning, 15);
             yield return Wait(1);
-            string startedAt = NodeName();
-            Append("이어하기 시작 노드=" + startedAt);
-            if (startedAt != VnContinue.BeforeMinigameNode)
-                failures.Add("이어하기가 미니게임 직전 대목(" + VnContinue.BeforeMinigameNode + ")이 아니라 " + startedAt + "에서 시작했다");
-            yield return WalkUntil(() => PuzzleFlow.IsRunning, 200, reached);
-            Append("이어하기 뒤 미니게임 다시 열림=" + reached[0] + " 진 횟수=" + MeteorEasing.Losses);
-            if (!reached[0]) failures.Add("이어하기 뒤 미니게임이 다시 열리지 않았다");
+            string shown = ShownLine();
+            Append("이어하기 시작 노드=" + NodeName() + " 대사창=" + shown + " 미니게임 열림=" + PuzzleFlow.IsRunning);
+            if (PuzzleFlow.IsRunning) failures.Add("이어하기 뒤 미니게임 앞 줄을 넘기기 전에 미니게임이 먼저 열렸다");
+            else if (!shown.Contains(expected))
+                failures.Add("이어하기 뒤 대사창에 미니게임 앞 줄 '" + LineBeforePuzzleText + "'이 아니라 '" + shown + "'이 먼저 나왔다");
+
+            yield return WalkUntil(() => PuzzleFlow.IsRunning, 6, reached);
+            Append("미니게임 앞 줄을 넘긴 뒤 미니게임 다시 열림=" + reached[0] + " 진 횟수=" + MeteorEasing.Losses);
+            if (!reached[0]) failures.Add("이어하기 뒤 미니게임 앞 줄을 넘겨도 미니게임이 다시 열리지 않았다");
         }
 
         if (lossesAfterFail >= 0 && MeteorEasing.Losses != lossesAfterFail)
@@ -240,6 +276,7 @@ public class ContinueAfterGameOver
         PlayerPrefs.SetInt(VnContinue.Key, keptProgress);
         if (string.IsNullOrEmpty(keptSpot)) PlayerPrefs.DeleteKey(VnChoiceSave.Key); else PlayerPrefs.SetString(VnChoiceSave.Key, keptSpot);
         PlayerPrefs.SetInt(MeteorEasing.LossesKey, keptLosses);
+        if (string.IsNullOrEmpty(keptBeforeLine)) PlayerPrefs.DeleteKey(VnContinue.BeforeMinigameLineKey); else PlayerPrefs.SetString(VnContinue.BeforeMinigameLineKey, keptBeforeLine);
         PlayerPrefs.Save();
 
         Append("실패 " + failures.Count + "건");

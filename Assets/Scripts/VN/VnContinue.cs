@@ -25,9 +25,47 @@ namespace BeforeJam.VN
         public const int EndingSeen = 3;
 
         /// <summary>
-        /// 미니게임 진입 직전의 스토리 대목이 시작하는 대본 노드. 그 첫 줄부터 대사를 넘기고 미니게임에 처음 상태로 다시 들어간다.
+        /// 미니게임 진입 직전의 스토리 대목이 시작하는 대본 노드. 미니게임 명령 바로 앞 대사 줄의 자리(BeforeMinigameLine)가 없을 때만 쓴다:
+        /// 그 첫 줄부터 대사를 넘기고 미니게임에 처음 상태로 다시 들어간다.
         /// </summary>
         public const string BeforeMinigameNode = "Floor1";
+
+        /// <summary>
+        /// 미니게임으로 들어가는 명령(&lt;&lt;puzzle 1&gt;&gt;) 바로 앞 대사 줄의 자리(VnChoicePoint의 JSON)를 두는 PlayerPrefs 열쇠.
+        /// PuzzleCommand가 미니게임에 들어갈 때 적는다. 진행값이 '미니게임에 닿음'이면 이어하기가 이 줄에서 다시 시작하고, 넘기면 미니게임이 열린다.
+        /// 이어하기 저장점(VnChoiceSave)과 달리 진행 저장이 '미니게임에 닿음'으로 적혀도(게임 오버) 남는다. 미니게임을 깨거나 '처음부터'면 지운다.
+        /// </summary>
+        public const string BeforeMinigameLineKey = "vn.beforeMinigameLine";
+
+        /// <summary>미니게임 명령 바로 앞 대사 줄의 자리를 적는다. PuzzleCommand가 미니게임에 들어갈 때 부른다.</summary>
+        public static void SaveBeforeMinigameLine(VnChoicePoint point)
+        {
+            if (point == null || string.IsNullOrEmpty(point.node)) return;
+            PlayerPrefs.SetString(BeforeMinigameLineKey, JsonUtility.ToJson(point));
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>적힌 미니게임 명령 바로 앞 대사 줄의 자리. 없거나 읽지 못하면 null.</summary>
+        public static VnChoicePoint BeforeMinigameLine()
+        {
+            string json = PlayerPrefs.GetString(BeforeMinigameLineKey, "");
+            if (string.IsNullOrEmpty(json)) return null;
+            try
+            {
+                VnChoicePoint point = JsonUtility.FromJson<VnChoicePoint>(json);
+                return point != null && !string.IsNullOrEmpty(point.node) ? point : null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>그 진행에서 이어하기가 돌아갈 대사 줄의 자리. 미니게임에 닿고 못 깼으면 미니게임 명령 바로 앞 줄, 그 밖에는 null(노드로 간다).</summary>
+        public static VnChoicePoint SpotFor(int progress)
+        {
+            return progress == MinigameReached ? BeforeMinigameLine() : null;
+        }
 
         /// <summary>
         /// 미니게임 성공 뒤 스토리에서 갈래가 나뉘기 바로 앞에서 시작하는 대본 노드.
@@ -71,6 +109,8 @@ namespace BeforeJam.VN
         {
             // 진행 저장점을 지금 지났다. 그 앞에 남은 이어하기 저장점(선택지나 메인화면으로 나간 줄)보다 나중이므로 이쪽이 이어하기 자리다.
             VnChoiceSave.Clear();
+            // 미니게임을 깼으면 미니게임 명령 앞 줄의 자리는 더 쓰지 않는다. '미니게임에 닿음'(들어갈 때, 게임 오버)이면 남긴다.
+            if (progress >= MinigameCleared) PlayerPrefs.DeleteKey(BeforeMinigameLineKey);
             PlayerPrefs.SetInt(Key, progress);
             PlayerPrefs.Save();
         }

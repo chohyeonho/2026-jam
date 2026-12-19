@@ -821,7 +821,8 @@ namespace BeforeJam.VN
             AudioClip bgm = SoundManager.CurrentBgm;
             SoundManager.StopBgm();
             // 게임 오버는 저장을 지우지 않는다. 이 판의 이어하기 자리를 미니게임 진입 직전으로 적어 둔다:
-            // '메인화면으로' 뒤 메인화면의 이어하기가 켜지고, 누르면 미니게임 직전 대목(VnContinue.BeforeMinigameNode)에서 다시 시작한다.
+            // '메인화면으로' 뒤 메인화면의 이어하기가 켜지고, 누르면 미니게임으로 들어가는 명령 바로 앞 대사 줄(VnContinue.BeforeMinigameLine, PuzzleCommand가 적는다)에서 다시 시작한다.
+            // 이 Save는 그 자리를 지우지 않는다(지우는 것은 미니게임을 깼을 때와 '처음부터'다).
             // 저장을 지우는 것은 '처음부터'(VnMainMenu.StartNew) 하나뿐이고, 별똥별 완화 횟수도 여기서는 그대로 둔다.
             VnContinue.Save(VnContinue.MinigameReached);
             string placeholder = endingSettings != null ? endingSettings.GameOverText : "게임 오버";
