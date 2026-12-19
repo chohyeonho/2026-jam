@@ -153,7 +153,11 @@ namespace BeforeJam.VN
         public void ApplyChoiceState(VnChoicePoint point)
         {
             if (point == null) return;
-            if (!string.IsNullOrEmpty(point.background)) ShowBackground(point.background);
+            // 배경은 암전(ShowBackground) 없이 이 자리에서 바로 건다. 초상(ApplyPortrait(false))과 같은 꼴이다.
+            // 전에는 ShowBackground를 기다리지 않고 불러, 암전이 끝나야 SetBackground가 돌았다. 이어하기로 막 시작한 화면에서는
+            // 그 암전이 끝나지 않거나 SetBackground에 닿지 못해 배경이 검게 빈 채로 대사와 초상만 떴다(현호님 12-19 10:25).
+            // 일렁임(ShowSky)과 차원문 효과, 옆 채움은 SetBackground가 배경 이름으로 함께 놓는다.
+            if (!string.IsNullOrEmpty(point.background)) SetBackground(point.background);
             lastState.Clear();
             for (int i = 0; i < point.portraitWho.Count && i < point.portraitState.Count; i++)
                 if (!string.IsNullOrEmpty(point.portraitWho[i])) lastState[point.portraitWho[i]] = point.portraitState[i];

@@ -261,6 +261,14 @@ public class ContinueAfterGameOver
             if (PuzzleFlow.IsRunning) failures.Add("이어하기 뒤 미니게임 앞 줄을 넘기기 전에 미니게임이 먼저 열렸다");
             else if (!shown.Contains(expected))
                 failures.Add("이어하기 뒤 대사창에 미니게임 앞 줄 '" + LineBeforePuzzleText + "'이 아니라 '" + shown + "'이 먼저 나왔다");
+            // 이어하기 뒤 배경이 비어 있지 않다(현호님 12-19 10:25, 이어하기로 들어가면 배경이 검게 빔): 배경 이름이 있고 배경 그림 칸에 그림이 걸려 켜져 있다.
+            global::BeforeJam.VN.VisualNovelStage stage = UnityEngine.Object.FindFirstObjectByType<global::BeforeJam.VN.VisualNovelStage>();
+            System.Reflection.FieldInfo bgField = typeof(global::BeforeJam.VN.VisualNovelStage).GetField("background",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            Image bgImage = stage != null && bgField != null ? bgField.GetValue(stage) as Image : null;
+            Append("이어하기 뒤 배경=" + (stage == null ? "(무대 없음)" : stage.CurrentBackground) + " 그림=" + (bgImage == null || bgImage.sprite == null ? "(없음)" : bgImage.sprite.name));
+            if (stage == null || string.IsNullOrEmpty(stage.CurrentBackground)) failures.Add("이어하기 뒤 배경 이름이 비었다");
+            else if (bgImage == null || !bgImage.enabled || bgImage.sprite == null) failures.Add("이어하기 뒤 배경 그림이 걸려 있지 않다(배경 " + stage.CurrentBackground + ")");
 
             yield return WalkUntil(() => PuzzleFlow.IsRunning, 6, reached);
             Append("미니게임 앞 줄을 넘긴 뒤 미니게임 다시 열림=" + reached[0] + " 진 횟수=" + MeteorEasing.Losses);
