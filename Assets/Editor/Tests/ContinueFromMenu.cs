@@ -1,5 +1,5 @@
 // 일시정지의 '메인화면'으로 나간 뒤 메인화면의 '이어하기'가 그 자리로 돌아오는지 실제 단추로 걷는다.
-// 세 곳: 대사 도중, 털 빗기(미니게임) 도중, 선택지 앞. 단추는 일시정지 열기 -> '메인화면' 단추 -> 메인화면 -> '이어하기' 단추.
+// 세 곳: 대사 도중, 털 빗기(미니게임) 도중, 선택지 앞. 그리고 엔딩 안에서 나가면 차원문 앞(리본 선택지)으로 돌아오는지. 단추는 일시정지 열기 -> '메인화면' 단추 -> 메인화면 -> '이어하기' 단추.
 // 흐름은 StallWalk 를 따른다: VNMain.unity 를 열고 플레이 모드에 들어가 메인 메뉴를 StartNew 로 넘긴다.
 // 시험이 쓰는 PlayerPrefs(vn.progress, vn.spot)는 시작 때 적어 두고 끝에 되돌린다.
 // call: unity-test <worktree> EditMode ContinueFromMenu TestName
@@ -306,6 +306,32 @@ public class ContinueFromMenu
                 Append("   선택지 다시 뜸=" + reached[0] + " (" + Where() + ")");
                 if (!reached[0] || NodeName() != before) failures.Add("선택지 앞: 이어하기 뒤 " + before + "의 선택지가 다시 뜨지 않았다");
             }
+        }
+
+        // 4. 엔딩 안: 리본 선택지(차원문 앞 갈림)를 지나 엔딩 노드에 들어가 몇 줄 넘긴 뒤 나간다(현호님 12-19 10:45).
+        // 이어하기는 엔딩 안의 그 줄이 아니라 차원문 앞, 리본 선택지 화면으로 돌아와야 한다. 배경도 그 자리 것(차원문)이다.
+        Append("=== 엔딩 안");
+        yield return StartNewGame();
+        string portalBg = null;
+        int endingLines = 0;
+        yield return WalkUntil(() =>
+        {
+            if (NodeName() == VnContinue.PortalChoiceNode && OptionCount() > 0 && Stage() != null) portalBg = Stage().CurrentBackground;
+            return VnContinue.IsEndingNode(NodeName()) && Line() != null && Line().text.Length > 0 && OptionCount() == 0 && ++endingLines > 3;
+        }, 600, reached);
+        if (!reached[0]) failures.Add("엔딩 안: 엔딩 노드에 닿지 못했다(" + Where() + ")");
+        else
+        {
+            string endingLine = LineText();
+            Append("   나가기 전: " + Where() + " 차원문 앞 배경=" + portalBg);
+            yield return PauseMenuContinue("엔딩 안", node, false);
+            Append("   돌아온 뒤: " + Where() + " 선택지 " + OptionCount());
+            if (node[0] != null && BackgroundGap() != null) failures.Add("엔딩 안: 이어하기 뒤 " + BackgroundGap());
+            if (node[0] != null && node[0] != VnContinue.PortalChoiceNode)
+                failures.Add("엔딩 안: 차원문 앞(" + VnContinue.PortalChoiceNode + ")이 아니라 " + node[0] + "로 돌아왔다(나간 줄 '" + endingLine + "', 보이는 줄 '" + LineText() + "')");
+            if (node[0] != null && OptionCount() == 0) failures.Add("엔딩 안: 이어하기 뒤 리본 선택지가 곧바로 보이지 않는다");
+            if (node[0] != null && portalBg != null && Stage() != null && Stage().CurrentBackground != portalBg)
+                failures.Add("엔딩 안: 배경이 차원문 앞의 " + portalBg + "가 아니라 " + Stage().CurrentBackground);
         }
 
         yield return new ExitPlayMode();

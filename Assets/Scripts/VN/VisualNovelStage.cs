@@ -157,7 +157,12 @@ namespace BeforeJam.VN
             // 전에는 ShowBackground를 기다리지 않고 불러, 암전이 끝나야 SetBackground가 돌았다. 이어하기로 막 시작한 화면에서는
             // 그 암전이 끝나지 않거나 SetBackground에 닿지 못해 배경이 검게 빈 채로 대사와 초상만 떴다(현호님 12-19 10:25).
             // 일렁임(ShowSky)과 차원문 효과, 옆 채움은 SetBackground가 배경 이름으로 함께 놓는다.
-            if (!string.IsNullOrEmpty(point.background)) SetBackground(point.background);
+            // 빨리 넘기는 동안 지나온 배경 명령이 있으면 지금 대본의 그 배경을 건다. 저장점의 배경은 저장할 때의 대본을 따르므로,
+            // 대본이 바뀐 뒤(예: Ending의 '...어?' 앞 <<background giant_cat>>) 옛 저장점에서 이어하면 옛 배경(morning)이 남았다(현호님 12-19 10:44).
+            string replayed = replayedBackground;
+            replayedBackground = null;
+            string name = !string.IsNullOrEmpty(replayed) && Find(backgrounds, replayed) != null ? replayed : point.background;
+            if (!string.IsNullOrEmpty(name)) SetBackground(name);
             lastState.Clear();
             for (int i = 0; i < point.portraitWho.Count && i < point.portraitState.Count; i++)
                 if (!string.IsNullOrEmpty(point.portraitWho[i])) lastState[point.portraitWho[i]] = point.portraitState[i];
@@ -184,9 +189,10 @@ namespace BeforeJam.VN
             // 실행할 때 인자 수가 맞지 않는다며 명령이 실패한다.
             // Yarn의 명령 표는 DialogueRunner마다가 아니라 전역 하나라서, YarnCommands로 걸어 앞 판이나 앞 씬의 것이 남아 있으면 바꿔 건다.
             // 이어하기가 선택지 저장점까지 빨리 넘기는 동안(VnChoiceSave.Replaying)에는 명령이 아무것도 하지 않는다. 다 넘긴 뒤 그때의 배경, 초상, 배경음을 놓는다.
-            YarnCommands.Bind(this, "background", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : ShowBackground(name)));
+            // 빨리 넘기는 동안 건너뛴 배경 명령(background, move, portalwarp)의 이름은 replayedBackground에 적어 두고, 다 넘긴 뒤 ApplyChoiceState가 그 배경을 건다.
+            YarnCommands.Bind(this, "background", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? Replayed(name) : ShowBackground(name)));
             YarnCommands.Bind(this, "portrait", (Action<string, string>)((who, state) => { if (!VnChoiceSave.Replaying) ShowPortrait(who, state); }));
-            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => VnChoiceSave.Replaying ? YarnTask.CompletedTask : Move(place)));
+            YarnCommands.Bind(this, "move", (Func<string, YarnTask>)(place => VnChoiceSave.Replaying ? Replayed(place) : Move(place)));
             YarnCommands.Bind(this, "ending", (Func<string, YarnTask>)(name => ShowEnding(name)));
             YarnCommands.Bind(this, "gameover", (Func<YarnTask>)(() => GameOver()));
             YarnCommands.Bind(this, "sfx", (Action<string>)(name => { if (!VnChoiceSave.Replaying) PlaySound(name); }));
@@ -195,7 +201,7 @@ namespace BeforeJam.VN
             YarnCommands.Bind(this, "stopbgm", (Action)(() => { CurrentBgm = "-"; if (!VnChoiceSave.Replaying) SoundManager.StopBgm(); }));
             YarnCommands.Bind(this, "bgm", (Action<string>)(name => { CurrentBgm = name ?? ""; if (!VnChoiceSave.Replaying) PlayBgm(name); }));
             YarnCommands.Bind(this, "shake", (Action)(() => { if (!VnChoiceSave.Replaying) Shake(); }));
-            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? YarnTask.CompletedTask : PortalWarp(name)));
+            YarnCommands.Bind(this, "portalwarp", (Func<string, YarnTask>)(name => VnChoiceSave.Replaying ? Replayed(name) : PortalWarp(name)));
             // 이어하기의 그 자리: 지금 노드를 따라가고, 일시정지의 '메인화면'으로 나가는 순간 적는다.
             // 지금 노드는 VnChoiceWatch.OnNodeEnter 가 알려 준다(DialogueRunner.onNodeStart 가 이 판에 없다).
             PauseMenu.LeavingToMenu += SaveSpot;
@@ -240,6 +246,15 @@ namespace BeforeJam.VN
                 runner.autoStart = false;
                 gameObject.AddComponent<VnMainMenu>().Init(runner);
             }
+        }
+
+        // 이어하기가 빨리 넘기는 동안 건너뛴 배경 명령이 마지막으로 부른 배경 이름. 다 넘긴 뒤 ApplyChoiceState가 쓰고 비운다.
+        string replayedBackground;
+
+        YarnTask Replayed(string backgroundName)
+        {
+            replayedBackground = backgroundName;
+            return YarnTask.CompletedTask;
         }
 
         // 이어하기의 그 자리에 쓰는 지금 노드와 <<bgm>>으로 튼 곡.
