@@ -105,6 +105,8 @@ namespace BeforeJam.VN
         const float RightSideRaise = 60f;
         // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
         const string CatWho = "고양이";
+        // 거대해진 고양이 그림(End_GiantCat, 엔딩 giant 와 같은 그림)의 배경 이름. 이 배경인 동안 고양이 초상은 띄우지 않는다(OnSpeaker).
+        public const string GiantCatBackground = "giant_cat";
         // 고양이가 화면에 보이는 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
         // 앉은 고양이 그림(319x331)을 꼭 두 배(638x662)로 보인다. 정수배가 아니면 더 흐려지므로,
         // 인물 배율(portraitScale)이 걸려도 고양이는 이 너비 그대로 보이게 칸을 그 배율만큼 줄인다(SizeOf).
@@ -1376,10 +1378,12 @@ namespace BeforeJam.VN
             {
                 state = lastState.TryGetValue(who, out string s) ? s : DefaultState;
                 sprite = Find(portraits, who + " " + state);
-                if (sprite == null)
+                // 거대해진 고양이 배경(GiantCatBackground)에는 고양이가 이미 크게 그려져 있으니, 고양이 화자의 작은 초상은 겹쳐 띄우지 않는다.
+                if (sprite == null || (who == CatWho && CurrentBackground == GiantCatBackground))
                 {
                     who = null;
                     state = null;
+                    sprite = null;
                 }
             }
             // 그릴 인물과 표정이 그대로면 다시 그리지 않는다.

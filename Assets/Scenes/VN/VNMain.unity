@@ -170,6 +170,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 9b3e7c25d1f84a6c8e2a47f0b5d361c9, type: 3}
   - name: morning
     sprite: {fileID: 21300000, guid: 5d2e8b71c4a94f6e9b03a7c1e2d84f60, type: 3}
+  - name: giant_cat
+    sprite: {fileID: 21300000, guid: e7b24c09f1d34a6b8c5e2f71a9d06b43, type: 3}
   portraits:
   - name: "\uC8FC\uC778\uACF5 normal"
     sprite: {fileID: 21300000, guid: 4e4690203447431288a741280c762e3a, type: 3}
