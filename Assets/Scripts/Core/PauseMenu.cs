@@ -313,10 +313,6 @@ namespace BeforeJam.Core
             firstButton = MakeButton(panel.transform, "계속", new Vector2(0f, 40f), settings, Resume);
             MakeButton(panel.transform, "메인화면", new Vector2(0f, -100f), settings, GoToStart);
 
-            TextMeshProUGUI hint = MakeText(panel.transform, "Hint", "Esc 키로 계속한다", settings.BodyFont, 36f);
-            Place(hint.rectTransform, new Vector2(0f, -260f), new Vector2(1200f, 60f));
-            hint.color = new Color(1f, 1f, 1f, 0.7f);
-
             panel.SetActive(false);
         }
 
