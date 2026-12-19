@@ -24,6 +24,7 @@ namespace BeforeJam.HairyBall.Comb
         CombTurn turn;
         Vector2 lastAt;
         bool hasLastAt;
+        bool wasFrozen;
 
         public HairyBallBrush Brush => brush;
         public RectTransform CombRect => combRect;
@@ -101,7 +102,12 @@ namespace BeforeJam.HairyBall.Comb
             combRect.sizeDelta = new Vector2(CombArt.CombWidth, CombArt.CombHeight) * PixelScale;
             Mouse mouse = Mouse.current;
             Vector2 at;
+            // 조작 안내가 떠 있는 동안(MinigameHelp.BlocksMouse)은 빗이 마우스를 따라오지 않고 그 자리에 선다. 닫은 뒤 처음 따라올 때는 그동안 마우스가 간 거리로 돌지 않는다.
+            bool frozen = !PinnedScreenPosition.HasValue && MinigameHelp.BlocksMouse;
+            if (!frozen && wasFrozen) hasLastAt = false;
+            wasFrozen = frozen;
             if (PinnedScreenPosition.HasValue) at = PinnedScreenPosition.Value;
+            else if (frozen) at = hasLastAt ? lastAt : new Vector2(Screen.width, Screen.height) * 0.5f;
             else if (mouse != null) at = mouse.position.ReadValue();
             else at = new Vector2(Screen.width, Screen.height) * 0.5f;
             combRect.anchoredPosition = new Vector2(Mathf.Round(at.x), Mathf.Round(at.y));

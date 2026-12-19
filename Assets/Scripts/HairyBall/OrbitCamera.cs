@@ -56,7 +56,8 @@ namespace BeforeJam.HairyBall
         {
             Mouse mouse = Mouse.current;
             Quaternion view = View;
-            if (mouse != null && mouse.rightButton.isPressed && target != null)
+            // 조작 안내가 떠 있는 동안(MinigameHelp.BlocksMouse)은 오른쪽 끌기로 돌리지 않는다. 키로 닫은 뒤부터 돌린다.
+            if (mouse != null && !MinigameHelp.BlocksMouse && mouse.rightButton.isPressed && target != null)
             {
                 // 오른쪽으로 끌면 보이는 면이 오른쪽으로, 위로 끌면 위로 간다. 공이 어떻게 돌아가 있든 같고, 막는 각이 없다.
                 Vector2 delta = mouse.delta.ReadValue();
