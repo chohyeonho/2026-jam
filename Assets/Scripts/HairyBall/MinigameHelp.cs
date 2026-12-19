@@ -17,8 +17,8 @@ namespace BeforeJam.HairyBall
 {
     public class MinigameHelp : MonoBehaviour
     {
-        // 미니게임 화면의 다른 글(시간 막대, 진행률) 위에 그린다.
-        const int SortingOrder = 500;
+        // 미니게임 화면의 다른 글(시간 막대, 진행률)과 빗 커서(CombBootstrap, 500) 위에 그린다. 같은 500이면 빗이 글을 가렸다.
+        const int SortingOrder = 510;
         // 대사창을 못 찾았을 때 띄우는 판. 기준 해상도 1920x1080의 픽셀이다.
         static readonly Vector2 PlainSize = new Vector2(1400f, 240f);
         const float PlainBottom = 40f;
