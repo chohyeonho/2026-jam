@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Yarn.Unity;
 
@@ -109,6 +110,20 @@ namespace BeforeJam.VN
             if (now == drawn) return;
             drawn = now;
             Fit();
+            Reselect();
+        }
+
+        // 창은 선택지 칸을 다시 쓰고, 칸에 새 선택지를 넣을 때 보통 모습으로 되돌린다.
+        // 앞 선택 때 고른 칸이 아직 선택된 채로 남아 있으면 창이 그 칸을 다시 Select해도 OnSelect가 불리지 않아,
+        // 두 번째 선택지부터는 고른 표시가 없다. 선택을 한 번 풀었다 다시 걸어 고른 모습을 입힌다.
+        void Reselect()
+        {
+            EventSystem events = EventSystem.current;
+            if (events == null) return;
+            GameObject selected = events.currentSelectedGameObject;
+            if (selected == null || selected.GetComponent<OptionItem>() == null) return;
+            events.SetSelectedGameObject(null);
+            events.SetSelectedGameObject(selected);
         }
 
         // 선택 창이 떠 있는 동안 화자 이름표를 숨긴다. 창이 앞 대사의 이름으로 켜는 칸은 끄고(창은 뜰 때만 켜므로 되돌릴 것이 없다),
