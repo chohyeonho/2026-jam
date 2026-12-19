@@ -288,8 +288,21 @@ namespace BeforeJam.VN
         {
             min = Vector2.zero;
             max = Vector2.zero;
-            // 누끼 차원문 그림은 화면 전체에 깐 원형 빛 위에 있다. 막을 그림 칸에만 덮으면 투명한 곳에 짙은 네모가 보이니 칸 전체를 덮는다.
-            if (background.sprite != null && VisualNovelStage.IsCutoutPortal(background.sprite.name)) return;
+            // 누끼 차원문 그림은 화면 전체에 깐 원형 빛 위에 있다. 그림 칸은 높이 맞춤이라 화면보다 좁으니(양옆 약 95px),
+            // 막을 그림 칸에만 덮으면 양옆 띠가 짙게 남아 세로 경계가 보인다. 그림 칸 밖, 부모(화면) 칸 전체로 늘여 덮는다.
+            if (background.sprite != null && VisualNovelStage.IsCutoutPortal(background.sprite.name))
+            {
+                RectTransform self = background.rectTransform;
+                var screen = self.parent as RectTransform;
+                if (screen == null) return;
+                Rect own = self.rect;
+                Rect whole = screen.rect;
+                Vector3 lo = self.InverseTransformPoint(screen.TransformPoint(new Vector3(whole.xMin, whole.yMin, 0f)));
+                Vector3 hi = self.InverseTransformPoint(screen.TransformPoint(new Vector3(whole.xMax, whole.yMax, 0f)));
+                min = new Vector2(Mathf.Min(0f, lo.x - own.xMin), Mathf.Min(0f, lo.y - own.yMin));
+                max = new Vector2(Mathf.Max(0f, hi.x - own.xMax), Mathf.Max(0f, hi.y - own.yMax));
+                return;
+            }
             Rect rect = background.rectTransform.rect;
             if (background.preserveAspect && background.type == Image.Type.Simple && rect.width > 0f && rect.height > 0f)
             {
