@@ -91,6 +91,17 @@ namespace BeforeJam.VN
             return !string.IsNullOrEmpty(node) && System.Array.IndexOf(EndingNodes, node) >= 0;
         }
 
+        /// <summary>
+        /// 이어하기 저장점이 그 진행과 맞는가. 미니게임을 깼거나 엔딩을 본 뒤(진행값 MinigameCleared 이상)의 이어하기는 차원문 앞 갈림에서 시작하므로(현호님 12-19 11:24),
+        /// 그때는 리본 선택지(PortalChoiceNode)에 적힌 저장점만 맞다. 그 밖의 노드(처음 가게 앞, 1층, 미니게임 뒤 차원문 대사)에 적힌 저장점은 쓰지 않고 진행값의 노드(ContinueBeforeBranch)로 간다.
+        /// 미니게임을 깨기 전이면 어느 저장점이든 맞다.
+        /// </summary>
+        public static bool FitsProgress(string node, int progress)
+        {
+            if (progress < MinigameCleared) return true;
+            return node == PortalChoiceNode;
+        }
+
         /// <summary>그 진행에서 이어하기가 시작할 노드. 이어할 것이 없으면 null.</summary>
         public static string NodeFor(int progress)
         {
