@@ -24,6 +24,10 @@ namespace BeforeJam.VN
         [SerializeField] int sortingOrder = 30000;
         [Tooltip("게임 오버 화면에서 바탕색과 게임 오버 그림 사이에 화면을 꽉 채워 까는 배경(비율 유지, 넘치는 쪽은 가운데 기준으로 잘림). 비우면 바탕색만 보인다")]
         [SerializeField] Sprite gameOverBackground;
+        [Tooltip("게임 오버 그림에서 떼어 낸 'Game Over' 글자 그림. 비우면 글자 없이 그림만 띄운다")]
+        [SerializeField] Sprite gameOverTitle;
+        [Tooltip("게임 오버 글자 그림의 위 끝을 화면 맨 위에서 얼마나 내려 두는가(1920x1080 기준 픽셀). '메인화면으로' 단추도 글자와 같은 만큼 내려 둘 사이 간격을 지킨다")]
+        [SerializeField] float gameOverTitleTop = 163f;
 
         [Serializable]
         public struct Fill
@@ -59,5 +63,7 @@ namespace BeforeJam.VN
         public float InputDelay => inputDelay;
         public int SortingOrder => sortingOrder;
         public Sprite GameOverBackground => gameOverBackground;
+        public Sprite GameOverTitle => gameOverTitle;
+        public float GameOverTitleTop => gameOverTitleTop;
     }
 }
