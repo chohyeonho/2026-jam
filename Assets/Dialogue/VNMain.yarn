@@ -257,7 +257,7 @@ title: EndingSmall
 <<endif>>
 이정: 백수 탈출은 무슨. 고모부 가게 평생 알바 확정이다. #line:vn0720_093
 <<sfx cat>>
-<<portrait 고양이 cry>>
+<<portrait 고양이 normal>>
 고양이: 흐아앙~ 리본 풀어 달라냥~! #line:vn0720_094
 <<portrait 주인공 smile>>
 이정: ...그래, 너도 울고 나도 울고. 좋아, 오늘 밤도 빗어 주마! 고모부, 이번엔 진짜 시급 올려 받는다! #line:vn0720_095
