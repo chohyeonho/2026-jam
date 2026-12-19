@@ -1,9 +1,12 @@
 // 꼬리 빛. 꼬리를 당길 수 있다는 것을 글자, 화살표, 손가락 그림 없이 꼬리의 반짝임과 색만으로 보인다.
 // - 꼬리가 다 자란 순간(HairyBallGoal.TailPopped) 꼬리가 한 번 짧게 반짝인다: 꼬리 색이 밝은 띠 쪽으로 올랐다 내려오고, 꼬리 둘레에 작은 흰 픽셀 별 몇 개가 한 번 커졌다 사라진다. 화면 전체 번쩍임이나 흔들림은 없다.
-// - 그 뒤 꼬리를 잡기 전까지 꼬리 색이 천천히 밝아졌다 돌아온다(숨쉬기). 마우스가 꼬리 위에 있으면 한 단계 더 밝다.
+// - 다 모여 나온 꼬리는 뽑힐 때까지 보라 몸통과 다른 따뜻한 분홍빛 금색 세 띠로 칠한다(덜 모인 꼬리와 몸통은 제 색).
+// - 그 뒤 꼬리를 잡기 전까지 꼬리 색이 맥박 주기(약 1초)로 밝아졌다 돌아오고(숨쉬기), 꼬리 옆 끝과 털 올 끝의 크림빛 테두리가 같은 주기로 두꺼워졌다 얇아진다.
+//   꼬리 둘레에는 작은 별이 하나씩 엇갈려 반짝인다. 마우스가 꼬리 위에 있으면 한 단계 더 밝고 테두리가 더 두껍다(조작 안내가 떠 있으면 막힌다).
 // - 잡으면 숨쉬기를 멈추고, 놓아서 고무줄처럼 제자리로 돌아오면 문이 열릴 때까지(TailPullLayer.IsOut) 다시 숨쉰다.
-// 색은 셰이더를 바꾸지 않고 꼬리와 꼬리 털 올의 재질 값 _BandShift를 조각마다(MaterialPropertyBlock) 밝은 쪽으로 민다. 그래서 그림체의 띠와 점묘 그대로 한두 띠 밝아진다.
-// 값은 HairyBallSettings의 '꼬리 빛' 칸에서 읽는다. 깜빡임은 1초에 세 번을 넘지 않는다(숨쉬기 주기는 1/3초 아래로 내려가지 않는다).
+// 밝기는 꼬리와 꼬리 털 올의 재질 값 _BandShift를 조각마다(MaterialPropertyBlock) 밝은 쪽으로 밀어 그림체의 띠와 점묘 그대로 한두 띠 밝힌다.
+// 색과 테두리는 같은 블록의 _GlowOn, _GlowRim, _Glow*색(FurBody, FurStrand 셰이더)으로 넣고, 그 네 색은 화면 팔레트에도 든다(BallFaceLayer.cs의 Apply).
+// 값은 HairyBallSettings의 '꼬리 빛' 칸에서 읽는다. 깜빡임은 1초에 세 번을 넘지 않는다(맥박과 반짝임 주기는 1/3초 아래로 내려가지 않는다).
 // BallCatBootstrap이 꼬리 당기기 층(TailPullLayer)과 함께 공에 붙인다. 씬 파일은 고치지 않는다.
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,6 +19,12 @@ namespace BeforeJam.HairyBall
         /// <summary>깜빡임의 가장 빠른 빠르기(1초에 몇 번).</summary>
         public const float MaxBlinksPerSecond = 3f;
         static readonly int BandShiftId = Shader.PropertyToID("_BandShift");
+        static readonly int GlowOnId = Shader.PropertyToID("_GlowOn");
+        static readonly int GlowRimId = Shader.PropertyToID("_GlowRim");
+        static readonly int GlowLightId = Shader.PropertyToID("_GlowLight");
+        static readonly int GlowMidId = Shader.PropertyToID("_GlowMid");
+        static readonly int GlowDeepId = Shader.PropertyToID("_GlowDeep");
+        static readonly int GlowRimColorId = Shader.PropertyToID("_GlowRimColor");
 
         HairyBallGoal goal;
         TailPullLayer pull;
@@ -30,6 +39,7 @@ namespace BeforeJam.HairyBall
         float flashElapsed = -1f;
         float breathElapsed;
         float glow;
+        float rim;
         bool? hoverForCheck;
 
         /// <summary>꼬리가 다 자라 꼬리 빛이 시작됐는지.</summary>
@@ -46,6 +56,31 @@ namespace BeforeJam.HairyBall
         HairyBallSettings Settings => goal != null ? goal.Settings : null;
 
         static float FlashSecondsOf(HairyBallSettings s) => s != null ? s.tailGlowFlashSeconds : 0.4f;
+        static float PulseSecondsOf(HairyBallSettings s) => s != null ? s.tailGlowPulseSeconds : 1f;
+
+        /// <summary>지금 꼬리가 꼬리 빛 색(따뜻한 분홍빛 금색)인지: 다 모여 나왔고 아직 뽑히지 않았다. 덜 모인 꼬리와 몸통은 제 색이다.</summary>
+        public bool IsTinted => revealed && !(pull != null && pull.IsOut);
+        /// <summary>지금 빛 테두리의 몫(0~1, 셰이더의 _GlowRim).</summary>
+        public float Rim => rim;
+
+        /// <summary>빛 테두리의 몫: 숨쉬는 동안 min에서 max 사이를 맥박 몫 breath(0~1)만큼 오가고, 마우스를 올리면 hoverRim을 더한다. 숨쉬지 않을 때(잡거나 돌아가는 중)는 min이다. 0~1로 자른다.</summary>
+        public static float RimShare(float breath, bool breathing, bool hovering, float min, float max, float hoverRim)
+        {
+            if (!breathing) return Mathf.Clamp01(min);
+            float r = Mathf.Lerp(min, max, Mathf.Clamp01(breath)) + (hovering ? Mathf.Max(hoverRim, 0f) : 0f);
+            return Mathf.Clamp01(r);
+        }
+
+        /// <summary>반짝임 별 index의 몫 0~1: 별마다 한 번(period초)의 때를 count로 엇갈려, 그 별의 차례에 반 사인으로 한 번 커졌다 사라진다. 주기는 1/MaxBlinksPerSecond 아래로 내려가지 않는다.</summary>
+        public static float Twinkle(float elapsed, int index, int count, float period)
+        {
+            if (count <= 0) return 0f;
+            float p = Mathf.Max(period, 1f / MaxBlinksPerSecond);
+            // 별 하나가 period 동안 반짝이고, 다음 별이 그 절반 뒤에 시작한다: 늘 한두 별이 떠 있다.
+            float cycle = p * 0.5f * count + p * 0.5f;
+            float t = Mathf.Repeat(Mathf.Max(elapsed, 0f) - index * p * 0.5f, cycle);
+            return FlashScale(t, p);
+        }
 
         /// <summary>반짝임의 몫 0~1: elapsed(초)가 0에서 duration까지 갈 때 0에서 1로 올랐다가 0으로 내린다(반 사인, 한 번). 그 밖은 0.</summary>
         public static float FlashScale(float elapsed, float duration)
@@ -146,19 +181,29 @@ namespace BeforeJam.HairyBall
             HairyBallSettings s = Settings;
             float flashSeconds = FlashSecondsOf(s);
             bool breathing = IsBreathing;
-            float target = s == null ? 0f : GlowBands(flashElapsed, breathElapsed, breathing, breathing && Hovering(),
-                flashSeconds, s.tailGlowFlashBands, s.tailGlowBreathSeconds, s.tailGlowBreathBands, s.tailGlowHoverBands);
+            bool hovering = breathing && Hovering();
+            float pulse = PulseSecondsOf(s);
+            float target = s == null ? 0f : GlowBands(flashElapsed, breathElapsed, breathing, hovering,
+                flashSeconds, s.tailGlowFlashBands, pulse, s.tailGlowBreathBands, s.tailGlowHoverBands);
+            float rimTarget = s == null ? 0f : RimShare(Breath(breathElapsed, pulse), breathing, hovering, s.tailGlowRimMin, s.tailGlowRimMax, s.tailGlowHoverRim);
             // 올림과 잡기에서 값이 뚝 바뀌지 않게 짧게 따라간다. 반짝임과 숨쉬기의 곡선은 거의 그대로다.
             float follow = s != null ? s.tailGlowFollowSeconds : 0.06f;
-            glow = follow <= 0f ? target : Mathf.Lerp(glow, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime / follow));
-            if (pull != null && pull.IsOut) glow = target;
-            Paint(parts.Tail, glow);
-            Paint(parts.TailFur, glow);
-            PlaceStars(s, FlashScale(flashElapsed, flashSeconds));
+            float k = follow <= 0f ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime / follow);
+            glow = Mathf.Lerp(glow, target, k);
+            rim = Mathf.Lerp(rim, rimTarget, k);
+            if (pull != null && pull.IsOut) { glow = target; rim = rimTarget; }
+            bool tinted = IsTinted && s != null;
+            Paint(parts.Tail, glow, tinted, rim, s);
+            Paint(parts.TailFur, glow, tinted, rim, s);
+            float flash = FlashScale(flashElapsed, flashSeconds);
+            if (flash > 0f) PlaceStars(s, s != null ? s.tailGlowFlashStars : 5, s != null ? s.tailGlowStarSize : 0.2f, i => flash);
+            else if (breathing && s != null) PlaceStars(s, s.tailGlowTwinkleStars, s.tailGlowTwinkleSize, i => Twinkle(breathElapsed, i, s.tailGlowTwinkleStars, s.tailGlowTwinkleSeconds));
+            else PlaceStars(s, 0, 0f, null);
         }
 
         // 조각의 재질 값 _BandShift를 재질의 값에서 amount만큼 밝은 쪽(작은 쪽)으로 민다. 조각에 이미 넣은 다른 값(_Tone)은 그대로 둔다.
-        void Paint(GameObject part, float amount)
+        // 다 모인 꼬리(tinted)면 꼬리 빛 색과 빛 테두리 몫(rimShare)도 넣는다. 색은 sRGB 값 그대로 Vector로 넘긴다(셰이더가 털 팔레트와 같은 셈으로 바꾼다).
+        void Paint(GameObject part, float amount, bool tinted, float rimShare, HairyBallSettings s)
         {
             if (part == null) return;
             var target = part.GetComponent<Renderer>();
@@ -166,15 +211,26 @@ namespace BeforeJam.HairyBall
             if (block == null) block = new MaterialPropertyBlock();
             target.GetPropertyBlock(block);
             block.SetFloat(BandShiftId, target.sharedMaterial.GetFloat(BandShiftId) - amount);
+            block.SetFloat(GlowOnId, tinted ? 1f : 0f);
+            block.SetFloat(GlowRimId, tinted ? rimShare : 0f);
+            if (tinted)
+            {
+                block.SetVector(GlowLightId, Raw(s.tailGlowLight));
+                block.SetVector(GlowMidId, Raw(s.tailGlowMid));
+                block.SetVector(GlowDeepId, Raw(s.tailGlowDeep));
+                block.SetVector(GlowRimColorId, Raw(s.tailGlowRimColor));
+            }
             target.SetPropertyBlock(block);
         }
 
+        static Vector4 Raw(Color c) => new Vector4(c.r, c.g, c.b, 0f);
+
         // 나온 순간의 작은 별: 꼬리 뿌리에서 끝까지 고르게, 꼬리 양옆으로 번갈아 놓고 반짝임 몫만큼 키운다. 반짝임이 끝나면 숨긴다.
-        void PlaceStars(HairyBallSettings s, float scale)
+        // 다 모인 뒤 잡기 전까지는 같은 별(크기만 작게)이 별마다 때를 엇갈려 하나씩 반짝인다(scaleOf가 별마다 몫을 준다).
+        void PlaceStars(HairyBallSettings s, int count, float starSize, System.Func<int, float> scaleOf)
         {
-            int count = s != null ? s.tailGlowFlashStars : 5;
             Camera cam = pull != null ? pull.ViewCamera : Camera.main;
-            bool show = scale > 0f && count > 0 && cam != null && parts.TryGetTailLine(out Vector3 _, out Vector3 _, out Vector3 _);
+            bool show = scaleOf != null && count > 0 && cam != null && parts.TryGetTailLine(out Vector3 _, out Vector3 _, out Vector3 _);
             if (!show)
             {
                 if (starRenderers != null)
@@ -184,7 +240,7 @@ namespace BeforeJam.HairyBall
             }
             BuildStars(count);
             parts.TryGetTailLine(out Vector3 root, out Vector3 middle, out Vector3 tip);
-            float size = (s != null ? s.tailGlowStarSize : 0.2f) * Mathf.Abs(parts.transform.lossyScale.x);
+            float size = starSize * Mathf.Abs(parts.transform.lossyScale.x);
             float side = parts.TailThicknessWorld * 0.9f;
             Vector3 along = tip - root;
             Vector3 across = Vector3.Cross(cam.transform.forward, along.sqrMagnitude > 1e-8f ? along.normalized : cam.transform.up).normalized;
@@ -197,8 +253,9 @@ namespace BeforeJam.HairyBall
                 float own = i % 3 == 0 ? 1f : i % 3 == 1 ? 0.75f : 0.6f;
                 stars[i].position = at;
                 stars[i].rotation = cam.transform.rotation;
+                float scale = scaleOf(i);
                 stars[i].localScale = Vector3.one * Mathf.Max(size * own * scale, 1e-4f);
-                starRenderers[i].enabled = true;
+                starRenderers[i].enabled = scale > 0f;
             }
         }
 

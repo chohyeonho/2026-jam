@@ -214,10 +214,10 @@ title: Ending
 <<portrait 주인공 sad>>
 <<shake>>
 이정: 저 인간을 진짜...! #line:vn0720_077
-// 펑 소리. 거대해진 고양이를 배경으로 띄울 그림이 없어 난장판 매장 그림(mess)을 띄운다.
+// 펑 소리. 여기부터 이 길의 끝까지 배경은 거대해진 고양이 그림(giant_cat, 엔딩 giant 와 같은 End_GiantCat)이다. 그동안 고양이 초상은 뜨지 않는다.
 <<sfx explosion>>
-<<background mess>>
 <<portrait 주인공 normal>>
+<<background giant_cat>>
 이정: ...어? #line:vn0720_078
 이정: 돌아보니, 가게보다 커진 고양이가 기지개를 켜고 있었다. #line:vn0720_079
 <<portrait 주인공 smile>>
@@ -237,7 +237,6 @@ title: Ending
 <<else>>
     이정: 고모부, 믿을 건 저뿐이라면서요. 죄송해요~ #line:vn0720_088
 <<endif>>
-<<background morning>>
 이정: 이야~ 상쾌한 아침이다! #line:vn0720_089
 // 리본을 풀어 준 길의 끝 화면: 거대해진 고양이.
 <<ending giant>>

@@ -79,7 +79,38 @@ namespace BeforeJam.Core
             cover.color = color;
             cover.raycastTarget = false;
             cover.enabled = false;
+
+            BuildBackdropCamera();
         }
+
+        /// <summary>장면을 바꾸는 동안 늘 그리는 카메라. 없으면 앞 장면 카메라가 꺼지고 새 장면 카메라가 켜지기 전 프레임에
+        /// 그리는 카메라가 하나도 없어, 편집기는 'Display 1 No cameras rendering'을 띄우고 빌드는 깜빡인다.</summary>
+        public Camera Backdrop { get; private set; }
+
+        /// <summary>
+        /// 이 DontDestroyOnLoad 오브젝트 아래에 검은 바탕만 그리는 카메라를 둔다. 아무 층도 비추지 않고(culling mask 없음),
+        /// 가장 낮은 depth라 다른 카메라가 있는 프레임에는 그 카메라들이 위에 그리고, 없는 프레임에만 검은 화면이 남는다.
+        /// 오디오 리스너도 MainCamera 태그도 두지 않아 소리와 Camera.main을 건드리지 않는다. 암전 덮개는 Overlay 캔버스라 이 위에 그린다.
+        /// </summary>
+        void BuildBackdropCamera()
+        {
+            var cameraObject = new GameObject("Backdrop Camera");
+            cameraObject.transform.SetParent(transform, false);
+            var cam = cameraObject.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.cullingMask = 0;
+            cam.depth = BackdropDepth;
+            cam.orthographic = true;
+            cam.useOcclusionCulling = false;
+            cam.allowHDR = false;
+            cam.allowMSAA = false;
+            cam.targetDisplay = 0;
+            Backdrop = cam;
+        }
+
+        /// <summary>바탕 카메라의 depth. 어느 장면 카메라보다 먼저 그린다.</summary>
+        public const float BackdropDepth = -100f;
 
         /// <summary>화면을 어둡게 한다. 끝나면 onDone을 부르고 Task가 끝난다.</summary>
         public Task FadeOut(Action onDone = null) => FadeTo(1f, onDone);

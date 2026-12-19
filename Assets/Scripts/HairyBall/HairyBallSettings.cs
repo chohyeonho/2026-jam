@@ -324,7 +324,7 @@ namespace BeforeJam.HairyBall
         [Range(0, 12)] public int tailGlowFlashStars = 5;
         [Tooltip("반짝임 별 하나의 가장 큰 크기(공 반지름 1 기준 월드 길이). 너무 느슨 0.08(240칸 화면에서 한 점), 너무 빡빡 0.6(꼬리보다 크다), 중간 0.2.")]
         [Range(0.02f, 1f)] public float tailGlowStarSize = 0.2f;
-        [Tooltip("숨쉬기 한 번의 주기(초). 어두운 끝에서 밝아졌다 돌아오는 데 걸린다. 1/3초보다 짧게 두어도 1/3초로 돈다(깜빡임은 1초에 세 번 이하). 너무 느슨 4(멈춘 것처럼 보인다), 너무 빡빡 0.5(깜박거려 거슬린다), 중간 1.6.")]
+        [Tooltip("이제 쓰지 않는다. 숨쉬기와 빛 테두리는 tailGlowPulseSeconds 주기로 돈다. 에셋에 값이 남아 있을 수 있어 칸만 둔다. (예전 뜻: 숨쉬기 한 번의 주기(초). 어두운 끝에서 밝아졌다 돌아오는 데 걸린다. 1/3초보다 짧게 두어도 1/3초로 돈다(깜빡임은 1초에 세 번 이하). 너무 느슨 4(멈춘 것처럼 보인다), 너무 빡빡 0.5(깜박거려 거슬린다), 중간 1.6.)")]
         [Range(0.34f, 6f)] public float tailGlowBreathSeconds = 1.6f;
         [Tooltip("숨쉬기가 가장 밝을 때 꼬리 색을 밝은 쪽으로 미는 양(0.12쯤이 띠 한 단계). 너무 느슨 0.05(숨쉬는 줄 모른다), 너무 빡빡 0.5(몸과 다른 색 꼬리가 깜박인다), 중간 0.18.")]
         [Range(0f, 1f)] public float tailGlowBreathBands = 0.18f;
@@ -332,6 +332,28 @@ namespace BeforeJam.HairyBall
         [Range(0f, 1f)] public float tailGlowHoverBands = 0.14f;
         [Tooltip("올림과 잡기에서 밝기가 따라가는 시간(초). 값이 뚝 끊겨 바뀌지 않게 한다. 너무 느슨 0.5(올려도 늦게 밝아진다), 너무 빡빡 0(한 프레임에 확 바뀐다), 중간 0.06.")]
         [Range(0f, 0.5f)] public float tailGlowFollowSeconds = 0.06f;
+        [Tooltip("다 모인 꼬리의 맥박 한 번의 주기(초). 꼬리 색의 숨쉬기와 꼬리 둘레 빛 테두리가 이 주기로 함께 밝아졌다 어두워진다(이전의 tailGlowBreathSeconds 대신 쓴다). 1/3초보다 짧게 두어도 1/3초로 돈다. 너무 느슨 3(멈춘 것처럼 보인다), 너무 빡빡 0.4(깜박거려 거슬린다), 중간 1.")]
+        [Range(0.34f, 6f)] public float tailGlowPulseSeconds = 1f;
+        [Tooltip("다 모인 꼬리의 밝은 띠 색(sRGB). 보라 몸통과 다른 따뜻한 분홍빛 금색 쪽이다. 화면 팔레트에 '그 색에 아주 가까운 칸만' 칸으로 들어가므로 몸통 털 색에서 멀게 둔다.")]
+        public Color tailGlowLight = new Color(1f, 0.878f, 0.608f, 1f);
+        [Tooltip("다 모인 꼬리의 가운데 띠 색(sRGB). 체력 막대의 주황과 같은 금빛 주황이다.")]
+        public Color tailGlowMid = new Color(1f, 0.737f, 0.447f, 1f);
+        [Tooltip("다 모인 꼬리의 그늘 띠 색(sRGB). 따뜻한 분홍이다.")]
+        public Color tailGlowDeep = new Color(0.91f, 0.49f, 0.55f, 1f);
+        [Tooltip("꼬리 둘레 빛 테두리의 색(sRGB). 밝은 크림빛 금색이다.")]
+        public Color tailGlowRimColor = new Color(1f, 0.96f, 0.84f, 1f);
+        [Tooltip("빛 테두리가 가장 얇을 때의 몫(0~1, 화면에서 본 꼬리 옆 끝과 털 올 끝에서 안으로 번지는 몫). 맥박은 이 값과 아래 값 사이를 오간다. 너무 느슨 0(어두운 끝에서 테두리가 사라진다), 너무 빡빡 0.5(늘 두꺼워 맥박이 안 보인다), 중간 0.2.")]
+        [Range(0f, 1f)] public float tailGlowRimMin = 0.2f;
+        [Tooltip("빛 테두리가 가장 두꺼울 때의 몫(0~1). 너무 느슨 0.25(맥박이 안 보인다), 너무 빡빡 0.9(꼬리 전체가 테두리 색이다), 중간 0.55.")]
+        [Range(0f, 1f)] public float tailGlowRimMax = 0.55f;
+        [Tooltip("마우스를 꼬리 위에 올렸을 때 빛 테두리에 더하는 몫. 안내창이 떠 있을 때는 더하지 않는다. 너무 느슨 0.03(올려도 모른다), 너무 빡빡 0.5(꼬리가 통째로 테두리 색), 중간 0.15.")]
+        [Range(0f, 1f)] public float tailGlowHoverRim = 0.15f;
+        [Tooltip("다 모인 꼬리 둘레에서 잡기 전까지 하나씩 반짝이는 작은 별의 수(나온 순간의 별과 같은 별을 쓴다). 0이면 반짝임이 없다. 너무 느슨 0, 너무 빡빡 12(꼬리가 별에 묻힌다), 중간 6.")]
+        [Range(0, 12)] public int tailGlowTwinkleStars = 6;
+        [Tooltip("반짝임 별 하나가 커졌다 사라지는 한 번의 길이(초). 별마다 때를 엇갈려 하나씩 반짝인다. 1/3초보다 짧게 두어도 1/3초다. 너무 느슨 3(느려 반짝임으로 안 읽힌다), 너무 빡빡 0.34(바글거린다), 중간 0.9.")]
+        [Range(0.34f, 4f)] public float tailGlowTwinkleSeconds = 0.9f;
+        [Tooltip("반짝임 별 하나의 가장 큰 크기(공 반지름 1 기준 월드 길이). 나온 순간의 별(tailGlowStarSize)보다 작다. 너무 느슨 0.05(한 점도 안 된다), 너무 빡빡 0.3(별이 꼬리를 가린다), 중간 0.13.")]
+        [Range(0.02f, 1f)] public float tailGlowTwinkleSize = 0.13f;
 
         [Header("고양이 커지기 (진행률이 오를수록 카메라가 다가가 고양이만 화면에서 커진다)")]
         [Tooltip("켜면 보이는 진행률이 오를수록 카메라가 공에 다가가 고양이(공, 털, 얼굴, 귀, 꼬리, 느낌표)가 화면에서 커진다. 배경 방, 화면 글, 체력 막대, 빗 그림은 그대로다. 빗이 미는 범위는 공 겉의 각도라 몸 기준으로 그대로다. 끄면 언제나 지금 크기다. 1층 고양이(BallCatSettings)에서만 켠다.")]

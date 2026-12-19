@@ -19,6 +19,13 @@ Shader "BeforeJam/HairyBall/FurBody"
         _DarkMix ("Darkest band mix", Range(0, 1)) = 0.4
         // 두 색 나눔에서 이 조각이 받는 쪽. 0 나눔을 따른다(몸), 1 늘 밝은 쪽(꼬리), -1 늘 어두운 쪽(귀 겉), 2 귀 안쪽 색 한 가지. BallCatParts가 조각마다 넣는다.
         _Tone ("Tone side", Range(-1, 2)) = 0
+        // 꼬리 빛(TailGlow가 다 모인 꼬리에만 조각마다 넣는다). 재질 파일에서는 늘 꺼져 있다. 색은 sRGB 값(0~1)이다.
+        [HideInInspector] _GlowOn ("Tail glow on", Float) = 0
+        [HideInInspector] _GlowRim ("Tail glow rim", Range(0, 1)) = 0
+        [HideInInspector] _GlowLight ("Tail glow light", Vector) = (1, 0.878, 0.608, 0)
+        [HideInInspector] _GlowMid ("Tail glow mid", Vector) = (1, 0.737, 0.447, 0)
+        [HideInInspector] _GlowDeep ("Tail glow deep", Vector) = (0.91, 0.49, 0.55, 0)
+        [HideInInspector] _GlowRimColor ("Tail glow rim color", Vector) = (1, 0.96, 0.84, 0)
     }
     SubShader
     {
@@ -33,7 +40,23 @@ Shader "BeforeJam/HairyBall/FurBody"
             float _Dither;
             float _DarkMix;
             float _Tone;
+            float _GlowOn;
+            float _GlowRim;
+            float4 _GlowLight;
+            float4 _GlowMid;
+            float4 _GlowDeep;
+            float4 _GlowRimColor;
         CBUFFER_END
+
+        // 꼬리 빛: 띠 band(0 밝은 쪽 ~ 5)를 따뜻한 분홍빛 금색 세 색으로 칠하고, 테두리 몫 rim(0 정면 ~ 1 옆 끝)이 1 - _GlowRim을 넘는 자리는
+        // 테두리 색으로 칠한다. 섞지 않고 네 색 가운데 하나를 고른다: 화면 팔레트에 이 네 색이 '그 색에 아주 가까운 칸만' 칸으로 들어 있어
+        // (BallFaceLayer.Apply) 픽셀화 뒤에도 보라 털 색으로 돌아가지 않는다. 돌려주는 값은 sRGB다.
+        half3 TailGlowColor(int band, float rim)
+        {
+            half3 c = band <= 1 ? _GlowLight.rgb : band <= 3 ? _GlowMid.rgb : _GlowDeep.rgb;
+            if (rim > 1.0 - _GlowRim) c = _GlowRimColor.rgb;
+            return c;
+        }
 
         // 값 에셋이 넘기는 털 색과 두 색 나눔(HairyBallLook.Apply가 전역 값으로 넣는다. FurStrand.shader에 같은 셈이 있다).
         // _HairyFurRampOn 1이면 아래 여섯 색 대신 _HairyFurRamp 아홉 색(sRGB, 밝은 쪽부터)을 쓴다.
@@ -147,6 +170,16 @@ Shader "BeforeJam/HairyBall/FurBody"
             {
                 float deep = saturate((raw - 0.8333) / 0.45);
                 if (hash.y < lerp(_DarkMix, _DarkMix * 0.5, deep)) band = 4;
+            }
+            // 다 모인 꼬리(TailGlow): 같은 띠를 꼬리 빛 색에서 고르고, 화면에서 본 옆 끝을 테두리 색으로 칠한다.
+            if (_GlowOn > 0.5)
+            {
+                float3 nV = normalize(mul((float3x3)UNITY_MATRIX_V, normalize(i.normalWS)));
+                half3 g = TailGlowColor(band, 1.0 - saturate(abs(nV.z)));
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                g = g * (g * (g * 0.305306011 + 0.682171111) + 0.012522878);
+                #endif
+                return half4(g, 1.0);
             }
             // 값 에셋이 털 색을 넘겼으면 같은 띠를 그 색에서 고른다(띠의 셈과 점묘는 그대로라 밝기 단계가 같은 꼴로 남는다).
             if (_HairyFurRampOn > 0.5)
