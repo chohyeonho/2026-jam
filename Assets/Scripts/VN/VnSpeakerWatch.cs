@@ -20,6 +20,7 @@ namespace BeforeJam.VN
 
         VisualNovelStage stage;
         bool lastLineWired;
+        LinePresenter linePresenter;
 
         public void Init(VisualNovelStage owner, DialogueRunner runner)
         {
@@ -37,7 +38,16 @@ namespace BeforeJam.VN
                 lastLineWired = true;
                 WireLastLine();
             }
-            if (stage != null) stage.OnSpeaker(line.CharacterName);
+            // 대본의 화자가 '이정(독백)'처럼 괄호를 달고 있어도 이름표와 초상은 괄호 앞 이름('이정')으로 고른다.
+            string speaker = VisualNovelStage.SpeakerBaseName(line.CharacterName);
+            // 대사 창(LinePresenter)은 이 줄보다 먼저 불려 이름표에 대본의 화자 글자를 그대로 적어 두었다. 괄호가 있으면 앞 이름으로 고쳐 쓴다.
+            if (speaker != line.CharacterName)
+            {
+                linePresenter ??= First<LinePresenter>();
+                if (linePresenter != null && linePresenter.characterNameText != null)
+                    linePresenter.characterNameText.text = speaker;
+            }
+            if (stage != null) stage.OnSpeaker(speaker);
             // 퍼즐이 끝나 어두운 채 둔 화면이면 이 줄의 배경과 초상이 다 놓인 지금 밝힌다(PuzzleCommand).
             BeforeJam.Core.ScreenFade.FadeInHeld();
             return YarnTask.CompletedTask;

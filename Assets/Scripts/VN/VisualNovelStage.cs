@@ -1199,6 +1199,18 @@ namespace BeforeJam.VN
         }
 
         /// <summary>
+        /// 대본의 화자 이름에서 괄호 앞 이름만 떼어 낸다. '이정(독백)'은 '이정'이 된다. 괄호가 없으면 그대로 돌려준다.
+        /// 대사창 이름표와 초상을 고르는 곳(OnSpeaker)이 이 이름을 같이 쓴다. 대본의 화자 글자는 그대로 둔다.
+        /// </summary>
+        public static string SpeakerBaseName(string speaker)
+        {
+            if (string.IsNullOrEmpty(speaker)) return speaker;
+            int cut = speaker.IndexOfAny(new[] { '(', '（' });
+            if (cut <= 0) return speaker.Trim();
+            return speaker.Substring(0, cut).Trim();
+        }
+
+        /// <summary>
         /// 대사 줄이 뜰 때 그 줄의 화자 이름을 받아 화면의 초상을 정한다: 화자의 짝인 인물이 그 인물이 마지막으로 받은 표정(없으면 DefaultState)으로 서고,
         /// 다른 인물은 내린다. 짝이 없거나 그 그림이 목록에 없으면 아무 초상도 띄우지 않는다. 화자가 없는 줄은 앞 줄의 초상을 그대로 둔다.
         /// </summary>
