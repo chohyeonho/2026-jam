@@ -4,6 +4,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Yarn.Unity;
 
@@ -16,6 +17,8 @@ namespace BeforeJam.VN
     /// 선택지에는 화자가 없으므로, 선택 창이 떠 있는 동안 화자 이름표(창이 앞 대사의 이름표로 켜는 칸과 대사 창의 이름표 판)를 숨기고, 창이 닫히면 되돌린다.
     /// 선택지가 뜨는 모든 경로(처음부터, 이어하기)가 이 창 하나를 쓰므로 여기 한 곳에서만 고친다.
     /// VisualNovelStage가 Awake에서 붙이고, 크기 값은 그 칸의 optionFontSize와 optionFontGrowth다. 셈은 선택지 글이 바뀔 때만 한다.
+    /// 선택지는 마우스 포인터를 받지 않고 키보드로만 고른다(현호님 12-19 09:38): 선택지 칸은 포인터 판정(raycast)을 받지 않아 호버도 클릭도 고른 표시를 바꾸지 않고,
+    /// 위아래 화살표와 W, S로 옮기고 Space, Enter로 정한다. 창이 뜨면 첫 선택지가 골라져 있고, EventSystem 선택이 비거나 다른 곳으로 가면 고른 칸을 다시 잡는다.
     /// </summary>
     public sealed class VnOptionsLook : MonoBehaviour
     {
@@ -34,6 +37,22 @@ namespace BeforeJam.VN
         string drawn;
         readonly Dictionary<TMP_Text, float> baseSize = new Dictionary<TMP_Text, float>();
         readonly List<TMP_Text> shown = new List<TMP_Text>();
+
+        // 지금 떠 있는 선택지 칸들(화면 차례)과 키보드로 골라 둔 칸.
+        readonly List<OptionItem> items = new List<OptionItem>();
+        OptionItem picked;
+
+        /// <summary>
+        /// 선택지 창이 떠서 고를 수 있던 마지막 프레임. 그 프레임과 바로 다음 프레임에는 VisualNovelStage.AdvancePressed가 Space, Enter를 대사 넘김으로 받지 않는다.
+        /// 선택을 정한 그 누름이 같은 프레임에 이어 오는 &lt;&lt;move&gt;&gt;, 차원문 전환, 엔딩 화면을 건너뛰지 않게 한다. Yarn 넘김 입력은 VnChoiceWatch가 따로 꺼 둔다.
+        /// </summary>
+        public static int LastOpenFrame { get; private set; } = -100;
+
+        /// <summary>선택지를 정한 키가 아직 대사 넘김으로 새어 가면 안 되는 동안 참.</summary>
+        public static bool PickKeyHeld => Time.frameCount <= LastOpenFrame + 1;
+
+        /// <summary>키보드로 골라 둔 선택지 칸. 선택지가 없으면 null. 시험이 본다.</summary>
+        public OptionItem Picked => picked;
 
         // 선택 창이 앞 대사의 화자 이름으로 켜는 칸(VnSpeakerWatch가 대사 창 이름표를 베껴 이은 것).
         GameObject lastNameBox;
@@ -57,6 +76,7 @@ namespace BeforeJam.VN
         /// </summary>
         public void Init(float size, float grow)
         {
+            LastOpenFrame = -100;
             fixedSize = size;
             growth = Mathf.Clamp01(grow);
             options = FindAnyObjectByType<OptionsPresenter>(FindObjectsInactive.Include);
@@ -87,43 +107,122 @@ namespace BeforeJam.VN
             lastBox.SetActive(false);
         }
 
+        // 선택지 키: 위아래 화살표와 W, S로 옮기고 Space, Enter로 정한다. 일시정지 중에는 받지 않는다(일시정지 창 단추는 마우스 그대로).
+        void Update()
+        {
+            if (options == null) return;
+            Collect();
+            if (!Open()) return;
+            LastOpenFrame = Time.frameCount;
+            if (BeforeJam.Core.PauseMenu.IsPaused) return;
+            KeepPicked();
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || picked == null) return;
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame) Step(-1);
+            else if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame) Step(1);
+            if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+                picked.InvokeOptionSelected();
+        }
+
         void LateUpdate()
         {
             if (options == null) return;
+            Collect();
             shown.Clear();
             var texts = new StringBuilder();
-            foreach (OptionItem item in options.GetComponentsInChildren<OptionItem>(false))
+            foreach (OptionItem item in items)
             {
+                BlockPointer(item);
                 TMP_Text text = item.GetComponentInChildren<TMP_Text>(false);
                 if (text == null) continue;
                 shown.Add(text);
                 texts.Append(text.text).Append('\n');
             }
             // 창이 사라지는 끝(투명도 0)은 닫힌 것으로 본다.
-            HideNameTags(shown.Count > 0 && (optionsGroup == null || optionsGroup.alpha > 0f));
+            bool visible = shown.Count > 0 && (optionsGroup == null || optionsGroup.alpha > 0f);
+            HideNameTags(visible);
             if (shown.Count == 0)
             {
                 drawn = null;
+                picked = null;
                 return;
             }
+            if (Open()) LastOpenFrame = Time.frameCount;
             string now = texts.ToString();
-            if (now == drawn) return;
-            drawn = now;
-            Fit();
-            Reselect();
+            if (now != drawn)
+            {
+                drawn = now;
+                Fit();
+                // 새 선택지: 첫 선택지를 고른다.
+                picked = null;
+            }
+            // EventSystem이 포인터 누름 따위로 선택을 비우거나 옮겼어도, 그림을 그리기 전에 고른 칸으로 되돌린다.
+            if (visible && !BeforeJam.Core.PauseMenu.IsPaused) KeepPicked();
+        }
+
+        void Collect()
+        {
+            items.Clear();
+            foreach (OptionItem item in options.GetComponentsInChildren<OptionItem>(false)) items.Add(item);
+        }
+
+        // 고를 수 있는 때: 선택지가 떠 있고 창이 보이며 입력을 받는다(고른 뒤 사라지는 동안은 아니다).
+        bool Open()
+        {
+            return items.Count > 0 && (optionsGroup == null || (optionsGroup.alpha > 0f && optionsGroup.interactable));
+        }
+
+        // 선택지 칸이 포인터 판정을 받지 않게 한다: 호버(OptionItem.OnPointerEnter의 Select)도 클릭도 닿지 않는다.
+        // 칸마다 CanvasGroup을 두어 blocksRaycasts를 끈다(창 자신의 CanvasGroup은 Yarn이 켜고 끄므로 건드리지 않는다).
+        // EventSystem의 방향 이동이 키보드 고르기와 겹쳐 두 칸씩 옮기지 않게 칸의 Navigation도 끈다.
+        static void BlockPointer(OptionItem item)
+        {
+            CanvasGroup group = item.GetComponent<CanvasGroup>();
+            if (group == null) group = item.gameObject.AddComponent<CanvasGroup>();
+            if (group.blocksRaycasts) group.blocksRaycasts = false;
+            if (item.navigation.mode != Navigation.Mode.None) item.navigation = new Navigation { mode = Navigation.Mode.None };
+        }
+
+        // 고른 칸이 없거나 지금 선택지에 없으면 고를 수 있는 첫 칸을 고르고, EventSystem 선택이 고른 칸이 아니면 다시 건다.
+        void KeepPicked()
+        {
+            if (picked == null || !items.Contains(picked) || !picked.IsInteractable())
+            {
+                picked = null;
+                foreach (OptionItem item in items)
+                {
+                    if (item.IsInteractable()) { picked = item; break; }
+                }
+                if (picked == null) return;
+                Reselect(picked);
+                return;
+            }
+            EventSystem events = EventSystem.current;
+            if (events != null && events.currentSelectedGameObject != picked.gameObject) Reselect(picked);
+        }
+
+        // 고를 수 있는 칸 가운데 위(-1) 또는 아래(+1)로 하나 옮긴다. 끝에서는 그대로다.
+        void Step(int direction)
+        {
+            int at = items.IndexOf(picked);
+            for (int i = at + direction; i >= 0 && i < items.Count; i += direction)
+            {
+                if (!items[i].IsInteractable()) continue;
+                picked = items[i];
+                Reselect(picked);
+                return;
+            }
         }
 
         // 창은 선택지 칸을 다시 쓰고, 칸에 새 선택지를 넣을 때 보통 모습으로 되돌린다.
-        // 앞 선택 때 고른 칸이 아직 선택된 채로 남아 있으면 창이 그 칸을 다시 Select해도 OnSelect가 불리지 않아,
+        // 앞 선택 때 고른 칸이 아직 선택된 채로 남아 있으면 그 칸을 다시 Select해도 OnSelect가 불리지 않아,
         // 두 번째 선택지부터는 고른 표시가 없다. 선택을 한 번 풀었다 다시 걸어 고른 모습을 입힌다.
-        void Reselect()
+        static void Reselect(OptionItem item)
         {
             EventSystem events = EventSystem.current;
-            if (events == null) return;
-            GameObject selected = events.currentSelectedGameObject;
-            if (selected == null || selected.GetComponent<OptionItem>() == null) return;
+            if (events == null || item == null) return;
             events.SetSelectedGameObject(null);
-            events.SetSelectedGameObject(selected);
+            events.SetSelectedGameObject(item.gameObject);
         }
 
         // 선택 창이 떠 있는 동안 화자 이름표를 숨긴다. 창이 앞 대사의 이름으로 켜는 칸은 끄고(창은 뜰 때만 켜므로 되돌릴 것이 없다),
