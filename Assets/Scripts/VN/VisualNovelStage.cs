@@ -662,13 +662,14 @@ namespace BeforeJam.VN
             VnPortalWarp warp = portalWarp;
             // 이 명령이 불린 프레임의 누름(앞 줄을 넘긴 누름)은 건너뛰기로 세지 않는다.
             int pressFrom = Time.frameCount + 1;
-            if (!warp.Begin(background, () => ShowBackground(name), dialogue)) return;
+            // 기다림은 전환의 끝 신호(finished) 하나로만 풀린다. VnPortalWarp 는 끝까지 가든, 건너뛰든, 예외가 나든, 꺼지든 그것을 꼭 한 번 보낸다.
+            bool finished = false;
+            if (!warp.Begin(background, () => ShowBackground(name), dialogue, () => finished = true)) return;
             // 대사 창이 내려간 동안에도 누르면 전환을 끝으로 건너뛰고 바로 다음 줄로 간다.
             await YarnTask.WaitUntil(() =>
             {
-                if (warp == null) return true;
-                if (warp.Running && Time.frameCount >= pressFrom && !PauseMenu.IsPaused && AdvancePressed()) warp.Skip();
-                return !warp.Running;
+                if (!finished && warp != null && warp.Running && Time.frameCount >= pressFrom && !PauseMenu.IsPaused && AdvancePressed()) warp.Skip();
+                return finished;
             });
         }
 
