@@ -193,6 +193,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b3e9d4c27a1f4e58a6c0d2f7e81b5c39, type: 3}
   - name: "\uACE0\uC591\uC774 free"
     sprite: {fileID: 21300000, guid: 9c41f7a2d85e4b6fa03e1c7b2d94f8e6, type: 3}
+  - name: "\uACE0\uC591\uC774 cry"
+    sprite: {fileID: 21300000, guid: c7e2a94b1d3f4805a6b9e0f3c58d27a1, type: 3}
   endings:
   - name: main
     sprite: {fileID: 21300000, guid: 00875b3ba98a44588ca705901def6889, type: 3}
