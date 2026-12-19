@@ -105,6 +105,8 @@ namespace BeforeJam.VN
         const float RightSideRaise = 60f;
         // 고양이. 점장과 같은 오른쪽 가로 자리에 서고, 칸의 크기와 높이는 고양이 그림에 맞춘다.
         const string CatWho = "고양이";
+        // 거대해진 고양이 그림(End_GiantCat, 엔딩 giant 와 같은 그림)의 배경 이름. 이 배경인 동안 고양이 초상은 띄우지 않는다(OnSpeaker).
+        public const string GiantCatBackground = "giant_cat";
         // 고양이가 화면에 보이는 너비(1920x1080 기준의 픽셀). 높이는 그림의 비율대로 따라온다.
         // 앉은 고양이 그림(319x331)을 꼭 두 배(638x662)로 보인다. 정수배가 아니면 더 흐려지므로,
         // 인물 배율(portraitScale)이 걸려도 고양이는 이 너비 그대로 보이게 칸을 그 배율만큼 줄인다(SizeOf).
@@ -1185,11 +1187,18 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
+            // 누끼 뜬 차원문 그림(뒤가 투명)은 흐린 채움 대신 뒤 바탕과 옆 덮개를 단색 어두운 보라로 둔다. 다른 배경은 그대로.
+            bool solid = fitHeight && UsesSolidBackdrop(sprite.name);
+            Color under = solid ? PortalSolidBackdropColor : BackdropColor;
+            if (backdrop != null) backdrop.color = under;
+            if (leftCover != null) leftCover.color = under;
+            if (rightCover != null) rightCover.color = under;
             // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
-            if (fitHeight || backgroundFill != null)
+            bool fill = fitHeight && !solid;
+            if (fill || backgroundFill != null)
             {
                 if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
-                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
+                backgroundFill.Sync(background, fill, fill ? PortalVisibleLeft : 0f, fill ? PortalVisibleRight : 1f,
                     leftCover, rightCover);
             }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
@@ -1227,6 +1236,15 @@ namespace BeforeJam.VN
 
         // 높이에 맞춘 그림의 좌우 빈 곳에 까는 어두운 바탕. 그림 가장자리의 바탕색과 같은 색이다.
         static readonly Color BackdropColor = new Color32(32, 32, 32, 255);
+
+        // 누끼 뜬 고양이 차원문 그림(Bg_CatPortalEnter)은 회색 바탕이 빠져 뒤가 투명하다. 이 그림만 흐린 채움 대신 이 단색 어두운 보라를 깐다.
+        static readonly Color PortalSolidBackdropColor = new Color(0.141f, 0.047f, 0.235f, 1f);
+
+        /// <summary>흐린 채움 대신 단색 바탕을 까는 배경인가. 누끼 뜬 차원문 그림(Bg_CatPortalEnter) 하나뿐이다.</summary>
+        public static bool UsesSolidBackdrop(string spriteName)
+        {
+            return spriteName == "Bg_CatPortalEnter";
+        }
         Image backdrop;
 
         void ShowBackdrop(bool show)
@@ -1380,10 +1398,12 @@ namespace BeforeJam.VN
             {
                 state = lastState.TryGetValue(who, out string s) ? s : DefaultState;
                 sprite = Find(portraits, who + " " + state);
-                if (sprite == null)
+                // 거대해진 고양이 배경(GiantCatBackground)에는 고양이가 이미 크게 그려져 있으니, 고양이 화자의 작은 초상은 겹쳐 띄우지 않는다.
+                if (sprite == null || (who == CatWho && CurrentBackground == GiantCatBackground))
                 {
                     who = null;
                     state = null;
+                    sprite = null;
                 }
             }
             // 그릴 인물과 표정이 그대로면 다시 그리지 않는다.

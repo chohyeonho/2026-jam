@@ -21,6 +21,13 @@ Shader "BeforeJam/HairyBall/FurStrand"
         _SpikeColor ("Spike color (unused)", Color) = (0.188, 0.122, 0.196, 1)
         // 두 색 나눔에서 이 조각이 받는 쪽. 0 나눔을 따른다(공의 털), 1 늘 밝은 쪽(꼬리의 털 올), -1 늘 어두운 쪽. BallCatParts가 조각마다 넣는다.
         _Tone ("Tone side", Range(-1, 2)) = 0
+        // 꼬리 빛(TailGlow가 다 모인 꼬리의 털 올에만 조각마다 넣는다). 재질 파일에서는 늘 꺼져 있다. 색은 sRGB 값(0~1)이다.
+        [HideInInspector] _GlowOn ("Tail glow on", Float) = 0
+        [HideInInspector] _GlowRim ("Tail glow rim", Range(0, 1)) = 0
+        [HideInInspector] _GlowLight ("Tail glow light", Vector) = (1, 0.878, 0.608, 0)
+        [HideInInspector] _GlowMid ("Tail glow mid", Vector) = (1, 0.737, 0.447, 0)
+        [HideInInspector] _GlowDeep ("Tail glow deep", Vector) = (0.91, 0.49, 0.55, 0)
+        [HideInInspector] _GlowRimColor ("Tail glow rim color", Vector) = (1, 0.96, 0.84, 0)
     }
     SubShader
     {
@@ -37,7 +44,21 @@ Shader "BeforeJam/HairyBall/FurStrand"
             float _DarkMix;
             float4 _SpikeColor;
             float _Tone;
+            float _GlowOn;
+            float _GlowRim;
+            float4 _GlowLight;
+            float4 _GlowMid;
+            float4 _GlowDeep;
+            float4 _GlowRimColor;
         CBUFFER_END
+
+        // 꼬리 빛: FurBody.shader의 같은 셈. 띠를 따뜻한 분홍빛 금색 세 색으로, 테두리 몫이 1 - _GlowRim을 넘는 자리는 테두리 색으로 칠한다(sRGB).
+        half3 TailGlowColor(int band, float rim)
+        {
+            half3 c = band <= 1 ? _GlowLight.rgb : band <= 3 ? _GlowMid.rgb : _GlowDeep.rgb;
+            if (rim > 1.0 - _GlowRim) c = _GlowRimColor.rgb;
+            return c;
+        }
 
         // 값 에셋이 넘기는 털 색과 두 색 나눔(HairyBallLook.Apply가 전역 값으로 넣는다. FurBody.shader에 같은 셈이 있다).
         // _HairyFurRampOn 1이면 아래 여섯 색 대신 _HairyFurRamp 아홉 색(sRGB, 밝은 쪽부터)을 쓴다.
@@ -150,8 +171,15 @@ Shader "BeforeJam/HairyBall/FurStrand"
                     if (pick < lerp(_DarkMix, _DarkMix * 0.5, deep)) band = 4;
                 }
                 c = FurPalette(band);
+                // 다 모인 꼬리의 털 올(TailGlow): 같은 띠를 꼬리 빛 색에서 고른다. 테두리 몫은 화면에서 본 옆 끝과 올의 끝 쪽(색 r) 중 큰 쪽이라
+                // _GlowRim이 맥박처럼 커졌다 줄면 꼬리 둘레의 올 끝부터 밝은 테두리 색이 번졌다 걷힌다.
+                if (_GlowOn > 0.5)
+                {
+                    float3 nV = normalize(mul((float3x3)UNITY_MATRIX_V, normalize(i.normalWS)));
+                    c = TailGlowColor(band, max(1.0 - saturate(abs(nV.z)), i.data.r * 0.85));
+                }
                 // 값 에셋이 털 색을 넘겼으면 같은 띠를 그 색에서 고른다(띠의 셈은 그대로라 밝은 획과 어두운 바탕의 단계 차이가 같은 꼴로 남는다).
-                if (_HairyFurRampOn > 0.5) c = HairyRamp(band, i.rootOS, _Tone);
+                else if (_HairyFurRampOn > 0.5) c = HairyRamp(band, i.rootOS, _Tone);
                 // 팔레트는 sRGB 값이다. 재질의 Color 칸(_SpikeColor)은 Unity가 이미 선형으로 바꿔 넘기니 팔레트만 바꾼다.
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                 c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
