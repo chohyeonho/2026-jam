@@ -267,13 +267,9 @@ namespace BeforeJam.VN
             EventSystem events = EventSystem.current;
             GameObject selected = events != null ? events.currentSelectedGameObject : null;
             if (selected == null) return;
-            foreach (MonoBehaviour m in selected.GetComponents<MonoBehaviour>())
-            {
-                if (m == null || m.GetType().Name != "OptionItem") continue;
-                PropertyInfo info = m.GetType().GetProperty("Option", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (info != null && info.GetValue(m) is DialogueOption option && option != null)
-                    highlighted = option.DialogueOptionID.ToString();
-            }
+            // 선택지가 들어간 칸만 본다. 빈 칸의 OptionItem.Option은 예외를 던지므로 읽지 않는다(VnOptionsLook.OptionOf).
+            DialogueOption option = VnOptionsLook.OptionOf(selected.GetComponent<OptionItem>());
+            if (option != null) highlighted = option.DialogueOptionID.ToString();
         }
 
         // 선택지 창 뒤에 무엇이 오면 그 창의 고름을 적는다.
