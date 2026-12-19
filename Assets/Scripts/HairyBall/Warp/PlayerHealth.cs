@@ -115,7 +115,12 @@ namespace BeforeJam.HairyBall
             if (!failed && PlayerHealthLogic.IsOver(Limit, elapsed, cleared))
             {
                 failed = true; // 한 번만. 혼자 연 씬에서는 여기서 멈추기만 한다.
-                if (PuzzleFlow.IsRunning) PuzzleFlow.Finish(false);
+                if (PuzzleFlow.IsRunning)
+                {
+                    // 숨은 완화: 게임 오버 한 번. 다음 판의 별똥별 간격이 넓어진다(MeteorEasing). 혼자 연 씬은 세지 않는다.
+                    MeteorEasing.AddLoss();
+                    PuzzleFlow.Finish(false);
+                }
             }
         }
 
