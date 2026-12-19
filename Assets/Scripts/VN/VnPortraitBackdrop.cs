@@ -288,6 +288,8 @@ namespace BeforeJam.VN
         {
             min = Vector2.zero;
             max = Vector2.zero;
+            // 누끼 차원문 그림은 화면 전체에 깐 원형 빛 위에 있다. 막을 그림 칸에만 덮으면 투명한 곳에 짙은 네모가 보이니 칸 전체를 덮는다.
+            if (background.sprite != null && VisualNovelStage.IsCutoutPortal(background.sprite.name)) return;
             Rect rect = background.rectTransform.rect;
             if (background.preserveAspect && background.type == Image.Type.Simple && rect.width > 0f && rect.height > 0f)
             {
