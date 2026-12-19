@@ -28,8 +28,8 @@ namespace BeforeJam.VN
         /// <summary>배경 그림 한 장 전체가 일렁일 때의 빠르기(라디안/초). 하늘 겹(Speed 1.3)의 1.1배로, 1.2배(1.56)와 처음의 가운데로 내려 어지럽지 않게 한다(현호님 10:23).</summary>
         public static readonly float WholeSpeed = 1.43f;
 
-        /// <summary>배경 그림 한 장 전체가 일렁일 때 가운데를 키워 그리는 배율(1.08 = 8%). 물결 폭이 두 배가 된 만큼보다 넉넉히 키워 가장자리가 비지 않게 한다.</summary>
-        public static readonly float WholeOverscan = 1.08f;
+        /// <summary>배경 그림 한 장 전체가 일렁일 때 가운데를 키워 그리는 배율(1.06 = 6%). 물결 폭을 1.5배(0.006)로 내린 만큼 처음(1.04)과 1.08 의 가운데로 되돌렸다(현호님 10:28). 가장자리가 비지 않게 한다.</summary>
+        public static readonly float WholeOverscan = 1.06f;
 
         /// <summary>가게 앞 밤하늘 겹(sky 그림)만의 물결 세기. 공용 Amplitude(0.004)의 두 배. 1층처럼 그림 한 장 전체를 일렁이는 배경은 WholeAmplitude 를 쓴다.</summary>
         public static readonly float SkyAmplitude = 0.008f;
