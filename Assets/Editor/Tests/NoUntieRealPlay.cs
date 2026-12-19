@@ -1,8 +1,8 @@
 // 리본 물음의 '풀어 주지 않는다' 길과 '풀어 준다' 길을 실제 플레이와 같은 입력으로 엔딩 화면까지 걷는다.
 // StallWalk 와 다른 점: 넘김은 DialogueRunner.RequestNextLine 이 아니라 Input System 에 실제 마우스 누름(왼쪽 단추)을 넣어 보내고,
-// 선택지도 메서드를 부르지 않고 그 단추가 화면에 있는 자리를 마우스로 누른다. 시간을 당기지 않고(실제 시간), 전환을 건너뛰지 않는다.
+// 선택지도 메서드를 부르지 않고 아래 화살표와 Enter 를 실제 키보드로 넣어 고른다(선택지는 키보드로만 고른다). 시간을 당기지 않고(실제 시간), 전환을 건너뛰지 않는다.
 // 사람처럼 줄마다 한 번 누르고, 아무것도 오지 않으면 0.5초마다 다시 누른다(차원문 전환 중의 누름도 그대로 간다).
-// 대사 줄 넘김은 시험마다 하나로만 걷는다: NoUntieAndUntieWithSpace 는 Space 키, NoUntieAndUntieWithMouse 는 떠 있는 대사 창 가운데의 마우스 왼쪽 클릭.
+// 대사 줄 넘김은 Space 키다. 대사는 키보드로만 넘기므로 NoUntieAndUntieWithMouse 도 이제 Space 로 넘긴다(이름은 예전 그대로).
 // 못 넘기면 다른 입력으로 바꾸지 않고 기록한다. NoUntieWithSwapException 은 차원문 전환이 배경을 바꾼 바로 뒤 예외를 한 번 일부러 내고 엔딩까지 가는지 본다.
 // 미니게임은 손으로 풀 수 없어 StallWalk 처럼 PuzzleFlow.Finish(true) 로 넘긴다.
 // 넘긴 뒤 3초 넘게 아무것도 오지 않고 대사 창이 숨어 있으면 실패로 하고, 그때의 상태(돌고 있는 명령, 배경 이름, 전환 상태, 콘솔 예외)를 기록 파일에 적는다.
@@ -225,6 +225,17 @@ public class NoUntieRealPlay
         yield return null;
     }
 
+    // 키 하나를 사람처럼 누르고 두 프레임 뒤 뗀다.
+    static IEnumerator PressKey(Key key)
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+        yield return null;
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        yield return null;
+    }
+
     // 대사 창 자리를 누른다. 떠 있는 대사 창(LinePresenter)의 사각형 가운데를 화면 좌표로 바꿔 누르고, 창이 없으면 화면 아래 가운데를 누른다.
     // 예전에는 늘 화면 아래 가운데(높이 15%)를 눌러, 창이 그 자리에 없으면 클릭이 창에 닿지 않았다.
     static Vector2 LineSpot
@@ -312,22 +323,21 @@ public class NoUntieRealPlay
                 Append("   선택지 [" + string.Join(" | ", texts) + "] -> " + texts[pick] + " (" + State() + ")");
                 // 사람이 선택지를 읽고 누르는 틈.
                 yield return Wait(1.0);
+                // 선택지는 키보드로만 고른다: 창이 뜨면 첫 선택지가 골라져 있으므로 아래 화살표를 pick번 누르고 Enter 로 정한다.
                 for (int tryPick = 0; tryPick < 4; tryPick++)
                 {
                     List<MonoBehaviour> now = Options();
                     if (now.Count == 0) break;
-                    MonoBehaviour item = now[Mathf.Clamp(pick, 0, now.Count - 1)];
-                    Vector2 at = ScreenPos((RectTransform)item.transform);
-                    bool wasSpace = useSpace;
-                    useSpace = false; // 선택지는 늘 마우스로 그 자리를 누른다.
-                    yield return Press(at);
-                    useSpace = wasSpace;
-                    Append("   선택지 자리 누름 " + at + (tryPick > 0 ? " (다시 " + tryPick + ")" : ""));
+                    int moves = Mathf.Clamp(pick, 0, now.Count - 1);
+                    for (int m = 0; m < now.Count; m++) yield return PressKey(Key.UpArrow);
+                    for (int m = 0; m < moves; m++) yield return PressKey(Key.DownArrow);
+                    yield return PressKey(Key.Enter);
+                    Append("   선택지 아래 화살표 " + moves + "번, Enter" + (tryPick > 0 ? " (다시 " + tryPick + ")" : ""));
                     yield return WaitFor(() => Options().Count == 0, 1.0);
                 }
                 if (Options().Count > 0)
                 {
-                    unfinished.Add(name + ": 선택지를 마우스로 눌러도 고르지 못함");
+                    unfinished.Add(name + ": 선택지를 화살표와 Enter 로 고르지 못함");
                     Append("=== 길 " + name + " 선택지를 고르지 못해 멈춤 (" + State() + ")");
                     yield break;
                 }
@@ -469,18 +479,19 @@ public class NoUntieRealPlay
         yield return Leave();
     }
 
-    // 대사 줄을 마우스 왼쪽 클릭(떠 있는 대사 창 가운데)으로만 넘기며 두 길을 걷는다.
+    // 예전에는 대사 줄을 마우스 왼쪽 클릭으로 넘기고 선택지를 마우스로 눌렀다. 대사와 선택지는 이제 키보드로만 다루므로(현호님 12-19 09:16, 09:38)
+    // 대사는 Space, 선택지는 화살표와 Enter 로 넘기며 두 길을 걷는다. 시험 이름은 그대로 둔다.
     [UnityTest]
     [Timeout(900000)]
     public IEnumerator NoUntieAndUntieWithMouse()
     {
-        yield return Enter("마우스 왼쪽 클릭으로 넘김");
+        yield return Enter("Space 로 넘김 (예전 마우스 시험)");
         try
         {
-            useSpace = false;
-            yield return Walk("리본 안 풀어 줌 (마우스)", "풀어 주지", false);
-            useSpace = false;
-            yield return Walk("리본 풀어 줌 (마우스)", "풀어 준다", false);
+            useSpace = true;
+            yield return Walk("리본 안 풀어 줌 (예전 마우스 시험, Space)", "풀어 주지", false);
+            useSpace = true;
+            yield return Walk("리본 풀어 줌 (예전 마우스 시험, Space)", "풀어 준다", false);
         }
         finally { Restore(); }
         yield return Leave();
