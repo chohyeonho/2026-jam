@@ -87,6 +87,18 @@ namespace BeforeJam.Core
         /// <summary>화면을 밝게 한다. 끝나면 onDone을 부르고 Task가 끝난다.</summary>
         public Task FadeIn(Action onDone = null) => FadeTo(0f, onDone);
 
+        /// <summary>화면을 seconds초 동안 어둡게 한다. 암전 전환(VisualNovelStage.Blackout)이 짧은 길이로 쓴다.</summary>
+        public Task FadeOut(float seconds) => FadeTo(1f, null, seconds);
+
+        /// <summary>화면을 seconds초 동안 밝게 한다. 암전 전환(VisualNovelStage.Blackout)이 짧은 길이로 쓴다.</summary>
+        public Task FadeIn(float seconds) => FadeTo(0f, null, seconds);
+
+        /// <summary>HoldDark로 어두운 채 두어, 다음 FadeInHeld를 기다리는 중이면 참.</summary>
+        public bool IsHeldDark => heldDark;
+
+        /// <summary>화면이 다 덮여 있으면 참(페이드가 도는 중이 아니고 덮개가 다 어둡다).</summary>
+        public bool IsDark => cover != null && cover.enabled && cover.color.a >= 1f && (tween == null || !tween.IsActive());
+
         // HoldDark로 어두운 채 둔 화면. 다음 FadeInHeld가 밝게 한다. 다른 페이드가 오면 그것을 따르고 풀린다.
         bool heldDark;
 
@@ -106,7 +118,9 @@ namespace BeforeJam.Core
             _ = instance.FadeIn();
         }
 
-        Task FadeTo(float alpha, Action onDone)
+        Task FadeTo(float alpha, Action onDone) => FadeTo(alpha, onDone, FadePauseSettings.Current.FadeDuration);
+
+        Task FadeTo(float alpha, Action onDone, float seconds)
         {
             var done = new TaskCompletionSource<bool>();
             heldDark = false;
@@ -120,7 +134,7 @@ namespace BeforeJam.Core
             cover.enabled = true;
             cover.raycastTarget = true; // 페이드 중에는 아래 UI를 누르지 못한다.
 
-            tween = DOTween.To(() => cover.color.a, SetAlpha, alpha, FadePauseSettings.Current.FadeDuration)
+            tween = DOTween.To(() => cover.color.a, SetAlpha, alpha, Mathf.Max(0f, seconds))
                 .SetEase(Ease.Linear)
                 .SetUpdate(true)
                 .OnComplete(() =>
