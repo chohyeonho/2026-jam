@@ -1,4 +1,5 @@
 // 배경 뒤 하늘 겹(VnSkyLayer.cs)을 멈추지 않고 천천히 일렁이게 하는 UI 셰이더.
+// VnSkyLayerSettings.WholeRippleBackgrounds 목록의 배경은 배경 그림 한 장 전체에 이 셰이더를 걸어 같은 결로 일렁인다(_Zoom 으로 조금 키워 그림).
 // 차원문 전환(VnPortalWarp.shader)의 물결과 같은 결이다: 가운데에서 퍼지는 물결과 잔잔한 엇물결.
 // 전환과 달리 돌지 않고, 빨려 들지 않고, 흐리지 않고, 색을 바꾸지 않는다. 그림을 조금씩 밀기만 해 별이 그대로 보인다.
 // 세기와 빠르기는 VnSkyLayerSettings 한 곳에서 VnSkyLayer가 넣는다. 틀(스텐실, 마스크 자르기, 색)은 Unity 의 UI/Default 를 따른다.
@@ -13,6 +14,7 @@ Shader "BeforeJam/VN/SkyRipple"
         _RippleFreq ("Ripple frequency", Float) = 12
         _Cross ("Cross ripple (times amplitude)", Float) = 0.5
         _Aspect ("Aspect (width / height)", Float) = 1.7777778
+        _Zoom ("Zoom (draw the middle this much larger)", Float) = 1
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -90,6 +92,7 @@ Shader "BeforeJam/VN/SkyRipple"
             float _RippleFreq;
             float _Cross;
             float _Aspect;
+            float _Zoom;
 
             v2f vert(appdata_t v)
             {
@@ -105,7 +108,8 @@ Shader "BeforeJam/VN/SkyRipple"
 
             fixed4 frag(v2f IN) : SV_Target
             {
-                float2 d = IN.texcoord - 0.5;
+                // _Zoom 이 1보다 크면 그림 가운데를 그만큼 키워 그린다. 배경 그림 한 장 전체를 일렁일 때 가장자리가 밀려 비지 않게 한다. 하늘 겹은 1.
+                float2 d = (IN.texcoord - 0.5) / max(_Zoom, 1.0);
                 d.x *= _Aspect;
                 float r = length(d);
 

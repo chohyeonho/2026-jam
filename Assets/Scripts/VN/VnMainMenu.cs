@@ -97,7 +97,7 @@ namespace BeforeJam.VN
         public bool IsShown => root != null;
 
         /// <summary>이어하기를 누를 수 있으면 참.</summary>
-        public bool CanContinue => VnContinue.CanContinue(VnContinue.Load());
+        public bool CanContinue => VnContinue.HasAny() || VnChoiceSave.HasSave;
 
         /// <summary>단추로 시작한 노드. 아직 시작하지 않았으면 빈 글.</summary>
         public string StartedNode { get; private set; } = "";
@@ -126,13 +126,35 @@ namespace BeforeJam.VN
         {
             // 처음부터 하면 이어하기의 저장을 지운다.
             VnContinue.Clear();
+            // 별똥별 숨은 완화의 진 횟수도 0으로 되돌린다. 이어하기에서는 그대로 둔다.
+            BeforeJam.HairyBall.MeteorEasing.Reset();
             Begin(runner != null ? runner.startNode : null);
         }
 
-        /// <summary>'이어하기' 단추. 이어할 것이 없으면 아무것도 하지 않는다.</summary>
+        /// <summary>
+        /// '이어하기' 단추. 일시정지의 '메인화면'으로 나간 그 자리가 있으면 그 자리(변수, 배경, 인물, 배경음을 되살리고 그 노드)에서,
+        /// 없으면 진행값이 정한 노드에서 시작한다. 이어할 것이 없으면 단추가 꺼져 있고 아무것도 하지 않는다.
+        /// </summary>
         public void Continue()
         {
-            // 이어하기는 백화점에 들어간 뒤의 층에서 시작하므로, 메인화면의 첫 장면 곡에서 기본 배경음으로 넘긴다.
+            // 이어하기 저장점(메인화면으로 나간 그 줄, 또는 선택지)이 있으면 그것이 더 나중 것이다(진행 저장이 적힐 때 지워진다).
+            // 그 노드를 빨리 넘겨 그 줄이나 그 선택지 화면에서 멈춘다. 대본에 없는 노드가 적혀 있으면(대본이 바뀌었다) 버리고 진행값으로 간다.
+            VnChoicePoint choice = VnChoiceSave.Load();
+            if (choice != null && root != null && runner != null && (runner.Dialogue == null || !runner.Dialogue.NodeExists(choice.node)))
+            {
+                VnChoiceSave.Clear();
+                choice = null;
+            }
+            if (choice != null && root != null && runner != null)
+            {
+                VnChoiceWatch watch = GetComponent<VnChoiceWatch>();
+                if (watch != null && watch.BeginReplay(choice))
+                {
+                    SoundManager.PlayVnDefaultBgm();
+                    Begin(choice.node);
+                    return;
+                }
+            }
             string node = VnContinue.NodeFor(VnContinue.Load());
             if (root != null && runner != null && !string.IsNullOrEmpty(node)) SoundManager.PlayVnDefaultBgm();
             Begin(node);

@@ -128,7 +128,9 @@ namespace BeforeJam.Flow
                 // 퍼즐 곡이 돌든, 퍼즐이 배경음을 멈췄든(정리 끝, TailSoundSettings) VN의 기본 배경음으로 돌아간다. 같은 곡이면 잇는다.
                 SoundManager.PlayVnDefaultBgm();
                 SetVnShown(true);
-                await ScreenFade.Instance.FadeIn();
+                // 여기서 밝히지 않는다. 밝히면 퍼즐 앞의 VN 화면(1층 배경과 이정)이 보인 뒤에야 대본의 다음 명령
+                // (Floor1_After의 이정 내리기와 차원문 배경)이 돈다. 어두운 채 두고 다음 대사 줄이 뜰 때 밝힌다(VnSpeakerWatch).
+                ScreenFade.Instance.HoldDark();
             }
         }
 

@@ -188,19 +188,23 @@ namespace BeforeJam.HairyBall
             if (!Grabbing || IsOut) return false;
             Pulled = Mathf.Clamp01(pulled);
             if (Pulled < 1f) return false;
-            // 충분히 당긴 순간이 클리어다. 꼬리는 뽑혀 나가지 않고, 놓은 고무줄처럼 제자리로 퉁 돌아간다.
+            // 충분히 당긴 순간이 클리어다. 꼬리는 뽑혀 나가지 않고 그 자리에 멈춘다(Holding): 잡은 채로 있고, 그 뒤로 끌어도 당긴 양과 끝 자리가 바뀌지 않는다.
+            // 단추를 놓는 순간(End)에만 놓은 고무줄처럼 제자리로 퉁 돌아간다.
             IsOut = true;
-            StartSnap();
-            Grabbing = false;
             return true;
         }
 
-        /// <summary>포인터를 놓은 때.</summary>
-        public void End()
+        /// <summary>충분히 당겨 클리어된 뒤 아직 단추를 놓지 않아, 꼬리가 그 자리에 멈춰 있는지.</summary>
+        public bool Holding => Grabbing && IsOut;
+
+        /// <summary>포인터를 놓은 때. 잡고 있었으면 퉁 돌아가기 시작한다. 이번에 놓은 것이 충분히 당겨 멈춰 있던 꼬리(Holding)였으면 true.</summary>
+        public bool End()
         {
-            if (!Grabbing) return;
+            if (!Grabbing) return false;
+            bool held = IsOut;
             Grabbing = false;
             StartSnap();
+            return held;
         }
 
         void StartSnap()
