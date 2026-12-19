@@ -342,4 +342,90 @@ public class ContinueFromMenu
         Append("끝: 실패 " + failures.Count);
         Assert.IsEmpty(failures, string.Join("\n", failures));
     }
+
+    // 이어하기는 이 판에서 마지막으로 지나간 선택지 바로 앞에서 그 선택지를 다시 묻는다(현호님 12-19 11:24, 11:50).
+    // 가: 첫 선택지를 지나 몇 줄 뒤('...말이 쉽죠.' 근처) 나가면 그 선택지가 다시 뜬다. 배경도 그때 것이다.
+    // 나: 선택지 전에 나가면 나간 그 줄에서 간다.
+    // 다: 미니게임을 깬 뒤 나가면 차원문 앞 리본 물음이 뜬다.
+    // call: unity-test <worktree> EditMode ContinueLastChoice TestName
+    [UnityTest]
+    [Timeout(1500000)]
+    public IEnumerator ContinueLastChoiceThreeCases()
+    {
+        failures.Clear();
+        Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ContinueLastChoice");
+        int keptProgress = PlayerPrefs.GetInt(VnContinue.Key, VnContinue.None);
+        string keptSpot = PlayerPrefs.GetString(VnChoiceSave.Key, "");
+        VnContinue.Clear();
+
+        EditorSceneManager.OpenScene(ScenePath);
+        yield return new EnterPlayMode();
+        var reached = new bool[1];
+        var node = new string[1];
+
+        // 가. 첫 선택지를 지나 세 줄 뒤에 나간다.
+        Append("=== 가: 선택지 지난 뒤");
+        yield return StartNewGame();
+        yield return WalkUntil(() => OptionCount() > 0, 400, reached);
+        if (!reached[0]) failures.Add("가: 첫 선택지에 닿지 못했다");
+        else
+        {
+            string choiceNode = NodeName();
+            string choiceBg = Stage() != null ? Stage().CurrentBackground : "";
+            int after = 0;
+            yield return WalkUntil(() => OptionCount() == 0 && Line() != null && Line().text.Length > 0 && ++after > 3, 40, reached);
+            Append("   나가기 전: " + Where());
+            yield return PauseMenuContinue("가", node, false);
+            Append("   돌아온 뒤: " + Where() + " 선택지 " + OptionCount());
+            if (node[0] != null && OptionCount() == 0) failures.Add("가: 이어하기 뒤 지나간 선택지가 다시 뜨지 않았다(" + Where() + ")");
+            if (node[0] != null && node[0] != choiceNode) failures.Add("가: " + choiceNode + "의 선택지가 아니라 " + node[0] + "로 돌아왔다");
+            if (node[0] != null && Stage() != null && Stage().CurrentBackground != choiceBg) failures.Add("가: 배경이 선택지 때의 " + choiceBg + "가 아니라 " + Stage().CurrentBackground);
+            if (node[0] != null && BackgroundGap() != null) failures.Add("가: 이어하기 뒤 " + BackgroundGap());
+        }
+
+        // 나. 선택지 전, 네 줄 뒤에 나간다.
+        Append("=== 나: 선택지 전");
+        yield return StartNewGame();
+        int lines = 0;
+        yield return WalkUntil(() => ++lines > 4 && Line() != null && Line().text.Length > 0 && OptionCount() == 0 && !PuzzleFlow.IsRunning, 40, reached);
+        string beforeNode = NodeName();
+        string beforeLine = LineText();
+        Append("   나가기 전: " + Where());
+        yield return PauseMenuContinue("나", node, false);
+        Append("   돌아온 뒤: " + Where());
+        if (node[0] != null && LineText() != beforeLine) failures.Add("나: 나간 줄 '" + beforeLine + "'이 아니라 '" + LineText() + "'이 보인다");
+        if (node[0] != null && node[0] != beforeNode) failures.Add("나: " + beforeNode + "에서 나갔는데 " + node[0] + "로 돌아왔다");
+        if (node[0] != null && OptionCount() > 0) failures.Add("나: 선택지 전에 나갔는데 선택지가 떴다");
+
+        // 다. 미니게임을 깨고 리본 물음 전에 나간다.
+        Append("=== 다: 미니게임 깬 뒤");
+        yield return StartNewGame();
+        int cleared = 0;
+        yield return WalkUntil(() => VnContinue.Load() >= VnContinue.MinigameCleared && !PuzzleFlow.IsRunning
+            && (NodeName() == VnContinue.PortalChoiceNode && OptionCount() > 0
+                || OptionCount() == 0 && Line() != null && Line().text.Length > 0 && ++cleared > 2), 600, reached);
+        if (!reached[0]) failures.Add("다: 미니게임을 깨고 대사로 돌아오지 못했다(" + Where() + ")");
+        else
+        {
+            Append("   나가기 전: " + Where());
+            yield return PauseMenuContinue("다", node, false);
+            Append("   돌아온 뒤: " + Where() + " 선택지 " + OptionCount());
+            if (node[0] != null && node[0] != VnContinue.PortalChoiceNode && node[0] != VnContinue.BeforeBranchNode)
+                failures.Add("다: 차원문 앞 리본 물음이 아니라 " + node[0] + "로 돌아왔다");
+            if (node[0] != null && OptionCount() == 0)
+            {
+                yield return WalkUntil(() => OptionCount() > 0, 40, reached);
+                if (!reached[0] || NodeName() != VnContinue.PortalChoiceNode) failures.Add("다: 이어하기 뒤 리본 물음이 뜨지 않았다(" + Where() + ")");
+            }
+            else if (node[0] != null && NodeName() != VnContinue.PortalChoiceNode) failures.Add("다: 뜬 선택지가 리본 물음이 아니다(" + Where() + ")");
+        }
+
+        yield return new ExitPlayMode();
+        PlayerPrefs.SetInt(VnContinue.Key, keptProgress);
+        if (string.IsNullOrEmpty(keptSpot)) PlayerPrefs.DeleteKey(VnChoiceSave.Key); else PlayerPrefs.SetString(VnChoiceSave.Key, keptSpot);
+        PlayerPrefs.Save();
+        foreach (string f in failures) Append("FAIL " + f);
+        Append("끝 ContinueLastChoice: 실패 " + failures.Count);
+        Assert.IsEmpty(failures, string.Join("\n", failures));
+    }
 }
