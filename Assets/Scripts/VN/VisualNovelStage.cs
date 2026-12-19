@@ -928,12 +928,12 @@ namespace BeforeJam.VN
                 float keepY = 0.5f;
                 bool fill = settings != null && settings.TryGetFill(name, out keepY);
                 BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
-                // 끝 자막(THE END 와 크레딧). 엔딩 화면이 서는 즉시 입력 없이 화면 왼쪽에서 아래에서 위로 올라간다(VnCreditsRoll).
+                // 끝 자막(THE END 와 크레딧). 엔딩 화면이 서는 즉시 입력 없이 화면 왼쪽 아래 밖에서 올라와 위쪽 정한 자리에 멈춘다(VnCreditsRoll).
                 FadePauseSettings fade = FadePauseSettings.Current;
                 credits = VnCreditsRoll.Add(endScreen.transform, settings, VnMainMenu.TitleFont(fade != null ? fade.TitleFont : null));
             });
 
-            // 자막이 다 지나갈 때까지는 엔딩 화면을 닫는 입력을 받지 않는다(건너뛰기 없음). 그 뒤는 예전대로 넘김 키로 메인화면에 간다.
+            // 자막이 다 제자리에 멈출 때까지(credits.Done)는 엔딩 화면을 닫는 입력을 받지 않는다(건너뛰기 없음). 그 뒤는 예전대로 넘김 키로 메인화면에 가고, 자막은 그 자리에 남는다.
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
                 (credits == null || credits.Done)

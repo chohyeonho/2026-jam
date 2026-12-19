@@ -34,22 +34,30 @@ namespace BeforeJam.VN
         public static readonly string[] DefaultCreditNames = { "조현호", "최진서", "조은진" };
         public const float DefaultCreditsDuration = 10f;
         public const float DefaultCreditsGap = 0.5f;
+        public const float DefaultCreditsNamesDelay = 1f;
+        public const float DefaultCreditsTop = 0.15f;
         public const float DefaultCreditsLeft = 0.08f;
         public const float DefaultCreditsTitleSize = 150f;
         public const float DefaultCreditsNameSize = 72f;
         public const float DefaultCreditsNameLine = 1.5f;
 
         [Header("끝 자막 (THE END 와 크레딧, 두 엔딩 모두)")]
-        [Tooltip("엔딩 화면 맨 위에 올라가는 글. 메인화면 제목과 같은 글꼴로 크게 쓴다")]
+        [Tooltip("엔딩 화면 위쪽에 올라와 멈추는 글. 메인화면 제목과 같은 글꼴로 크게 쓴다")]
         [SerializeField] string creditsTitle = DefaultCreditsTitle;
-        [Tooltip("THE END 아래에 줄마다 하나씩, 왼쪽 정렬로 올라가는 크레딧 이름. 위에서부터 이 순서")]
+        [Tooltip("THE END 아래에 줄마다 하나씩, 왼쪽 정렬로 올라와 멈추는 크레딧 이름. 위에서부터 이 순서")]
         [SerializeField] string[] creditNames = (string[])DefaultCreditNames.Clone();
-        [Tooltip("THE END 가 화면 아래에서 나와 마지막 이름이 화면 위로 사라질 때까지 걸리는 시간(초, 실제 시간). 올라가는 빠르기는 이 시간에 맞춰 저절로 정해진다. 다 지나가기 전에는 엔딩 화면을 닫는 입력을 받지 않는다")]
+        [Tooltip("THE END 가 화면 아래에서 나오기 시작해 마지막 이름까지 다 제자리에 멈출 때까지 걸리는 시간(초, 실제 시간). THE END 와 이름은 각각 (이 시간 - 이름 시간차)초 동안 올라와 멈춘다. 다 멈추기 전에는 엔딩 화면을 닫는 입력을 받지 않는다")]
         [Min(0.1f)]
         [SerializeField] float creditsDuration = DefaultCreditsDuration;
-        [Tooltip("THE END 와 첫 이름 줄 사이를 비우는 높이. 화면 높이에 대한 몫(0.5는 화면 높이의 절반)")]
+        [Tooltip("멈춘 뒤 THE END 아래 끝과 첫 이름 줄 위 끝 사이를 비우는 높이. 이름 줄 높이에 대한 몫(0.5는 이름 줄 반 줄)")]
         [Min(0f)]
         [SerializeField] float creditsGap = DefaultCreditsGap;
+        [Tooltip("THE END 가 올라오기 시작한 뒤 이름 묶음이 따로 올라오기 시작할 때까지(초, 실제 시간). THE END 와 이름의 구분은 이 시간차로 지킨다")]
+        [Min(0f)]
+        [SerializeField] float creditsNamesDelay = DefaultCreditsNamesDelay;
+        [Tooltip("멈춘 THE END 위 끝의 위 여백. 화면 높이에 대한 몫(0.15는 화면 맨 위에서 15퍼센트 내려온 자리)")]
+        [Range(0f, 0.5f)]
+        [SerializeField] float creditsTop = DefaultCreditsTop;
         [Tooltip("자막의 왼쪽 여백. 화면 너비에 대한 몫(0.08은 8퍼센트)")]
         [Range(0f, 0.5f)]
         [SerializeField] float creditsLeft = DefaultCreditsLeft;
@@ -101,6 +109,8 @@ namespace BeforeJam.VN
         public string[] CreditNames => creditNames;
         public float CreditsDuration => creditsDuration;
         public float CreditsGap => creditsGap;
+        public float CreditsNamesDelay => creditsNamesDelay;
+        public float CreditsTop => creditsTop;
         public float CreditsLeft => creditsLeft;
         public float CreditsTitleSize => creditsTitleSize;
         public float CreditsNameSize => creditsNameSize;

@@ -26,6 +26,8 @@ MonoBehaviour:
   - 조은진
   creditsDuration: 10
   creditsGap: 0.5
+  creditsNamesDelay: 1
+  creditsTop: 0.15
   creditsLeft: 0.08
   creditsTitleSize: 150
   creditsNameSize: 72
