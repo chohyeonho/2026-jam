@@ -29,6 +29,38 @@ namespace BeforeJam.VN
         [Tooltip("게임 오버 글자 그림의 위 끝을 화면 맨 위에서 얼마나 내려 두는가(1920x1080 기준 픽셀). '메인화면으로' 단추도 글자와 같은 만큼 내려 둘 사이 간격을 지킨다")]
         [SerializeField] float gameOverTitleTop = 163f;
 
+        // 끝 자막의 기본값. 아래 칸의 처음 값이고, 설정 자산이 없을 때도 이 값을 쓴다.
+        public const string DefaultCreditsTitle = "THE END";
+        public static readonly string[] DefaultCreditNames = { "조현호", "최진서", "은진" };
+        public const float DefaultCreditsDuration = 10f;
+        public const float DefaultCreditsGap = 0.5f;
+        public const float DefaultCreditsLeft = 0.08f;
+        public const float DefaultCreditsTitleSize = 150f;
+        public const float DefaultCreditsNameSize = 72f;
+        public const float DefaultCreditsNameLine = 1.5f;
+
+        [Header("끝 자막 (THE END 와 크레딧, 두 엔딩 모두)")]
+        [Tooltip("엔딩 화면 맨 위에 올라가는 글. 메인화면 제목과 같은 글꼴로 크게 쓴다")]
+        [SerializeField] string creditsTitle = DefaultCreditsTitle;
+        [Tooltip("THE END 아래에 줄마다 하나씩, 왼쪽 정렬로 올라가는 크레딧 이름. 위에서부터 이 순서")]
+        [SerializeField] string[] creditNames = (string[])DefaultCreditNames.Clone();
+        [Tooltip("THE END 가 화면 아래에서 나와 마지막 이름이 화면 위로 사라질 때까지 걸리는 시간(초, 실제 시간). 올라가는 빠르기는 이 시간에 맞춰 저절로 정해진다. 다 지나가기 전에는 엔딩 화면을 닫는 입력을 받지 않는다")]
+        [Min(0.1f)]
+        [SerializeField] float creditsDuration = DefaultCreditsDuration;
+        [Tooltip("THE END 와 첫 이름 줄 사이를 비우는 높이. 화면 높이에 대한 몫(0.5는 화면 높이의 절반)")]
+        [Min(0f)]
+        [SerializeField] float creditsGap = DefaultCreditsGap;
+        [Tooltip("자막의 왼쪽 여백. 화면 너비에 대한 몫(0.08은 8퍼센트)")]
+        [Range(0f, 0.5f)]
+        [SerializeField] float creditsLeft = DefaultCreditsLeft;
+        [Tooltip("THE END 글자 크기(1920x1080 기준). 메인화면 제목과 같은 150")]
+        [SerializeField] float creditsTitleSize = DefaultCreditsTitleSize;
+        [Tooltip("이름 글자 크기(1920x1080 기준). THE END 보다 작게")]
+        [SerializeField] float creditsNameSize = DefaultCreditsNameSize;
+        [Tooltip("이름 줄 하나의 높이. 이름 글자 크기의 몇 배인가(이름 줄끼리의 간격)")]
+        [Min(1f)]
+        [SerializeField] float creditsNameLine = DefaultCreditsNameLine;
+
         [Serializable]
         public struct Fill
         {
@@ -65,5 +97,13 @@ namespace BeforeJam.VN
         public Sprite GameOverBackground => gameOverBackground;
         public Sprite GameOverTitle => gameOverTitle;
         public float GameOverTitleTop => gameOverTitleTop;
+        public string CreditsTitle => creditsTitle;
+        public string[] CreditNames => creditNames;
+        public float CreditsDuration => creditsDuration;
+        public float CreditsGap => creditsGap;
+        public float CreditsLeft => creditsLeft;
+        public float CreditsTitleSize => creditsTitleSize;
+        public float CreditsNameSize => creditsNameSize;
+        public float CreditsNameLine => creditsNameLine;
     }
 }
