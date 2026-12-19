@@ -1015,8 +1015,10 @@ namespace BeforeJam.VN
 
         // 대사 넘김은 키보드(Space, Enter)와 패드 아래 단추로만 받는다. 마우스 클릭으로는 넘기지 않는다
         // (일시정지의 계속 단추를 누른 클릭이 대사를 넘기던 버그, 현호님 12-19 09:16).
+        // 선택지를 정한 Space, Enter는 넘김으로 받지 않는다(창이 떠 있던 프레임과 그 다음 프레임, VnOptionsLook.PickKeyHeld).
         static bool AdvancePressed()
         {
+            if (VnOptionsLook.PickKeyHeld) return false;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame
                     || keyboard.numpadEnterKey.wasPressedThisFrame))
@@ -1032,7 +1034,7 @@ namespace BeforeJam.VN
         static bool EndScreenPressed() => AdvancePressed();
 
         // 대사창(LinePresenter) 안의 단추(Yarn의 넘김 단추 등)가 마우스 누름을 받지 않게 한다. 대사는 키보드로만 넘긴다.
-        // 선택지 창(OptionsPresenter)은 다른 칸이라 그 단추는 그대로 마우스로 고른다.
+        // 선택지 창(OptionsPresenter)의 칸은 VnOptionsLook이 따로 포인터를 막고 키보드로만 고르게 한다.
         static void BlockPointerAdvance(LinePresenter presenter)
         {
             foreach (Button button in presenter.GetComponentsInChildren<Button>(true))
