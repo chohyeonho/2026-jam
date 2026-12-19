@@ -932,12 +932,12 @@ namespace BeforeJam.VN
                 float keepY = 0.5f;
                 bool fill = settings != null && settings.TryGetFill(name, out keepY);
                 BuildEndingScreen(sprite, sprite == null ? placeholder : null, backColor, order, fill, keepY);
-                // 끝 자막(THE END 와 크레딧). 엔딩 화면이 서는 즉시 입력 없이 화면 왼쪽에서 아래에서 위로 올라간다(VnCreditsRoll).
+                // 끝 자막(THE END 와 크레딧). 엔딩 화면이 서는 즉시 입력 없이 화면 왼쪽 아래 밖에서 올라와 위쪽 정한 자리에 멈춘다(VnCreditsRoll).
                 FadePauseSettings fade = FadePauseSettings.Current;
                 credits = VnCreditsRoll.Add(endScreen.transform, settings, VnMainMenu.TitleFont(fade != null ? fade.TitleFont : null));
             });
 
-            // 자막이 다 지나갈 때까지는 엔딩 화면을 닫는 입력을 받지 않는다(건너뛰기 없음). 그 뒤는 예전대로 넘김 키로 메인화면에 간다.
+            // 자막이 다 제자리에 멈출 때까지(credits.Done)는 엔딩 화면을 닫는 입력을 받지 않는다(건너뛰기 없음). 그 뒤는 예전대로 넘김 키로 메인화면에 가고, 자막은 그 자리에 남는다.
             float readyAt = Time.realtimeSinceStartup + inputDelay;
             await YarnTask.WaitUntil(() =>
                 (credits == null || credits.Done)
@@ -1199,18 +1199,11 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
-            // 누끼 뜬 차원문 그림(뒤가 투명)은 흐린 채움 대신 뒤 바탕과 옆 덮개를 단색 어두운 보라로 둔다. 다른 배경은 그대로.
-            bool solid = fitHeight && UsesSolidBackdrop(sprite.name);
-            Color under = solid ? PortalSolidBackdropColor : BackdropColor;
-            if (backdrop != null) backdrop.color = under;
-            if (leftCover != null) leftCover.color = under;
-            if (rightCover != null) rightCover.color = under;
             // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
-            bool fill = fitHeight && !solid;
-            if (fill || backgroundFill != null)
+            if (fitHeight || backgroundFill != null)
             {
                 if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
-                backgroundFill.Sync(background, fill, fill ? PortalVisibleLeft : 0f, fill ? PortalVisibleRight : 1f,
+                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
                     leftCover, rightCover);
             }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
@@ -1248,15 +1241,6 @@ namespace BeforeJam.VN
 
         // 높이에 맞춘 그림의 좌우 빈 곳에 까는 어두운 바탕. 그림 가장자리의 바탕색과 같은 색이다.
         static readonly Color BackdropColor = new Color32(32, 32, 32, 255);
-
-        // 누끼 뜬 고양이 차원문 그림(Bg_CatPortalEnter)은 회색 바탕이 빠져 뒤가 투명하다. 이 그림만 흐린 채움 대신 이 단색 어두운 보라를 깐다.
-        static readonly Color PortalSolidBackdropColor = new Color(0.141f, 0.047f, 0.235f, 1f);
-
-        /// <summary>흐린 채움 대신 단색 바탕을 까는 배경인가. 누끼 뜬 차원문 그림(Bg_CatPortalEnter) 하나뿐이다.</summary>
-        public static bool UsesSolidBackdrop(string spriteName)
-        {
-            return spriteName == "Bg_CatPortalEnter";
-        }
         Image backdrop;
 
         void ShowBackdrop(bool show)
