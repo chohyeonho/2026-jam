@@ -77,8 +77,9 @@ namespace BeforeJam.VN
         static readonly Color DarkColor = new Color(0.05f, 0.03f, 0.12f, 1f);
         static readonly Color CreamColor = new Color(1f, 0.95f, 0.8f, 1f);
         // 제목의 색. 스팀 페이지의 제목과 같은 연한 라벤더(e9dcff)와 짙은 그림자(1c1433).
-        static readonly Color TitleColor = new Color32(0xE9, 0xDC, 0xFF, 0xFF);
-        static readonly Color ShadowColor = new Color32(0x1C, 0x14, 0x33, 0xFF);
+        // 엔딩의 끝 자막(VnCreditsRoll)도 같은 색을 쓴다.
+        internal static readonly Color TitleColor = new Color32(0xE9, 0xDC, 0xFF, 0xFF);
+        internal static readonly Color ShadowColor = new Color32(0x1C, 0x14, 0x33, 0xFF);
 
         static TMP_FontAsset titleFontAsset;
         static readonly Color SelectedFill = new Color(0.3f, 0.22f, 0.5f, 0.97f);
@@ -423,6 +424,20 @@ namespace BeforeJam.VN
                     return;
                 }
             }
+            // 미니게임에 닿고 못 깼으면(게임 오버 뒤) 미니게임으로 들어가는 명령 바로 앞 대사 줄의 자리로 간다.
+            // 그 노드를 빨리 넘겨 그 줄에서 멈추고 배경, 초상, 배경음을 그때대로 놓는다. 그 줄을 넘기면 미니게임이 다시 열린다.
+            // 자리가 없거나 대본에 없는 노드면 진행값이 정한 노드(미니게임 진입 직전 대목의 첫 줄)로 간다.
+            VnChoicePoint beforeMinigame = VnContinue.SpotFor(VnContinue.Load());
+            if (beforeMinigame != null && root != null && runner != null && runner.Dialogue != null && runner.Dialogue.NodeExists(beforeMinigame.node))
+            {
+                VnChoiceWatch replay = GetComponent<VnChoiceWatch>();
+                if (replay != null && replay.BeginReplay(beforeMinigame))
+                {
+                    SoundManager.PlayVnDefaultBgm();
+                    Begin(beforeMinigame.node);
+                    return;
+                }
+            }
             string node = VnContinue.NodeFor(VnContinue.Load());
             if (root != null && runner != null && !string.IsNullOrEmpty(node)) SoundManager.PlayVnDefaultBgm();
             Begin(node);
@@ -658,8 +673,8 @@ namespace BeforeJam.VN
             return button;
         }
 
-        // 제목 글꼴을 한 번 만들어 두고 쓴다. 글꼴 파일이 없으면 받은 글꼴(단추 글꼴)을 그대로 쓴다.
-        static TMP_FontAsset TitleFont(TMP_FontAsset fallback)
+        // 제목 글꼴을 한 번 만들어 두고 쓴다. 글꼴 파일이 없으면 받은 글꼴(단추 글꼴)을 그대로 쓴다. 엔딩의 끝 자막(VnCreditsRoll)도 이 글꼴을 쓴다.
+        internal static TMP_FontAsset TitleFont(TMP_FontAsset fallback)
         {
             if (titleFontAsset != null) return titleFontAsset;
             Font source = Resources.Load<Font>(TitleFontResource);
