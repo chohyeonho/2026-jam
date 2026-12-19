@@ -26,6 +26,13 @@ namespace BeforeJam.VN
         string lastLineId = "";
         (Dictionary<string, float> floats, Dictionary<string, string> strings, Dictionary<string, bool> bools) nodeVariables;
         readonly List<string> picks = new List<string>();
+        // 마지막으로 지나온 대사 줄의 자리: 그 줄의 노드, 노드 안의 줄 수와 줄 번호, 그 줄 앞의 고름, 그 노드가 시작할 때의 변수.
+        // 미니게임 명령(<<puzzle>>)은 줄 없는 노드(Floor1_Battle)의 맨 앞에 있어, 지금 노드가 아니라 이 줄이 그 명령 바로 앞 대사 줄이다.
+        string lineNode = "";
+        int lineNodeCount;
+        string lineNodeId = "";
+        readonly List<string> linePicks = new List<string>();
+        (Dictionary<string, float> floats, Dictionary<string, string> strings, Dictionary<string, bool> bools) lineVariables;
         // 아직 고름이 정해지지 않은 선택지 창의 선택지 번호들과, 그 창에서 마지막으로 골라져 있던(마우스가 올라갔거나 키로 고른) 것.
         List<string> openOptionIds;
         string highlighted;
@@ -142,11 +149,41 @@ namespace BeforeJam.VN
             return true;
         }
 
+        /// <summary>
+        /// 미니게임으로 들어가는 명령(&lt;&lt;puzzle&gt;&gt;)이 막 돌 때 PuzzleCommand가 부른다. 그 명령 바로 앞에 지나온 대사 줄을 줄 단위 자리(atLine)로 만들어 돌려준다.
+        /// 게임 오버 뒤 이어하기가 이 자리로 가(VnContinue.BeforeMinigameLine) 그 노드를 빨리 넘겨 그 줄에서 멈추고, 넘기면 미니게임이 다시 열린다.
+        /// 배경, 초상, 배경음은 지금 것을 담는다. 이어하기가 빨리 넘기는 중이거나 지나온 줄이 없으면 null.
+        /// </summary>
+        public VnChoicePoint LastLinePoint()
+        {
+            if (target != null || string.IsNullOrEmpty(lineNode) || lineNode == VnContinue.GameOverNode) return null;
+            var point = new VnChoicePoint
+            {
+                node = lineNode,
+                atLine = true,
+                optionIndex = linePicks.Count,
+                picks = new List<string>(linePicks),
+                lineCount = lineNodeCount,
+                lineId = lineNodeId,
+            };
+            if (lineVariables.floats != null) foreach (var pair in lineVariables.floats) { point.floatNames.Add(pair.Key); point.floatValues.Add(pair.Value); }
+            if (lineVariables.strings != null) foreach (var pair in lineVariables.strings) { point.stringNames.Add(pair.Key); point.stringValues.Add(pair.Value); }
+            if (lineVariables.bools != null) foreach (var pair in lineVariables.bools) { point.boolNames.Add(pair.Key); point.boolValues.Add(pair.Value); }
+            if (stage != null) stage.CaptureChoiceState(point);
+            return point;
+        }
+
         public override YarnTask RunLineAsync(LocalizedLine line, LineCancellationToken token)
         {
             ClosePick();
             lineCount++;
             lastLineId = line != null ? line.TextID : "";
+            lineNode = node;
+            lineNodeCount = lineCount;
+            lineNodeId = lastLineId;
+            linePicks.Clear();
+            linePicks.AddRange(picks);
+            lineVariables = nodeVariables;
             if (target != null && replayOptionIndex == target.optionIndex)
             {
                 // 메인화면으로 나간 그 줄: 모두 켜 이 줄이 보이게 하고 거기서 멈춘다.

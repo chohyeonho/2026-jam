@@ -76,6 +76,11 @@ namespace BeforeJam.Flow
                 return;
             }
 
+            // 미니게임으로 들어가는 이 명령 바로 앞에 지나온 대사 줄의 자리. 화면을 어둡게 하고 퍼즐 곡을 틀기 전에 그때의 배경, 초상, 배경음과 함께 잡는다.
+            // 진행값을 '미니게임에 닿음'으로 적을 때 함께 적어, 게임 오버 뒤 이어하기가 그 줄에서 다시 시작하고 넘기면 미니게임이 다시 열린다.
+            BeforeJam.VN.VnChoiceWatch watch = FindAnyObjectByType<BeforeJam.VN.VnChoiceWatch>();
+            BeforeJam.VN.VnChoicePoint lineBefore = watch != null ? watch.LastLinePoint() : null;
+
             bool finished = false;
             Action<bool> onFinished = _ => finished = true;
             PuzzleFlow.Finished += onFinished;
@@ -89,6 +94,8 @@ namespace BeforeJam.Flow
                 if (puzzleBgm != null) SoundManager.PlayBgm(puzzleBgm);
                 // 미니게임에 닿았다. 못 깬 채 나가면 메인화면의 이어하기가 미니게임 진입 직전에서 불러온다.
                 BeforeJam.VN.VnContinue.Save(BeforeJam.VN.VnContinue.MinigameReached);
+                // 이어하기가 다시 시작할 줄: 이 명령 바로 앞 대사 줄. 지면 게임 오버(VisualNovelStage.GameOver)가 진행값을 다시 적어도 이 자리는 남는다.
+                if (lineBefore != null) BeforeJam.VN.VnContinue.SaveBeforeMinigameLine(lineBefore);
 
                 // 씬이 붙는 그 프레임(sceneLoaded, 그 씬의 Awake와 OnEnable 뒤, 첫 프레임 전)에 리스너를 하나로 줄인다.
                 loadingScene = scene;
