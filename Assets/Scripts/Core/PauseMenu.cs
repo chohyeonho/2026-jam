@@ -32,6 +32,11 @@ namespace BeforeJam.Core
         bool advanceBlocked;
         bool restorePending;
 
+        // 멈출 때의 커서 상태(미니게임이면 빗 커서가 숨긴 상태). 이을 때 이것으로 되돌린다.
+        bool cursorSaved;
+        bool savedCursorVisible = true;
+        CursorLockMode savedCursorLock = CursorLockMode.None;
+
         /// <summary>메뉴가 떠 있고 시간 배율이 0이면 참.</summary>
         public static bool IsPaused { get; private set; }
 
@@ -86,6 +91,7 @@ namespace BeforeJam.Core
 
             restorePending = false;
             RestoreAdvance();
+            RestoreCursor();
 
             if (instance == this)
             {
@@ -122,6 +128,16 @@ namespace BeforeJam.Core
                 instance.restorePending = instance.advanceBlocked;
             }
 
+            // 메뉴가 떠 있는 동안은 운영체제 커서를 보이고 풀어 단추를 마우스로 누르게 한다. 이으면 멈추기 전 상태로 되돌린다.
+            if (paused)
+            {
+                instance.FreeCursor();
+            }
+            else
+            {
+                instance.RestoreCursor();
+            }
+
             IsPaused = paused;
             Time.timeScale = paused ? 0f : 1f;
             instance.panel.SetActive(paused);
@@ -151,6 +167,51 @@ namespace BeforeJam.Core
                 restorePending = false;
                 RestoreAdvance();
             }
+
+            // 멈춘 동안 다른 코드(빗 커서가 새로 켜질 때 등)가 커서를 숨기거나 잠가도 다시 보이게 한다.
+            if (IsPaused)
+            {
+                ShowCursor();
+            }
+        }
+
+        /// <summary>지금 커서 상태를 한 번만 적어 두고 커서를 보이고 푼다.</summary>
+        void FreeCursor()
+        {
+            if (!cursorSaved)
+            {
+                cursorSaved = true;
+                savedCursorVisible = Cursor.visible;
+                savedCursorLock = Cursor.lockState;
+            }
+
+            ShowCursor();
+        }
+
+        static void ShowCursor()
+        {
+            if (!Cursor.visible)
+            {
+                Cursor.visible = true;
+            }
+
+            if (Cursor.lockState != CursorLockMode.None)
+            {
+                Cursor.lockState = CursorLockMode.None;
+            }
+        }
+
+        /// <summary>FreeCursor가 적어 둔 커서 상태로 되돌린다.</summary>
+        void RestoreCursor()
+        {
+            if (!cursorSaved)
+            {
+                return;
+            }
+
+            cursorSaved = false;
+            Cursor.lockState = savedCursorLock;
+            Cursor.visible = savedCursorVisible;
         }
 
         /// <summary>
@@ -247,6 +308,8 @@ namespace BeforeJam.Core
 
         void GoToStart()
         {
+            // 메인 메뉴는 커서가 보이고 풀린 상태다. 멈추기 전 상태(빗 커서가 숨긴 것)로 되돌리지 않고 보인 채로 나간다.
+            cursorSaved = false;
             SetPaused(false);
 
             // 게임 오버 없이 나가도 이어하기가 이 자리로 돌아오게 지금 자리를 적는다.
