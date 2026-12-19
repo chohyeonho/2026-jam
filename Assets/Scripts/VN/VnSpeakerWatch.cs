@@ -38,6 +38,8 @@ namespace BeforeJam.VN
                 WireLastLine();
             }
             if (stage != null) stage.OnSpeaker(line.CharacterName);
+            // 퍼즐이 끝나 어두운 채 둔 화면이면 이 줄의 배경과 초상이 다 놓인 지금 밝힌다(PuzzleCommand).
+            BeforeJam.Core.ScreenFade.FadeInHeld();
             return YarnTask.CompletedTask;
         }
 

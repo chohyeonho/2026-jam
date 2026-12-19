@@ -87,9 +87,29 @@ namespace BeforeJam.Core
         /// <summary>화면을 밝게 한다. 끝나면 onDone을 부르고 Task가 끝난다.</summary>
         public Task FadeIn(Action onDone = null) => FadeTo(0f, onDone);
 
+        // HoldDark로 어두운 채 둔 화면. 다음 FadeInHeld가 밝게 한다. 다른 페이드가 오면 그것을 따르고 풀린다.
+        bool heldDark;
+
+        /// <summary>
+        /// 어두운 화면을 밝히지 않고 그대로 둔다. 밝히는 것은 다음 FadeInHeld(VN에서는 다음 대사 줄이 뜰 때)다.
+        /// 어두운 동안 대본의 다음 명령(배경, 초상)이 화면을 갈아 두어, 앞 화면이 다시 보이지 않는다.
+        /// </summary>
+        public void HoldDark()
+        {
+            heldDark = true;
+        }
+
+        /// <summary>HoldDark로 어두운 채 둔 화면이면 밝게 한다. 아니면 아무것도 하지 않는다.</summary>
+        public static void FadeInHeld()
+        {
+            if (instance == null || !instance.heldDark) return;
+            _ = instance.FadeIn();
+        }
+
         Task FadeTo(float alpha, Action onDone)
         {
             var done = new TaskCompletionSource<bool>();
+            heldDark = false;
 
             // 앞 페이드는 끝으로 보내 그 Task도 끝나게 한다.
             if (tween != null && tween.IsActive())
