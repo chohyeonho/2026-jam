@@ -1211,15 +1211,18 @@ namespace BeforeJam.VN
             background.sprite = sprite;
             background.enabled = true;
             bool fitHeight = FitsHeight(sprite.name);
+            // 누끼 차원문 그림은 차원문 밖이 투명이라 가릴 띠가 없다. 옆 덮개(그림 위에 그려진다)를 끄고,
+            // 화면 전체를 덮는 뒤 채움 한 장만 남겨 화면 전체가 이음매 없는 같은 흐린 채움 위에 있게 한다.
+            bool cutout = fitHeight && IsCutoutPortal(sprite.name);
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
-            ShowSideCovers(fitHeight);
+            ShowSideCovers(fitHeight && !cutout);
             // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
             if (fitHeight || backgroundFill != null)
             {
                 if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
                 backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
-                    leftCover, rightCover);
+                    cutout ? null : leftCover, cutout ? null : rightCover);
             }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
@@ -1252,6 +1255,12 @@ namespace BeforeJam.VN
         public static bool FitsHeight(string spriteName)
         {
             return !string.IsNullOrEmpty(spriteName) && spriteName.Contains("CatPortal");
+        }
+
+        /// <summary>차원문 밖이 투명한 누끼 차원문 그림(Bg_CatPortalEnter)인가. 이 그림에서는 옆 덮개를 쓰지 않는다.</summary>
+        public static bool IsCutoutPortal(string spriteName)
+        {
+            return spriteName == "Bg_CatPortalEnter";
         }
 
         // 높이에 맞춘 그림의 좌우 빈 곳에 까는 어두운 바탕. 그림 가장자리의 바탕색과 같은 색이다.
@@ -1300,6 +1309,9 @@ namespace BeforeJam.VN
             }
             leftCover.enabled = show;
             rightCover.enabled = show;
+            // 덮개 위의 흐린 채움 판(자식)도 함께 감춘다. Image 만 끄면 자식은 그대로 그려진다.
+            leftCover.gameObject.SetActive(show);
+            rightCover.gameObject.SetActive(show);
         }
 
         Image AddSideCover(string name, bool leftSide)
