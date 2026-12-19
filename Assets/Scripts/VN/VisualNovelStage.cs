@@ -962,7 +962,12 @@ namespace BeforeJam.VN
         }
 
         // 배경은 비율을 지킨 채 화면을 꽉 채우고, 넘치는 쪽(위아래 또는 양옆)은 가운데를 기준으로 잘린다.
-        // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 어두운 바탕으로 둔다.
+        // 고양이 차원문 그림(FitsHeight)만 화면 높이에 맞춰 전체가 보이게 띄우고, 좌우 빈 곳은 같은 그림을 흐리고 어둡게 한 판(VnBackgroundFill)으로 채운다.
+        VnBackgroundFill backgroundFill;
+
+        /// <summary>세로로 좁은 배경의 양옆 채움. 그런 배경을 한 번도 띄우지 않았으면 null. 시험이 읽는다.</summary>
+        public VnBackgroundFill BackgroundFill => backgroundFill;
+
         public void ShowBackground(string name)
         {
             Sprite sprite = Find(backgrounds, name);
@@ -982,6 +987,13 @@ namespace BeforeJam.VN
             ShowBackdrop(fitHeight);
             CoverScreen(background, sprite, fitHeight);
             ShowSideCovers(fitHeight);
+            // 그려진 그림이 화면보다 좁으면(세로로 좁은 배경) 양옆 빈 곳을 같은 그림을 흐리고 어둡게 한 판으로 채운다. 다른 배경이면 걷는다.
+            if (fitHeight || backgroundFill != null)
+            {
+                if (backgroundFill == null) backgroundFill = gameObject.AddComponent<VnBackgroundFill>();
+                backgroundFill.Sync(background, fitHeight, fitHeight ? PortalVisibleLeft : 0f, fitHeight ? PortalVisibleRight : 1f,
+                    leftCover, rightCover);
+            }
             // 고양이 차원문 그림이면 타원 거울 안에 빨려 드는 효과를 켜고, 다른 그림이면 끈다.
             PortalSuckFx.Sync(background, sprite);
             ShowSky(name);
