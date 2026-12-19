@@ -37,7 +37,8 @@ namespace BeforeJam.VN
 
         // 선택지 창이 떠 있는 동안과 고른 직후 잠깐 꺼 두는 Yarn 대사 넘김 입력(LineAdvancer의 입력 컴포넌트와 액션).
         // 선택지 단추를 누른 그 누름이 대사 넘김으로도 들어가, 고른 갈래의 첫 줄을 보이기도 전에 넘기지 않게 한다.
-        // 선택지 단추는 EventSystem으로 고르므로 마우스와 키보드로 그대로 고를 수 있다.
+        // 선택지는 키보드로만 고른다(VnOptionsLook: 화살표와 W, S로 옮기고 Space, Enter로 정한다. 포인터는 받지 않는다).
+        // 정한 그 키는 이미 눌린 키라, 다시 켠 넘김 입력에는 새 누름으로 들어가지 않는다.
         // 고른 뒤 다음 내용이 오고 나서 AdvanceQuietFrames 프레임과 AdvanceQuietSeconds 초가 다 지나면 꺼 둔 것만 다시 켠다.
         // 일시정지(PauseMenu)는 켜져 있는 것만 끄고 되돌리므로, 여기서 꺼 둔 것은 멈춘 동안 켜지 않고 풀린 뒤에 켠다.
         const int AdvanceQuietFrames = 6;
