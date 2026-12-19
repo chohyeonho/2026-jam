@@ -137,10 +137,11 @@ namespace BeforeJam.Core
             block.raycastTarget = true;
 
             // 왼쪽의 어두운 판. 오른쪽의 그림은 가리지 않는다.
+            // 아래 끝(위에서 1000)은 메인화면의 마지막 단추가 내려올 수 있는 가장 아래(화면 높이의 92%, 약 994)보다 낮아, 뒤의 단추 끝이 판 밑으로 비치지 않는다.
             var boardGo = new GameObject("Board", typeof(RectTransform));
             boardGo.transform.SetParent(transform, false);
             var board = (RectTransform)boardGo.transform;
-            TopLeft(board, new Vector2(100f, -100f), new Vector2(BoardWidth, 880f));
+            TopLeft(board, new Vector2(100f, -100f), new Vector2(BoardWidth, 900f));
             boardGo.AddComponent<Image>().color = Color.Lerp(BoardColor, CreamColor, 0.6f);
             var innerGo = new GameObject("Inner", typeof(RectTransform));
             innerGo.transform.SetParent(board, false);
